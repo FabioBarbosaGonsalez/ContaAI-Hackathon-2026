@@ -242,10 +242,14 @@ def excluir_empresa(repo: Repositorio, contas: Contas, organizacao_id: str, cnpj
     junto em cascata (itens, códigos de fornecedor, notas, custos, preços, alertas, classificações e clientes); depois
     sai o acesso no banco das contas, e o contador deixa de alcançá-la. Os dois bancos não têm transação em comum: uma
     falha no meio deixa só o acesso, sem dado nenhum, e o recadastro aceita esse caso (Contas.vincular_empresa). Um
-    acesso que já tinha sobrado assim também sai por aqui."""
+    acesso que já tinha sobrado assim também sai por aqui.
+
+    Sem empresa nenhuma, a organização deixa de ter contador (3c-B): ele e as sessões dele nela saem."""
     with repo.escrita() as s:
         s.apagar_empresa(cnpj)
     contas.desvincular_empresa(organizacao_id, cnpj)
+    if not contas.empresas(organizacao_id):
+        contas.remover_contadores(organizacao_id)
 
 
 def ler_empresa(repo: Repositorio, cnpj: str, aviso: str) -> EmpresaResposta:

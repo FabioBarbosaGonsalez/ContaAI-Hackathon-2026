@@ -25,6 +25,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.cnpj import PADRAO_CNPJ
+from app.contas import aviso_ia
 from app.contas.termos import VERSAO_TERMOS, conferir_versao
 
 AVISO_LEGAL = "Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador."
@@ -701,10 +702,19 @@ class EmpresaNoPainel(_Modelo):
     alertasAplicados: int
     ultimaNota: datetime | None
     alertaMaisRecente: Alerta | None
+    organizacao: str | None = Field(
+        default=None,
+        description="Com a conta: a organização da empresa (o seletor troca para ela, POST /conta/organizacao). "
+        "Vazio na demonstração e no espaço de avaliação.",
+    )
+    papel: Literal["dono", "membro", "contador"] | None = Field(
+        default=None, description="Com a conta: o papel de quem pede nessa organização (o contador só sugere)."
+    )
 
 
 class PainelContadorResposta(_Modelo):
-    """Painel do contador (D1): as empresas da carteira, a que tem mais alertas abertos primeiro."""
+    """Painel do contador (D1): as empresas da carteira, a que tem mais alertas abertos primeiro. Com a conta, as de
+    todas as organizações da pessoa (as dela e as dos clientes que a convidaram, 3c-B)."""
 
     empresas: list[EmpresaNoPainel]
     aviso: str
@@ -870,10 +880,25 @@ class ContextoChat(Operacao):
         return self
 
 
+# A versão do aviso do chat com IA (app/contas/aviso_ia.py). O enum leva a versão ao tipo gerado da tela.
+AceiteIa = Annotated[
+    str,
+    AfterValidator(aviso_ia.conferir_versao),
+    Field(
+        json_schema_extra={"enum": [aviso_ia.VERSAO_AVISO_IA]}, description="A versão atual do aviso do chat com IA."
+    ),
+]
+
+
 class ChatRequisicao(_Modelo):
     mensagens: list[MensagemChat] = Field(min_length=1, max_length=50)
     contexto: ContextoChat | None = Field(
         default=None, description="Sem contexto, o agente só busca classificações e explica erros (não calcula)."
+    )
+    aceiteIa: AceiteIa | None = Field(
+        default=None,
+        description="Sem conta (demonstração e espaço): a caixa do aviso do chat com IA marcada nesta conversa. Sem ela, "
+        "o roteiro responde. Com a conta, vale o aceite gravado (POST /conta/ia).",
     )
 
     @model_validator(mode="after")
@@ -934,6 +959,14 @@ class ChatResposta(_Modelo):
     avisoSimulacao: str | None = None
     premissas: list[Premissa] = Field(default=[], description="Premissas dos resultados usados, sem repetição.")
     aviso: str
+    avisoIa: str | None = Field(
+        default=None,
+        description="Com a IA real configurada: por que esta resposta veio do roteiro (cota do dia, crédito ou falha "
+        "da IA). Vazio quando a IA respondeu ou quando o ContaAI roda só com o roteiro (3c-B).",
+    )
+    perguntasRestantes: int | None = Field(
+        default=None, description="Perguntas à IA que ainda restam hoje (dia de Brasília). Vazio sem a IA real."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1195,10 +1228,97 @@ class SegundaEtapaRequisicao(_Modelo):
         return self
 
 
-class OrganizacaoDaConta(_Modelo):
+# ---------------------------------------------------------------------------
+# Organização (3c-B, ADR 0019): o seletor, os convites, os integrantes e a posse. O contador só sugere (decisão 3).
+
+PADRAO_ID_SORTEADO = r"^[0-9a-f]{32}$"
+# secrets.token_urlsafe(32): 32 bytes em base64 para URL, sem o '=' do fim (43 caracteres).
+PADRAO_CODIGO_CONVITE = r"^[A-Za-z0-9_-]{43}$"
+
+IdSorteado = Annotated[str, Field(pattern=PADRAO_ID_SORTEADO, description="Id sorteado (128 bits, em hexadecimal).")]
+CodigoDoConvite = Annotated[
+    str, Field(pattern=PADRAO_CODIGO_CONVITE, description="O código do link do convite (vale uma vez, por 7 dias).")
+]
+PapelNaOrganizacao = Literal["dono", "membro", "contador"]
+PapelDoConvite = Literal["membro", "contador"]
+
+
+class OrganizacaoNoSeletor(_Modelo):
     id: str
     nome: str
-    papel: Literal["dono", "membro"]
+    papel: PapelNaOrganizacao
+    empresas: list[str] = Field(description="CNPJs que a organização acessa.")
+
+
+class TrocarOrganizacaoRequisicao(_Modelo):
+    organizacao: IdSorteado = Field(description="Uma das organizações de GET /conta.")
+
+
+class ConviteRequisicao(_Modelo):
+    email: Email
+    papel: PapelDoConvite = Field(
+        description="membro: lê e muda os dados da empresa; contador: lê e só sugere (preço e classificação)."
+    )
+
+
+class ConviteCriadoResposta(_Modelo):
+    """O código sai uma vez só: o banco guarda o SHA-256 dele. Quem convidou manda o link por conta própria (o
+    ContaAI não envia e-mail)."""
+
+    id: str
+    email: str
+    papel: PapelDoConvite
+    expiraEm: datetime
+    codigo: str = Field(description="O código do link. Não aparece de novo.")
+    aviso: str
+
+
+class ConvitePendente(_Modelo):
+    id: str
+    email: str
+    papel: PapelDoConvite
+    criadoEm: datetime
+    expiraEm: datetime
+
+
+class ConvitesResposta(_Modelo):
+    convites: list[ConvitePendente] = Field(description="Os pendentes, o mais novo primeiro. Sem o código.")
+
+
+class CodigoDoConviteRequisicao(_Modelo):
+    """O código vai no corpo, nunca no caminho: assim ele não entra em log de acesso nem em histórico de proxy."""
+
+    codigo: CodigoDoConvite
+
+
+class ConviteAbertoResposta(_Modelo):
+    organizacao: str = Field(description="O nome da organização que convida.")
+    papel: PapelDoConvite
+    expiraEm: datetime
+
+
+class IntegranteDaOrganizacao(_Modelo):
+    id: str
+    email: str
+    papel: PapelNaOrganizacao
+    desde: datetime
+    voce: bool = Field(description="A pessoa que pediu a lista.")
+
+
+class IntegrantesResposta(_Modelo):
+    integrantes: list[IntegranteDaOrganizacao] = Field(description="O mais antigo primeiro.")
+
+
+class PosseRequisicao(_Modelo):
+    integrante: IdSorteado = Field(description="O id de um membro (GET /organizacao/integrantes).")
+
+
+class OrganizacaoDaConta(_Modelo):
+    """A organização que a sessão vê agora (o seletor troca: POST /conta/organizacao)."""
+
+    id: str
+    nome: str
+    papel: PapelNaOrganizacao
 
 
 class EventoSeguranca(_Modelo):
@@ -1211,14 +1331,37 @@ class TermosDaConta(_Modelo):
     aceitosEm: datetime
 
 
+class AceiteIaDaConta(_Modelo):
+    """O consentimento para o chat com a IA real (LGPD, art. 33, VIII), com a versão do aviso e quando."""
+
+    versao: str
+    aceitoEm: datetime
+
+
+class AceitarTermosRequisicao(_Modelo):
+    termosAceitos: TermosAceitos
+
+
+class AceitarIaRequisicao(_Modelo):
+    aceiteIa: AceiteIa
+
+
 class ContaResposta(_Modelo):
     email: str
     criadaEm: datetime
     organizacao: OrganizacaoDaConta
     termos: TermosDaConta | None = Field(
-        description="A versão dos termos de uso aceita no cadastro e quando. Vazio para conta de antes do aceite."
+        description="A versão dos termos de uso aceita e quando. Vazio para conta de antes do aceite."
     )
-    empresas: list[str] = Field(description="CNPJs que a organização acessa (a C3 cadastra a empresa própria).")
+    termosAtuais: bool = Field(description="A versão aceita é a atual. Se não, a tela pede o aceite de novo (3c-B).")
+    aceiteIa: AceiteIaDaConta | None = Field(
+        description="O aceite do aviso do chat com IA. Vazio sem aceite ou depois de retirado (3c-B)."
+    )
+    avisoIa: str = Field(description="O texto atual do aviso do chat com IA (o da versão de POST /conta/ia).")
+    empresas: list[str] = Field(description="CNPJs que a organização da sessão acessa.")
+    organizacoes: list[OrganizacaoNoSeletor] = Field(
+        description="Todas as organizações da pessoa, a mais antiga primeiro (o seletor, 3c-B)."
+    )
     codigosRecuperacaoRestantes: int
     eventos: list[EventoSeguranca] = Field(description="Os mais recentes primeiro (ex.: código de recuperação usado).")
     sessaoExpiraEm: datetime = Field(description="Limite total da sessão (8 h). Sem uso por 30 min, ela acaba antes.")
@@ -1570,6 +1713,7 @@ class DadosDaPessoa(_Modelo):
     criadaEm: datetime
     situacao: Literal["pendente", "ativa"]
     termos: TermosDaConta | None
+    aceiteIa: AceiteIaDaConta | None
     segundoFatorConfirmadoEm: datetime | None
     codigosRecuperacaoRestantes: int = Field(description="Só a quantidade: os códigos não ficam guardados.")
     tentativas: TentativasExportadas | None = Field(description="Falhas seguidas de entrada, se houver.")
@@ -1648,6 +1792,69 @@ class ClienteExportado(_Modelo):
     cliente: DocumentoGravado = Field(description="Com a razão social do cliente, que pode ser dado pessoal.")
 
 
+# ---------------------------------------------------------------------------
+# Sugestões do contador (3c-B, ADR 0019). O contador só sugere (decisão 3): quem edita aceita ou recusa.
+
+
+class SugestaoRequisicao(_Modelo):
+    """Um preço de venda ou uma classificação para um item (um dos dois), com o motivo. A classificação só é aceita
+    se for válida para a NCM do item nos dados abertos do motor RR, como na correção feita na tela."""
+
+    cnpj: str = Field(pattern=PADRAO_CNPJ)
+    itemId: str = Field(pattern=PADRAO_ID_ITEM)
+    valorUnitario: Decimal | None = Field(
+        default=None, gt=0, le=TETO_ENTRADA, decimal_places=2, description="O preço de venda sugerido (vUnCom)."
+    )
+    cClassTrib: str | None = Field(default=None, pattern=r"^[0-9]{6}$", description="A classificação sugerida.")
+    motivo: Annotated[
+        str,
+        Field(min_length=1, max_length=500, description="Por que o contador sugere (aparece para o cliente)."),
+        AfterValidator(_texto_de_cadastro),
+    ]
+
+    @model_validator(mode="after")
+    def um_dos_dois(self) -> SugestaoRequisicao:
+        if (self.valorUnitario is None) == (self.cClassTrib is None):
+            raise ValueError("Sugira um preço ou uma classificação (um dos dois).")
+        return self
+
+
+class Sugestao(_Modelo):
+    id: str
+    itemId: str
+    tipo: Literal["preco", "classificacao"]
+    valorUnitario: Decimal | None
+    cClassTrib: str | None
+    motivo: str
+    autor: str = Field(
+        description="O e-mail do contador, ou 'Contador que saiu do ContaAI' se a conta dele não existe mais."
+    )
+    criadaEm: datetime
+    situacao: Literal["pendente", "aceita", "recusada"]
+    decididaEm: datetime | None
+
+
+class SugestoesResposta(_Modelo):
+    sugestoes: list[Sugestao] = Field(description="As pendentes primeiro; em cada grupo, a mais nova primeiro.")
+    aviso: str
+
+
+class DecidirSugestaoRequisicao(_Modelo):
+    cnpj: str = Field(pattern=PADRAO_CNPJ)
+
+
+class SugestaoExportada(_Modelo):
+    id: str
+    itemId: str
+    tipo: str
+    valorUnitario: str | None
+    cClassTrib: str | None
+    motivo: str
+    criadaEm: str
+    situacao: str
+    decididaEm: str | None
+
+
 class EmpresaExportada(_Modelo):
     """Uma empresa da organização. `empresa` vazio: o acesso ficou sem a empresa no banco (uma falha no meio de
     uma exclusão); o recadastro aceita esse caso."""
@@ -1664,6 +1871,9 @@ class EmpresaExportada(_Modelo):
     alertas: list[AlertaExportado]
     classificacoes: list[ClassificacaoExportada]
     clientesB2B: list[ClienteExportado]
+    sugestoes: list[SugestaoExportada] = Field(
+        description="As sugestões do contador (o autor fica de fora: é dado dele)."
+    )
 
 
 class OrganizacaoExportada(_Modelo):
@@ -1672,9 +1882,11 @@ class OrganizacaoExportada(_Modelo):
     id: str
     nome: str
     criadaEm: datetime
-    papel: Literal["dono", "membro"]
+    papel: PapelNaOrganizacao
     desde: datetime
-    empresas: list[EmpresaExportada]
+    empresas: list[EmpresaExportada] = Field(
+        description="Vazio para o contador: as empresas são do cliente, e o arquivo leva os dados de quem pede."
+    )
 
 
 class ContaDadosResposta(_Modelo):

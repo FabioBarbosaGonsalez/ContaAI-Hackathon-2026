@@ -59,7 +59,20 @@ class Configuracao(BaseSettings):
     llm_tempo_total_s: float = 90.0  # uma mensagem do chat inteira (todas as rodadas e ferramentas)
     llm_max_rodadas: int = 6  # respostas do provedor por mensagem (a última sem ferramentas)
     llm_max_chamadas: int = 16  # chamadas de ferramenta por mensagem
-    llm_max_tokens: int = 1024  # teto de tokens de saída por resposta do provedor
+    # Teto de tokens de saída por resposta do provedor. No Claude 5.5 o raciocínio conta neste teto: com 1024, a
+    # resposta podia ser cortada antes do texto (3c-B).
+    llm_max_tokens: int = 4096
+    # Claude (3c-B, ADR 0019). O esforço controla o quanto o modelo pensa (e gasta); "medium" é o ponto de partida da
+    # documentação para tool use em várias etapas. Os fallbacks do servidor só entram numa recusa do modelo e podem
+    # cobrar a tarifa de outro modelo: desligados (decisão do usuário, 2026-11-28). O cache do prompt fica ligado.
+    llm_esforco: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    llm_fallbacks: bool = False
+    llm_cache: bool = True
+    # Cota do chat com a IA real (3c-B, decisão D6), por dia de Brasília. A conta: por pessoa. A demonstração e os
+    # espaços de avaliação (sem conta): um teto só, somado. Os dois são números nossos. Acabou a cota ou o crédito,
+    # o chat responde pelo roteiro (sem IA e sem custo). 0 desliga a IA real nesse grupo.
+    cota_chat_por_dia: int = Field(default=10, ge=0)
+    cota_chat_demo_por_dia: int = Field(default=10, ge=0)  # 10 até medir o custo por pergunta (2026-11-28)
 
     # Proteção da demo pública (ADR 0006): o provedor de IA custa dinheiro e cada pergunta chama os motores.
     token_demo: SecretStr | None = Field(

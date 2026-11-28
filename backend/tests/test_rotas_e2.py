@@ -134,7 +134,8 @@ def test_todo_provedor_registrado_segue_a_interface(nome: str) -> None:
 
     async def rodar() -> RespostaModelo:
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as http:
-            p = provedor.criar_provedor(Configuracao(llm_provedor=nome), http)
+            # Uma chave de teste: o adaptador de API real recusa subir sem chave (ProvedorNaoConfigurado).
+            p = provedor.criar_provedor(Configuracao(llm_provedor=nome, llm_chave="chave-de-teste"), http)
             assert isinstance(p.nome, str) and p.nome
             pedido = Pedido(
                 sistema="s", mensagens=[Mensagem(papel="usuario", texto="oi")], ferramentas=[], max_tokens=64

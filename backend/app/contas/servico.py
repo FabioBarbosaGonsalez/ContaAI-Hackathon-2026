@@ -45,6 +45,16 @@ ESPERA_MAXIMA_S = 3600
 CODIGOS_RECUPERACAO = 10
 MAX_DESCONHECIDOS = 10_000
 
+# Convites (3c-B, decisão D2): uso único, 7 dias, presos ao e-mail convidado. O teto de pessoas conta os convites
+# pendentes; é um número nosso, sem norma por trás, e segura uma organização que gere links sem parar.
+CONVITE = timedelta(days=7)
+MAX_INTEGRANTES = 20
+PAPEIS_CONVIDAVEIS = ("membro", "contador")
+# Quem segura uma organização: com a saída da última pessoa destes papéis, a organização sai junto. O contador não
+# segura (decisão 3: ele só sugere, e a empresa é do cliente).
+PAPEIS_QUE_SEGURAM = ("dono", "membro")
+CONVITE_NAO_ACHADO = "Convite não encontrado, já usado ou vencido. Peça um link novo a quem convidou."
+
 MENSAGEM_ENTRADA = "E-mail, senha ou código incorretos."
 MENSAGEM_BLOQUEADA = (
     "Conta bloqueada depois de muitas tentativas erradas. Peça o desbloqueio ao administrador do ContaAI."
@@ -92,6 +102,16 @@ class CadastroRecusado(Exception):
 
 class PosseNaoTransferida(Exception):
     """409: a única dona de uma organização com outros membros precisa passar a posse antes de sair."""
+
+
+class RecusaNaOrganizacao(Exception):
+    """Convites, integrantes, posse e troca de organização (3c-B, ADR 0019). `status`: 404 (convite, integrante ou
+    organização fora do alcance, sem dizer se existe), 409 (conflito com o estado) ou 422 (regra do papel)."""
+
+    def __init__(self, mensagem: str, status: int) -> None:
+        super().__init__(mensagem)
+        self.mensagem = mensagem
+        self.status = status
 
 
 # -- tipos ------------------------------------------------------------------------------------------------
@@ -142,6 +162,10 @@ class Conta:
     eventos: list[tuple[str, datetime]]
     # A versão dos termos de uso aceita no cadastro e quando; None para conta de antes da migração 0002.
     termos: tuple[str, datetime] | None
+    # Todas as organizações da pessoa, para o seletor (3c-B, decisão D5), a mais antiga primeiro.
+    organizacoes: list[OrganizacaoDaConta]
+    # O aceite do aviso do chat com IA (3c-B, decisão 1): a versão e quando; None sem aceite (ou retirado).
+    aceite_ia: tuple[str, datetime] | None
 
 
 @dataclass(frozen=True)
@@ -149,6 +173,53 @@ class Exclusao:
     """As organizações que saíram junto com a pessoa (as que só tinham ela): os bancos delas também saem."""
 
     organizacoes_apagadas: list[str]
+
+
+@dataclass(frozen=True)
+class ConviteNovo:
+    """O token sai uma vez só, aqui; o banco guarda o SHA-256."""
+
+    id: str
+    token: str
+    email: str
+    papel: str
+    expira_em: datetime
+
+
+@dataclass(frozen=True)
+class ConvitePendente:
+    id: str
+    email: str
+    papel: str
+    criado_em: datetime
+    expira_em: datetime
+
+
+@dataclass(frozen=True)
+class ConviteAberto:
+    """O que a pessoa convidada vê antes de aceitar: só depois de entrar com o e-mail do convite."""
+
+    organizacao_nome: str
+    papel: str
+    expira_em: datetime
+
+
+@dataclass(frozen=True)
+class Integrante:
+    id: str  # o id da pessoa (sorteado, 128 bits): só o dono da organização o vê
+    email: str
+    papel: str
+    desde: datetime
+
+
+@dataclass(frozen=True)
+class OrganizacaoDaConta:
+    """Uma das organizações da pessoa, para o seletor (3c-B, decisão D5)."""
+
+    id: str
+    nome: str
+    papel: str
+    empresas: list[str]
 
 
 @dataclass(frozen=True)
@@ -170,6 +241,7 @@ class DadosDaPessoa:
     criada_em: datetime
     situacao: str
     termos: tuple[str, datetime] | None
+    aceite_ia: tuple[str, datetime] | None
     segundo_fator_confirmado_em: datetime | None
     codigos_restantes: int
     tentativas: tuple[int, datetime | None, bool] | None  # (falhas seguidas, espera até, bloqueada)
@@ -320,12 +392,15 @@ class Contas:
             self._apagar_usuario(c, usuario_id)
 
     def _apagar_usuario(self, c: sqlite3.Connection, usuario_id: str) -> list[str]:
-        """Apaga a pessoa e as organizações em que ela era a única integrante. Devolve os ids delas."""
+        """Apaga a pessoa e as organizações que ficariam sem ninguém que as segure (dono ou membro): as dela sozinha
+        e as em que só sobrariam contadores, que perdem o acesso junto (o contador não segura a empresa do cliente).
+        Devolve os ids delas."""
         sozinha = [
             r["organizacao_id"]
             for r in c.execute(
-                "SELECT m.organizacao_id FROM membros m WHERE m.usuario_id = ? AND "
-                "(SELECT count(*) FROM membros o WHERE o.organizacao_id = m.organizacao_id) = 1",
+                "SELECT m.organizacao_id FROM membros m WHERE m.usuario_id = ? AND NOT EXISTS ("
+                "SELECT 1 FROM membros o WHERE o.organizacao_id = m.organizacao_id AND o.usuario_id <> m.usuario_id "
+                "AND o.papel IN ('dono', 'membro'))",
                 (usuario_id,),
             )
         ]
@@ -568,7 +643,8 @@ class Contas:
     def conta(self, sessao: SessaoAtiva) -> Conta:
         with self.banco.transacao() as c:
             usuario = c.execute(
-                "SELECT criado_em, termos_versao, termos_aceitos_em FROM usuarios WHERE id = ?", (sessao.usuario_id,)
+                "SELECT criado_em, termos_versao, termos_aceitos_em, ia_aviso_versao, ia_aceita_em FROM usuarios WHERE id = ?",
+                (sessao.usuario_id,),
             ).fetchone()
             org = c.execute("SELECT nome FROM organizacoes WHERE id = ?", (sessao.organizacao_id,)).fetchone()
             empresas = [
@@ -597,7 +673,36 @@ class Contas:
             restantes,
             eventos,
             (usuario["termos_versao"], _d(usuario["termos_aceitos_em"])) if usuario["termos_versao"] else None,
+            self.organizacoes_da_pessoa(sessao.usuario_id),
+            (usuario["ia_aviso_versao"], _d(usuario["ia_aceita_em"])) if usuario["ia_aviso_versao"] else None,
         )
+
+    def aceitar_termos(self, usuario_id: str, versao: str, agora: datetime) -> None:
+        """A versão nova dos termos (o contrato já conferiu que é a atual), com a data do aceite."""
+        with self.banco.transacao(escrita=True) as c:
+            c.execute(
+                "UPDATE usuarios SET termos_versao = ?, termos_aceitos_em = ? WHERE id = ?",
+                (versao, _t(agora), usuario_id),
+            )
+
+    def aceitar_ia(self, usuario_id: str, versao: str, agora: datetime) -> None:
+        """O consentimento para o chat com a IA real (LGPD, art. 33, VIII): a versão do aviso e quando."""
+        with self.banco.transacao(escrita=True) as c:
+            c.execute(
+                "UPDATE usuarios SET ia_aviso_versao = ?, ia_aceita_em = ? WHERE id = ?",
+                (versao, _t(agora), usuario_id),
+            )
+
+    def retirar_ia(self, usuario_id: str) -> None:
+        """A revogação do consentimento (LGPD, art. 8º, § 5º): o chat volta ao roteiro na hora."""
+        with self.banco.transacao(escrita=True) as c:
+            c.execute("UPDATE usuarios SET ia_aviso_versao = NULL, ia_aceita_em = NULL WHERE id = ?", (usuario_id,))
+
+    def aceite_ia(self, usuario_id: str) -> str | None:
+        """A versão do aviso do chat com IA aceita pela pessoa, ou None."""
+        with self.banco.transacao() as c:
+            linha = c.execute("SELECT ia_aviso_versao FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
+        return None if linha is None else linha["ia_aviso_versao"]
 
     def empresas(self, organizacao_id: str) -> frozenset[str]:
         with self.banco.transacao() as c:
@@ -638,9 +743,12 @@ class Contas:
         antes."""
         self.conferir_senha(sessao.usuario_id, senha, agora)
         with self.banco.transacao(escrita=True) as c:
+            # Presa: a única dona de uma organização com outro membro (que pode receber a posse). Com só contadores ao
+            # lado, a organização sai junto (_apagar_usuario).
             presa = c.execute(
                 "SELECT 1 FROM membros m WHERE m.usuario_id = ? AND m.papel = 'dono' "
-                "AND (SELECT count(*) FROM membros o WHERE o.organizacao_id = m.organizacao_id) > 1 "
+                "AND EXISTS (SELECT 1 FROM membros o WHERE o.organizacao_id = m.organizacao_id "
+                "AND o.papel = 'membro') "
                 "AND (SELECT count(*) FROM membros d WHERE d.organizacao_id = m.organizacao_id "
                 "AND d.papel = 'dono') = 1",
                 (sessao.usuario_id,),
@@ -655,7 +763,8 @@ class Contas:
         atual = _resumo(token)
         with self.banco.transacao() as c:
             u = c.execute(
-                "SELECT email, criado_em, situacao, termos_versao, termos_aceitos_em FROM usuarios WHERE id = ?",
+                "SELECT email, criado_em, situacao, termos_versao, termos_aceitos_em, ia_aviso_versao, ia_aceita_em "
+                "FROM usuarios WHERE id = ?",
                 (usuario_id,),
             ).fetchone()
             fator = c.execute("SELECT confirmado_em FROM segundo_fator WHERE usuario_id = ?", (usuario_id,)).fetchone()
@@ -699,6 +808,7 @@ class Contas:
             criada_em=_d(u["criado_em"]),
             situacao=u["situacao"],
             termos=(u["termos_versao"], _d(u["termos_aceitos_em"])) if u["termos_versao"] else None,
+            aceite_ia=(u["ia_aviso_versao"], _d(u["ia_aceita_em"])) if u["ia_aviso_versao"] else None,
             segundo_fator_confirmado_em=_d(fator["confirmado_em"]) if fator and fator["confirmado_em"] else None,
             codigos_restantes=restantes,
             tentativas=(
@@ -711,10 +821,299 @@ class Contas:
             organizacoes=organizacoes,
         )
 
+    def email_de(self, usuario_id: str) -> str | None:
+        """O e-mail de uma pessoa pelo id (o autor de uma sugestão do contador), ou None se a conta não existe mais."""
+        with self.banco.transacao() as c:
+            linha = c.execute("SELECT email FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
+        return None if linha is None else str(linha["email"])
+
     def organizacoes(self) -> frozenset[str]:
         """Os ids das organizações que existem (a limpeza dos bancos órfãos, na subida)."""
         with self.banco.transacao() as c:
             return frozenset(r["id"] for r in c.execute("SELECT id FROM organizacoes"))
+
+    # -- organizações da pessoa, convites, integrantes e posse (3c-B, ADR 0019) -------------------------
+
+    def organizacoes_da_pessoa(self, usuario_id: str) -> list[OrganizacaoDaConta]:
+        """As organizações da pessoa, com o papel e os CNPJs de cada uma, a mais antiga primeiro (o seletor)."""
+        with self.banco.transacao() as c:
+            linhas = c.execute(
+                "SELECT o.id, o.nome, m.papel FROM membros m JOIN organizacoes o ON o.id = m.organizacao_id "
+                "WHERE m.usuario_id = ? ORDER BY m.desde, o.id",
+                (usuario_id,),
+            ).fetchall()
+            return [
+                OrganizacaoDaConta(
+                    r["id"],
+                    r["nome"],
+                    r["papel"],
+                    [
+                        e["cnpj"]
+                        for e in c.execute(
+                            "SELECT cnpj FROM acessos_empresa WHERE organizacao_id = ? ORDER BY cnpj", (r["id"],)
+                        )
+                    ],
+                )
+                for r in linhas
+            ]
+
+    def trocar_organizacao(self, token: str, organizacao_id: str, agora: datetime) -> NovaSessao:
+        """O seletor (decisão D5): a sessão passa a ver outra organização da pessoa. O token muda (OWASP, Session
+        Management: token novo quando muda o que a sessão alcança) e o limite total da sessão continua o mesmo: a
+        troca não estica as 8 h. Organização de que a pessoa não faz parte: o 404 de uma que não existe."""
+        resumo = _resumo(token)
+        with self.banco.transacao(escrita=True) as c:
+            atual = c.execute(
+                "SELECT usuario_id, criada_em, expira_em FROM sessoes WHERE hash = ?", (resumo,)
+            ).fetchone()
+            if atual is None:
+                raise EntradaRecusada("Sessão encerrada ou expirada. Entre de novo.")
+            faz_parte = c.execute(
+                "SELECT 1 FROM membros WHERE organizacao_id = ? AND usuario_id = ?",
+                (organizacao_id, atual["usuario_id"]),
+            ).fetchone()
+            if faz_parte is None:
+                raise RecusaNaOrganizacao("Organização não encontrada.", 404)
+            novo = _novo_token()
+            c.execute("DELETE FROM sessoes WHERE hash = ?", (resumo,))
+            c.execute(
+                "INSERT INTO sessoes (hash, usuario_id, organizacao_id, criada_em, ultimo_uso, expira_em) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (_resumo(novo), atual["usuario_id"], organizacao_id, atual["criada_em"], _t(agora), atual["expira_em"]),
+            )
+        return NovaSessao(novo, _d(atual["expira_em"]))
+
+    def convidar(self, sessao: SessaoAtiva, email: str, papel: str, agora: datetime) -> ConviteNovo:
+        """O dono convida alguém para a organização da sessão (decisão D2). Um convite novo para o mesmo e-mail
+        substitui o anterior, cujo link deixa de valer. Quem já faz parte não é convidado de novo."""
+        if papel not in PAPEIS_CONVIDAVEIS:
+            raise RecusaNaOrganizacao("Papel de convite inválido.", 422)
+        email = normalizar_email(email)
+        if email == sessao.email:
+            raise RecusaNaOrganizacao("Você já faz parte desta organização.", 409)
+        token = _novo_token()
+        convite_id = _novo_id()
+        expira = agora + CONVITE
+        with self.banco.transacao(escrita=True) as c:
+            self._limpar_convites(c, agora)
+            ja_faz_parte = c.execute(
+                "SELECT 1 FROM membros m JOIN usuarios u ON u.id = m.usuario_id "
+                "WHERE m.organizacao_id = ? AND u.email = ?",
+                (sessao.organizacao_id, email),
+            ).fetchone()
+            if ja_faz_parte:
+                raise RecusaNaOrganizacao("Esta pessoa já faz parte da organização.", 409)
+            c.execute("DELETE FROM convites WHERE organizacao_id = ? AND email = ?", (sessao.organizacao_id, email))
+            pendentes = c.execute(
+                "SELECT count(*) AS n FROM convites WHERE organizacao_id = ?", (sessao.organizacao_id,)
+            ).fetchone()["n"]
+            integrantes = c.execute(
+                "SELECT count(*) AS n FROM membros WHERE organizacao_id = ?", (sessao.organizacao_id,)
+            ).fetchone()["n"]
+            if integrantes + pendentes >= MAX_INTEGRANTES:
+                raise RecusaNaOrganizacao(
+                    f"A organização chegou ao limite de {MAX_INTEGRANTES} pessoas, contando os convites pendentes.", 409
+                )
+            c.execute(
+                "INSERT INTO convites (id, organizacao_id, hash, email, papel, criado_por, criado_em, expira_em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    convite_id,
+                    sessao.organizacao_id,
+                    _resumo(token),
+                    email,
+                    papel,
+                    sessao.usuario_id,
+                    _t(agora),
+                    _t(expira),
+                ),
+            )
+        return ConviteNovo(convite_id, token, email, papel, expira)
+
+    def _limpar_convites(self, c: sqlite3.Connection, agora: datetime) -> None:
+        c.execute("DELETE FROM convites WHERE expira_em <= ?", (_t(agora),))
+
+    def _sem_vencidos(self, agora: datetime) -> None:
+        with self.banco.transacao(escrita=True) as c:
+            self._limpar_convites(c, agora)
+
+    def convites(self, organizacao_id: str, agora: datetime) -> list[ConvitePendente]:
+        """Os convites pendentes da organização, o mais novo primeiro. Sem o token, que nem o banco tem."""
+        with self.banco.transacao(escrita=True) as c:
+            self._limpar_convites(c, agora)
+            return [
+                ConvitePendente(r["id"], r["email"], r["papel"], _d(r["criado_em"]), _d(r["expira_em"]))
+                for r in c.execute(
+                    "SELECT id, email, papel, criado_em, expira_em FROM convites WHERE organizacao_id = ? "
+                    "ORDER BY criado_em DESC, id",
+                    (organizacao_id,),
+                )
+            ]
+
+    def cancelar_convite(self, organizacao_id: str, convite_id: str) -> None:
+        with self.banco.transacao(escrita=True) as c:
+            apagado = c.execute(
+                "DELETE FROM convites WHERE id = ? AND organizacao_id = ?", (convite_id, organizacao_id)
+            ).rowcount
+        if apagado != 1:
+            raise RecusaNaOrganizacao("Convite não encontrado.", 404)
+
+    def _convite_da_pessoa(
+        self, c: sqlite3.Connection, sessao: SessaoAtiva, token: str, agora: datetime
+    ) -> sqlite3.Row:
+        """O convite do token, se ainda vale e é para o e-mail de quem entrou. Qualquer outro caso tem a mesma
+        resposta (404): o link vazado para outra pessoa não revela nem a organização. Os vencidos saem antes, numa
+        transação própria (_sem_vencidos): o 404 desfaz a transação em que ele acontece."""
+        linha: sqlite3.Row | None = c.execute(
+            "SELECT v.id, v.organizacao_id, v.email, v.papel, v.expira_em, o.nome FROM convites v "
+            "JOIN organizacoes o ON o.id = v.organizacao_id WHERE v.hash = ?",
+            (_resumo(token),),
+        ).fetchone()
+        if linha is None or linha["email"] != sessao.email:
+            raise RecusaNaOrganizacao(CONVITE_NAO_ACHADO, 404)
+        return linha
+
+    def abrir_convite(self, sessao: SessaoAtiva, token: str, agora: datetime) -> ConviteAberto:
+        self._sem_vencidos(agora)
+        with self.banco.transacao(escrita=True) as c:
+            linha = self._convite_da_pessoa(c, sessao, token, agora)
+        return ConviteAberto(linha["nome"], linha["papel"], _d(linha["expira_em"]))
+
+    def aceitar_convite(self, sessao: SessaoAtiva, token: str, agora: datetime) -> str:
+        """A pessoa entra na organização com o papel do convite, e o link deixa de valer. Devolve o id da
+        organização (a rota troca a sessão para ela). Quem já faz parte só gasta o link, sem mudar de papel."""
+        self._sem_vencidos(agora)
+        with self.banco.transacao(escrita=True) as c:
+            linha = self._convite_da_pessoa(c, sessao, token, agora)
+            c.execute("DELETE FROM convites WHERE id = ?", (linha["id"],))
+            c.execute(
+                "INSERT INTO membros (organizacao_id, usuario_id, papel, desde) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (organizacao_id, usuario_id) DO NOTHING",
+                (linha["organizacao_id"], sessao.usuario_id, linha["papel"], _t(agora)),
+            )
+        return str(linha["organizacao_id"])
+
+    def integrantes(self, organizacao_id: str) -> list[Integrante]:
+        """Quem faz parte da organização, o mais antigo primeiro. Só o dono vê (a rota confere)."""
+        with self.banco.transacao() as c:
+            return [
+                Integrante(r["id"], r["email"], r["papel"], _d(r["desde"]))
+                for r in c.execute(
+                    "SELECT u.id, u.email, m.papel, m.desde FROM membros m JOIN usuarios u ON u.id = m.usuario_id "
+                    "WHERE m.organizacao_id = ? ORDER BY m.desde, u.id",
+                    (organizacao_id,),
+                )
+            ]
+
+    def remover_integrante(self, sessao: SessaoAtiva, usuario_id: str) -> None:
+        """O dono tira alguém da organização: o acesso e as sessões da pessoa nela acabam na hora (antes, a sessão
+        só deixava de valer com um 401 no pedido seguinte). Para sair por conta própria, sair_da_organizacao."""
+        if usuario_id == sessao.usuario_id:
+            raise RecusaNaOrganizacao("Para sair da organização, use Sair desta organização.", 409)
+        with self.banco.transacao(escrita=True) as c:
+            apagado = c.execute(
+                "DELETE FROM membros WHERE organizacao_id = ? AND usuario_id = ? AND papel <> 'dono'",
+                (sessao.organizacao_id, usuario_id),
+            ).rowcount
+            if apagado != 1:
+                raise RecusaNaOrganizacao("Integrante não encontrado.", 404)
+            c.execute(
+                "DELETE FROM sessoes WHERE organizacao_id = ? AND usuario_id = ?", (sessao.organizacao_id, usuario_id)
+            )
+
+    def sair_da_organizacao(self, sessao: SessaoAtiva, token: str, agora: datetime) -> NovaSessao:
+        """A pessoa sai da organização da sessão (a sessão nela acaba). Não sai: da última organização que tem (a
+        conta ficaria sem lugar para entrar; exclua a conta), nem a única pessoa que segura a organização (exclua a
+        empresa ou a conta), nem a única dona com outro membro (passe a posse antes). A sessão que pediu passa
+        para a organização mais antiga que sobra, com um token novo e o mesmo limite total."""
+        with self.banco.transacao(escrita=True) as c:
+            minhas = c.execute(
+                "SELECT count(*) AS n FROM membros WHERE usuario_id = ?", (sessao.usuario_id,)
+            ).fetchone()["n"]
+            if minhas <= 1:
+                raise RecusaNaOrganizacao("Esta é a sua única organização. Para sair dela, exclua a conta.", 409)
+            outros_que_seguram = c.execute(
+                "SELECT count(*) AS n FROM membros WHERE organizacao_id = ? AND usuario_id <> ? "
+                "AND papel IN ('dono', 'membro')",
+                (sessao.organizacao_id, sessao.usuario_id),
+            ).fetchone()["n"]
+            if sessao.papel in PAPEIS_QUE_SEGURAM and outros_que_seguram == 0:
+                raise RecusaNaOrganizacao(
+                    "Você é a única pessoa que mantém esta organização. Exclua a empresa ou a conta.", 409
+                )
+            if sessao.papel == "dono":
+                outros_donos = c.execute(
+                    "SELECT count(*) AS n FROM membros WHERE organizacao_id = ? AND usuario_id <> ? AND papel = 'dono'",
+                    (sessao.organizacao_id, sessao.usuario_id),
+                ).fetchone()["n"]
+                if outros_donos == 0:
+                    raise PosseNaoTransferida
+            c.execute(
+                "DELETE FROM membros WHERE organizacao_id = ? AND usuario_id = ?",
+                (sessao.organizacao_id, sessao.usuario_id),
+            )
+            atual = c.execute("SELECT criada_em, expira_em FROM sessoes WHERE hash = ?", (_resumo(token),)).fetchone()
+            c.execute(
+                "DELETE FROM sessoes WHERE organizacao_id = ? AND usuario_id = ?",
+                (sessao.organizacao_id, sessao.usuario_id),
+            )
+            destino = c.execute(
+                "SELECT organizacao_id FROM membros WHERE usuario_id = ? ORDER BY desde, organizacao_id LIMIT 1",
+                (sessao.usuario_id,),
+            ).fetchone()["organizacao_id"]
+            criada, expira = (
+                (atual["criada_em"], atual["expira_em"]) if atual else (_t(agora), _t(agora + SESSAO_TOTAL))
+            )
+            novo = _novo_token()
+            c.execute(
+                "INSERT INTO sessoes (hash, usuario_id, organizacao_id, criada_em, ultimo_uso, expira_em) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (_resumo(novo), sessao.usuario_id, destino, criada, _t(agora), expira),
+            )
+        return NovaSessao(novo, _d(expira))
+
+    def transferir_posse(self, sessao: SessaoAtiva, usuario_id: str) -> None:
+        """O dono passa a posse a um membro e vira membro. O contador não recebe a posse (decisão 3: ele só
+        sugere); para isso, convide a pessoa como membro."""
+        with self.banco.transacao(escrita=True) as c:
+            alvo = c.execute(
+                "SELECT papel FROM membros WHERE organizacao_id = ? AND usuario_id = ?",
+                (sessao.organizacao_id, usuario_id),
+            ).fetchone()
+            if alvo is None or usuario_id == sessao.usuario_id:
+                raise RecusaNaOrganizacao("Integrante não encontrado.", 404)
+            if alvo["papel"] != "membro":
+                raise RecusaNaOrganizacao(
+                    "Só um membro recebe a posse. O contador só sugere; convide a pessoa como membro.", 422
+                )
+            c.execute(
+                "UPDATE membros SET papel = 'dono' WHERE organizacao_id = ? AND usuario_id = ?",
+                (sessao.organizacao_id, usuario_id),
+            )
+            c.execute(
+                "UPDATE membros SET papel = 'membro' WHERE organizacao_id = ? AND usuario_id = ?",
+                (sessao.organizacao_id, sessao.usuario_id),
+            )
+
+    def remover_contadores(self, organizacao_id: str) -> int:
+        """A organização ficou sem empresa: o contador perde o acesso (decisão da exclusão, item 6), e as sessões
+        dele nela acabam. Os convites de contador pendentes também saem."""
+        with self.banco.transacao(escrita=True) as c:
+            contadores = [
+                r["usuario_id"]
+                for r in c.execute(
+                    "SELECT usuario_id FROM membros WHERE organizacao_id = ? AND papel = 'contador'", (organizacao_id,)
+                )
+            ]
+            for usuario_id in contadores:
+                c.execute(
+                    "DELETE FROM membros WHERE organizacao_id = ? AND usuario_id = ?", (organizacao_id, usuario_id)
+                )
+                c.execute(
+                    "DELETE FROM sessoes WHERE organizacao_id = ? AND usuario_id = ?", (organizacao_id, usuario_id)
+                )
+            c.execute("DELETE FROM convites WHERE organizacao_id = ? AND papel = 'contador'", (organizacao_id,))
+        return len(contadores)
 
     # -- administração ----------------------------------------------------------------------------------
 

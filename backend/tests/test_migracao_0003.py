@@ -58,7 +58,7 @@ def test_a_0003_preserva_os_dados_e_as_cascatas(tmp_path: Path) -> None:
     assert set(contagens.values()) == {1}
 
     migrado = Banco(antes_da_0003.caminho)
-    assert migrado.migrar() == ["0003_empresa_propria.sql"]
+    assert migrado.migrar() == ["0003_empresa_propria.sql", "0004_sugestoes.sql"]
     assert _contagens(migrado) == contagens
     with migrado.transacao() as c:
         assert c.execute("PRAGMA foreign_key_check").fetchall() == []

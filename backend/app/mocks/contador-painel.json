@@ -69,7 +69,9 @@
         },
         "criadoEm": "2027-03-16T12:00:00Z",
         "aplicadoEm": null
-      }
+      },
+      "organizacao": null,
+      "papel": null
     },
     {
       "empresa": {
@@ -140,7 +142,9 @@
         },
         "criadoEm": "2027-03-16T12:00:00Z",
         "aplicadoEm": null
-      }
+      },
+      "organizacao": null,
+      "papel": null
     },
     {
       "empresa": {
@@ -155,7 +159,9 @@
       "alertasAbertos": 0,
       "alertasAplicados": 0,
       "ultimaNota": "2027-03-05T11:00:00-03:00",
-      "alertaMaisRecente": null
+      "alertaMaisRecente": null,
+      "organizacao": null,
+      "papel": null
     }
   ],
   "aviso": "Dados fictícios de demonstração (P10): empresas, CNPJs, preços e custos não são reais."

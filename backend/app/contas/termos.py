@@ -5,10 +5,13 @@ contrato como o único valor aceito em `termosAceitos` (enum do OpenAPI). Assim,
 (`esquema.gen.ts`) só compila com a versão daqui.
 
 Mudar o texto dos termos pede uma versão nova, aqui e na tela, no mesmo PR. Quem aceitou uma versão anterior
-continua com ela gravada; pedir o aceite de novo fica para quando houver a primeira mudança.
+continua com ela gravada até aceitar a nova (POST /conta/termos); o GET /conta diz se a aceita é a atual.
+
+Versões: 2026-11-26 (C2, B0); 2026-11-28 (3c-B: a empresa que a pessoa representa, o contador que só sugere, os
+convites e o chat com IA).
 """
 
-VERSAO_TERMOS = "2026-11-26"
+VERSAO_TERMOS = "2026-11-28"
 
 MENSAGEM_VERSAO_ANTIGA = "Os termos de uso mudaram. Recarregue a página, leia a versão atual e aceite de novo."
 

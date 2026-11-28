@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app.agente import provedor as modulo_provedor
 from app.agente.tipos import ChamadaFerramenta, Pedido, RespostaModelo
 from app.config import Configuracao, configuracao
+from app.contas.aviso_ia import VERSAO_AVISO_IA
 from app.contrato import ChatResposta
 from app.dados_demo import carregar_distribuidora
 from app.main import app
@@ -53,7 +54,8 @@ def contexto(regime: str = "simples_hibrido", itens: list[str] | None = None) ->
 
 
 def perguntar(texto: str, ctx: dict[str, Any] | None = None, status: int = 200) -> ChatResposta:
-    corpo: dict[str, Any] = {"mensagens": [{"papel": "usuario", "texto": texto}]}
+    # O visitante marcou a caixa do aviso do chat com IA (3c-B): sem ela, um provedor de IA nem é chamado.
+    corpo: dict[str, Any] = {"mensagens": [{"papel": "usuario", "texto": texto}], "aceiteIa": VERSAO_AVISO_IA}
     if ctx is not None:
         corpo["contexto"] = ctx
     r = cliente.post("/chat", json=corpo)
@@ -321,7 +323,8 @@ def test_definicoes_das_ferramentas_sao_json_schema(usar_script) -> None:
 
 def test_provedor_desconhecido_responde_503(motores_falsos) -> None:
     app.dependency_overrides[configuracao] = lambda: Configuracao(modo="real", llm_provedor="nao-existe")
-    r = cliente.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]})
+    corpo = {"mensagens": [{"papel": "usuario", "texto": "oi"}], "aceiteIa": VERSAO_AVISO_IA}
+    r = cliente.post("/chat", json=corpo)
     assert r.status_code == 503 and "roteiro" in r.json()["detail"]
 
 

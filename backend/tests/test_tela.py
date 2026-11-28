@@ -296,7 +296,7 @@ def test_migracao_0002_preserva_os_precos_e_as_regras(tmp_path: Path) -> None:
             " VALUES ('36817420000113', 'a', '27.90', '2027-03-01T03:00:00+00:00', 'semente')"
         )
     # A 0003 (C3-B) vem junto: um banco da 0001 recebe todas as que faltam, em ordem.
-    assert Banco(caminho).migrar() == ["0002_tela.sql", "0003_empresa_propria.sql"]
+    assert Banco(caminho).migrar() == ["0002_tela.sql", "0003_empresa_propria.sql", "0004_sugestoes.sql"]
     with sqlite3.connect(caminho) as c:
         assert c.execute("SELECT valor_unitario, origem FROM precos").fetchall() == [("27.90", "semente")]
         with pytest.raises(sqlite3.IntegrityError, match="não se altera"):

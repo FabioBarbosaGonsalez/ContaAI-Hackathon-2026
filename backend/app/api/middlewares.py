@@ -42,6 +42,14 @@ ROTAS_LIMITADAS = (
     "/referencias/",  # C3-B: UF, município e atividade, dos motores
     "/clientes",  # C3-B: os clientes B2B gravam e consultam o município no motor
     "/saude",  # C3-B, etapa 9: consulta a versão dos dois motores a cada pedido
+    # 3c-B: o seletor, os convites, os integrantes e a posse mudam o contas.db. O código do convite tem 256 bits
+    # sorteados (não dá para adivinhar), e o limite geral segura quem insistir.
+    "/conta/organizacao",
+    "/conta/termos",
+    "/conta/ia",
+    "/organizacao/",
+    "/convites/",
+    "/sugestoes",  # 3c-B: a sugestão de classificação consulta os dados abertos do motor RR
     *ROTAS_ENTRADA,
 )
 # Cookie da sessão (app.api.dependencias.COOKIE_SESSAO; repetido aqui para o middleware não importar as rotas).

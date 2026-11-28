@@ -6,7 +6,8 @@ Para ligar um provedor (Claude, Gemini, um compatível com a API da OpenAI etc.)
 2. registrar a fábrica em PROVEDORES abaixo;
 3. configurar no backend/.env: CONTAAI_LLM_PROVEDOR, CONTAAI_LLM_MODELO, CONTAAI_LLM_CHAVE
    (e CONTAAI_LLM_URL, se o provedor precisar);
-4. rodar tests/test_provedores.py, que vale para todo adaptador registrado, e a bateria de
+4. rodar tests/test_rotas_e2.py::test_todo_provedor_registrado_segue_a_interface (vale para todo adaptador
+   registrado), os testes próprios do adaptador (ex.: tests/test_provedor_claude.py, com httpx.MockTransport) e a bateria de
    perguntas com o provedor real (uv run pytest -m llm), que gasta crédito.
 
 Nada mais muda: ferramentas, loop, verificador e contrato são os mesmos para todos.
@@ -50,8 +51,15 @@ def _roteiro(cfg: Configuracao, http: httpx.AsyncClient) -> ProvedorLLM:
     return Roteiro()
 
 
-# Provedores disponíveis. A IA real entra aqui quando o time escolher (ADR 0006).
-PROVEDORES: dict[str, Fabrica] = {"roteiro": _roteiro}
+def _claude(cfg: Configuracao, http: httpx.AsyncClient) -> ProvedorLLM:
+    from app.agente.provedores.claude import Claude
+
+    return Claude(cfg, http)
+
+
+# Provedores disponíveis (ADR 0006). O Claude entrou na 3c-B (ADR 0019); o Gemini ficou de fora: o nível gratuito usa
+# o conteúdo para melhorar os produtos do Google, com revisão humana, e pede que nada confidencial seja enviado.
+PROVEDORES: dict[str, Fabrica] = {"roteiro": _roteiro, "claude": _claude}
 
 
 def criar_provedor(cfg: Configuracao, http: httpx.AsyncClient) -> ProvedorLLM:

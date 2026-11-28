@@ -278,5 +278,7 @@
   "simulado": false,
   "avisoSimulacao": null,
   "premissas": [],
-  "aviso": "Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador."
+  "aviso": "Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.",
+  "avisoIa": null,
+  "perguntasRestantes": null
 }

@@ -16,6 +16,7 @@ from datetime import datetime
 
 from app.contas.servico import Contas
 from app.contrato import (
+    AceiteIaDaConta,
     ContaDadosResposta,
     DadosDaPessoa,
     EmpresaExportada,
@@ -57,7 +58,9 @@ def montar(
     organizacoes = []
     for org in pessoa.organizacoes:
         empresas = []
-        if org.acessos:
+        # O contador leva só o vínculo: as empresas são do cliente (o arquivo é dos dados de quem pede, LGPD art. 18
+        # II e V). As sugestões que ele escreveu vão no arquivo do cliente, com o e-mail dele.
+        if org.acessos and org.papel != "contador":
             repo = Repositorio(banco_da_organizacao(org.id))
             with repo.leitura() as s:
                 for cnpj, desde in org.acessos:
@@ -83,6 +86,9 @@ def montar(
             criadaEm=pessoa.criada_em,
             situacao=pessoa.situacao,
             termos=TermosDaConta(versao=pessoa.termos[0], aceitosEm=pessoa.termos[1]) if pessoa.termos else None,
+            aceiteIa=AceiteIaDaConta(versao=pessoa.aceite_ia[0], aceitoEm=pessoa.aceite_ia[1])
+            if pessoa.aceite_ia
+            else None,
             segundoFatorConfirmadoEm=pessoa.segundo_fator_confirmado_em,
             codigosRecuperacaoRestantes=pessoa.codigos_restantes,
             tentativas=tentativas,

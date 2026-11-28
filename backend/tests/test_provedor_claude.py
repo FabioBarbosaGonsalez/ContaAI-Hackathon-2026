@@ -1,0 +1,423 @@
+"""O adaptador do Claude e a cota do chat (3c-B, etapa 8; ADR 0019). Sem rede: httpx.MockTransport com respostas no
+formato da documentação da API de Mensagens. Nenhum teste aqui gasta crédito (a bateria com a IA real é a `-m llm`)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from datetime import timedelta
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.agente.cota import AVISO_IA_FALHOU, AVISO_SEM_ACEITE, AVISO_SEM_COTA, AVISO_SEM_CREDITO, dia_de_brasilia
+from app.agente.provedor import ProvedorFalhou
+from app.agente.provedores.claude import MODELO_PADRAO, NAO_EXECUTADA, VERSAO_DA_API, Claude, SemCredito
+from app.agente.tipos import ChamadaFerramenta, DefinicaoFerramenta, Mensagem, Pedido, ResultadoFerramenta
+from app.api import dependencias
+from app.api.rotas import agente as rotas_agente
+from app.config import Configuracao, configuracao
+from app.contas.aviso_ia import TEXTO_AVISO_IA, VERSAO_AVISO_IA
+from app.main import app
+from tests.test_contas import INICIO, Relogio
+from tests.test_empresa_propria import com_conta
+
+CHAVE = "chave-de-teste-nunca-real"
+FERRAMENTA = DefinicaoFerramenta("listar_alertas", "Lista os alertas.", {"type": "object", "properties": {}})
+RACIOCINIO = {"type": "thinking", "thinking": "", "signature": "assinatura-opaca"}
+
+
+def _pedido(mensagens: list[Mensagem], ferramentas: list[DefinicaoFerramenta] | None = None) -> Pedido:
+    return Pedido(
+        sistema="instruções",
+        mensagens=mensagens,
+        ferramentas=[FERRAMENTA] if ferramentas is None else ferramentas,
+        max_tokens=4096,
+    )
+
+
+def _texto(texto: str, **kw: Any) -> dict[str, Any]:
+    return {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": MODELO_PADRAO,
+        "content": [RACIOCINIO, {"type": "text", "text": texto}],
+        "stop_reason": "end_turn",
+        "usage": {"input_tokens": 100, "output_tokens": 20},
+    } | kw
+
+
+def _ferramenta() -> dict[str, Any]:
+    return _texto("") | {
+        "content": [RACIOCINIO, {"type": "tool_use", "id": "toolu_1", "name": "listar_alertas", "input": {}}],
+        "stop_reason": "tool_use",
+    }
+
+
+def _claude(handler: Callable[[httpx.Request], httpx.Response], **cfg: Any) -> tuple[Claude, httpx.AsyncClient]:
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return Claude(Configuracao(llm_provedor="claude", llm_chave=CHAVE, **cfg), http), http
+
+
+def _rodar(provedor: Claude, http: httpx.AsyncClient, pedido: Pedido):  # type: ignore[no-untyped-def]
+    async def uma() -> Any:
+        async with http:
+            return await provedor.responder(pedido)
+
+    return asyncio.run(uma())
+
+
+# -- o formato do pedido ----------------------------------------------------------------------------------
+
+
+def test_o_pedido_segue_a_api_de_mensagens() -> None:
+    vistos: list[httpx.Request] = []
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        vistos.append(r)
+        return httpx.Response(200, json=_texto("Olá."))
+
+    provedor, http = _claude(handler)
+    resposta = _rodar(provedor, http, _pedido([Mensagem(papel="usuario", texto="oi")]))
+    assert resposta.texto == "Olá." and resposta.tokens_entrada == 100
+    pedido = vistos[0]
+    assert str(pedido.url) == "https://api.anthropic.com/v1/messages"
+    assert pedido.headers["x-api-key"] == CHAVE and pedido.headers["anthropic-version"] == VERSAO_DA_API
+    assert "anthropic-beta" not in pedido.headers  # os fallbacks ficam desligados por padrão
+    corpo = json.loads(pedido.content)
+    assert corpo["model"] == "claude-sonnet-5-5" and corpo["system"] == "instruções" and corpo["max_tokens"] == 4096
+    assert corpo["output_config"] == {"effort": "medium"} and "fallbacks" not in corpo
+    assert corpo["messages"] == [{"role": "user", "content": "oi"}]
+    # O cache: um marcador no fim das ferramentas (iguais para todos) e o automático no topo.
+    assert corpo["tools"] == [
+        {
+            "name": "listar_alertas",
+            "description": "Lista os alertas.",
+            "input_schema": FERRAMENTA.esquema,
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
+    assert corpo["cache_control"] == {"type": "ephemeral"}
+    # A versão 2026-10-21 recusa temperature, top_p e top_k; e nada de "thinking" desligado (400 nos modelos 5.5).
+    assert not {"temperature", "top_p", "top_k", "thinking", "tool_choice"} & set(corpo)
+
+
+def test_a_conversa_volta_sem_mudar_e_a_ultima_rodada_usa_tool_choice_none() -> None:
+    """Raciocínio preservado: os blocos voltam como vieram e as ferramentas não mudam dentro da conversa."""
+    corpos: list[dict[str, Any]] = []
+    respostas = iter([_ferramenta(), _texto("Nenhum alerta aberto.")])
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        corpos.append(json.loads(r.content))
+        return httpx.Response(200, json=next(respostas))
+
+    provedor, http = _claude(handler)
+
+    async def conversa() -> None:
+        async with http:
+            primeira = await provedor.responder(_pedido([Mensagem(papel="usuario", texto="alertas?")]))
+            assert primeira.chamadas == (ChamadaFerramenta("toolu_1", "listar_alertas", {}),)
+            historico = [
+                Mensagem(papel="usuario", texto="alertas?"),
+                Mensagem(papel="assistente", chamadas=primeira.chamadas, extras=primeira.extras),
+                Mensagem(
+                    papel="ferramenta", resultados=(ResultadoFerramenta("toolu_1", "listar_alertas", {"alertas": []}),)
+                ),
+            ]
+            await provedor.responder(_pedido(historico, ferramentas=[]))  # a última rodada: "só texto"
+
+    asyncio.run(conversa())
+    segunda = corpos[1]
+    assert segunda["messages"][1] == {"role": "assistant", "content": _ferramenta()["content"]}  # como veio
+    assert segunda["messages"][2]["content"] == [
+        {"type": "tool_result", "tool_use_id": "toolu_1", "content": '{"alertas": []}', "is_error": False}
+    ]
+    assert segunda["tools"] == corpos[0]["tools"] and segunda["tool_choice"] == {"type": "none"}
+    assert segunda["system"] == corpos[0]["system"]
+
+
+def test_chamada_cortada_pelo_limite_recebe_um_resultado_de_erro() -> None:
+    """O loop corta as chamadas no limite por mensagem; a API exige um tool_result para cada tool_use."""
+    duas = [RACIOCINIO] + [
+        {"type": "tool_use", "id": f"toolu_{i}", "name": "listar_alertas", "input": {}} for i in (1, 2)
+    ]
+    provedor, _ = _claude(lambda r: httpx.Response(200, json=_texto("ok")))
+    corpo = provedor.corpo(
+        _pedido(
+            [
+                Mensagem(papel="usuario", texto="x"),
+                Mensagem(papel="assistente", extras={"conteudo": duas}),
+                Mensagem(papel="ferramenta", resultados=(ResultadoFerramenta("toolu_1", "listar_alertas", {}),)),
+            ]
+        )
+    )
+    resultados = corpo["messages"][2]["content"]
+    assert [(r["tool_use_id"], r["is_error"]) for r in resultados] == [("toolu_1", False), ("toolu_2", True)]
+    assert json.loads(resultados[1]["content"]) == NAO_EXECUTADA
+
+
+def test_a_configuracao_muda_o_modelo_o_esforco_os_fallbacks_e_o_cache() -> None:
+    provedor, _ = _claude(
+        lambda r: httpx.Response(200),
+        llm_modelo="claude-haiku-5-5",
+        llm_esforco="low",
+        llm_fallbacks=True,
+        llm_cache=False,
+    )
+    corpo = provedor.corpo(_pedido([Mensagem(papel="usuario", texto="x")]))
+    assert corpo["model"] == "claude-haiku-5-5" and corpo["output_config"] == {"effort": "low"}
+    assert corpo["fallbacks"] == "default"
+    assert "cache_control" not in corpo and "cache_control" not in corpo["tools"][0]
+
+
+# -- as falhas ---------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("status", "corpo", "sem_credito", "trecho"),
+    [
+        (402, {"type": "error", "error": {"type": "billing_error", "message": "x"}}, True, "crédito"),
+        (
+            429,
+            {
+                "type": "error",
+                "error": {
+                    "type": "rate_limit_error",
+                    "message": "x",
+                    "details": {"error_code": "enforced_spend_limit_reached"},
+                },
+            },
+            True,
+            "crédito",
+        ),
+        (429, {"type": "error", "error": {"type": "rate_limit_error", "message": "x"}}, False, "pedidos demais"),
+        (401, {"type": "error", "error": {"type": "authentication_error", "message": "x"}}, False, "chave"),
+        (529, {"type": "error", "error": {"type": "overloaded_error", "message": "x"}}, False, "indisponível"),
+        (400, {"type": "error", "error": {"type": "invalid_request_error", "message": CHAVE}}, False, "recusou"),
+        (500, "não é JSON", False, "indisponível"),
+    ],
+)
+def test_as_falhas_viram_frases_sem_a_chave(status: int, corpo: Any, sem_credito: bool, trecho: str) -> None:
+    def handler(r: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json=corpo) if isinstance(corpo, dict) else httpx.Response(status, text=corpo)
+
+    provedor, http = _claude(handler)
+    with pytest.raises(ProvedorFalhou) as erro:
+        _rodar(provedor, http, _pedido([Mensagem(papel="usuario", texto="x")]))
+    assert isinstance(erro.value, SemCredito) is sem_credito
+    assert trecho in erro.value.mensagem
+    assert CHAVE not in erro.value.mensagem and "anthropic.com" not in erro.value.mensagem
+
+
+@pytest.mark.parametrize(
+    ("resposta", "trecho"),
+    [
+        (_texto("") | {"stop_reason": "refusal", "content": []}, "não respondeu"),
+        (_texto("") | {"stop_reason": "max_tokens", "content": [RACIOCINIO]}, "limite de tamanho"),
+        ({"sem": "conteudo"}, "não reconhece"),
+    ],
+)
+def test_recusa_resposta_cortada_e_formato_estranho(resposta: dict[str, Any], trecho: str) -> None:
+    provedor, http = _claude(lambda r: httpx.Response(200, json=resposta))
+    with pytest.raises(ProvedorFalhou) as erro:
+        _rodar(provedor, http, _pedido([Mensagem(papel="usuario", texto="x")]))
+    assert trecho in erro.value.mensagem
+
+
+def test_rede_fora_e_tempo_esgotado() -> None:
+    def cai(r: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("sem rede", request=r)
+
+    def demora(r: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("devagar", request=r)
+
+    for handler, trecho in ((cai, "Não foi possível"), (demora, "demorou")):
+        provedor, http = _claude(handler)
+        with pytest.raises(ProvedorFalhou) as erro:
+            _rodar(provedor, http, _pedido([Mensagem(papel="usuario", texto="x")]))
+        assert trecho in erro.value.mensagem
+
+
+# -- a cota no chat ---------------------------------------------------------------------------------------
+
+
+class Api:
+    """O Claude falso: conta as chamadas e responde com o que o teste mandar."""
+
+    def __init__(self) -> None:
+        self.chamadas = 0
+        self.resposta: Callable[[], httpx.Response] = lambda: httpx.Response(200, json=_texto("Resposta da IA."))
+
+    def handler(self, r: httpx.Request) -> httpx.Response:
+        self.chamadas += 1
+        return self.resposta()
+
+
+@pytest.fixture
+def ia(motores_falsos, monkeypatch: pytest.MonkeyPatch) -> tuple[Api, Relogio]:
+    api, relogio = Api(), Relogio()
+    cfg = Configuracao(
+        modo="real", llm_provedor="claude", llm_chave=CHAVE, cota_chat_por_dia=3, cota_chat_demo_por_dia=2
+    )
+    app.dependency_overrides[configuracao] = lambda: cfg
+
+    @asynccontextmanager
+    async def http_falso(_timeout: float):  # type: ignore[no-untyped-def]
+        async with httpx.AsyncClient(transport=httpx.MockTransport(api.handler)) as http:
+            yield http
+
+    monkeypatch.setattr(rotas_agente, "http_interno", http_falso)
+    for modulo in (rotas_agente, dependencias):
+        monkeypatch.setattr(modulo, "agora_utc", relogio)
+    from app.api.rotas import contas as rotas_contas
+
+    monkeypatch.setattr(rotas_contas, "agora_utc", relogio)
+    assert TestClient(app).post("/demo/restaurar").status_code == 200
+    return api, relogio
+
+
+def com_ia(relogio: Relogio, email: str = "ana@exemplo.com.br") -> TestClient:
+    """Uma conta que aceitou o aviso do chat com IA (LGPD, art. 33, VIII)."""
+    c = com_conta(relogio, email)
+    assert c.post("/conta/ia", json={"aceiteIa": VERSAO_AVISO_IA}).status_code == 200
+    return c
+
+
+def _chat(c: TestClient, aceite: str | None = VERSAO_AVISO_IA) -> dict[str, Any]:
+    corpo: dict[str, Any] = {"mensagens": [{"papel": "usuario", "texto": "Tem algum alerta?"}]}
+    if aceite is not None:
+        corpo["aceiteIa"] = aceite  # vale só sem conta; com a conta, o aceite gravado
+    r = c.post("/chat", json=corpo)
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+def test_a_conta_tem_a_cota_do_dia_e_depois_o_roteiro_responde(ia) -> None:
+    api, relogio = ia
+    ana = com_ia(relogio)
+    vistas = [_chat(ana) for _ in range(4)]
+    assert [(v["provedor"], v["perguntasRestantes"]) for v in vistas[:3]] == [
+        ("claude", 2),
+        ("claude", 1),
+        ("claude", 0),
+    ]
+    assert (vistas[3]["provedor"], vistas[3]["avisoIa"], vistas[3]["perguntasRestantes"]) == (
+        "roteiro",
+        AVISO_SEM_COTA,
+        0,
+    )
+    assert api.chamadas == 3
+    # A meia-noite de Brasília (03:00 UTC) devolve a cota; a de UTC, não.
+    assert dia_de_brasilia(INICIO) == "2026-11-26"
+    relogio.agora = INICIO.replace(hour=23, minute=59) + timedelta(hours=3)  # 02:59 UTC do dia 27 = 23:59 em Brasília
+    assert _chat(com_ia(relogio, "bia@exemplo.com.br"))["provedor"] == "claude"  # outra pessoa tem a cota dela
+    relogio.andar(minutes=2)
+    ana = com_ia(relogio, "caio@exemplo.com.br")
+    assert _chat(ana)["perguntasRestantes"] == 2
+
+
+def test_a_demonstracao_soma_um_teto_so(ia) -> None:
+    api, _ = ia
+    anonimo = TestClient(app)
+    espaco = anonimo.post("/espacos").json()["id"]
+    no_espaco = TestClient(app, headers={"X-ContaAI-Espaco": espaco})
+    assert [_chat(anonimo)["provedor"], _chat(no_espaco)["provedor"], _chat(anonimo)["provedor"]] == [
+        "claude",
+        "claude",
+        "roteiro",
+    ]
+    assert api.chamadas == 2
+
+
+def test_sem_credito_o_roteiro_responde_sem_insistir_e_a_pergunta_nao_conta(ia) -> None:
+    api, relogio = ia
+    api.resposta = lambda: httpx.Response(
+        402, json={"type": "error", "error": {"type": "billing_error", "message": "x"}}
+    )
+    ana = com_ia(relogio)
+    primeira = _chat(ana)
+    assert (primeira["provedor"], primeira["avisoIa"]) == ("roteiro", AVISO_SEM_CREDITO)
+    assert _chat(ana)["avisoIa"] == AVISO_SEM_CREDITO and api.chamadas == 1  # não chamou a API de novo
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        assert c.execute("SELECT coalesce(sum(perguntas), 0) FROM uso_do_chat").fetchone()[0] == 0
+    relogio.andar(hours=1, minutes=1)  # a pausa acabou: a IA é tentada de novo
+    api.resposta = lambda: httpx.Response(200, json=_texto("Voltei."))
+    bia = com_ia(relogio, "bia@exemplo.com.br")  # a sessão da Ana venceu (30 min sem uso)
+    assert _chat(bia)["provedor"] == "claude"
+
+
+def test_a_ia_fora_do_ar_nao_gasta_a_cota(ia) -> None:
+    api, relogio = ia
+    api.resposta = lambda: httpx.Response(
+        529, json={"type": "error", "error": {"type": "overloaded_error", "message": "x"}}
+    )
+    ana = com_ia(relogio)
+    resposta = _chat(ana)
+    assert (resposta["provedor"], resposta["avisoIa"], resposta["perguntasRestantes"]) == (
+        "roteiro",
+        AVISO_IA_FALHOU,
+        3,
+    )
+
+
+def test_sem_chave_continua_503(motores_falsos) -> None:
+    app.dependency_overrides[configuracao] = lambda: Configuracao(modo="real", llm_provedor="claude")
+    corpo = {"mensagens": [{"papel": "usuario", "texto": "oi"}], "aceiteIa": VERSAO_AVISO_IA}
+    r = TestClient(app).post("/chat", json=corpo)
+    assert r.status_code == 503 and "CONTAAI_LLM_CHAVE" in r.json()["detail"]
+
+
+def test_a_cota_sai_junto_com_a_conta(ia) -> None:
+    _, relogio = ia
+    ana = com_ia(relogio)
+    _chat(ana)
+    assert ana.post("/conta/excluir", json={"senha": "cavalo bateria grampo"}).status_code == 204
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        assert c.execute("SELECT count(*) FROM uso_do_chat").fetchone()[0] == 0
+
+
+# -- o consentimento e o token ------------------------------------------------------------------------------
+
+
+def test_sem_o_aceite_nada_vai_a_ia(ia) -> None:
+    api, relogio = ia
+    ana = com_conta(relogio)  # sem o aceite gravado; a caixa da demonstração não vale para a conta
+    r = _chat(ana)
+    assert (r["provedor"], r["avisoIa"]) == ("roteiro", AVISO_SEM_ACEITE)
+    assert _chat(TestClient(app), aceite=None)["avisoIa"] == AVISO_SEM_ACEITE
+    assert api.chamadas == 0
+    # Aceitar e retirar (LGPD, art. 8º, § 5º): vale na hora.
+    conta = ana.post("/conta/ia", json={"aceiteIa": VERSAO_AVISO_IA}).json()
+    assert conta["aceiteIa"]["versao"] == VERSAO_AVISO_IA and conta["avisoIa"] == TEXTO_AVISO_IA
+    assert _chat(ana)["provedor"] == "claude"
+    assert ana.post("/conta/ia/retirar").json()["aceiteIa"] is None
+    assert _chat(ana)["provedor"] == "roteiro" and api.chamadas == 1
+    r = ana.post("/conta/ia", json={"aceiteIa": "2020-01-01"})
+    assert r.status_code == 422
+
+
+def test_a_conta_nao_precisa_do_token_da_demonstracao(motores_falsos, monkeypatch: pytest.MonkeyPatch) -> None:
+    from pydantic import SecretStr
+
+    relogio = Relogio()
+    for modulo in (rotas_agente, dependencias):
+        monkeypatch.setattr(modulo, "agora_utc", relogio)
+    from app.api.rotas import contas as rotas_contas
+
+    monkeypatch.setattr(rotas_contas, "agora_utc", relogio)
+    app.dependency_overrides[configuracao] = lambda: Configuracao(modo="real", token_demo=SecretStr("segredo-da-demo"))
+    assert TestClient(app).post("/demo/restaurar", headers={"X-ContaAI-Token": "segredo-da-demo"}).status_code == 200
+    ana = com_conta(relogio)
+    assert ana.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}).status_code == 200
+    anonimo = TestClient(app)
+    assert anonimo.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}).status_code == 401
+    espaco = anonimo.post("/espacos").json()["id"]
+    r = ana.post(
+        "/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}, headers={"X-ContaAI-Espaco": espaco}
+    )
+    assert r.status_code == 401  # no espaço vale a regra da demonstração

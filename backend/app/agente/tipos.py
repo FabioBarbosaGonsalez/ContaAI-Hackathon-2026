@@ -46,6 +46,9 @@ class Mensagem:
     texto: str = ""
     chamadas: tuple[ChamadaFerramenta, ...] = ()
     resultados: tuple[ResultadoFerramenta, ...] = ()
+    # Só na mensagem "assistente": os `extras` da RespostaModelo que a produziu, devolvidos sem mudança ao mesmo
+    # provedor (o Claude exige os blocos de raciocínio como vieram, ADR 0019). Outro provedor ignora.
+    extras: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

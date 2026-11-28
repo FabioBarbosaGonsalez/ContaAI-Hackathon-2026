@@ -53,8 +53,20 @@ EDICAO = {
     "POST /clientes",
     "PATCH /clientes/{cnpj_cliente}",
     "POST /clientes/{cnpj_cliente}/excluir",
+    # 3c-B: decidir a sugestão do contador é editar a empresa.
+    "POST /sugestoes/{sugestao_id}/aceitar",
+    "POST /sugestoes/{sugestao_id}/recusar",
 }
 ADMINISTRACAO = {"POST /empresas", "PATCH /empresas/{cnpj}", "POST /empresas/{cnpj}/excluir"}
+# 3c-B: só o contador sugere (os testes ficam em test_sugestoes.py).
+SUGESTAO = {"POST /sugestoes"}
+# 3c-B: a organização no contas.db, só do dono (os testes de papel ficam em test_organizacao.py).
+DONO_DA_ORGANIZACAO = {
+    "POST /organizacao/convites",
+    "POST /organizacao/convites/{convite_id}/cancelar",
+    "POST /organizacao/integrantes/{integrante_id}/remover",
+    "POST /organizacao/posse",
+}
 # Não gravam no banco da organização: cálculos, a explicação e o chat (só leem), os espaços de avaliação, a
 # restauração da demonstração (403 com a sessão) e a própria conta (cada pessoa só mexe na dela).
 FORA_DO_BANCO_DA_ORGANIZACAO = {
@@ -73,6 +85,15 @@ FORA_DO_BANCO_DA_ORGANIZACAO = {
     "DELETE /sessoes",
     "POST /conta/excluir",
     "POST /conta/dados",
+    # 3c-B: cada pessoa troca de organização, abre e aceita o convite dela e sai (só a própria participação).
+    "POST /conta/organizacao",
+    "POST /convites/abrir",
+    "POST /convites/aceitar",
+    "POST /organizacao/sair",
+    # 3c-B: os termos novos e o aviso do chat com IA (cada pessoa, os dela).
+    "POST /conta/termos",
+    "POST /conta/ia",
+    "POST /conta/ia/retirar",
 }
 
 
@@ -215,6 +236,8 @@ def _pedidos_de_edicao(item_id: str) -> dict[str, Callable[[TestClient], Respons
         "POST /clientes": lambda c: c.post("/clientes", json=corpo_cliente([item_id])),
         "PATCH /clientes/{cnpj_cliente}": lambda c: c.patch(f"/clientes/{CLIENTE}", json=cnpj | {"razaoSocial": "X"}),
         "POST /clientes/{cnpj_cliente}/excluir": lambda c: c.post(f"/clientes/{CLIENTE}/excluir", json=cnpj),
+        "POST /sugestoes/{sugestao_id}/aceitar": lambda c: c.post(f"/sugestoes/{'a' * 32}/aceitar", json=cnpj),
+        "POST /sugestoes/{sugestao_id}/recusar": lambda c: c.post(f"/sugestoes/{'a' * 32}/recusar", json=cnpj),
     }
 
 
@@ -277,8 +300,9 @@ def _rotas_que_mudam() -> set[str]:
 
 
 def test_toda_rota_que_muda_o_estado_esta_classificada() -> None:
-    assert not EDICAO & ADMINISTRACAO and not (EDICAO | ADMINISTRACAO) & FORA_DO_BANCO_DA_ORGANIZACAO
-    assert _rotas_que_mudam() == EDICAO | ADMINISTRACAO | FORA_DO_BANCO_DA_ORGANIZACAO
+    grupos = [EDICAO, ADMINISTRACAO, SUGESTAO, DONO_DA_ORGANIZACAO, FORA_DO_BANCO_DA_ORGANIZACAO]
+    assert sum(len(g) for g in grupos) == len(set().union(*grupos)), "uma rota em dois grupos"
+    assert _rotas_que_mudam() == set().union(*grupos)
 
 
 def test_o_contrato_declara_o_403_de_cada_papel_e_o_do_csrf() -> None:
@@ -292,9 +316,12 @@ def test_o_contrato_declara_o_403_de_cada_papel_e_o_do_csrf() -> None:
     for rota in EDICAO:
         descricao = recusa(rota)
         assert descricao is not None and "papel" in descricao and "contra CSRF" in descricao, rota
-    for rota in ADMINISTRACAO:
+    for rota in ADMINISTRACAO | DONO_DA_ORGANIZACAO:
         descricao = recusa(rota)
         assert descricao is not None and "Só o dono" in descricao and "contra CSRF" in descricao, rota
+    for rota in SUGESTAO:
+        descricao = recusa(rota)
+        assert descricao is not None and "Só o contador" in descricao and "contra CSRF" in descricao, rota
     for rota in FORA_DO_BANCO_DA_ORGANIZACAO:
         descricao = recusa(rota)
         assert descricao is not None and "contra CSRF" in descricao, rota  # o DELETE das sessões também

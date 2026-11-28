@@ -5101,6 +5101,2197 @@
         }
       }
     },
+    "/conta/termos": {
+      "post": {
+        "tags": [
+          "contas"
+        ],
+        "summary": "Aceitar Termos",
+        "description": "Aceita a versão atual dos termos de uso (quando ela muda, o GET /conta traz `termosAtuais: false`).",
+        "operationId": "aceitar_termos_conta_termos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AceitarTermosRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conta/ia": {
+      "post": {
+        "tags": [
+          "contas"
+        ],
+        "summary": "Aceitar Ia",
+        "description": "O consentimento para o chat com a IA real (LGPD, art. 33, VIII): a pergunta e os dados da empresa vão à\nAnthropic, nos EUA. Fica gravada a versão do aviso e quando (art. 8º, § 2º).",
+        "operationId": "aceitar_ia_conta_ia_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AceitarIaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conta/ia/retirar": {
+      "post": {
+        "tags": [
+          "contas"
+        ],
+        "summary": "Retirar Ia",
+        "description": "Retira o consentimento (LGPD, art. 8º, § 5º): a partir daqui, o chat responde pelo roteiro.",
+        "operationId": "retirar_ia_conta_ia_retirar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conta/organizacao": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Trocar Organizacao",
+        "description": "O seletor de empresa (decisão D5): a sessão passa a ver outra organização da pessoa. O cookie leva um token\nnovo; o limite total da sessão (8 h) continua o mesmo.",
+        "operationId": "trocar_organizacao_conta_organizacao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocarOrganizacaoRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Organização de que a pessoa não faz parte.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizacao/convites": {
+      "get": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Listar Convites",
+        "description": "Os convites pendentes da organização da sessão. O código não aparece: o banco só tem o SHA-256 dele.",
+        "operationId": "listar_convites_organizacao_convites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvitesResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o dono da organização convida, vê e tira integrantes e passa a posse.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Convidar",
+        "description": "Convida alguém como membro ou contador (decisão D2). Um convite novo para o mesmo e-mail substitui o\nanterior. O código sai uma vez só; quem convida manda o link.",
+        "operationId": "convidar_organizacao_convites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConviteRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteCriadoResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A pessoa já faz parte, ou a organização chegou ao limite de convites ou de pessoas.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizacao/convites/{convite_id}/cancelar": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Cancelar Convite",
+        "description": "O link do convite deixa de valer.",
+        "operationId": "cancelar_convite_organizacao_convites__convite_id__cancelar_post",
+        "parameters": [
+          {
+            "name": "convite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Id sorteado (128 bits, em hexadecimal).",
+              "title": "Convite Id"
+            },
+            "description": "Id sorteado (128 bits, em hexadecimal)."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Convite não encontrado nesta organização.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/convites/abrir": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Abrir Convite",
+        "description": "Quem convida e com que papel, para a pessoa decidir. Só com a conta do e-mail convidado: o link vazado para\noutra pessoa dá o mesmo 404 de um código que não existe.",
+        "operationId": "abrir_convite_convites_abrir_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDoConviteRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteAbertoResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Convite inexistente, já usado, vencido ou para outro e-mail (a mesma resposta nos quatro casos).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/convites/aceitar": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Aceitar Convite",
+        "description": "A pessoa entra na organização com o papel do convite, o link deixa de valer e a sessão passa a ver a\norganização nova (token novo, o mesmo limite total).",
+        "operationId": "aceitar_convite_convites_aceitar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodigoDoConviteRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Convite inexistente, já usado, vencido ou para outro e-mail (a mesma resposta nos quatro casos).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizacao/integrantes": {
+      "get": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Listar Integrantes",
+        "description": "Quem faz parte da organização da sessão. Só o dono vê a lista com os e-mails.",
+        "operationId": "listar_integrantes_organizacao_integrantes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrantesResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o dono da organização convida, vê e tira integrantes e passa a posse.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizacao/integrantes/{integrante_id}/remover": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Remover Integrante",
+        "description": "Tira alguém da organização: o acesso e as sessões da pessoa nela acabam na hora.",
+        "operationId": "remover_integrante_organizacao_integrantes__integrante_id__remover_post",
+        "parameters": [
+          {
+            "name": "integrante_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Id sorteado (128 bits, em hexadecimal).",
+              "title": "Integrante Id"
+            },
+            "description": "Id sorteado (128 bits, em hexadecimal)."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Integrante não encontrado nesta organização (o dono não é tirado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O dono não tira a si mesmo: ele sai pela rota de sair.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizacao/posse": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Transferir Posse",
+        "description": "Passa a posse a um membro: ele vira dono, e quem passou vira membro.",
+        "operationId": "transferir_posse_organizacao_posse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosseRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Integrante não encontrado nesta organização.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Só um membro recebe a posse (o contador só sugere).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizacao/sair": {
+      "post": {
+        "tags": [
+          "organizacao"
+        ],
+        "summary": "Sair Da Organizacao",
+        "description": "Sai da organização da sessão. A sessão passa para a organização mais antiga que sobra.",
+        "operationId": "sair_da_organizacao_organizacao_sair_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Última organização da pessoa, única pessoa que mantém a organização, ou única dona com outro membro (passe a posse antes).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sugestoes": {
+      "post": {
+        "tags": [
+          "sugestoes"
+        ],
+        "summary": "Sugerir",
+        "description": "O contador sugere um preço de venda ou uma classificação para um item, com o motivo. Nada muda na empresa\naté alguém que edita aceitar.",
+        "operationId": "sugerir_sugestoes_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SugestaoRequisicao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sugestao"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa, item ou sugestão fora do alcance da organização da sessão.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada fora do contrato, ou classificação não válida para a NCM do item.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O motor devolveu uma resposta que o ContaAI não reconhece.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaMotor"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Motor indisponível.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaMotor"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o contador sugere (quem edita muda direto); ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A empresa já tem o máximo de sugestões pendentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "sugestoes"
+        ],
+        "summary": "Listar",
+        "description": "As sugestões do contador para a empresa, as pendentes primeiro.",
+        "operationId": "listar_sugestoes_get",
+        "parameters": [
+          {
+            "name": "cnpj",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Z]{12}[0-9]{2}$",
+              "title": "Cnpj"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestoesResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa, item ou sugestão fora do alcance da organização da sessão.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sugestoes/{sugestao_id}/aceitar": {
+      "post": {
+        "tags": [
+          "sugestoes"
+        ],
+        "summary": "Aceitar",
+        "description": "Aceita a sugestão: o preço ou a classificação é lançado como na tela, e a sugestão fica aceita, numa\ntransação só. A classificação é conferida de novo nos dados abertos do motor RR.",
+        "operationId": "aceitar_sugestoes__sugestao_id__aceitar_post",
+        "parameters": [
+          {
+            "name": "sugestao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Id sorteado (128 bits, em hexadecimal).",
+              "title": "Sugestao Id"
+            },
+            "description": "Id sorteado (128 bits, em hexadecimal)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirSugestaoRequisicao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sugestao"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa, item ou sugestão fora do alcance da organização da sessão.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O motor recusou a operação (/problemas/motor-recusou, ex.: VSN-015) ou a entrada não segue o contrato (/problemas/entrada-invalida).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemaMotor"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemaValidacao"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O motor devolveu uma resposta que o ContaAI não reconhece.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaMotor"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Motor indisponível.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaMotor"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Na organização, papel sem permissão para mudar os dados da empresa (só o dono e o membro mudam); ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sugestão já decidida, preço igual ao atual ou item que já tem a classificação.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sugestoes/{sugestao_id}/recusar": {
+      "post": {
+        "tags": [
+          "sugestoes"
+        ],
+        "summary": "Recusar",
+        "description": "Recusa a sugestão. Nada muda na empresa.",
+        "operationId": "recusar_sugestoes__sugestao_id__recusar_post",
+        "parameters": [
+          {
+            "name": "sugestao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "description": "Id sorteado (128 bits, em hexadecimal).",
+              "title": "Sugestao Id"
+            },
+            "description": "Id sorteado (128 bits, em hexadecimal)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidirSugestaoRequisicao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sugestao"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Empresa, item ou sugestão fora do alcance da organização da sessão.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O motor recusou a operação (/problemas/motor-recusou, ex.: VSN-015) ou a entrada não segue o contrato (/problemas/entrada-invalida).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ProblemaMotor"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProblemaValidacao"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Na organização, papel sem permissão para mudar os dados da empresa (só o dono e o membro mudam); ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sugestão já decidida, preço igual ao atual ou item que já tem a classificação.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/busca/ncm": {
       "get": {
         "tags": [
@@ -5635,7 +7826,7 @@
           "agente"
         ],
         "summary": "Chat",
-        "description": "Agente com tool use (E2). As ações voltam como propostas: nada é aplicado sem o clique do usuário.\n\nO token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o\nestado. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).",
+        "description": "Agente com tool use (E2). As ações voltam como propostas: nada é aplicado sem o clique do usuário.\n\nO token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o\nestado. Com a conta (sem o header do espaço), o token não é pedido: a sessão e a cota protegem. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).\n\nCom a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada). Sem\ncota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por quê.",
         "operationId": "chat_chat_post",
         "parameters": [
           {
@@ -6238,6 +8429,63 @@
         ],
         "title": "AcaoCorrigirClassificacao",
         "description": "Item que voltou com erro de classificação (REG-011, VSN-047): o usuário escolhe a nova (P3, plano 11.4)."
+      },
+      "AceitarIaRequisicao": {
+        "properties": {
+          "aceiteIa": {
+            "type": "string",
+            "enum": [
+              "2026-11-28"
+            ],
+            "title": "Aceiteia",
+            "description": "A versão atual do aviso do chat com IA."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "aceiteIa"
+        ],
+        "title": "AceitarIaRequisicao"
+      },
+      "AceitarTermosRequisicao": {
+        "properties": {
+          "termosAceitos": {
+            "type": "string",
+            "enum": [
+              "2026-11-28"
+            ],
+            "title": "Termosaceitos",
+            "description": "A versão dos termos de uso aceita ao marcar a caixa do cadastro (a atual, e só ela)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "termosAceitos"
+        ],
+        "title": "AceitarTermosRequisicao"
+      },
+      "AceiteIaDaConta": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "aceitoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Aceitoem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versao",
+          "aceitoEm"
+        ],
+        "title": "AceiteIaDaConta",
+        "description": "O consentimento para o chat com a IA real (LGPD, art. 33, VIII), com a versão do aviso e quando."
       },
       "Alerta": {
         "properties": {
@@ -6934,7 +9182,7 @@
           "termosAceitos": {
             "type": "string",
             "enum": [
-              "2026-11-26"
+              "2026-11-28"
             ],
             "title": "Termosaceitos",
             "description": "A versão dos termos de uso aceita ao marcar a caixa do cadastro (a atual, e só ela)."
@@ -7284,6 +9532,22 @@
               }
             ],
             "description": "Sem contexto, o agente só busca classificações e explica erros (não calcula)."
+          },
+          "aceiteIa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "2026-11-28"
+                ],
+                "description": "A versão atual do aviso do chat com IA."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aceiteia",
+            "description": "Sem conta (demonstração e espaço): a caixa do aviso do chat com IA marcada nesta conversa. Sem ela, o roteiro responde. Com a conta, vale o aceite gravado (POST /conta/ia)."
           }
         },
         "additionalProperties": false,
@@ -7374,6 +9638,30 @@
           "aviso": {
             "type": "string",
             "title": "Aviso"
+          },
+          "avisoIa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avisoia",
+            "description": "Com a IA real configurada: por que esta resposta veio do roteiro (cota do dia, crédito ou falha da IA). Vazio quando a IA respondeu ou quando o ContaAI roda só com o roteiro (3c-B)."
+          },
+          "perguntasRestantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perguntasrestantes",
+            "description": "Perguntas à IA que ainda restam hoje (dia de Brasília). Vazio sem a IA real."
           }
         },
         "additionalProperties": false,
@@ -7782,6 +10070,23 @@
         ],
         "title": "ClienteResposta"
       },
+      "CodigoDoConviteRequisicao": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Codigo",
+            "description": "O código do link do convite (vale uma vez, por 7 dias)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "codigo"
+        ],
+        "title": "CodigoDoConviteRequisicao",
+        "description": "O código vai no corpo, nunca no caminho: assim ele não entra em log de acesso nem em histórico de proxy."
+      },
       "CodigoFornecedorExportado": {
         "properties": {
           "cnpjFornecedor": {
@@ -7911,7 +10216,28 @@
                 "type": "null"
               }
             ],
-            "description": "A versão dos termos de uso aceita no cadastro e quando. Vazio para conta de antes do aceite."
+            "description": "A versão dos termos de uso aceita e quando. Vazio para conta de antes do aceite."
+          },
+          "termosAtuais": {
+            "type": "boolean",
+            "title": "Termosatuais",
+            "description": "A versão aceita é a atual. Se não, a tela pede o aceite de novo (3c-B)."
+          },
+          "aceiteIa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AceiteIaDaConta"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O aceite do aviso do chat com IA. Vazio sem aceite ou depois de retirado (3c-B)."
+          },
+          "avisoIa": {
+            "type": "string",
+            "title": "Avisoia",
+            "description": "O texto atual do aviso do chat com IA (o da versão de POST /conta/ia)."
           },
           "empresas": {
             "items": {
@@ -7919,7 +10245,15 @@
             },
             "type": "array",
             "title": "Empresas",
-            "description": "CNPJs que a organização acessa (a C3 cadastra a empresa própria)."
+            "description": "CNPJs que a organização da sessão acessa."
+          },
+          "organizacoes": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizacaoNoSeletor"
+            },
+            "type": "array",
+            "title": "Organizacoes",
+            "description": "Todas as organizações da pessoa, a mais antiga primeiro (o seletor, 3c-B)."
           },
           "codigosRecuperacaoRestantes": {
             "type": "integer",
@@ -7947,7 +10281,11 @@
           "criadaEm",
           "organizacao",
           "termos",
+          "termosAtuais",
+          "aceiteIa",
+          "avisoIa",
           "empresas",
+          "organizacoes",
           "codigosRecuperacaoRestantes",
           "eventos",
           "sessaoExpiraEm"
@@ -8028,6 +10366,167 @@
         ],
         "title": "ContextoChat",
         "description": "O que a tela já sabe: a operação, o regime e os itens que o usuário já confirmou (P3).\n\nO backend não guarda estado: a cada mensagem a tela manda o contexto. O agente só calcula os\nitens daqui, pelo id; um item que só aparece no texto da conversa precisa ser confirmado antes."
+      },
+      "ConviteAbertoResposta": {
+        "properties": {
+          "organizacao": {
+            "type": "string",
+            "title": "Organizacao",
+            "description": "O nome da organização que convida."
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "membro",
+              "contador"
+            ],
+            "title": "Papel"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expiraem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizacao",
+          "papel",
+          "expiraEm"
+        ],
+        "title": "ConviteAbertoResposta"
+      },
+      "ConviteCriadoResposta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "membro",
+              "contador"
+            ],
+            "title": "Papel"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expiraem"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "O código do link. Não aparece de novo."
+          },
+          "aviso": {
+            "type": "string",
+            "title": "Aviso"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "papel",
+          "expiraEm",
+          "codigo",
+          "aviso"
+        ],
+        "title": "ConviteCriadoResposta",
+        "description": "O código sai uma vez só: o banco guarda o SHA-256 dele. Quem convidou manda o link por conta própria (o\nContaAI não envia e-mail)."
+      },
+      "ConvitePendente": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "membro",
+              "contador"
+            ],
+            "title": "Papel"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criadoem"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expiraem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "papel",
+          "criadoEm",
+          "expiraEm"
+        ],
+        "title": "ConvitePendente"
+      },
+      "ConviteRequisicao": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s:]{1,64}@[^@\\s:]+\\.[^@\\s:]+$",
+            "title": "Email",
+            "description": "E-mail de quem entra."
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "membro",
+              "contador"
+            ],
+            "title": "Papel",
+            "description": "membro: lê e muda os dados da empresa; contador: lê e só sugere (preço e classificação)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "papel"
+        ],
+        "title": "ConviteRequisicao"
+      },
+      "ConvitesResposta": {
+        "properties": {
+          "convites": {
+            "items": {
+              "$ref": "#/components/schemas/ConvitePendente"
+            },
+            "type": "array",
+            "title": "Convites",
+            "description": "Os pendentes, o mais novo primeiro. Sem o código."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "convites"
+        ],
+        "title": "ConvitesResposta"
       },
       "CorrigirClassificacaoRequisicao": {
         "properties": {
@@ -8181,6 +10680,16 @@
               }
             ]
           },
+          "aceiteIa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AceiteIaDaConta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "segundoFatorConfirmadoEm": {
             "anyOf": [
               {
@@ -8232,6 +10741,7 @@
           "criadaEm",
           "situacao",
           "termos",
+          "aceiteIa",
           "segundoFatorConfirmadoEm",
           "codigosRecuperacaoRestantes",
           "tentativas",
@@ -8239,6 +10749,21 @@
           "sessoes"
         ],
         "title": "DadosDaPessoa"
+      },
+      "DecidirSugestaoRequisicao": {
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "pattern": "^[0-9A-Z]{12}[0-9]{2}$",
+            "title": "Cnpj"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cnpj"
+        ],
+        "title": "DecidirSugestaoRequisicao"
       },
       "Emitente": {
         "properties": {
@@ -8583,6 +11108,14 @@
             },
             "type": "array",
             "title": "Clientesb2B"
+          },
+          "sugestoes": {
+            "items": {
+              "$ref": "#/components/schemas/SugestaoExportada"
+            },
+            "type": "array",
+            "title": "Sugestoes",
+            "description": "As sugestões do contador (o autor fica de fora: é dado dele)."
           }
         },
         "additionalProperties": false,
@@ -8599,7 +11132,8 @@
           "precos",
           "alertas",
           "classificacoes",
-          "clientesB2B"
+          "clientesB2B",
+          "sugestoes"
         ],
         "title": "EmpresaExportada",
         "description": "Uma empresa da organização. `empresa` vazio: o acesso ficou sem a empresa no banco (uma falha no meio de\numa exclusão); o recadastro aceita esse caso."
@@ -8638,6 +11172,35 @@
                 "type": "null"
               }
             ]
+          },
+          "organizacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizacao",
+            "description": "Com a conta: a organização da empresa (o seletor troca para ela, POST /conta/organizacao). Vazio na demonstração e no espaço de avaliação."
+          },
+          "papel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dono",
+                  "membro",
+                  "contador"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Papel",
+            "description": "Com a conta: o papel de quem pede nessa organização (o contador só sugere)."
           }
         },
         "additionalProperties": false,
@@ -9228,6 +11791,65 @@
           "cClassTrib"
         ],
         "title": "ImpostoSeletivoEntrada"
+      },
+      "IntegranteDaOrganizacao": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "dono",
+              "membro",
+              "contador"
+            ],
+            "title": "Papel"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Desde"
+          },
+          "voce": {
+            "type": "boolean",
+            "title": "Voce",
+            "description": "A pessoa que pediu a lista."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "papel",
+          "desde",
+          "voce"
+        ],
+        "title": "IntegranteDaOrganizacao"
+      },
+      "IntegrantesResposta": {
+        "properties": {
+          "integrantes": {
+            "items": {
+              "$ref": "#/components/schemas/IntegranteDaOrganizacao"
+            },
+            "type": "array",
+            "title": "Integrantes",
+            "description": "O mais antigo primeiro."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "integrantes"
+        ],
+        "title": "IntegrantesResposta"
       },
       "ItemAlteracaoRequisicao": {
         "properties": {
@@ -10898,7 +13520,8 @@
             "type": "string",
             "enum": [
               "dono",
-              "membro"
+              "membro",
+              "contador"
             ],
             "title": "Papel"
           }
@@ -10910,7 +13533,8 @@
           "nome",
           "papel"
         ],
-        "title": "OrganizacaoDaConta"
+        "title": "OrganizacaoDaConta",
+        "description": "A organização que a sessão vê agora (o seletor troca: POST /conta/organizacao)."
       },
       "OrganizacaoExportada": {
         "properties": {
@@ -10931,7 +13555,8 @@
             "type": "string",
             "enum": [
               "dono",
-              "membro"
+              "membro",
+              "contador"
             ],
             "title": "Papel"
           },
@@ -10945,7 +13570,8 @@
               "$ref": "#/components/schemas/EmpresaExportada"
             },
             "type": "array",
-            "title": "Empresas"
+            "title": "Empresas",
+            "description": "Vazio para o contador: as empresas são do cliente, e o arquivo leva os dados de quem pede."
           }
         },
         "additionalProperties": false,
@@ -10960,6 +13586,44 @@
         ],
         "title": "OrganizacaoExportada",
         "description": "Uma organização da pessoa, com as empresas dela. Os outros integrantes não aparecem (nem o e-mail deles)."
+      },
+      "OrganizacaoNoSeletor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "dono",
+              "membro",
+              "contador"
+            ],
+            "title": "Papel"
+          },
+          "empresas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Empresas",
+            "description": "CNPJs que a organização acessa."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "papel",
+          "empresas"
+        ],
+        "title": "OrganizacaoNoSeletor"
       },
       "OrigemAlerta": {
         "properties": {
@@ -11013,7 +13677,7 @@
           "aviso"
         ],
         "title": "PainelContadorResposta",
-        "description": "Painel do contador (D1): as empresas da carteira, a que tem mais alertas abertos primeiro."
+        "description": "Painel do contador (D1): as empresas da carteira, a que tem mais alertas abertos primeiro. Com a conta, as de\ntodas as organizações da pessoa (as dela e as dos clientes que a convidaram, 3c-B)."
       },
       "ParDaNota": {
         "properties": {
@@ -11044,6 +13708,22 @@
         ],
         "title": "ParDaNota",
         "description": "A linha da nota de onde o item nasce. A nota é a do fornecedor do item, com esta série e este número."
+      },
+      "PosseRequisicao": {
+        "properties": {
+          "integrante": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Integrante",
+            "description": "O id de um membro (GET /organizacao/integrantes)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "integrante"
+        ],
+        "title": "PosseRequisicao"
       },
       "PrecoAlvoRequisicao": {
         "properties": {
@@ -12206,6 +14886,256 @@
         ],
         "title": "SessaoExportada"
       },
+      "Sugestao": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "itemId": {
+            "type": "string",
+            "title": "Itemid"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "preco",
+              "classificacao"
+            ],
+            "title": "Tipo"
+          },
+          "valorUnitario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valorunitario"
+          },
+          "cClassTrib": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cclasstrib"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          },
+          "autor": {
+            "type": "string",
+            "title": "Autor",
+            "description": "O e-mail do contador, ou 'Contador que saiu do ContaAI' se a conta dele não existe mais."
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criadaem"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "aceita",
+              "recusada"
+            ],
+            "title": "Situacao"
+          },
+          "decididaEm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decididaem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "itemId",
+          "tipo",
+          "valorUnitario",
+          "cClassTrib",
+          "motivo",
+          "autor",
+          "criadaEm",
+          "situacao",
+          "decididaEm"
+        ],
+        "title": "Sugestao"
+      },
+      "SugestaoExportada": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "itemId": {
+            "type": "string",
+            "title": "Itemid"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "valorUnitario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valorunitario"
+          },
+          "cClassTrib": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cclasstrib"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          },
+          "criadaEm": {
+            "type": "string",
+            "title": "Criadaem"
+          },
+          "situacao": {
+            "type": "string",
+            "title": "Situacao"
+          },
+          "decididaEm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decididaem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "itemId",
+          "tipo",
+          "valorUnitario",
+          "cClassTrib",
+          "motivo",
+          "criadaEm",
+          "situacao",
+          "decididaEm"
+        ],
+        "title": "SugestaoExportada"
+      },
+      "SugestaoRequisicao": {
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "pattern": "^[0-9A-Z]{12}[0-9]{2}$",
+            "title": "Cnpj"
+          },
+          "itemId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Itemid"
+          },
+          "valorUnitario": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valorunitario",
+            "description": "O preço de venda sugerido (vUnCom)."
+          },
+          "cClassTrib": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cclasstrib",
+            "description": "A classificação sugerida."
+          },
+          "motivo": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "description": "Por que o contador sugere (aparece para o cliente)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cnpj",
+          "itemId",
+          "motivo"
+        ],
+        "title": "SugestaoRequisicao",
+        "description": "Um preço de venda ou uma classificação para um item (um dos dois), com o motivo. A classificação só é aceita\nse for válida para a NCM do item nos dados abertos do motor RR, como na correção feita na tela."
+      },
+      "SugestoesResposta": {
+        "properties": {
+          "sugestoes": {
+            "items": {
+              "$ref": "#/components/schemas/Sugestao"
+            },
+            "type": "array",
+            "title": "Sugestoes",
+            "description": "As pendentes primeiro; em cada grupo, a mais nova primeiro."
+          },
+          "aviso": {
+            "type": "string",
+            "title": "Aviso"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sugestoes",
+          "aviso"
+        ],
+        "title": "SugestoesResposta"
+      },
       "TentativasExportadas": {
         "properties": {
           "falhasSeguidas": {
@@ -12365,6 +15295,22 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Tributos"
+      },
+      "TrocarOrganizacaoRequisicao": {
+        "properties": {
+          "organizacao": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Organizacao",
+            "description": "Uma das organizações de GET /conta."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizacao"
+        ],
+        "title": "TrocarOrganizacaoRequisicao"
       },
       "UfReferencia": {
         "properties": {

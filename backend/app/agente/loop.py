@@ -84,7 +84,8 @@ async def _executar(chamada: ChamadaFerramenta, amb: Ambiente) -> ResultadoFerra
 
 async def _conversar(
     provedor: ProvedorLLM, cfg: Configuracao, sistema: str, mensagens: list[Mensagem], amb: Ambiente, rastro: Rastro
-) -> str:
+) -> tuple[str, dict[str, Any]]:
+    """O texto final e os `extras` da resposta que o trouxe (para a reescrita do verificador seguir a conversa)."""
     definicoes = ferramentas.definicoes()
     for rodada in range(cfg.llm_max_rodadas):
         ultima = rodada == cfg.llm_max_rodadas - 1 or len(rastro.chamadas) >= cfg.llm_max_chamadas
@@ -97,17 +98,17 @@ async def _conversar(
             )
         )
         if not resposta.chamadas:
-            return resposta.texto.strip()
+            return resposta.texto.strip(), resposta.extras
         if ultima:
-            return RESPOSTA_LIMITE  # o provedor ignorou a ausência de ferramentas
+            return RESPOSTA_LIMITE, {}  # o provedor ignorou a ausência de ferramentas
         chamadas = resposta.chamadas[: cfg.llm_max_chamadas - len(rastro.chamadas)]
         resultados = [await _executar(c, amb) for c in chamadas]
         rastro.chamadas += list(zip(chamadas, resultados, strict=True))
         mensagens += [
-            Mensagem(papel="assistente", texto=resposta.texto, chamadas=tuple(chamadas)),
+            Mensagem(papel="assistente", texto=resposta.texto, chamadas=tuple(chamadas), extras=resposta.extras),
             Mensagem(papel="ferramenta", resultados=tuple(resultados)),
         ]
-    return RESPOSTA_LIMITE
+    return RESPOSTA_LIMITE, {}
 
 
 async def _candidatas_para(amb: Ambiente, ncm: str, atual: str) -> list[ClassificacaoCandidata]:
@@ -201,7 +202,7 @@ async def responder_chat(req: ChatRequisicao, provedor: ProvedorLLM, cfg: Config
     verificacao_final: Literal["aprovada", "resposta_segura"] = "aprovada"
     try:
         async with asyncio.timeout(cfg.llm_tempo_total_s):
-            texto = await _conversar(provedor, cfg, sistema, mensagens, amb, rastro)
+            texto, extras = await _conversar(provedor, cfg, sistema, mensagens, amb, rastro)
             v = verificar(texto, rastro.fontes())
             if not v.aprovada:
                 log.warning(
@@ -210,10 +211,10 @@ async def responder_chat(req: ChatRequisicao, provedor: ProvedorLLM, cfg: Config
                     len(v.proibidas),
                 )
                 mensagens += [
-                    Mensagem(papel="assistente", texto=texto),
+                    Mensagem(papel="assistente", texto=texto, extras=extras),
                     Mensagem(papel="usuario", texto=PEDIDO_REESCRITA.format(motivo=v.motivo())),
                 ]
-                texto = await _conversar(provedor, cfg, sistema, mensagens, amb, rastro)
+                texto, _ = await _conversar(provedor, cfg, sistema, mensagens, amb, rastro)
                 if not verificar(texto, rastro.fontes()).aprovada:
                     texto, verificacao_final = RESPOSTA_SEGURA, "resposta_segura"
     except TimeoutError:
