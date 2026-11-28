@@ -162,3 +162,20 @@ O log registra o nome, a duração e o resultado (ok ou não) de cada ferramenta
 - A E2 está completa com o provedor `roteiro`. Ligar a IA real não muda contrato, rotas nem testes do CI.
 - O cadastro por chat, a correção do REG-011, o preço-alvo e a explicação funcionam no modo real e no modo mock, que agora traz a saída real do agente.
 - `scripts/gerar_mocks.py` continua como referência só para a comparação de regimes (E3) e para NF-e e alertas (E4). Desde a E3, a comparação também usa o código de produção ([ADR 0007](0007-comparacao-de-regimes.md)), e desde a E4 a NF-e e os alertas ([ADR 0008](0008-nfe-historico-e-alertas.md)).
+
+
+## Revisão de 2026-11-28 (3c-B, [ADR 0019](0019-contador-seletor-e-chat.md))
+
+- **O provedor real entrou:** `app/agente/provedores/claude.py`, pela API de Mensagens com o httpx (sem SDK, como este ADR
+  decidiu). O modelo padrão é o Claude Sonnet 5.5 (escolha do usuário). O roteiro continua o padrão sem chave.
+- **O Gemini saiu da reserva:** os termos do nível gratuito (ai.google.dev/gemini-api/terms) dizem que o conteúdo serve
+  para melhorar os produtos do Google, com revisores humanos, e pedem que nada sensível, confidencial ou pessoal seja
+  enviado. Os preços e as margens de uma empresa real são confidenciais. A reserva é o roteiro.
+- **O formato interno ganhou `Mensagem.extras`:** a resposta do provedor volta sem mudança na rodada seguinte (o Claude
+  exige os blocos de raciocínio como vieram). O loop devolve os `extras` da resposta final para a reescrita do
+  verificador.
+- **O teste citado no docstring de `provedor.py`** (`tests/test_provedores.py`) não existia: o que vale para todo
+  adaptador é `tests/test_rotas_e2.py::test_todo_provedor_registrado_segue_a_interface`, e o do Claude é
+  `tests/test_provedor_claude.py`.
+- **Custo:** a cota por conta e por dia, o consentimento e a troca para o roteiro estão no ADR 0019. O custo por pergunta
+  ainda não foi medido.

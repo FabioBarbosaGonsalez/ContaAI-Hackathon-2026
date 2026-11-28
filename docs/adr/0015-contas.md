@@ -263,3 +263,15 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 - **Achado no caminho, anterior a esta etapa:** em `POST /sessoes`, a resposta 429 do limite por IP (`respostas.LIMITE`) vinha depois no dicionário e apagava a descrição da espera e do bloqueio. O contrato da rota onde eles mais acontecem dizia só "limite de requisições por minuto". A ordem foi invertida: a descrição da rota, que já cita o limite por IP, prevalece.
 
 **Testes:** `tests/test_contas.py::test_conta_bloqueada_tem_tipo_proprio_e_igual_para_email_sem_conta` (a espera comum segue `about:blank`; conta e e-mail sem conta dão a mesma resposta), `test_cem_falhas_bloqueiam_e_so_o_administrador_desbloqueia` agora espera `ContaBloqueada`; na tela, `formulario.test.tsx`, `entrar.test.tsx` e `legal.test.ts` (o tipo da tela existe em `problemas.py`). Conferido também no Chrome 158, com a API real.
+
+
+## Revisão de 2026-11-28 (3c-B, [ADR 0019](0019-contador-seletor-e-chat.md))
+
+- **Papéis:** entrou o `contador` (migração 0003 do contas.db). Ele lê a empresa e só sugere; não está em
+  `PAPEIS_QUE_EDITAM` nem em `PAPEIS_QUE_ADMINISTRAM`.
+- **Convites e transferência de posse** (pendentes desde a C1): feitos. Tirar alguém apaga as sessões dela na
+  organização na hora.
+- **A exclusão da conta:** a organização sai junto quando ninguém mais a mantém (um dono ou um membro); antes, a regra
+  era "única integrante". A única dona só precisa passar a posse se houver um membro (o contador não recebe a posse).
+- **O seletor:** a sessão troca de organização com um token novo e o mesmo limite total de 8 h.
+- **Termos:** a versão 2026-11-28 entrou, com o novo aceite (`POST /conta/termos`) e `termosAtuais` no `GET /conta`.

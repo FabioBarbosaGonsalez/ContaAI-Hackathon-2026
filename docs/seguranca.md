@@ -260,6 +260,19 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 - O verificador do agente recusa a resposta que cita um número ausente do JSON das ferramentas e troca por uma resposta segura.
 - O agente só propõe ações; aplicar um preço exige o clique do usuário (P3).
 
+### Contador, convites e chat com IA ([ADR 0019](adr/0019-contador-seletor-e-chat.md))
+
+- **Convite:** 256 bits sorteados, só o SHA-256 no banco, uso único, 7 dias e preso ao e-mail convidado. O código vai
+  no corpo do pedido, nunca no caminho (não entra em log nem em histórico de proxy). Link vazado, vencido, cancelado
+  ou de outra conta: o mesmo 404, sem dizer a organização.
+- **Contador:** lê a empresa do cliente e só sugere; não edita nem administra. Tirar alguém apaga as sessões dele na
+  organização na hora. O seletor troca a organização da sessão com um token novo (OWASP, Session Management).
+- **Sugestões:** o autor fica pelo id; o e-mail do contador não vai ao banco do cliente.
+- **Chat com IA real:** só com o consentimento (LGPD, art. 33, VIII), gravado com a versão e a data; revogável a
+  qualquer momento. A chave da API vai só no header `x-api-key`; as frases de erro ao usuário não levam a chave, a URL
+  nem o texto do provedor (testado). A cota por conta e o teto somado da demonstração protegem o crédito; com a conta,
+  o token da demonstração não é pedido (a sessão protege).
+
 ## Cadeia de suprimentos e CI
 
 | Verificação | Onde | Ferramenta (licença) |
@@ -308,4 +321,5 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
   - o log de acesso do proxy também sem o IP e sem o caminho com o CNPJ, como o da API (etapa 7 da C3-B). Sem isso, a decisão "os logs não guardam dado pessoal" vale só para a API.
 - **ESLint 9 em fim de vida** (desde 2026-08-06, sem correção de segurança). Fica por decisão do usuário até o `eslint-plugin-jsx-a11y` aceitar a 10; só roda no desenvolvimento e no CI ([ADR 0012](adr/0012-fundacao-do-frontend.md)).
 - **Telemetria do FastAPI** (OpenTelemetry, no FastAPI 0.165): desligada no código. Ligar observabilidade na E6 é decisão nova, e a documentação dela diz que grava as mensagens das exceções, as pilhas e o corpo lido; sem filtro, isso contraria "os logs não guardam dado pessoal" ([ADR 0017](adr/0017-empresa-propria.md)).
-- **Custo da IA real** ainda não verificado. Precisa ser conferido na página oficial do provedor antes de ligar a chave ([ADR 0006](adr/0006-agente.md)).
+- **Custo da IA real:** os preços por token foram conferidos na página oficial ([ADR 0019](adr/0019-contador-seletor-e-chat.md)); o custo por pergunta ainda não foi medido (precisa da chave e da bateria `pytest -m llm`).
+- **Prazo de guarda da Anthropic** e o erro exato do crédito pré-pago esgotado: não verificados ([ADR 0019](adr/0019-contador-seletor-e-chat.md)).

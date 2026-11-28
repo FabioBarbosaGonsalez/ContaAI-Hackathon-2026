@@ -8,7 +8,7 @@ import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import { CONTA_DE_TESTE, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { FRASE_DOS_TERMOS, PASSOS_DO_CADASTRO } from './CriarConta.tsx';
 import { ARQUIVO_DOS_CODIGOS, prazoDoPasse, textoDosCodigos } from './SegundoFator.tsx';
-import { REGRAS_DA_CONTA, VERSAO_TERMOS } from './legal.ts';
+import { REGRAS_DA_CONTA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -142,7 +142,7 @@ describe('Criar conta, passo 1: os dados e o aceite', () => {
     expect(formulario?.getAttribute('action')).toBeNull();
     expect(formulario?.noValidate).toBe(true);
     expect(principal().getByRole('checkbox').getAttribute('name')).toBe('termos');
-    expect(principal().getByText(/versão de 26\/11\/2026/u)).toBeDefined();
+    expect(principal().getByText(`Li e aceito os termos de uso (versão de ${dataDaVersao(VERSAO_TERMOS)}).`)).toBeDefined();
   });
 
   it('termos e privacidade abrem em outra aba, sem opener, e a página não sai do cadastro', async () => {

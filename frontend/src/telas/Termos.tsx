@@ -87,9 +87,57 @@ export function Termos() {
             <>
               <p>Quem cria a conta é dono da organização que informou no cadastro.</p>
               <p>
-                Você pode excluir a conta a qualquer momento, com a senha. Se você for a única pessoa da organização, a
-                organização e os dados dela são apagados junto. Se houver outros membros e você for o único dono, passe a posse a
-                um deles antes.
+                Cadastre só a empresa que você representa ou para a qual tem autorização. O ContaAI não confere quem é o dono
+                de um CNPJ: os dados de cada organização ficam separados, e a responsabilidade pelo cadastro é de quem o fez.
+              </p>
+              <p>
+                Você pode excluir a conta a qualquer momento, com a senha. Se ninguém mais mantiver a organização (um dono ou
+                um membro), a organização e os dados dela são apagados junto, e o contador perde o acesso. Se houver outro
+                membro e você for o único dono, passe a posse a ele antes.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'termos-convites',
+          titulo: 'Membros, contador e convites',
+          conteudo: (
+            <>
+              <p>
+                O dono convida outras pessoas para a organização, como membro ou como contador. O convite é um link que vale
+                uma vez, por {R.diasDoConvite} dias, e só para a conta com o e-mail convidado. O ContaAI não envia o link: quem
+                convida o manda por conta própria e responde por quem convidou. A organização tem até {R.maxIntegrantes}{' '}
+                pessoas, contando os convites pendentes.
+              </p>
+              <ul>
+                <li>O membro vê e muda os dados da empresa: catálogo, notas, preços, alertas, classificações e clientes.</li>
+                <li>
+                  O contador vê os dados da empresa e só sugere um preço ou uma classificação. Nada muda até o dono ou um membro
+                  aceitar a sugestão. O contador não recebe a posse da organização.
+                </li>
+                <li>Só o dono cadastra, configura e exclui a empresa, convida pessoas, tira alguém e passa a posse.</li>
+              </ul>
+              <p>
+                Tirar alguém da organização encerra o acesso dela na hora. Quando a empresa é excluída, o contador sai da
+                organização.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'termos-chat',
+          titulo: 'O chat',
+          conteudo: (
+            <>
+              <p>
+                O chat não faz conta nem decide a classificação: os números vêm das calculadoras oficiais e são conferidos
+                antes de aparecer, e uma resposta com número sem fonte é trocada. As ações que o chat propõe só valem com o seu
+                clique.
+              </p>
+              <p>
+                Com a IA, o chat só responde depois que você aceita o aviso do envio dos dados ao provedor de IA, que fica fora
+                do Brasil. Com a conta, são até {R.perguntasPorDia} perguntas por dia à IA. Sem o aceite, sem a cota do dia ou
+                com a IA fora do ar, o roteiro do ContaAI responde, sem IA.
               </p>
             </>
           ),
@@ -103,6 +151,8 @@ export function Termos() {
                 <li>Entrar na conta de outra pessoa ou tentar ver os dados de outra organização.</li>
                 <li>Contornar os limites de tentativas e de uso.</li>
                 <li>Usar dados reais de terceiros na demonstração.</li>
+                <li>Cadastrar a empresa de outra pessoa sem autorização.</li>
+                <li>Mandar o link de um convite a quem não foi convidado.</li>
               </ul>
             </>
           ),
@@ -113,8 +163,9 @@ export function Termos() {
           conteudo: (
             <>
               <p>
-                Quando o texto mudar, a versão muda. A versão que você aceitou fica gravada na sua conta, com a data do
-                aceite. O que acontece com os dados está na <Link para="/privacidade">política de privacidade</Link>.
+                Quando o texto mudar, a versão muda e o ContaAI pede o seu aceite de novo ao entrar. A versão que você aceitou
+                fica gravada na sua conta, com a data do aceite. O que acontece com os dados está na{' '}
+                <Link para="/privacidade">política de privacidade</Link>.
               </p>
             </>
           ),

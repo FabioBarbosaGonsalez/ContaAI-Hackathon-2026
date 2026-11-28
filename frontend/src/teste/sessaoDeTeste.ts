@@ -6,7 +6,8 @@ import type { Sessao } from '../sessao/contexto.tsx';
 import { SessaoEspaco } from '../sessao/espaco.ts';
 import { middlewareDaSessao } from '../sessao/middleware.ts';
 import { SessaoModo } from '../sessao/modo.ts';
-import { SessaoToken } from '../sessao/token.ts';
+import { SessaoToken } from '../sessao/token.ts';import { VERSAO_TERMOS } from '../telas/legal.ts';
+
 
 export type Responder = (pedido: Request) => Response | Promise<Response>;
 
@@ -31,8 +32,12 @@ export const CONTA_DE_TESTE: Conta = {
   email: 'pessoa@exemplo.test',
   criadaEm: '2026-11-26T12:00:00Z',
   organizacao: { id: 'b'.repeat(32), nome: 'Organização de teste', papel: 'dono' },
-  termos: { versao: '2026-11-26', aceitosEm: '2026-11-26T12:00:00Z' },
+  termos: { versao: VERSAO_TERMOS, aceitosEm: '2026-11-26T12:00:00Z' },
+  termosAtuais: true,
+  aceiteIa: null,
+  avisoIa: 'Aviso do chat com IA (texto de teste).',
   empresas: [],
+  organizacoes: [{ id: 'b'.repeat(32), nome: 'Organização de teste', papel: 'dono', empresas: [] }],
   codigosRecuperacaoRestantes: 10,
   eventos: [],
   sessaoExpiraEm: '2026-11-26T20:00:00Z',

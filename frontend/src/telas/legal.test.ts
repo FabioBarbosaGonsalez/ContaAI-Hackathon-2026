@@ -31,6 +31,10 @@ describe('regras da conta citadas nos termos e na privacidade', () => {
     expect(constante('contas/servico.py', 'SESSAO_TOTAL')).toBe(`timedelta(hours=${String(REGRAS_DA_CONTA.sessaoTotalH)})`);
     expect(constante('contas/servico.py', 'PASSE')).toBe(`timedelta(minutes=${String(REGRAS_DA_CONTA.passeMin)})`);
     expect(constante('contas/servico.py', 'PENDENTE')).toBe(`timedelta(minutes=${String(REGRAS_DA_CONTA.pendenteMin)})`);
+    expect(constante('contas/servico.py', 'CONVITE')).toBe(`timedelta(days=${String(REGRAS_DA_CONTA.diasDoConvite)})`);
+    expect(Number(constante('contas/servico.py', 'MAX_INTEGRANTES'))).toBe(REGRAS_DA_CONTA.maxIntegrantes);
+    const config = readFileSync(join(APP, 'config.py'), 'utf8');
+    expect(/^\s+cota_chat_por_dia: int = Field\(default=(\d+),/m.exec(config)?.[1]).toBe(String(REGRAS_DA_CONTA.perguntasPorDia));
   });
 
   it('o tipo do 429 da conta bloqueada existe no backend (problemas.py)', () => {
