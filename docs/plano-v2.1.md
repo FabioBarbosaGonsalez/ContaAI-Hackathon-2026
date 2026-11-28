@@ -46,10 +46,10 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | 3c-a: o seletor, as pessoas da organização, o convite, o painel do contador e as sugestões | PR #34, revisão da 3c-a no ADR 0019 |
 | 3c-b: o chat na tela (o painel, o aviso da IA, os cartões das ações, os erros e o aceite em Sua conta), o `chatComIa` no `/saude` e o catálogo até 200 itens | PR #35, revisão da 3c-b no ADR 0019 (e no 0011 e no 0017) |
 | E6-0: o mapa da E6 e a pesquisa da hospedagem (a RAM dos motores medida) | PR #36 |
-| E6a: o deploy empacotado (`deploy/`: compose, imagens sem root, Caddy, backup) e o `PENDENCIAS.md` | PR #37, ADR 0020 |
-| E6b: o segredo do TOTP cifrado e o 503 da IA com frase fixa | PR #38, revisão da E6b no ADR 0020 |
-| E6d: 12 testes de ponta a ponta com o Playwright | PR #39, revisão da E6d no ADR 0020 |
-| E6e: o checklist da seção 21, a Privacidade com os logs, as cópias e o operador, o README e a varredura | PR #40, revisão da E6e no ADR 0020 |
+| E6a: o deploy empacotado (`deploy/`: compose, imagens sem root, Caddy, backup) e o `PENDENCIAS.md` | PR #41, ADR 0020 |
+| E6b: o segredo do TOTP cifrado e o 503 da IA com frase fixa | PR #41, revisão da E6b no ADR 0020 |
+| E6d: 12 testes de ponta a ponta com o Playwright | PR #41, revisão da E6d no ADR 0020 |
+| E6e: o checklist da seção 21, a Privacidade com os logs, as cópias e o operador, o README e a varredura | PR #41, revisão da E6e no ADR 0020 |
 | E6f: o roteiro do vídeo e o roteiro do pitch | PR #41, `docs/roteiro-do-video.md` e `docs/pitch.md` |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | PR #31, seção "Varredura depois da C3" no ADR 0018 |
 
@@ -1140,7 +1140,7 @@ backend não mudou.
 
 Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em localhost para conferência.
 
-**Feito:** E6-0 (PR #36), E6a (`deploy/`, PR #37, [ADR 0020](adr/0020-deploy.md)) E6b (o segredo do TOTP cifrado e o 503 com frase fixa, PR #38) E6d (12 testes de ponta a ponta com o Playwright, PR #39), E6e (o checklist, a Privacidade do deploy e a varredura, PR #40) e E6f (o [roteiro do vídeo](roteiro-do-video.md) e o [roteiro do pitch](pitch.md)). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
+**Feito:** E6-0 (PR #36) e, num PR só (#41): E6a (`deploy/`, [ADR 0020](adr/0020-deploy.md)), E6b (o segredo do TOTP cifrado e o 503 com frase fixa), E6d (12 testes de ponta a ponta com o Playwright), E6e (o checklist, a Privacidade do deploy e a varredura) e E6f (o [roteiro do vídeo](roteiro-do-video.md) e o [roteiro do pitch](pitch.md)). As partes foram abertas como #37 a #40, empilhadas, e reunidas no #41 (o repositório só permite squash, e cada merge dava conflito no PR seguinte). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
 
 **Decisões do usuário (2026-11-28):**
 - **A.** A hospedagem é escolhida depois da pesquisa da E6-0, entre as opções verificadas.

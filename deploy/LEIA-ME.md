@@ -61,6 +61,10 @@ docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 
 A tela fica em `https://localhost:8443`, com o certificado da CA interna do Caddy (o navegador avisa). O redirecionamento de `http://localhost:8088` aponta para a porta 443, e não para a 8443; no servidor, com as portas 80 e 443, ele fica certo.
 
+**Se o navegador não abrir o HTTPS local,** use HTTP simples, só na sua máquina: no `deploy/.env`, `CONTAAI_ENDERECO=:80` e `CONTAAI_ORIGEM=http://localhost:8088`; suba de novo com o mesmo comando e abra `http://localhost:8088` (o Chrome aceita o cookie `Secure` da sessão em `localhost`). Os testes de ponta a ponta rodam com `CONTAAI_E2E_URL=http://localhost:8088`; os que conferem o HSTS continuam passando, porque o proxy manda o cabeçalho do mesmo jeito. No servidor público, é sempre HTTPS.
+
+**IA real (gasta crédito):** `CONTAAI_LLM_PROVEDOR=claude` e a chave em `CONTAAI_LLM_CHAVE`, só no `deploy/.env`, que fica fora do git. `/api/saude` passa a mostrar `"chatComIa": true`.
+
 ## Plano B: a máquina do time, com o Quick Tunnel da Cloudflare
 
 Sem conta e sem cartão, para o dia da banca. O endereço muda a cada vez que o túnel sobe, não tem garantia de disponibilidade e serve para testes ([documentação](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)). O `cloudflared` é Apache-2.0.
