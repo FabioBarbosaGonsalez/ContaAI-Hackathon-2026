@@ -44,7 +44,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | PR #32, ADR 0019 |
 | Achados do mapa da 3c-a: o papel na gravação, o novo aceite dos termos e a conta entre abas | PR #33, revisão de 2026-11-28 no ADR 0019 |
 | 3c-a: o seletor, as pessoas da organização, o convite, o painel do contador e as sugestões | PR #34, revisão da 3c-a no ADR 0019 |
-| 3c-b: o chat na tela (o painel, o aviso da IA, os cartões das ações, os erros e o aceite em Sua conta), o `chatComIa` no `/saude` e o catálogo até 200 itens | PR da 3c-b, revisão da 3c-b no ADR 0019 (e no 0011 e no 0017) |
+| 3c-b: o chat na tela (o painel, o aviso da IA, os cartões das ações, os erros e o aceite em Sua conta), o `chatComIa` no `/saude` e o catálogo até 200 itens | PR #35, revisão da 3c-b no ADR 0019 (e no 0011 e no 0017) |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | PR #31, seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
@@ -1118,9 +1118,55 @@ backend não mudou.
 - os cabeçalhos de `cabecalhosDeSeguranca`;
 - `X-Forwarded-For` só do nosso proxy.
 
-**Não verificado:** a hospedagem gratuita que aguenta os dois motores, a API e o banco. A VM do plano v2.0 é paga. A troca para o PostgreSQL também não tem custo verificado (RAM e operação no host, ou os limites de um provedor gerenciado).
-
 **Saída:** URL pública estável; os testes de ponta a ponta passam nela; o checklist da seção 21 está completo.
+
+### As partes (mapa validado em 2026-11-28)
+
+| # | Parte | O que entra |
+|---|---|---|
+| E6-0 | Pesquisa da hospedagem | Hospedagem grátis que aguente os dois motores, a API e o banco: limites, RAM, cartão, se dorme. Só mapa, sem código. |
+| E6a | Empacotar | Dockerfile do backend e da tela (sem root, só leitura), o proxy com HTTPS, HSTS, `/api`, limite de corpo e os cabeçalhos de `cabecalhosDeSeguranca`, o volume do banco, `CONTAAI_DOCS_PUBLICA=false`, os hosts e o CORS. Tudo em localhost primeiro. |
+| E6b | Endurecer | O segredo do TOTP cifrado, `X-Forwarded-For` só do nosso proxy, o log do proxy sem IP e sem CNPJ, o 503 do provedor de IA com frase fixa (hoje cita `CONTAAI_LLM_CHAVE` e o `backend/.env`). O OWASP ZAP e o `npm run seguranca` de novo. |
+| E6c | Publicar | Deploy, URL estável, teste rápido na URL pública, backup do banco, logs, versões congeladas. |
+| E6d | Ponta a ponta | Playwright (Apache-2.0) com o roteiro da demo: entrar sem cadastro, Painel, Catálogo, Regime, a NF-e e o alerta, o painel do contador e o chat. Em localhost e na URL pública. |
+| E6e | Fechar o checklist | A seção 21, o README, as licenças dos motores, a varredura final entre o plano, o código e a documentação. |
+| E6f | Vídeo e pitch | O roteiro de 3 minutos (seção 19, com o aviso de simulação dito em voz) e os slides. A gravação e a citação do contador ficam com o time. |
+
+Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em localhost para conferência.
+
+**Decisões do usuário (2026-11-28):**
+- **A.** A hospedagem é escolhida depois da pesquisa da E6-0, entre as opções verificadas.
+- **B.** O banco continua no SQLite, com volume e backup. A troca para o PostgreSQL fica registrada para depois.
+- **C.** Na URL pública, o chat usa o Claude real com a cota que já existe; acabado o crédito, a troca para o roteiro é automática.
+- **D.** O 503 que cita a variável vira frase fixa (E6b).
+- **E.** O segredo do TOTP é cifrado agora (E6b).
+- **F.** A mensagem aos contadores ([validação](validacao.md)) sai já, para dar tempo de resposta antes do pitch.
+
+### E6-0: a hospedagem (pesquisa de 2026-11-28)
+
+**Quanto os motores pedem (medido na máquina do usuário, `pytest -m golden`, 54 testes):**
+- sem limite, a JVM toma até 75% da RAM da máquina (`-XX:MaxRAMPercentage=75`): RR com 974 MiB e SN com 794 MiB depois do golden;
+- com 512 MB por motor, o RR estourou a memória e reiniciou, e o golden falhou (6 falhas e 4 erros);
+- com 768 MB por motor, o golden passou inteiro; no fim, RR com 577 MiB e SN com 439 MiB.
+- **Conta:** os motores pedem cerca de 1,5 GB, mais a API e o proxy. Uma máquina de 1 GB não aguenta. A RAM da API em produção **não foi medida**.
+
+**As opções:**
+
+| Opção | O que as fontes dizem | Situação |
+|---|---|---|
+| **Oracle Cloud, Always Free (Ampere A1, ARM)** | [Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm): "2 OCPUs and 12 GB of memory" no total; 200 GB de disco em bloco; "Idle Always Free compute instances may be reclaimed by Oracle" (CPU no percentil 95, rede e, no A1, memória abaixo de 20% em 7 dias). Os recursos ficam na "home region". O [guia de cadastro](https://docs.cloud.oracle.com/iaas/Content/GSG/Tasks/signingup_topic-Sign_Up_for_Free_Oracle_Cloud_Promotion.htm) pede cartão de crédito para verificação, com um bloqueio temporário devolvido (o valor não consta). A [FAQ](https://www.oracle.com/cloud/free/faq/) recusa cartão virtual, de uso único, pré-pago e débito com PIN (**lida só pelo resumo da busca**: a página devolveu 403). | **Recomendada.** Cabe com folga e não vence. |
+| AWS, plano grátis | [Free Tier plans](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html): créditos; o plano acaba em 6 meses ou quando os créditos acabam, e a conta fecha sozinha. | Reserva. Vence, e o consumo dos créditos por tamanho de máquina **não foi lido**. |
+| Google Cloud, e2-micro | [Free Tier](https://cloud.google.com/free/docs/compute-getting-started): uma e2-micro por mês em três regiões dos EUA. | **Reprovada.** A e2-micro tem 1 GB de memória (**não lido na página oficial**), e os motores pedem 1,5 GB. |
+| Hugging Face Spaces | [Spaces overview](https://huggingface.co/docs/hub/en/spaces-overview): "Docker Spaces ... require a paid plan to create"; o disco não é persistente; o hardware grátis "will go to sleep". | **Reprovada.** O Docker é pago e o banco se perderia. |
+| Cloudflare Quick Tunnel da máquina do usuário | [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): "no uptime guarantee", até 200 pedidos em andamento, sem SSE, o endereço muda a cada vez, "for testing and development". | **Só plano B** para o dia da banca. O ContaAI não usa SSE, mas a URL não é estável. |
+
+**Não verificado na Oracle (antes da E6c):**
+- as imagens dos motores em ARM64: o `eclipse-temurin:25` e o driver SQLite do motor precisam de versão `arm64`; testar o build com `docker buildx` na E6a;
+- a regra de ociosidade: se basta um dos três números ou se precisam ser os três abaixo de 20%. Com 2 GB de uso em 12 GB, a memória fica abaixo de 20%; reservar menos RAM para a máquina (por exemplo, 6 GB) deixa a memória acima disso;
+- a [FAQ](https://www.oracle.com/cloud/free/faq/) devolveu 403 e não foi lida direto. Há relatos de que o limite do A1 caiu de 4 OCPU e 24 GB para 2 e 12 em 2026; a página oficial já mostra 2 e 12;
+- a falta de capacidade do A1 na região escolhida, relatada em fóruns.
+
+**Decisão seguinte (do usuário): o domínio.** O HTTPS pede um nome. Um domínio próprio é pago (o preço **não foi pesquisado**). Os subdomínios grátis (por exemplo, DuckDNS) e o limite do Let's Encrypt para eles **não foram lidos**.
 
 ## O que segue aberto fora da ordem
 
