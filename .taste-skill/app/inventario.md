@@ -159,7 +159,7 @@ Valores do cenário de demonstração (simulação de março de 2027, premissas 
   - Vite + React como páginas estáticas, no lugar do Next.js do plano;
   - TypeScript 5.9.3, porque o 7 é incompatível com o typescript-eslint e com o openapi-typescript;
   - a tela roda na porta 3000, a origem que o CORS já libera;
-  - o endereço da API é configurável, e na E6 a API fica em `/api`, para `/catalogo` e `/contador` não colidirem;
+  - o endereço da API é configurável, e no deploy (E6a, `deploy/Caddyfile`) a API fica em `/api`, para `/catalogo` e `/contador` não colidirem;
   - a linha do tempo 2026 × 2027 (D2) e a exportação (D3) ficam fora da E5.
 - **Fundação feita ([ADR 0012](../../docs/adr/0012-fundacao-do-frontend.md)):**
   - tokens deste estilo em `frontend/src/estilo/tokens.css`, com o fundo `#f2f4f7` (a troca que a folha sugere para um livro-caixa) e `--borda-campo` `#8a8a8a` (3:1 na borda de campo, WCAG 1.4.11);

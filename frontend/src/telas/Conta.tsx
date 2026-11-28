@@ -36,7 +36,7 @@ import {
   rotuloDoEnvio,
   useEspera,
 } from './formulario.tsx';
-import { REGRAS_DA_CONTA, VERSAO_AVISO_IA, dataDaVersao } from './legal.ts';
+import { REGRAS_DA_CONTA, REGRAS_DO_DEPLOY, VERSAO_AVISO_IA, dataDaVersao } from './legal.ts';
 import { conferirSenhaAtual } from './regrasDeEntrada.ts';
 import './conta.css';
 import './publicas.css';
@@ -424,8 +424,9 @@ function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => vo
     <section className="conta__secao conta__perigo" aria-labelledby="conta-excluir">
       <h2 id="conta-excluir">Excluir a conta</h2>
       <p>
-        A exclusão apaga a conta na hora. Se você for a única pessoa da organização, a organização e os dados dela são
-        apagados junto. Se houver outros membros e você for o único dono, passe a posse a um deles antes.
+        A exclusão apaga a conta na hora (das cópias de segurança, em até {String(REGRAS_DO_DEPLOY.copiasDeSeguranca)}{' '}
+        dias). Se você for a única pessoa da organização, a organização e os dados dela são apagados junto. Se houver
+        outros membros e você for o único dono, passe a posse a um deles antes.
       </p>
       {aberto ? (
         <form className="formulario" noValidate onSubmit={(e) => void enviar(e)}>

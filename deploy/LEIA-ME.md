@@ -19,7 +19,7 @@ Os dois motores, a API e o proxy (Caddy, com a tela) numa máquina só, com Dock
    - Liberar as portas 80 e 443 (TCP) na rede da máquina e no firewall do sistema.
    - Não fazer upgrade para conta paga.
 2. **O nome.** Um subdomínio grátis no DuckDNS (por exemplo, `contaai-demo.duckdns.org`) apontando para o IP público da máquina.
-3. **Os segredos,** só no `deploy/.env` do servidor: o token da demonstração e, se o chat for usar a IA real, a chave do Claude.
+3. **Os segredos,** só no `deploy/.env` do servidor: a chave que cifra o segredo do segundo fator (`CONTAAI_CHAVE_TOTP`, obrigatória; guardar uma cópia fora do servidor), o token da demonstração e, se o chat for usar a IA real, a chave do Claude.
 
 **Não verificado:** os nomes das telas e das opções no painel da Oracle (este passo a passo não os cita), se o IP público da máquina grátis muda ao reiniciar e o build dos motores em ARM64 (`docker buildx`) até o fim numa máquina ARM.
 
@@ -40,13 +40,20 @@ docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/compose.yml ps        # os quatro "healthy" ou "running"
 ```
 
+Depois de subir, rodar os testes de ponta a ponta contra o domínio (de qualquer máquina com o repositório):
+
+```sh
+cd frontend && npm ci && npx playwright install chromium
+CONTAAI_E2E_URL=https://<domínio> CONTAAI_E2E_TOKEN=<token da demonstração> npm run e2e
+```
+
 A primeira subida demora: os motores são compilados pelo Maven (no computador do time, de 5 a 10 minutos; numa máquina ARM, **não medido**). Com o domínio apontando para a máquina e as portas abertas, o Caddy pede o certificado ao Let's Encrypt sozinho.
 
 **Conferir:** `https://<domínio>/` abre a tela; `https://<domínio>/api/saude` mostra os dois motores com `"ok": true`; `https://<domínio>/api/docs` dá 404.
 
 ## Testar na máquina de desenvolvimento
 
-Com o `deploy/.env` copiado do exemplo, sem mudar nada:
+Com o `deploy/.env` copiado do exemplo e só a `CONTAAI_CHAVE_TOTP` preenchida:
 
 ```sh
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build

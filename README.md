@@ -117,7 +117,7 @@ No Linux e no macOS, o [Makefile](Makefile) tem atalhos para os mesmos comandos:
 Os motores, a API e o proxy (Caddy, com HTTPS e a tela) numa máquina só, com Docker Compose: [deploy/LEIA-ME.md](deploy/LEIA-ME.md). Para testar na sua máquina:
 
 ```bash
-cp deploy/.env.example deploy/.env
+cp deploy/.env.example deploy/.env     # e preencher CONTAAI_CHAVE_TOTP (o comando para gerar está no arquivo)
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build   # a tela em https://localhost:8443
 ```
 
@@ -131,6 +131,7 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 | Motor Simples Nacional 1.0.2 (Receita, Java 25) | Lado "Simples tradicional" da decisão de regime: CBS e IBS por item a partir das alíquotas efetivas informadas ([ADR 0001](docs/adr/0001-lado-tradicional-do-simples.md)) |
 | Backend (FastAPI) | Orquestra, preço-alvo, comparação de regimes, leitura de NF-e e alertas |
 | Agente (tool use, provedor de IA trocável) | Só chama as ferramentas do backend; não faz conta. Toda resposta passa pelo verificador de números |
+| Proxy (Caddy; E6) | HTTPS, a tela estática e a API em `/api`, com os cabeçalhos de segurança e sem log de acesso. Os motores ficam numa rede sem internet ([ADR 0020](docs/adr/0020-deploy.md)) |
 | Frontend (Vite + React, páginas estáticas; E5) | Telas construídas com a skill design-taste-frontend. Troca do Next.js do plano aprovada pelo usuário: CSP estrita sem servidor Node ([ADR 0011](docs/adr/0011-contrato-da-tela-e-seguranca.md)). Fundação: cliente tipado do contrato, espaço de avaliação, tokens do estilo, shell, CSP com Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)) |
 
 ## Princípios
@@ -150,7 +151,9 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 ## Documentos
 
 - [Como contribuir](CONTRIBUTING.md): fluxo de branches, PRs e revisão
-- [Plano v2.1](docs/plano-v2.1.md): a ordem das etapas (3b, C1, C2 e C3 feitas; depois 3c e entrega), com as decisões do usuário
+- [O que falta fazer](PENDENCIAS.md): a lista única e completa das pendências, inclusive as que dependem de uma pessoa do time
+- [Plano v2.1](docs/plano-v2.1.md): a ordem das etapas (3b, C1, C2, C3 e 3c feitas; a E6, entrega, em partes), com as decisões do usuário
+- [Deploy](deploy/LEIA-ME.md): como subir os motores, a API e o proxy numa máquina, o backup e o plano B
 - [ADR 0001](docs/adr/0001-lado-tradicional-do-simples.md): lado "Simples tradicional" da decisão de regime
 - [ADR 0002](docs/adr/0002-motores-em-containers.md): motores em containers, segurança e custos
 - [ADR 0003](docs/adr/0003-contrato-da-api.md): contrato da API, fórmulas de preço, margem e regimes, e achados da investigação
@@ -169,6 +172,8 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 - [ADR 0016](docs/adr/0016-telas-de-entrada.md): telas de entrada, a conta na tela, o cookie só onde precisa, a demonstração para quem tem conta, termos e privacidade, C2
 - [ADR 0017](docs/adr/0017-empresa-propria.md): a empresa própria no backend, o CNPJ alfanumérico, as referências dos motores, o catálogo e os clientes B2B editáveis, C3-B
 - [ADR 0018](docs/adr/0018-telas-da-empresa-propria.md): as telas da empresa própria, a primeira vez, o cadastro da empresa e a empresa da conta nas telas, C3a; as configurações, a exclusão da empresa e o arquivo dos dados, C3b; o catálogo, o item a partir da nota e os clientes pela tela, C3b2
+- [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md): o contador, os convites, o seletor de organização, as sugestões e o chat com a IA real (cota, consentimento e troca para o roteiro), 3c-B, 3c-a e 3c-b
+- [ADR 0020](docs/adr/0020-deploy.md): o deploy (Caddy, redes, IP real, sem log de acesso, backup), o segredo do TOTP cifrado e os testes de ponta a ponta, E6
 - [Segurança](docs/seguranca.md): o que o projeto protege, como, e o que está em aberto; para relatar uma vulnerabilidade, [SECURITY.md](SECURITY.md)
 - [Contrato OpenAPI](docs/contrato/openapi.json): o que frontend e agente consomem
 - [Dados de demonstração](data/demo/README.md): distribuidora, carteira do contador, cliente B2B, notas de compra fictícias e sementes do estado
@@ -178,19 +183,11 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 
 ## Status
 
-Etapa 0 (fundação) concluída: motores oficiais em containers, testes de referência, decisão sobre o lado tradicional do Simples, contrato da API com mocks, dados de demonstração e direção visual. Pendente fora do código: o envio da mensagem aos contadores (E0-08).
+As etapas E0 a E5 e as contas (C1 a C3) estão feitas: os motores oficiais em containers, o núcleo de cálculo, o agente (com o Claude e a troca para o roteiro), a decisão de regime, a NF-e com os alertas, as contas com segundo fator, a empresa própria, o contador, o seletor e o chat na tela. O detalhe de cada etapa está no [plano v2.1](docs/plano-v2.1.md) e nos ADRs.
 
-Etapa 1 (núcleo de cálculo) concluída: clientes tipados dos motores, carrinho real, preço-alvo em 3 chamadas com bisseção de reserva e cache, e premissas de 2027 com presets de fonte verificada.
+A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Falta subir numa máquina pública, o que depende de uma conta e de decisões do time.
 
-Etapa 2 (agente) concluída: loop de tool use independente do provedor, provedor `roteiro` sem IA, cadastro por chat com confirmação, correção do REG-011 e do VSN-047, explicação pela memória de cálculo e pela lei, busca de NCM nos dados abertos e verificador anti-alucinação (20 perguntas, 0 número fora do JSON). Desde a 3c-B, o adaptador do Claude está pronto, com cota e consentimento ([ADR 0019](docs/adr/0019-contador-seletor-e-chat.md)); o Gemini saiu da reserva (o nível gratuito pede que nada confidencial seja enviado), e a reserva é o roteiro.
-
-Etapa 3 (diferencial B2B) concluída no backend: `POST /regime/comparar` real, com os três números (diferença de caixa, crédito que o cliente leva e custo líquido do cliente), o crédito das compras por item (NF-e ou motor), o detalhamento por linha, o preço de empate com um concorrente do regime regular e a ferramenta `comparar_regimes` do agente. A tela de decisão passou para a Etapa 5 (decisão do usuário, ADR 0007).
-
-Etapa 4 (recorrência) concluída no backend: leitor seguro da NF-e, casamento com o catálogo, histórico de custo em SQLite com migrações versionadas, alerta de margem com o preço-alvo (24,12% → 11,19%, R$ 3,97, em menos de 5 s), aplicar preço, catálogo com o estado atual, painel do contador com três CNPJs fictícios (D1) e a ferramenta `listar_alertas` do agente. As telas (importar nota, painel e contador) ficam para a Etapa 5, como na E3 (ADR 0008).
-
-Antes da Etapa 5: espaço de avaliação por visitante (ADR 0010) e o contrato para a tela, com as proteções do navegador e os testes de segurança (ADR 0011).
-
-Etapa 5 (interface) em andamento: a fundação do frontend está pronta (ADR 0012): projeto e CI, cliente tipado do contrato, espaço de avaliação e modo, tokens e fontes, shell e segurança da tela. PR 3a (Painel, Catálogo e explicação lateral) pronto ([ADR 0013](docs/adr/0013-telas-painel-e-catalogo.md)), e PR 3b (Notas e Regime) também ([ADR 0014](docs/adr/0014-telas-notas-e-regime.md)). Contas no backend (C1) prontas ([ADR 0015](docs/adr/0015-contas.md)). Telas de entrada (C2) prontas: a C2a (página inicial, rotas, a conta na tela, termos e privacidade), a C2b (criar conta, entrar, o menu da conta e Sua conta) e a C2c (notas de exemplo para baixar na tela de Notas) ([ADR 0016](docs/adr/0016-telas-de-entrada.md)). A C3 (dados da própria empresa) está pronta: o backend está pronto (C3-B, [ADR 0017](docs/adr/0017-empresa-propria.md)): o cadastro, as configurações, o catálogo e os clientes B2B editáveis, os papéis, o arquivo dos dados e a exclusão da empresa, os logs sem dado pessoal e o erro 500 com os cabeçalhos de segurança. A C3a está pronta: a primeira vez, o cadastro da empresa pela tela e a empresa da conta no Painel, no Catálogo, no Regime e nas Notas ([ADR 0018](docs/adr/0018-telas-da-empresa-propria.md)). A C3b está pronta: as configurações da empresa, a exclusão da empresa e o arquivo dos dados (etapas 1 a 5) e, na C3b2, o catálogo, o item a partir da nota e os clientes pela tela (etapas 6 a 10). Com isso a C3 fechou: a conta nova cadastra a empresa e os itens, importa duas notas do mesmo fornecedor e vê o alerta. A próxima etapa é o 3c, pelo [plano v2.1](docs/plano-v2.1.md).
+**O que falta, item por item, está em [PENDENCIAS.md](PENDENCIAS.md).**
 
 ## Créditos e licenças
 

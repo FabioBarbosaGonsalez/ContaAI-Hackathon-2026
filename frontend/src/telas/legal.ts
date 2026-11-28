@@ -60,6 +60,16 @@ export const REGRAS_DA_CONTA = {
   perguntasPorDia: 10,
 } as const;
 
+/** O que o servidor publicado faz com as cópias e os logs (E6, ADR 0020), conferido com deploy/ em legal.test.ts. */
+export const REGRAS_DO_DEPLOY = {
+  /** deploy/backup.sh, MANTER: as cópias mais recentes que ficam (uma por dia, pelo crontab do deploy/LEIA-ME.md) */
+  copiasDeSeguranca: 7,
+  /** deploy/compose.yml, logging.options.max-file */
+  arquivosDeLog: 3,
+  /** deploy/compose.yml, logging.options.max-size (MB) */
+  mbPorArquivoDeLog: 10,
+} as const;
+
 export type VersaoAvisoIa = components['schemas']['AceitarIaRequisicao']['aceiteIa'];
 
 /**

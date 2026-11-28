@@ -136,3 +136,24 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
 - 12 de 12 testes passaram, em três rodadas seguidas, contra a pilha local do deploy. Lint, `tsc -b` (os testes entram
   no `tsconfig.node.json`) e a imagem do proxy construída de novo.
 - **Não verificado:** a rodada contra a URL pública (depende do deploy) e o workflow no GitHub (roda no PR).
+
+## Revisão da E6e: o checklist, a Privacidade e a varredura (2026-11-28)
+
+1. **A Privacidade** resolve as três pendências que o [ADR 0016](0016-telas-de-entrada.md) deixou para a E6:
+   - **os logs do servidor:** o proxy não grava log de acesso, e os logs técnicos giram por tamanho (até 3 arquivos de
+     10 MB por serviço);
+   - **as cópias de segurança:** uma por dia, ficam as 7 mais recentes; o que a pessoa exclui sai na hora dos dados em
+     uso e, das cópias, em até 7 dias. "Sua conta" e "Configurações da empresa" diziam "na hora" e "de vez" e passaram
+     a citar o prazo das cópias;
+   - **o provedor de hospedagem** como operador (LGPD, art. 5º, VII). O nome entra quando o endereço público estiver no
+     ar ([PENDENCIAS.md](../../PENDENCIAS.md), U5).
+   Os números vêm de `REGRAS_DO_DEPLOY` (`frontend/src/telas/legal.ts`), e um teste os confere com
+   `deploy/backup.sh` (`MANTER`) e `deploy/compose.yml` (`max-size` e `max-file`).
+2. **O checklist da seção 21** do plano v2.0 está no [plano v2.1](../plano-v2.1.md), com a prova de cada item: quatro
+   feitos e três que dependem do time (a URL pública, o vídeo e as respostas dos contadores).
+3. **A varredura** acertou o README (o Status, a lista de documentos sem o ADR 0019, a linha do proxy na arquitetura),
+   o `deploy/LEIA-ME.md` (faltava a `CONTAAI_CHAVE_TOTP`, que entrou na E6b), a tabela "Onde estamos" do plano e o
+   inventário da tela.
+
+**Verificação:** tela com 746 testes, lint e `tsc -b`; o inspetor da skill com 0 FAIL e 0 WARN na Privacidade (1440,
+768 e 390 px), e a captura olhada.

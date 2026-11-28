@@ -4,7 +4,7 @@ Esta é a **lista única e completa** do que falta. Quem clonar o repositório e
 
 - Atualizado em: 2026-11-28
 - Onde está o detalhe: [plano v2.1](docs/plano-v2.1.md) (a ordem e as decisões), [ADRs](docs/adr/) (o porquê), [segurança](docs/seguranca.md) (riscos aceitos), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) (como subir).
-- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b e E6d feitas; as outras partes abaixo.
+- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b, E6d e E6e feitas; falta a E6f (abaixo) e o que depende do time.
 
 ## 1. Depende de uma pessoa do time
 
@@ -37,7 +37,6 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 | # | O que | Parte |
 |---|---|---|
-| C4 | O checklist da seção 21 do plano v2.0, o README em dia (a seção "Status" ainda diz que a próxima etapa é o 3c), a Privacidade com os backups e o prazo de guarda do log (ADR 0016), e a varredura final entre o plano, o código e a documentação. | E6e |
 | C5 | O roteiro do vídeo (seção 19 do plano v2.0) e o roteiro do pitch. | E6f |
 
 ## 4. Em aberto, fora da entrega (riscos aceitos e implementação futura)
