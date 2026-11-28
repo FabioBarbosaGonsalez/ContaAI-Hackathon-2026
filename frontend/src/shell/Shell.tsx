@@ -6,7 +6,9 @@
 // - nas páginas públicas (C2, ADR 0016): só a marca, Entrar e o caminho para a demonstração, sem os destinos do
 //   app. Quem entrou vê o caminho ao Painel e o menu da conta (C2b, etapa 9);
 // - a página da conta (C2b), o cadastro da empresa (C3a), as configurações da empresa (C3b) e os clientes empresa
-//   (C3b2) usam a barra do app, sem marcar nenhum destino.
+//   (C3b2) usam a barra do app, sem marcar nenhum destino;
+// - com os termos de uso numa versão antiga (`termosAtuais: false`, 3c-B), as páginas com os dados da conta dão lugar
+//   ao novo aceite (NovosTermos.tsx). Sua conta, as páginas públicas e a demonstração ficam livres.
 
 import { useRef, type ReactNode } from 'react';
 import './shell.css';
@@ -21,6 +23,7 @@ import { CadastroDaEmpresa } from '../telas/CadastroDaEmpresa.tsx';
 import { Clientes } from '../telas/Clientes.tsx';
 import { ConfiguracoesDaEmpresa } from '../telas/ConfiguracoesDaEmpresa.tsx';
 import { Conta } from '../telas/Conta.tsx';
+import { NovosTermos } from '../telas/NovosTermos.tsx';
 import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
 import {
@@ -164,6 +167,9 @@ function ShellDoApp({ caminho, atual, children }: { caminho: string; atual: stri
 export function Shell() {
   const caminho = useCaminho();
   const empresa = useEmpresaDaTela();
+  const conta = useConta();
+  // Só na conta: quem está vendo a demonstração vê dados fictícios, que os pedidos buscam sem o cookie.
+  const contaComTermosAntigos = conta.tipo === 'conectada' && !conta.naDemo && !conta.conta.termosAtuais ? conta.conta : null;
 
   const publica = rotaPublicaDe(caminho);
   if (publica !== null) {
@@ -175,10 +181,31 @@ export function Shell() {
     );
   }
 
-  if (ehPaginaDaConta(caminho) || ehPaginaDoCadastro(caminho) || ehPaginaDaEmpresa(caminho)) {
+  if (ehPaginaDaConta(caminho)) {
     return (
       <ShellDoApp caminho={caminho} atual={null}>
-        {ehPaginaDaConta(caminho) ? <Conta /> : ehPaginaDoCadastro(caminho) ? <CadastroDaEmpresa /> : <ConfiguracoesDaEmpresa />}
+        <Conta />
+      </ShellDoApp>
+    );
+  }
+
+  if (contaComTermosAntigos !== null) {
+    const rotaDoApp = rotaDe(caminho);
+    return (
+      <ShellDoApp caminho={caminho} atual={rotaDoApp?.caminho ?? null}>
+        {rotaDoApp === null && !ehPaginaDoCadastro(caminho) && !ehPaginaDaEmpresa(caminho) && !ehPaginaDosClientes(caminho) ? (
+          <NaoEncontrada />
+        ) : (
+          <NovosTermos conta={contaComTermosAntigos} />
+        )}
+      </ShellDoApp>
+    );
+  }
+
+  if (ehPaginaDoCadastro(caminho) || ehPaginaDaEmpresa(caminho)) {
+    return (
+      <ShellDoApp caminho={caminho} atual={null}>
+        {ehPaginaDoCadastro(caminho) ? <CadastroDaEmpresa /> : <ConfiguracoesDaEmpresa />}
       </ShellDoApp>
     );
   }

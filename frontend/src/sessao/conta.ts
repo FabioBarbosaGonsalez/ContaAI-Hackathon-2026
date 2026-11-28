@@ -9,6 +9,8 @@
 //   responde como a quem não tem conta.
 // - As ações (cadastrar, ativar, entrar, código, sair, sair de todos e excluir, C2b; cadastrar a empresa, C3a) só
 //   mudam o estado da conta.
+//   Cada ação que muda quem entrou ou o que a conta alcança avisa as outras abas (`avisarOutrasAbas`, ligado em
+//   instancias.ts, sessao/abas.ts): o cookie é o mesmo em todas, e elas leem o GET /conta de novo.
 //   O segredo do segundo fator e os códigos de recuperação voltam a quem chamou e não ficam aqui: o componente
 //   os guarda na memória dele, e eles somem quando a pessoa sai do passo (plano v2.1, C2b, etapa 4).
 
@@ -24,6 +26,7 @@ export type DadosDaEntrada = components['schemas']['EntrarRequisicao'];
 export type SegundaEtapa = { codigo: string } | { codigoRecuperacao: string };
 export type DadosDaEmpresa = components['schemas']['EmpresaCadastroRequisicao'];
 export type EmpresaCadastrada = components['schemas']['EmpresaResposta'];
+export type VersaoDosTermos = components['schemas']['AceitarTermosRequisicao']['termosAceitos'];
 
 /** Depois da senha certa: o código, ou (conta pendente) o QR de novo, com o mesmo formato do cadastro. */
 export type ProximoPasso = { etapa: 'codigo'; expiraEm: string } | { etapa: 'ativacao'; cadastro: Cadastro };
@@ -83,6 +86,16 @@ export class SessaoConta {
    * desfaz o que ela fez: a resposta é descartada.
    */
   private versao = 0;
+
+  /**
+   * @param avisarOutrasAbas chamado depois de cada ação que muda a conta nesta aba. Não leva dado nenhum: quem
+   *   recebe pergunta à API (GET /conta).
+   */
+  private readonly avisarOutrasAbas: () => void;
+
+  constructor(avisarOutrasAbas: () => void = () => undefined) {
+    this.avisarOutrasAbas = avisarOutrasAbas;
+  }
 
   readonly assinar = (ouvinte: Ouvinte): (() => void) => {
     this.ouvintes.add(ouvinte);
@@ -279,6 +292,7 @@ export class SessaoConta {
         : [...atual.conta.empresas, cnpj].sort();
       this.versao += 1;
       this.mudar({ tipo: 'conectada', conta: { ...atual.conta, empresas }, naDemo: false });
+      this.avisarOutrasAbas();
     }
     return resposta;
   }
@@ -311,6 +325,22 @@ export class SessaoConta {
       const empresas = atual.conta.empresas.filter((c) => c !== cnpj);
       this.versao += 1;
       this.mudar({ tipo: 'conectada', conta: { ...atual.conta, empresas }, naDemo: false });
+      this.avisarOutrasAbas();
+    }
+  }
+
+  /**
+   * Aceita a versão atual dos termos de uso (POST /conta/termos, 3c-B, ADR 0019). Quem aceitou uma versão anterior
+   * (ou nenhuma, as contas de antes do B0) só volta às páginas do app depois disso. A resposta é a conta, com
+   * `termosAtuais: true`, e a tela passa a mostrá-la sem outro GET /conta. O 401 é a sessão que acabou (o middleware
+   * marca); 422: versão que não é a atual; 429: espera.
+   */
+  async aceitarTermos(cliente: ClienteApi, versao: VersaoDosTermos): Promise<void> {
+    const { dados } = await chamar(cliente.POST('/conta/termos', { body: { termosAceitos: versao } }));
+    if (this.estado.tipo === 'conectada') {
+      this.versao += 1;
+      this.mudar({ tipo: 'conectada', conta: dados, naDemo: false });
+      this.avisarOutrasAbas();
     }
   }
 
@@ -337,12 +367,14 @@ export class SessaoConta {
   private abrir(conta: Conta): void {
     this.versao += 1;
     this.mudar({ tipo: 'conectada', conta, naDemo: false });
+    this.avisarOutrasAbas();
   }
 
   /** A pessoa saiu (ou excluiu a conta): a tela segue como quem não tem conta, sem o aviso de sessão encerrada. */
   private fechar(): void {
     this.versao += 1;
     this.mudar({ tipo: 'anonima' });
+    this.avisarOutrasAbas();
   }
 
   private mudar(novo: EstadoConta): void {

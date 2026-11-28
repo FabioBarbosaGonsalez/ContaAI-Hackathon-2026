@@ -123,8 +123,8 @@ da empresa; o envio à Anthropic com o consentimento; e como retirar o aceite.
 
 - O contador vê os dados da empresa do cliente: os termos e a Privacidade dizem isso.
 - Sem a chave, nada muda para quem usa: o provedor padrão continua `roteiro`.
-- **A tela ainda não tem** o seletor, os convites, as sugestões, o novo aceite dos termos, o aviso do chat nem o
-  chat (3c-a e 3c-b). A Privacidade cita "Sua conta" para retirar o aceite, que a 3c-b liga.
+- **A tela ainda não tem** o seletor, os convites, as sugestões, o aviso do chat nem o chat (3c-a e 3c-b). O novo
+  aceite dos termos entrou antes da 3c-a (revisão abaixo). A Privacidade cita "Sua conta" para retirar o aceite, que a 3c-b liga.
 - As rotas de organização e de sugestões ainda não estão em `frontend/src/api/rotas.ts` (entram com as telas da 3c-a).
 
 ## Pendências
@@ -132,6 +132,31 @@ da empresa; o envio à Anthropic com o consentimento; e como retirar o aceite.
 - **Medir o custo por pergunta** com a chave: as 20 perguntas no Sonnet 5.5 e no Haiku 5.5.
 - **O erro do crédito pré-pago esgotado** e o prazo de guarda da Anthropic: conferir quando houver a chave.
 - **O roteiro "à beira da perfeição"** (pedido do usuário, 2026-11-28): mapear o que ele não entende, numa etapa
-  própria depois da 3c-B.
+  própria depois da 3c-b (decisão E da 3c-a).
 - **O texto do aviso do chat na demonstração:** a tela sem conta precisa ler o texto (hoje só o `GET /conta` o traz).
   Resolver na 3c-b.
+
+## Revisão de 2026-11-28 (os achados do mapa da 3c-a, consertados antes dela)
+
+O mapa da 3c-a achou três defeitos que já valiam na `main`, sem esperar as telas novas. Foram consertados num PR
+próprio, antes da 3c-a:
+
+1. **O contador via os botões de gravar ligados.** `useGravacao` liberava a gravação a todo papel na conta, e o
+   backend recusava com 403. Agora a tela usa `PAPEIS_QUE_EDITAM` (`frontend/src/dados/empresa.ts`), a mesma lista
+   do backend (`app/api/dependencias.py`), conferida no teste (`dados/papeis.test.ts`). O motivo do botão desligado
+   diz que o contador só sugere (D3). Os botões que só abrem um diálogo (o preço, o item) continuam ligados, como na
+   demonstração sem espaço: o envio dentro dele é que fica desligado.
+2. **Os termos novos não eram cobrados.** A tela não lia o `termosAtuais`, e os termos (seção "Mudanças nestes
+   termos") já diziam que o ContaAI pede o aceite de novo. Agora, com `termosAtuais: false`, as páginas com os dados
+   da conta dão lugar ao novo aceite (`frontend/src/telas/NovosTermos.tsx`, `POST /conta/termos`), sem pedir nenhum
+   dado antes dele. Ficam livres: Sua conta (baixar os dados e excluir a conta, LGPD, art. 18 II, V e VI), as
+   páginas públicas e a demonstração. O backend continua sem recusar as rotas pela versão (decisão C da 3c-a).
+3. **A conta não acompanhava as outras abas.** O cookie é um só no navegador, mas só o espaço era acompanhado entre
+   abas. Uma aba aberta continuava com a conta de antes de outra aba sair, entrar com outra conta, cadastrar ou
+   excluir a empresa. Agora as ações que mudam a conta avisam as outras abas por um `BroadcastChannel`
+   (`frontend/src/sessao/abas.ts`; MDN: Baseline desde março de 2022, só a mesma origem, sem voltar a quem mandou).
+   A mensagem é um sinal fixo, sem dado: quem recebe lê o `GET /conta` de novo. O seletor da 3c-a vai usar o mesmo
+   aviso.
+
+Os outros achados do mapa (o `/contador` vazio, o link do convite, as rotas de organização e de sugestões em
+`rotas.ts` e uma empresa por organização) são o escopo da própria 3c-a.

@@ -1,6 +1,7 @@
 // A sessão da página: uma instância de cada, ligadas ao cliente da API.
 
 import { criarCliente, type ClienteApi } from '../api/cliente.ts';
+import { canalDoNavegador, ligarAvisoEntreAbas } from './abas.ts';
 import { carregarSessao, verificarEspaco } from './acoes.ts';
 import { SessaoConta } from './conta.ts';
 import { CHAVE_ARMAZENAMENTO_ESPACO, SessaoEspaco } from './espaco.ts';
@@ -11,7 +12,14 @@ import { SessaoToken } from './token.ts';
 export const sessaoEspaco = new SessaoEspaco();
 export const sessaoToken = new SessaoToken();
 export const sessaoModo = new SessaoModo();
-export const sessaoConta = new SessaoConta();
+// Outra aba mudou a conta (entrou, saiu, a empresa, os termos): esta aba pergunta de novo quem entrou. Só no modo
+// real e depois do /saude: antes disso, a abertura da página já vai pedir o GET /conta (iniciarSessao).
+const avisarOutrasAbas = ligarAvisoEntreAbas(canalDoNavegador(), () => {
+  if (sessaoModo.espacoDisponivel()) {
+    void sessaoConta.carregar(api, sessaoModo);
+  }
+});
+export const sessaoConta = new SessaoConta(avisarOutrasAbas);
 
 export const api: ClienteApi = criarCliente();
 api.use(middlewareDaSessao(sessaoEspaco, sessaoToken, sessaoConta));
