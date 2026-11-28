@@ -294,7 +294,10 @@ h3 {
 
 /* Tabelas: réguas e alinhamento, sem listras nem faixa no cabeçalho (app-screens §7). */
 
+/* position: relative prende os textos só para leitor de tela (.so-leitor, absolutos) dentro da rolagem: sem isso, o
+   rótulo da última coluna do Catálogo escapava e dava rolagem lateral na página em 768 px (achado da 3c-b). */
 .tabela__moldura {
+  position: relative;
   overflow-x: auto;
 }
 

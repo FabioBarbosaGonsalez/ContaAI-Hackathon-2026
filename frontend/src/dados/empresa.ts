@@ -11,6 +11,7 @@
 // (app/api/dependencias.py), conferida em dados.test.ts. A lista diz quem pode, nunca quem não pode: um papel novo
 // fica só de leitura até ser posto nela de propósito. O contador (3c-B) só sugere.
 
+import { useEffect } from 'react';
 import { chamar, type ClienteApi, type Resposta } from '../api/cliente.ts';
 import type { Conta, Papel } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
@@ -113,11 +114,22 @@ function useChaveDaEmpresa(rota: string): { chave: string | null; cnpj: string }
   return { chave: cnpj !== null && origem !== null ? `${rota}:${cnpj}:${origem}` : null, cnpj: cnpj ?? '' };
 }
 
+/**
+ * O dado é pedido de novo quando o chat grava algo na empresa (sessao/mudancas.ts, 3c-b): a página embaixo do painel
+ * acompanha. O que já está na tela fica até o novo chegar.
+ */
+export function useNasMudancas<T>(recurso: EstadoRecurso<T>): EstadoRecurso<T> {
+  const { mudancas } = useSessao();
+  const { recarregar } = recurso;
+  useEffect(() => mudancas.assinar(recarregar), [mudancas, recarregar]);
+  return recurso;
+}
+
 export function useCatalogo(): EstadoRecurso<Catalogo> {
   const { api } = useSessao();
   const { chave, cnpj } = useChaveDaEmpresa('catalogo');
-  return useRecurso(chave, (sinal) =>
-    chamar(api.GET('/catalogo', { params: { query: { cnpj } }, signal: sinal })),
+  return useNasMudancas(
+    useRecurso(chave, (sinal) => chamar(api.GET('/catalogo', { params: { query: { cnpj } }, signal: sinal }))),
   );
 }
 
@@ -145,8 +157,10 @@ export function useCalculo(catalogo: Catalogo | undefined, regime: Regime | null
 export function useAlertasAbertos(): EstadoRecurso<{ alertas: Alerta[] }> {
   const { api } = useSessao();
   const { chave, cnpj } = useChaveDaEmpresa('alertas');
-  return useRecurso(chave, (sinal) =>
-    chamar(api.GET('/alertas', { params: { query: { cnpj, abertos: true } }, signal: sinal })),
+  return useNasMudancas(
+    useRecurso(chave, (sinal) =>
+      chamar(api.GET('/alertas', { params: { query: { cnpj, abertos: true } }, signal: sinal })),
+    ),
   );
 }
 
@@ -158,8 +172,8 @@ export function useNotas(pedir = true): EstadoRecurso<Notas> {
   const { api } = useSessao();
   const { chave: daEmpresa, cnpj } = useChaveDaEmpresa('notas');
   const chave = pedir ? daEmpresa : null;
-  return useRecurso(chave, (sinal) =>
-    chamar(api.GET('/notas', { params: { query: { cnpj } }, signal: sinal })),
+  return useNasMudancas(
+    useRecurso(chave, (sinal) => chamar(api.GET('/notas', { params: { query: { cnpj } }, signal: sinal }))),
   );
 }
 

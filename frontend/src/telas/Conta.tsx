@@ -10,13 +10,16 @@
 //   evita o clique por engano). O 401 da API vale tanto para a senha errada quanto para a sessão que acabou: a
 //   SessaoConta pergunta de novo quem entrou, e, sem sessão, a página mostra "Sua sessão terminou" (PortaDaConta).
 // - O aviso de poucos códigos de recuperação aparece com 3 ou menos (decisão 3 da C2b).
+// - O chat com IA (3c-b, etapa 9): o aceite do envio à Anthropic, com a versão do aviso e a data, e o botão de retirar
+//   (LGPD, art. 8º, § 5º: a revogação a qualquer momento, por procedimento facilitado). A política de privacidade
+//   aponta para cá. O texto do aviso vem do GET /conta (`avisoIa`).
 
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { NOME_DO_PAPEL } from '../dados/empresa.ts';
 import { cnpj, instante } from '../dados/formatar.ts';
 import type { Conta as DadosDaConta } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { useConta } from '../sessao/ganchos.ts';
+import { useConta, useModo } from '../sessao/ganchos.ts';
 import { BotaoMinhaConta } from '../shell/demonstracao.tsx';
 import { FRASE_SAIR_FALHOU, useSair } from '../shell/MenuDaConta.tsx';
 import { Link, navegar } from '../shell/navegacao.tsx';
@@ -33,7 +36,7 @@ import {
   rotuloDoEnvio,
   useEspera,
 } from './formulario.tsx';
-import { REGRAS_DA_CONTA, dataDaVersao } from './legal.ts';
+import { REGRAS_DA_CONTA, VERSAO_AVISO_IA, dataDaVersao } from './legal.ts';
 import { conferirSenhaAtual } from './regrasDeEntrada.ts';
 import './conta.css';
 import './publicas.css';
@@ -262,6 +265,69 @@ function BaixarDados({ email }: { email: string }) {
   );
 }
 
+export const FRASE_IA_RETIRADA = 'Aceite retirado: o chat passa a responder pelo roteiro do ContaAI, sem IA.';
+
+function ChatComIa({ conta }: { conta: DadosDaConta }) {
+  const sessao = useSessao();
+  const modo = useModo();
+  const [retirando, setRetirando] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const comIa = modo.tipo === 'pronto' && modo.saude.chatComIa;
+  const { aceiteIa } = conta;
+
+  const retirar = async () => {
+    setRetirando(true);
+    setFalha(null);
+    try {
+      await sessao.conta.retirarIa(sessao.api);
+      setAviso(FRASE_IA_RETIRADA);
+    } catch (e) {
+      setFalha(falhaDe(e, 'Não foi possível retirar o aceite. Tente de novo.').texto);
+    } finally {
+      setRetirando(false);
+    }
+  };
+
+  return (
+    <section className="conta__secao" aria-labelledby="conta-ia">
+      <h2 id="conta-ia">Chat com IA</h2>
+      {aceiteIa === null ? (
+        <p>
+          Sem aceite: o chat responde pelo roteiro do ContaAI, sem IA, e nada sai do ContaAI.
+          {comIa ? ' Para responder com a IA, aceite o aviso no chat.' : ''}
+        </p>
+      ) : (
+        <>
+          <p>
+            Você aceitou o envio da pergunta e dos dados da empresa à Anthropic, nos Estados Unidos, em{' '}
+            {instante(aceiteIa.aceitoEm)} (aviso de {dataDaVersao(aceiteIa.versao)}).
+          </p>
+          {aceiteIa.versao !== VERSAO_AVISO_IA && (
+            <p className="conta__aviso" role="note">
+              O aviso mudou depois do seu aceite: o chat responde pelo roteiro até você aceitar a versão nova.
+            </p>
+          )}
+          <AvisoDeFalha texto={falha} />
+          <p className="conta__acoes">
+            <button type="button" className="botao-secundario" disabled={retirando} onClick={() => void retirar()}>
+              {retirando ? 'Retirando…' : 'Retirar o aceite'}
+            </button>
+          </p>
+        </>
+      )}
+      {!comIa && <p className="campo__ajuda">Nesta instalação, o chat responde só pelo roteiro.</p>}
+      <details className="conta__detalhes">
+        <summary>O texto do aviso</summary>
+        <p>{conta.avisoIa}</p>
+      </details>
+      <p className="campo__ajuda" role="status">
+        {aviso}
+      </p>
+    </section>
+  );
+}
+
 function Sessao({ conta }: { conta: DadosDaConta }) {
   const sessao = useSessao();
   const { sair, saindo, erro } = useSair();
@@ -448,6 +514,7 @@ function ConteudoDaConta({ aoExcluir }: { aoExcluir: () => void }) {
         <SegundoFator conta={conta} />
         <Avisos eventos={conta.eventos} />
         <BaixarDados email={conta.email} />
+        <ChatComIa conta={conta} />
       </div>
       <Sessao conta={conta} />
       <div className="cadastro__principal">

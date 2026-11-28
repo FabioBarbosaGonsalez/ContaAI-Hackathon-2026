@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TIPO_CONTA_BLOQUEADA } from './formulario.tsx';
-import { COOKIES, REGRAS_DA_CONTA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
+import { COOKIES, REGRAS_DA_CONTA, TEXTO_AVISO_IA, VERSAO_AVISO_IA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 
 // A fonte das regras citadas nos termos e na privacidade: os arquivos do backend, lidos como texto.
 const APP = join(import.meta.dirname, '..', '..', '..', 'backend', 'app');
@@ -15,6 +15,23 @@ function constante(arquivo: string, nome: string): string {
     throw new Error(`${nome} não encontrado em backend/app/${arquivo}`);
   }
   return achado[1].replace(/\s+#.*$/, '').trim();
+}
+
+/**
+ * Uma constante de texto entre parênteses, feita só de literais entre aspas duplas (a concatenação implícita do
+ * Python). Falha se houver outra coisa entre os parênteses: o teste não adivinha o valor de uma expressão.
+ */
+function textoEntreParenteses(arquivo: string, nome: string): string {
+  const fonte = readFileSync(join(APP, arquivo), 'utf8');
+  const bloco = new RegExp(`^${nome} = \\(\\n([\\s\\S]*?)\\n\\)$`, 'm').exec(fonte)?.[1];
+  if (bloco === undefined) {
+    throw new Error(`${nome} não encontrado em backend/app/${arquivo}`);
+  }
+  const literais = /"((?:[^"\\\n]|\\.)*)"/gu;
+  if (bloco.replace(literais, '').trim() !== '') {
+    throw new Error(`${nome} tem algo além de literais em backend/app/${arquivo}`);
+  }
+  return [...bloco.matchAll(literais)].map((achado) => JSON.parse(`"${achado[1] ?? ''}"`) as string).join('');
 }
 
 describe('regras da conta citadas nos termos e na privacidade', () => {
@@ -45,6 +62,11 @@ describe('regras da conta citadas nos termos e na privacidade', () => {
 
   it('a versão dos termos é a do backend', () => {
     expect(constante('contas/termos.py', 'VERSAO_TERMOS')).toBe(`"${VERSAO_TERMOS}"`);
+  });
+
+  it('o aviso do chat com IA é o do backend: a versão e o texto (decisão A da 3c-b)', () => {
+    expect(constante('contas/aviso_ia.py', 'VERSAO_AVISO_IA')).toBe(`"${VERSAO_AVISO_IA}"`);
+    expect(textoEntreParenteses('contas/aviso_ia.py', 'TEXTO_AVISO_IA')).toBe(TEXTO_AVISO_IA);
   });
 
   it('os cookies são os da API', () => {

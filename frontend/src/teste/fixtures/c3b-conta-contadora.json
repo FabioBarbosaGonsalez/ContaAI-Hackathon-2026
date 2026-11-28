@@ -1,0 +1,38 @@
+{
+  "email": "contadora@exemplo.test",
+  "criadaEm": "2026-11-28T20:39:46.647609Z",
+  "organizacao": {
+    "id": "a1850a8bc3443f91bb70547923d93b34",
+    "nome": "Mercearia de teste",
+    "papel": "contador"
+  },
+  "termos": {
+    "versao": "2026-11-28",
+    "aceitosEm": "2026-11-28T20:39:46.647609Z"
+  },
+  "termosAtuais": true,
+  "aceiteIa": null,
+  "avisoIa": "Para responder com a IA, o ContaAI envia a sua pergunta e os dados da empresa que o chat consulta (itens, custos, preços, margens e alertas) à Anthropic, nos Estados Unidos. É uma transferência internacional de dados. A Anthropic não usa esses dados para treinar modelos sem permissão. Sem este aceite, o chat responde pelo roteiro do ContaAI, sem IA, e nada sai do ContaAI. Você pode retirar o aceite quando quiser, em Sua conta.",
+  "empresas": [
+    "12ABC34501DE35"
+  ],
+  "organizacoes": [
+    {
+      "id": "8aaf83763bc92bc1e915b41f431c1c82",
+      "nome": "Escritório de teste",
+      "papel": "dono",
+      "empresas": []
+    },
+    {
+      "id": "a1850a8bc3443f91bb70547923d93b34",
+      "nome": "Mercearia de teste",
+      "papel": "contador",
+      "empresas": [
+        "12ABC34501DE35"
+      ]
+    }
+  ],
+  "codigosRecuperacaoRestantes": 10,
+  "eventos": [],
+  "sessaoExpiraEm": "2026-11-29T04:39:46.721107Z"
+}

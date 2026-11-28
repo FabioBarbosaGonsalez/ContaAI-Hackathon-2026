@@ -69,6 +69,14 @@ async function montar(rotas: Partial<Record<'/contas' | '/contas/ativar', Rota>>
   return { sessao, corpos };
 }
 
+/**
+ * O medidor carrega o dicionário do zxcvbn-ts por import dinâmico (forcaDaSenha.tsx). Com a bateria inteira rodando, a
+ * primeira carga passa de 1 s (a espera padrão do findBy), e o teste falhava na main sem mudança nenhuma da tela.
+ */
+const ESPERA_DO_DICIONARIO_MS = 10_000;
+/** O tempo do teste inteiro precisa cobrir a espera (o Vitest corta em 5 s por padrão). */
+const TEMPO_DO_TESTE_COM_DICIONARIO_MS = 20_000;
+
 const principal = () => within(screen.getByRole('main'));
 const campo = (rotulo: string | RegExp) => principal().getByLabelText<HTMLInputElement>(rotulo);
 
@@ -173,17 +181,17 @@ describe('Criar conta, passo 1: os dados e o aceite', () => {
     const descricao = (senha.getAttribute('aria-describedby') ?? '').split(' ');
     expect(descricao.some((id) => document.getElementById(id)?.contains(rotulo))).toBe(true);
     fireEvent.change(senha, { target: { value: 'correto cavalo bateria grampo' } });
-    expect(await principal().findByText('Senha forte')).toBeDefined();
+    expect(await principal().findByText('Senha forte', {}, { timeout: ESPERA_DO_DICIONARIO_MS })).toBeDefined();
     fireEvent.change(senha, { target: { value: '' } });
     expect(principal().queryByText(/^Senha (fraca|média|forte)$/u)).toBeNull();
-  });
+  }, TEMPO_DO_TESTE_COM_DICIONARIO_MS);
 
   it('a senha feita do próprio e-mail fica fraca, mesmo longa', async () => {
     await montar();
     fireEvent.change(campo('E-mail'), { target: { value: 'escritoriomodelo@exemplo.test' } });
     fireEvent.change(campo('Senha'), { target: { value: 'escritoriomodelo' } });
-    expect(await principal().findByText('Senha fraca')).toBeDefined();
-  });
+    expect(await principal().findByText('Senha fraca', {}, { timeout: ESPERA_DO_DICIONARIO_MS })).toBeDefined();
+  }, TEMPO_DO_TESTE_COM_DICIONARIO_MS);
 
   it('o medidor só orienta: uma senha fraca de 8 caracteres ou mais é enviada, e o backend decide', async () => {
     const { corpos } = await montar({ '/contas': cadastroCerto });

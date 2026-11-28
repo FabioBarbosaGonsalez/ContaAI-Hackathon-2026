@@ -200,3 +200,66 @@ desfeita de propósito, e os testes falharam (14 de 14). Lint, `tsc -b`, build, 
 `npm audit` e `npm audit signatures` ok.
 
 **Fica para depois:** mais de uma empresa por organização na tela (o backend aceita 10); o aviso e o chat (3c-b).
+
+## Revisão de 2026-11-28 (a 3c-b: o chat na tela)
+
+Decisões do mapa (A a E, validadas pelo usuário) e as duas das etapas (F e G):
+
+- **A. O aviso na demonstração:** a tela guarda uma cópia do texto (`TEXTO_AVISO_IA`, `telas/legal.ts`), e o
+  `legal.test.ts` a compara com `app/contas/aviso_ia.py`.
+- **B. Onde fica o chat:** o botão "Chat" na barra, nas páginas com os dados da empresa (Painel, Catálogo, Regime,
+  Notas e Clientes empresa; `temChat`, `shell/rotas.ts`), abre o painel lateral (`telas/Chat.tsx`), um `<dialog>`
+  sobre a página. No celular ele ocupa a tela, e fechar volta à página no mesmo lugar (o endereço não muda). O painel
+  fica fora da chave do conteúdo: navegar não apaga o rascunho.
+- **C. O contador nas ações:** "Aplicar" e "Gravar a classificação" viram "Sugerir ao dono" (`POST /sugestoes`), com o
+  valor da proposta e um motivo escrito só com os números dela (`motivoDoPreco`, `motivoDaClassificacao`), que ele
+  confere antes de enviar. Num produto novo, o contador vê as opções e não cadastra.
+- **D. O item confirmado pelo chat:** "Cadastrar no catálogo" abre o formulário do item (C3b) com a descrição, a NCM e
+  a classificação. Revisão no [ADR 0011](0011-contrato-da-tela-e-seguranca.md). A NCM com Imposto Seletivo fica fora
+  da escolha, como no formulário.
+- **E. A base:** a main depois do #34.
+- **F. Como a tela sabe se a IA existe:** o `GET /saude` ganhou `chatComIa` (modo real e um provedor no lugar do
+  roteiro). A caixa do aviso só aparece com ele: com o roteiro ou no mock, a tela não fala de um envio que não acontece.
+  Não revela nada novo (a resposta do chat já diz o provedor).
+- **G. O catálogo até 200 itens:** revisão no [ADR 0017](0017-empresa-propria.md).
+
+**Como ficou na tela:**
+- **A conversa** (`sessao/conversa.ts`, `dados/chat.ts`): só na memória da aba, presa à origem dos dados e ao CNPJ;
+  trocar de empresa, entrar, sair ou o aviso de outra aba apagam a conversa e o rascunho, cancelam a pergunta no ar e
+  descartam a resposta dela. O contexto é o pedido do cálculo no regime atual mais o CNPJ. O tempo limite do
+  `POST /chat` é de 150 s (o backend dá 90 s à IA e então o roteiro responde). A resposta antiga vai cortada em 4.000
+  pontos de código no pedido seguinte.
+- **A resposta:** texto sempre como texto (o teste põe HTML na resposta e confere que nada vira elemento), quem
+  respondeu (o roteiro, sem IA, ou a IA pelo provedor), o `avisoIa`, as perguntas que restam, a simulação com as
+  premissas e o aviso no fim. A resposta segura do verificador vem com uma nota neutra.
+- **O aceite (LGPD, art. 33, VIII):** na conta, "Aceitar e responder com a IA" grava o aceite (`POST /conta/ia`) e o
+  chat não manda `aceiteIa`; sem conta, a caixa marcada vai em cada pergunta e vale só na conversa (uma nova a
+  desmarca). Em Sua conta, a seção "Chat com IA" mostra a versão e a data do aceite e retira (`POST /conta/ia/retirar`).
+- **Os erros:** o 401 na demonstração e nos espaços pede o token num campo (ele fica só na memória da aba) e manda a
+  pergunta de novo; o token recusado é apagado, e a tela diz que não foi aceito. Na conta, o 401 é a sessão que acabou.
+  O 429 desliga o envio pelo Retry-After. O 503 de um motor mostra o `detail`; o do provedor de IA mostra uma frase fixa
+  (ver o achado abaixo). A pergunta que falhou fica no campo, e "Tentar de novo" não apaga um rascunho novo.
+- **Depois de gravar** (preço, classificação, item, sugestão), a página embaixo do painel pede o catálogo, os alertas,
+  as notas e as sugestões de novo (`sessao/mudancas.ts`, sem dado no aviso).
+
+**Achados:**
+- **O 503 do provedor sem chave fala com quem opera:** o `detail` diz "precisa de CONTAAI_LLM_CHAVE no backend/.env"
+  (nome da variável e caminho do arquivo), e o contrato diz que o `detail` não traz caminho do servidor. Não é segredo
+  e tem teste no backend (`test_sem_chave_continua_503`), então o backend não mudou: a tela mostra uma frase fixa para
+  `/problemas/ia-indisponivel`. **Fica para decidir:** trocar a frase do backend por uma sem o caminho.
+- **A classe `.acoes` já existia** (o Painel, com `align-items: center`), e os cartões do chat ficavam centrados. As
+  classes do chat ganharam o prefixo `chat__`.
+- **Rolagem lateral em 768 px no Catálogo (anterior):** o rótulo só para leitor de tela da coluna "Ações" escapava da
+  moldura rolável da tabela; a moldura ganhou `position: relative`.
+- **"Tentar de novo" apagava um rascunho novo** (achado por uma mutação que escapou): o campo só é limpo se ainda tem
+  a pergunta respondida.
+
+**Custo:** nada novo. As fixtures foram gravadas só por caminhos sem chamada paga: o roteiro, e a IA "claude"
+configurada sem chave (o backend para antes da Anthropic: sem aceite, sem cota, ou o 503). Sem `backend/.env`.
+
+**Verificação:** tela com 745 testes (33 do chat, com respostas gravadas da API real, modo real, motores RR 1.7.2 e SN
+1.0.2, contas fictícias `.test`; quando um teste muda uma resposta gravada, a mudança está escrita nele). 19 de 19
+mutações pegas. Backend com 856 testes (os golden com os motores). Lint, `tsc -b`, build, `npm run seguranca`,
+`contrato:checar`, `npm audit`, ruff, format e mypy ok. Portão da skill: `inspect.mjs --app` 0 FAIL e 0 WARN,
+`lint.mjs --app` 0 FAIL; a crítica em `.taste-skill/app/critica-3cb.md`.
+

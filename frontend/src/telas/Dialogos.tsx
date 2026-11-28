@@ -61,11 +61,19 @@ export interface PedidoDeCorrecao {
   erro: ErroMotor;
 }
 
-export function OpcaoCandidata({ c, nome, atual }: { c: Candidata; nome: string; atual: boolean }) {
+interface PropsOpcaoCandidata {
+  c: Candidata;
+  nome: string;
+  atual: boolean;
+  /** Já vem marcada (a classificação que o chat propôs, 3c-b). */
+  marcada?: boolean;
+}
+
+export function OpcaoCandidata({ c, nome, atual, marcada = false }: PropsOpcaoCandidata) {
   const id = useId();
   return (
     <div className="candidata">
-      <input id={id} type="radio" name={nome} value={c.cClassTrib} disabled={atual} />
+      <input id={id} type="radio" name={nome} value={c.cClassTrib} disabled={atual} defaultChecked={marcada && !atual} />
       <label htmlFor={id} className="candidata__texto">
         <span className="candidata__linha">
           <span className="num">{c.cClassTrib}</span>

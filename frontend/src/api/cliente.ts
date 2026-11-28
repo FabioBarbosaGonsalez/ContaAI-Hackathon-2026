@@ -22,6 +22,19 @@ export const CABECALHO_MOCK = 'X-ContaAI-Mock';
 /** Tempo limite padrão. O cálculo chama os motores oficiais e pode levar alguns segundos. */
 export const TEMPO_LIMITE_PADRAO_MS = 30_000;
 
+/**
+ * Tempo limite do POST /chat (3c-b). O backend dá até 90 s a uma pergunta inteira (`llm_tempo_total_s`, todas as
+ * rodadas da IA e as ferramentas) e, se estourar, o roteiro responde em seguida. Com os 30 s do padrão, a tela
+ * desistiria antes do backend, e a pergunta contaria na cota sem a resposta chegar. 150 s é número nosso: os 90 s e
+ * folga para o roteiro.
+ */
+export const TEMPO_LIMITE_DO_CHAT_MS = 150_000;
+
+/** O pedido é o POST /chat (o caminho termina em /chat, depois do endereço da API). */
+function ehOChat(pedido: Request): boolean {
+  return pedido.method === 'POST' && new URL(pedido.url).pathname.endsWith('/chat');
+}
+
 const PARAMETRO_DE_CAMINHO = /^[A-Za-z0-9-]{1,128}$/;
 
 export type ClienteApi = Client<paths>;
@@ -31,6 +44,8 @@ export interface OpcoesCliente {
   baseUrl?: string;
   /** Tempo limite de cada requisição, em milissegundos. */
   tempoLimiteMs?: number;
+  /** Tempo limite do POST /chat, em milissegundos (padrão: TEMPO_LIMITE_DO_CHAT_MS). */
+  tempoLimiteDoChatMs?: number;
   /** Troca o fetch do navegador (testes). */
   fetch?: typeof globalThis.fetch;
 }
@@ -50,6 +65,7 @@ export const guardaDeCaminho: Middleware = {
 
 export function criarCliente(opcoes: OpcoesCliente = {}): ClienteApi {
   const tempoLimiteMs = opcoes.tempoLimiteMs ?? TEMPO_LIMITE_PADRAO_MS;
+  const tempoDoChatMs = opcoes.tempoLimiteDoChatMs ?? TEMPO_LIMITE_DO_CHAT_MS;
   const fetchBase = opcoes.fetch ?? globalThis.fetch.bind(globalThis);
 
   const cliente = createClient<paths>({
@@ -63,7 +79,8 @@ export function criarCliente(opcoes: OpcoesCliente = {}): ClienteApi {
     // coletor forçado: a cópia perdeu o abort em 5 de 5 rodadas, e um ouvinte no sinal combinado o recebeu em 10 de
     // 10. O Chrome 158 não perde (5 de 5 com o coletor forçado), e no navegador o resultado é o mesmo de antes.
     fetch: (pedido: Request) => {
-      const sinal = AbortSignal.any([pedido.signal, AbortSignal.timeout(tempoLimiteMs)]);
+      const limite = ehOChat(pedido) ? tempoDoChatMs : tempoLimiteMs;
+      const sinal = AbortSignal.any([pedido.signal, AbortSignal.timeout(limite)]);
       const copia = new Request(pedido, { signal: sinal, referrer: '', referrerPolicy: 'no-referrer' });
       return new Promise<Response>((resolver, rejeitar) => {
         const aoAbortar = () => {

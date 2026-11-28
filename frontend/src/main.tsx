@@ -4,9 +4,11 @@ import './estilo/estilo.ts';
 import { App } from './App.tsx';
 import {
   api,
+  avisoDeMudanca,
   guardaDoConvite,
   iniciarSessao,
   sessaoConta,
+  sessaoConversa,
   sessaoEspaco,
   sessaoModo,
   sessaoToken,
@@ -22,7 +24,16 @@ void iniciarSessao();
 createRoot(raiz).render(
   <StrictMode>
     <App
-      sessao={{ api, espaco: sessaoEspaco, token: sessaoToken, modo: sessaoModo, conta: sessaoConta, convite: guardaDoConvite }}
+      sessao={{
+        api,
+        espaco: sessaoEspaco,
+        token: sessaoToken,
+        modo: sessaoModo,
+        conta: sessaoConta,
+        convite: guardaDoConvite,
+        conversa: sessaoConversa,
+        mudancas: avisoDeMudanca,
+      }}
     />
   </StrictMode>,
 );

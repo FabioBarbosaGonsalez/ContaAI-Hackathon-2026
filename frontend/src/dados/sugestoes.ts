@@ -9,7 +9,7 @@
 import { chamar } from '../api/cliente.ts';
 import type { Papel } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { PAPEIS_QUE_EDITAM, useEmpresaDaTela, useOrigemDosDados } from './empresa.ts';
+import { PAPEIS_QUE_EDITAM, useEmpresaDaTela, useNasMudancas, useOrigemDosDados } from './empresa.ts';
 import type { Esquemas } from './pedidos.ts';
 import { useRecurso, type EstadoRecurso } from './recurso.ts';
 
@@ -48,7 +48,9 @@ export function useSugestoes(): EstadoRecurso<Sugestoes> {
   const origem = useOrigemDosDados();
   const cnpj = empresa.tipo === 'conta' ? empresa.cnpj : '';
   const chave = empresa.tipo === 'conta' && origem !== null ? `sugestoes:${cnpj}:${origem}` : null;
-  return useRecurso(chave, (sinal) => chamar(api.GET('/sugestoes', { params: { query: { cnpj } }, signal: sinal })));
+  return useNasMudancas(
+    useRecurso(chave, (sinal) => chamar(api.GET('/sugestoes', { params: { query: { cnpj } }, signal: sinal }))),
+  );
 }
 
 /** As pendentes de um item, na ordem da API (a mais nova primeiro). */

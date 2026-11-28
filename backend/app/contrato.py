@@ -240,10 +240,14 @@ class _Simulacao(_Modelo):
 # ---------------------------------------------------------------------------
 # POST /carrinho/calcular
 
+# Os itens de um pedido de cálculo e do contexto do chat. O catálogo de uma empresa tem o mesmo teto
+# (cadastro.ITENS_POR_EMPRESA, 3c-b, decisão G): o catálogo inteiro sempre cabe num cálculo e no chat.
+MAX_ITENS_POR_PEDIDO = 200
+
 
 class CarrinhoRequisicao(Operacao):
     regime: Regime
-    itens: list[ItemEntrada] = Field(min_length=1, max_length=200)
+    itens: list[ItemEntrada] = Field(min_length=1, max_length=MAX_ITENS_POR_PEDIDO)
     cargaAtualPct: PorcentagemEntrada | None = Field(
         default=None,
         ge=0,
@@ -863,7 +867,7 @@ class ContextoChat(Operacao):
     """
 
     regime: Regime
-    itens: list[ItemEntrada] = Field(default=[], max_length=200)
+    itens: list[ItemEntrada] = Field(default=[], max_length=MAX_ITENS_POR_PEDIDO)
     cnpj: str | None = Field(
         default=None, pattern=PADRAO_CNPJ, description="Empresa da tela: os alertas do chat são os dela (E4)."
     )
@@ -1123,6 +1127,11 @@ class SaudeResposta(_Modelo):
     status: Literal["ok", "degradado"]
     modo: Literal["mock", "real"]
     motores: list[SaudeMotor]
+    chatComIa: bool = Field(
+        description="O chat pode responder com a IA real (modo real e um provedor de IA no lugar do roteiro). Com ele, "
+        "a tela pede o aceite do aviso antes da primeira pergunta (LGPD, art. 33, VIII; 3c-b). Sem ele, o roteiro "
+        "responde e nada sai do ContaAI."
+    )
 
 
 # ---------------------------------------------------------------------------

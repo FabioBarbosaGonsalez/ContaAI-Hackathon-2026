@@ -108,7 +108,9 @@ async def saude(cfg: Cfg) -> SaudeResposta:
             )
         )
     status: Literal["ok", "degradado"] = "ok" if all(m.ok and m.coerente for m in motores) else "degradado"
-    return SaudeResposta(status=status, modo=cfg.modo, motores=motores)
+    # O roteiro responde sem IA; no modo mock, o chat devolve o mock. Nos dois, nada sai do ContaAI (3c-b, decisão F).
+    chat_com_ia = cfg.modo == "real" and cfg.llm_provedor != "roteiro"
+    return SaudeResposta(status=status, modo=cfg.modo, motores=motores, chatComIa=chat_com_ia)
 
 
 @rotas.get(

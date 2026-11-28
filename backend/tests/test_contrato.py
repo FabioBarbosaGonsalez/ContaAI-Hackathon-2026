@@ -240,6 +240,37 @@ def test_saude_sem_motores_fica_degradada(configurar) -> None:
     assert all(m.detalhe == "Motor indisponível." for m in corpo.motores)  # sem expor URL interna
 
 
+@pytest.mark.parametrize(
+    ("modo", "provedor", "com_ia"),
+    [("real", "roteiro", False), ("real", "claude", True), ("mock", "claude", False), ("mock", "roteiro", False)],
+)
+def test_saude_diz_se_o_chat_tem_ia(configurar, modo: str, provedor: str, com_ia: bool) -> None:
+    """A tela só mostra a caixa do aviso da IA quando a IA existe de fato (3c-b, decisão F): no mock e com o roteiro,
+    nada sai do ContaAI."""
+    configurar(
+        modo=modo,
+        llm_provedor=provedor,
+        motor_rr_url="http://127.0.0.1:9/api",
+        motor_sn_url="http://127.0.0.1:9/api",
+        timeout_motores_s=0.5,
+    )
+    assert SaudeResposta.model_validate(cliente.get("/saude").json()).chatComIa is com_ia
+
+
+def test_o_catalogo_cabe_no_calculo_e_no_chat() -> None:
+    """O teto do catálogo é o do cálculo e o do contexto do chat (3c-b, decisão G): era 500 contra 200, e o catálogo
+    com mais de 200 itens quebrava o Painel e o Catálogo (422)."""
+    from annotated_types import MaxLen
+
+    from app import cadastro
+    from app.contrato import CarrinhoRequisicao, ContextoChat
+
+    def teto(modelo: type) -> int:
+        return next(m.max_length for m in modelo.model_fields["itens"].metadata if isinstance(m, MaxLen))
+
+    assert cadastro.ITENS_POR_EMPRESA == teto(CarrinhoRequisicao) == teto(ContextoChat) == 200
+
+
 @pytest.mark.golden
 def test_saude_com_os_motores() -> None:
     corpo = SaudeResposta.model_validate(cliente.get("/saude").json())

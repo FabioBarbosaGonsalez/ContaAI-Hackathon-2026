@@ -29,6 +29,7 @@ export type SegundaEtapa = { codigo: string } | { codigoRecuperacao: string };
 export type DadosDaEmpresa = components['schemas']['EmpresaCadastroRequisicao'];
 export type EmpresaCadastrada = components['schemas']['EmpresaResposta'];
 export type VersaoDosTermos = components['schemas']['AceitarTermosRequisicao']['termosAceitos'];
+export type VersaoDoAvisoIa = components['schemas']['AceitarIaRequisicao']['aceiteIa'];
 export type Papel = Conta['organizacao']['papel'];
 export type OrganizacaoNoSeletor = Conta['organizacoes'][number];
 
@@ -344,6 +345,29 @@ export class SessaoConta {
     if (this.estado.tipo === 'conectada') {
       this.versao += 1;
       this.mudar({ tipo: 'conectada', conta: dados, naDemo: false });
+      this.avisarOutrasAbas();
+    }
+  }
+
+  /**
+   * O aceite do aviso do chat com IA (POST /conta/ia, LGPD art. 33, VIII; 3c-b, etapa 6) e a retirada
+   * (POST /conta/ia/retirar, art. 8º, § 5º). As duas devolvem a conta com o `aceiteIa` novo, e a tela passa a mostrá-la
+   * sem outro GET /conta. O 401 é a sessão que acabou (o middleware marca); 422: versão que não é a atual; 429: espera.
+   */
+  async aceitarIa(cliente: ClienteApi, versao: VersaoDoAvisoIa): Promise<void> {
+    const { dados } = await chamar(cliente.POST('/conta/ia', { body: { aceiteIa: versao } }));
+    this.trocarConta(dados);
+  }
+
+  async retirarIa(cliente: ClienteApi): Promise<void> {
+    const { dados } = await chamar(cliente.POST('/conta/ia/retirar'));
+    this.trocarConta(dados);
+  }
+
+  private trocarConta(conta: Conta): void {
+    if (this.estado.tipo === 'conectada') {
+      this.versao += 1;
+      this.mudar({ tipo: 'conectada', conta, naDemo: this.estado.naDemo });
       this.avisarOutrasAbas();
     }
   }

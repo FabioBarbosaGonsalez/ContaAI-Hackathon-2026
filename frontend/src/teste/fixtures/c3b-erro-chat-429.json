@@ -1,0 +1,6 @@
+{
+  "type": "about:blank",
+  "title": "Too Many Requests",
+  "status": 429,
+  "detail": "Muitas requisições. Espere um pouco e tente de novo."
+}
