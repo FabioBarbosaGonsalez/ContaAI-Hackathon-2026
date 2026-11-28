@@ -49,7 +49,8 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | E6a: o deploy empacotado (`deploy/`: compose, imagens sem root, Caddy, backup) e o `PENDENCIAS.md` | PR #37, ADR 0020 |
 | E6b: o segredo do TOTP cifrado e o 503 da IA com frase fixa | PR #38, revisão da E6b no ADR 0020 |
 | E6d: 12 testes de ponta a ponta com o Playwright | PR #39, revisão da E6d no ADR 0020 |
-| E6e: o checklist da seção 21, a Privacidade com os logs, as cópias e o operador, o README e a varredura | PR da E6e, revisão da E6e no ADR 0020 |
+| E6e: o checklist da seção 21, a Privacidade com os logs, as cópias e o operador, o README e a varredura | PR #40, revisão da E6e no ADR 0020 |
+| E6f: o roteiro do vídeo e o roteiro do pitch | PR da E6f, `docs/roteiro-do-video.md` e `docs/pitch.md` |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | PR #31, seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
@@ -1139,7 +1140,7 @@ backend não mudou.
 
 Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em localhost para conferência.
 
-**Feito:** E6-0 (PR #36), E6a (`deploy/`, PR #37, [ADR 0020](adr/0020-deploy.md)) E6b (o segredo do TOTP cifrado e o 503 com frase fixa, PR #38) e E6d (12 testes de ponta a ponta com o Playwright, revisão da E6d no ADR 0020). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
+**Feito:** E6-0 (PR #36), E6a (`deploy/`, PR #37, [ADR 0020](adr/0020-deploy.md)) E6b (o segredo do TOTP cifrado e o 503 com frase fixa, PR #38) E6d (12 testes de ponta a ponta com o Playwright, PR #39), E6e (o checklist, a Privacidade do deploy e a varredura, PR #40) e E6f (o [roteiro do vídeo](roteiro-do-video.md) e o [roteiro do pitch](pitch.md)). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
 
 **Decisões do usuário (2026-11-28):**
 - **A.** A hospedagem é escolhida depois da pesquisa da E6-0, entre as opções verificadas.
@@ -1154,7 +1155,7 @@ Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em loc
 | Item | Situação | Prova ou pendência |
 |---|---|---|
 | URL pública com a distribuidora, o cliente B2B e os 2 XMLs | **Falta** | Depende da máquina e do nome ([PENDENCIAS.md](../PENDENCIAS.md), P1 a P4 e U1 a U3). Na pilha local do deploy, os testes de ponta a ponta já conferem a Serra Azul, o Mercado Bom Preço e as notas. |
-| Vídeo de 3 min com o aviso de simulação dito em voz | **Falta** | A gravação é de uma pessoa do time (P8); o roteiro sai na E6f. |
+| Vídeo de 3 min com o aviso de simulação dito em voz | **Falta** | A gravação é de uma pessoa do time (P8), pelo [roteiro do vídeo](roteiro-do-video.md). |
 | README: como subir (Compose), arquitetura, princípios, ADR do motor SN | Feito | README: "Como rodar" (com "Deploy"), "Arquitetura", "Princípios" e o [ADR 0001](adr/0001-lado-tradicional-do-simples.md) nos documentos. |
 | Licenças: motores MIT da Receita citados; nenhum dado real de terceiros | Feito | README, "Créditos e licenças"; [data/demo/README.md](../data/demo/README.md): tudo fictício, com o dígito verificador dos CNPJs propositalmente inválido (um teste confere). |
 | `make golden` verde; `inspect --app` com 0 FAIL | Feito | Golden com 54 testes em 2026-11-28 (na máquina e contra os motores em ARM64). Inspetor com 0 FAIL e 0 WARN em cada etapa de tela (`.taste-skill/app/critica-*.md`) e, na E6e, na Privacidade alterada. |

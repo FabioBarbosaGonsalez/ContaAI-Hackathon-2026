@@ -4,7 +4,7 @@ Esta é a **lista única e completa** do que falta. Quem clonar o repositório e
 
 - Atualizado em: 2026-11-28
 - Onde está o detalhe: [plano v2.1](docs/plano-v2.1.md) (a ordem e as decisões), [ADRs](docs/adr/) (o porquê), [segurança](docs/seguranca.md) (riscos aceitos), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) (como subir).
-- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b, E6d e E6e feitas; falta a E6f (abaixo) e o que depende do time.
+- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b, E6d, E6e e E6f feitas; falta o que depende do time (seções 1 e 2).
 
 ## 1. Depende de uma pessoa do time
 
@@ -19,8 +19,8 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 | P5 | **Decidir se a banca recebe o token da demonstração.** Sem conta, o chat na demonstração e nos espaços pede o token; com uma conta, não pede (a cota protege o crédito). | Decisão do usuário. | [ADR 0010](docs/adr/0010-espacos-de-avaliacao.md), [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md) |
 | P6 | **O contato do controlador e do encarregado na Privacidade.** A LGPD (art. 9º, III e IV, e art. 41, § 1º) pede esse contato; a página mostra só "Equipe ContaAI", por decisão do usuário. Nome e e-mail dos integrantes nunca entram no repositório: é preciso um contato que não seja pessoal. | Decisão do usuário. | [ADR 0016](docs/adr/0016-telas-de-entrada.md) |
 | P7 | **Mandar a mensagem aos contadores** e registrar as respostas, literais, em `docs/validacao.md` (citação no pitch só com autorização). | Contato pessoal do time. | [docs/validacao.md](docs/validacao.md) |
-| P8 | **Gravar o vídeo de 3 minutos,** com o aviso de simulação dito em voz, e ensaiar o pitch duas vezes. | A voz e a tela de uma pessoa. | Roteiro: a fazer na E6f (item C5) |
-| P9 | **Aprovar e mergear os PRs abertos da E6** (#36 e os seguintes). A `main` exige o CI verde e a aprovação de outra pessoa do time. | Regra do repositório. | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| P8 | **Gravar o vídeo de 3 minutos,** com o aviso de simulação dito em voz, e ensaiar o pitch duas vezes. | A voz e a tela de uma pessoa. | [Roteiro do vídeo](docs/roteiro-do-video.md) e [roteiro do pitch](docs/pitch.md) |
+| P9 | **Aprovar e mergear os PRs da E6, nesta ordem:** #36 (mapa e hospedagem), #37 (deploy), #38 (TOTP cifrado), #39 (ponta a ponta), #40 (checklist e Privacidade) e #41 (roteiros). Cada um está empilhado sobre o anterior. A `main` exige o CI verde e a aprovação de outra pessoa do time. | Regra do repositório. | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | P10 | **Medir o custo por pergunta do chat com a IA real** (`cd backend && uv run pytest -m llm`, as 20 perguntas). | Gasta crédito da Anthropic e precisa da chave. | [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md) |
 
 ## 2. Depois da URL pública (com acesso à máquina ou à URL)
@@ -35,9 +35,7 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 ## 3. Código e documentação ainda por fazer (uma IA pode fazer)
 
-| # | O que | Parte |
-|---|---|---|
-| C5 | O roteiro do vídeo (seção 19 do plano v2.0) e o roteiro do pitch. | E6f |
+Nada pendente: o código e a documentação que não dependem de uma pessoa estão feitos (E6-0 a E6f). O que resta está nas seções 1 e 2 (depende do time) e na seção 4 (fora da entrega).
 
 ## 4. Em aberto, fora da entrega (riscos aceitos e implementação futura)
 

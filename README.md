@@ -180,6 +180,7 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 - [Direção visual](.taste-skill/app/inventario.md): inventário, a pergunta de cada tela e o estilo sorteado pela skill design-taste-frontend
 - [Respostas de referência](backend/tests/golden/README.md): o que está gravado e quando regravar
 - [Validação com contadores](docs/validacao.md)
+- [Roteiro do vídeo](docs/roteiro-do-video.md) e [roteiro do pitch](docs/pitch.md): a demonstração de 3 minutos, com os números lidos da tela, e o pitch com a prova de cada afirmação
 
 ## Status
 
