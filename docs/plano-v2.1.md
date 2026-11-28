@@ -1134,7 +1134,7 @@ backend não mudou.
 
 Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em localhost para conferência.
 
-**Feito:** E6-0 (PR #36), E6a (`deploy/`, PR #37, [ADR 0020](adr/0020-deploy.md)) e E6b (o segredo do TOTP cifrado e o 503 com frase fixa, revisão da E6b no ADR 0020). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
+**Feito:** E6-0 (PR #36), E6a (`deploy/`, PR #37, [ADR 0020](adr/0020-deploy.md)) E6b (o segredo do TOTP cifrado e o 503 com frase fixa, PR #38) e E6d (12 testes de ponta a ponta com o Playwright, revisão da E6d no ADR 0020). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
 
 **Decisões do usuário (2026-11-28):**
 - **A.** A hospedagem é escolhida depois da pesquisa da E6-0, entre as opções verificadas.

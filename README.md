@@ -105,6 +105,7 @@ uv run pytest -m llm       # as 20 perguntas com o provedor de IA do .env (GASTA
 cd frontend
 npm run lint && npm run typecheck && npm test   # lint, tipos e testes da tela
 npx vite build && npm run seguranca             # build e checagem de segurança (CSP, script embutido, terceiros)
+npx playwright install chromium && npm run e2e  # ponta a ponta, com a pilha do deploy de pé (deploy/LEIA-ME.md)
 ```
 
 No GitHub, o workflow **Golden** sobe os motores e roda os testes de referência: à mão (Actions → Golden → Run workflow) e sozinho nos PRs que mexem nos motores, no cliente, nos geradores ou nos dados de demonstração.

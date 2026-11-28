@@ -100,3 +100,39 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
   e mypy; tela com 745 testes, lint, tipos, build e `npm run seguranca`. O contrato (`openapi.json`) não mudou.
 - Efeito colateral conferido: o teste do provedor desconhecido esperava as opções no `detail`; agora confere a frase
   fixa na resposta e as opções no log.
+
+## Revisão da E6d: os testes de ponta a ponta (2026-11-28)
+
+### Decisões
+
+1. **O Playwright 1.65.1** (`@playwright/test`, Apache-2.0, de 2026-11-13), só no Chromium, contra a pilha do deploy
+   (`deploy/compose.yml`): o navegador passa pelo Caddy, pela API e pelos dois motores de verdade, sem dublê.
+   `npm run e2e` usa `https://localhost:8443`, e `CONTAAI_E2E_URL` aponta para a URL pública. O certificado só é
+   ignorado em `localhost` (o da CA interna do Caddy); na URL pública, precisa valer.
+2. **Um teste por vez:** os limites por IP da API (espaços, entrada e chat) valem para quem roda os testes.
+3. **Os testes não deixam dados:** a conta criada pelo teste é excluída no fim, pela tela.
+4. **Os erros do console fazem o teste falhar,** menos os 401 esperados, conferidos pelo endereço (`/api/conta` sem
+   sessão e, no teste da conta, `/api/sessoes` depois da exclusão).
+5. **O workflow "Ponta a ponta"** (`.github/workflows/e2e.yml`) sobe a pilha e roda os testes: à mão e nos PRs que
+   mexem no deploy ou nos testes. Não é exigido pela proteção da main (o build dos motores leva minutos), como o
+   Golden.
+
+### O que os testes cobrem (`frontend/e2e/`, 12 testes)
+
+- `publicas.spec.ts`: a página inicial leva à demonstração sem cadastro, com o aviso (P9) e as versões dos motores no
+  rodapé; as rotas da tela abrem direto pelo endereço; a CSP, o HSTS e os cabeçalhos; `/api/saude` com os dois
+  motores coerentes; `/api/docs` e `/api/openapi.json` com 404.
+- `demonstracao.spec.ts`: o Painel (a margem por item e o VSN-047), o Catálogo com a explicação (a memória de cálculo
+  do motor e a lei), o Regime, as Notas, o painel do contador e o chat (o roteiro responde com os números do motor; se
+  a demonstração pedir o token, ele vem de `CONTAAI_E2E_TOKEN`).
+- `espaco.spec.ts`: no espaço, a nota 2 gera o alerta (11,19% contra o alvo de 15,00%) com o preço sugerido de R$ 3,97;
+  aplicar o preço tira o alerta.
+- `conta.spec.ts`: criar a conta (o TOTP calculado pelo teste a partir do segredo em texto), os 10 códigos de
+  recuperação, o cookie da sessão `HttpOnly`, `Secure` e `SameSite=Strict`, sair, entrar de novo em duas etapas,
+  excluir a conta e conferir que a senha certa já não entra.
+
+### Verificação
+
+- 12 de 12 testes passaram, em três rodadas seguidas, contra a pilha local do deploy. Lint, `tsc -b` (os testes entram
+  no `tsconfig.node.json`) e a imagem do proxy construída de novo.
+- **Não verificado:** a rodada contra a URL pública (depende do deploy) e o workflow no GitHub (roda no PR).

@@ -4,7 +4,7 @@ Esta é a **lista única e completa** do que falta. Quem clonar o repositório e
 
 - Atualizado em: 2026-11-28
 - Onde está o detalhe: [plano v2.1](docs/plano-v2.1.md) (a ordem e as decisões), [ADRs](docs/adr/) (o porquê), [segurança](docs/seguranca.md) (riscos aceitos), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) (como subir).
-- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a e E6b feitas; as outras partes abaixo.
+- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b e E6d feitas; as outras partes abaixo.
 
 ## 1. Depende de uma pessoa do time
 
@@ -28,7 +28,7 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 | # | O que | Onde |
 |---|---|---|
 | U1 | Teste rápido na URL pública: a tela abre, `/api/saude` com os dois motores `ok`, `/api/docs` com 404, o certificado do Let's Encrypt válido. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
-| U2 | Rodar os testes de ponta a ponta contra a URL pública. | A fazer na E6d (item C3) |
+| U2 | Rodar os testes de ponta a ponta contra a URL pública: `cd frontend && CONTAAI_E2E_URL=https://<domínio> CONTAAI_E2E_TOKEN=<token> npm run e2e`. | [ADR 0020](docs/adr/0020-deploy.md) |
 | U3 | Pôr a URL pública no README e marcar o item "URL pública" do checklist da seção 21. | [README.md](README.md) |
 | U4 | Conferir se o IP público da máquina grátis muda ao reiniciar (se mudar, o DuckDNS precisa ser atualizado). | **Não verificado** |
 | U5 | Dizer na Privacidade qual é o provedor de hospedagem (operador, LGPD art. 5º, VII), quando ele for escolhido de vez. | [ADR 0016](docs/adr/0016-telas-de-entrada.md) |
@@ -37,7 +37,6 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 | # | O que | Parte |
 |---|---|---|
-| C3 | Testes de ponta a ponta com o Playwright (Apache-2.0) sobre a pilha do deploy: a demonstração sem cadastro, o Painel, o Catálogo, o Regime, a NF-e e o alerta, o painel do contador e o chat. | E6d |
 | C4 | O checklist da seção 21 do plano v2.0, o README em dia (a seção "Status" ainda diz que a próxima etapa é o 3c), a Privacidade com os backups e o prazo de guarda do log (ADR 0016), e a varredura final entre o plano, o código e a documentação. | E6e |
 | C5 | O roteiro do vídeo (seção 19 do plano v2.0) e o roteiro do pitch. | E6f |
 
