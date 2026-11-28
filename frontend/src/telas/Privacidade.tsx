@@ -200,6 +200,11 @@ export function Privacidade() {
                 permissão. Por quanto tempo ela os guarda segue a política dela. Sem o aceite, o chat responde pelo roteiro
                 do ContaAI e nada sai do ContaAI. Na demonstração, sem conta, o aceite vale só para a conversa aberta.
               </p>
+              <p>
+                O ContaAI não guarda a conversa do chat: ela fica só na aba aberta do navegador e some ao recarregar a
+                página, ao trocar de empresa ou ao sair. O servidor registra só quem respondeu, quantas consultas foram
+                feitas e quanto tempo levou, sem o texto.
+              </p>
               <p>Fora isso, com ninguém.</p>
             </>
           ),

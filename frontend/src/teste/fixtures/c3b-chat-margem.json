@@ -1,0 +1,52 @@
+{
+  "resposta": "Para 20% de margem no item Chocolate não recheado, barra 90 g, o valor unitário é R$ 5,67 (preço ao cliente R$ 5,67), com margem obtida de 20,08%, em 3 avaliações do motor (ajuste afim). Aplique no cartão se quiser. Simulação de 2027 com alíquotas efetivas do Simples assumidas (CBS 1,1612%, IBS 0,0129%).",
+  "acoesPropostas": [
+    {
+      "tipo": "aplicar_preco",
+      "itemId": "chocolate-barra",
+      "valorUnitarioAtual": "5.99",
+      "valorUnitarioSugerido": "5.67",
+      "precoCliente": "5.67",
+      "margemAlvoPct": "20",
+      "margemObtidaPct": "20.08"
+    }
+  ],
+  "ferramentasChamadas": [
+    "listar_itens",
+    "preco_alvo"
+  ],
+  "provedor": "roteiro",
+  "verificacao": "aprovada",
+  "simulado": true,
+  "avisoSimulacao": "Simulação de 2027 com alíquotas efetivas do Simples assumidas (CBS 1,1612%, IBS 0,0129%)",
+  "premissas": [
+    {
+      "nome": "Alíquotas nominais de 2027",
+      "valor": "CBS 8,8% · IBS estadual 0,05% · IBS municipal 0,05%",
+      "fonte": "Cenário de demonstração (data/demo): entradas do exemplo oficial da calculadora RR. Informadas pelo usuário (P6). Não são alíquotas oficiais."
+    },
+    {
+      "nome": "Alíquotas efetivas do Simples (anexo I, atividade 01)",
+      "valor": "CBS 1,1612% · IBS 0,0129%",
+      "fonte": "Cenário de demonstração (data/demo): valores de exemplo do esquema do motor SN. Informadas pelo usuário: saem da apuração do Simples do contribuinte (P8, ADR 0001)."
+    },
+    {
+      "nome": "Crédito das compras no Simples tradicional",
+      "valor": "não aproveitado: entra no custo",
+      "fonte": "LC 214/2025, art. 47, §9º, I: o optante do Simples não se credita de IBS e CBS."
+    },
+    {
+      "nome": "ICMS",
+      "valor": "fora das contas",
+      "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS/CBS (docs/exemplos.md da calculadora RR)."
+    },
+    {
+      "nome": "Método do preço-alvo",
+      "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ alvo",
+      "fonte": "Plano, seção 11.1, e ADR 0005. Os tributos de cada avaliação vêm do motor."
+    }
+  ],
+  "aviso": "Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.",
+  "avisoIa": null,
+  "perguntasRestantes": null
+}

@@ -43,8 +43,9 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | C3b2, etapas 6a a 10: o fornecedor no catálogo e o recibo de uma nota gravada (backend); cadastrar, alterar e arquivar o item; o item a partir da nota; os clientes empresa | PR #30, seção da C3b2 no ADR 0018 e revisão da C3b2 no ADR 0017 |
 | 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | PR #32, ADR 0019 |
 | Achados do mapa da 3c-a: o papel na gravação, o novo aceite dos termos e a conta entre abas | PR #33, revisão de 2026-11-28 no ADR 0019 |
-| 3c-a: o seletor, as pessoas da organização, o convite, o painel do contador e as sugestões | revisão da 3c-a no ADR 0019 |
-| Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | seção "Varredura depois da C3" no ADR 0018 |
+| 3c-a: o seletor, as pessoas da organização, o convite, o painel do contador e as sugestões | PR #34, revisão da 3c-a no ADR 0019 |
+| 3c-b: o chat na tela (o painel, o aviso da IA, os cartões das ações, os erros e o aceite em Sua conta), o `chatComIa` no `/saude` e o catálogo até 200 itens | PR da 3c-b, revisão da 3c-b no ADR 0019 (e no 0011 e no 0017) |
+| Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | PR #31, seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
 
@@ -54,7 +55,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | 2 | **C1** (feito) | Contas no backend | 3b |
 | 3 | **C2** (feito) | Telas de entrada | C1 |
 | 4 | **C3** (feito) | Dados da própria empresa | C1 e C2 |
-| 5 | **3c** | Contador, seletor de empresa e chat | C1 a C3 |
+| 5 | **3c** (feito) | Contador, seletor de empresa e chat | C1 a C3 |
 | 6 | **E6** | Hospedagem, HTTPS, testes de ponta a ponta, vídeo e pitch | todas |
 
 Cada etapa sai em um PR, ou em mais de um quando o backend vem antes da tela.
@@ -995,6 +996,108 @@ recusar e trocar de organização.
 **Verificação:** a tela com 625 testes (34 novos: o papel, os termos, as abas e a lista do backend), lint, `tsc -b`,
 build, `npm run seguranca` e `contrato:checar`. Cada conserto foi desfeito de propósito, e os testes novos falharam
 (17 de 31). **Não conferido no navegador por mim:** a tela e a API ficam abertas para a conferência.
+
+### 3c-b: o chat na tela, em 10 etapas
+
+Mapa e decisões validados pelo usuário em 2026-11-28 (as recomendações A a E; F e G nas etapas). Branch
+`feat/3cb-chat`, saída da main ed39dc4 (depois do merge do #34). **Um PR só, ao fim da etapa 10** (pedido do
+usuário): as etapas não têm commit nem PR próprios. **Feita em 2026-11-28** (revisão da 3c-b no ADR 0019).
+
+| # | Etapa | Situação |
+|---|---|---|
+| 1 | Conferências: o contrato do chat, os avisos do backend, os erros 401, 429 e 503 e o mock `chat.json` | Feita |
+| 2 | O texto do aviso na tela, com o teste que o compara ao backend (decisão A) | Feita |
+| 3 | O estado da conversa: só na memória da aba, apagado na troca de organização, ao sair da conta e com o aviso de outra aba | Feita |
+| 4 | O painel do chat: botão na barra, painel lateral, tela cheia no celular e volta à página de onde veio | Feita |
+| 5 | A conversa: texto sempre como texto, quem respondeu, o `avisoIa`, as perguntas que restam, a simulação com as premissas e o aviso no fim | Feita |
+| 6 | A caixa do aviso antes da primeira pergunta à IA (`POST /conta/ia` na conta; `aceiteIa` na conversa, sem conta) | Feita |
+| 7 | Os cartões das ações, sempre com o clique, e o que o contador vê (decisão C) | Feita |
+| 8 | Os estados: 401 (o token na demonstração e nos espaços), 429 com o `Retry-After`, 503 (a IA ou os motores) e a `resposta_segura` sem alarme | Feita |
+| 9 | Sua conta: o aceite (versão e data) e retirar | Feita |
+| 10 | Bateria, fixtures gravadas da API real, mutações, portão da skill, Privacidade e termos, ADR 0019, plano, commit, PR, e a tela e a API abertas | Feita |
+
+**Decisões do usuário (2026-11-28, as recomendações do mapa):**
+- **A. O aviso na demonstração:** a tela guarda uma cópia do texto, e um teste a compara com o backend. Sem mudar o
+  backend.
+- **B. Onde fica o chat:** um botão na barra que abre o painel lateral em toda página com os dados da empresa.
+- **C. O contador nas ações:** `aplicar_preco` e `corrigir_classificacao` viram "Sugerir ao dono" (`POST /sugestoes`).
+- **D. O item confirmado pelo chat:** "Cadastrar no catálogo" abre o formulário de item (C3b) preenchido com a NCM e a
+  classificação. Muda a decisão do ADR 0011 (o item ficava só na tela): revisão no ADR na etapa 10.
+- **E. A base:** esperar o merge do #34 e sair da main (feito).
+- **F. Como a tela sabe se a IA existe (etapa 6):** o `GET /saude` passa a dizer (`chatComIa`). Recomendado e
+  escolhido entre três (a caixa pelo `avisoIa` da primeira resposta; a caixa sempre no modo real, que falaria de um
+  envio que não acontece com o roteiro).
+- **G. O catálogo até 200 itens neste MVP** (o achado abaixo): `ITENS_POR_EMPRESA` igual ao `max_length` do cálculo
+  e do contexto do chat. Muda o ADR 0017.
+
+**Achados do mapa (no código, antes de começar):**
+1. A tela não tinha chat: `POST /chat`, `POST /conta/ia` e `/retirar` só estavam em `rotas.ts`.
+2. O texto do aviso só vinha no `GET /conta`: a demonstração não tinha de onde lê-lo. Etapa 2.
+3. `backend/app/contas/aviso_ia.py` dizia que o `legal.test.ts` conferia a cópia da tela, que não existia. **Agora é
+   verdade** (etapa 2), sem mudar o backend.
+4. Sua conta não mostra o aceite da IA, e a Privacidade diz que ele se retira lá. Etapa 9.
+5. O contexto do chat sai do que a tela já tem (`pedidoDoCatalogo` mais o `cnpj`). Etapa 3.
+6. O contador pode usar o chat, mas o backend recusa a ele as rotas que gravam (403). Etapa 7, decisão C.
+7. A cota da demonstração é de 10 perguntas por dia, somadas: a banca pode esgotá-la, e o roteiro responde. Só pesa
+   com a chave.
+8. O backend não guarda a conversa; a tela manda até 50 mensagens de até 4.000 caracteres. Etapa 3.
+
+**Achados nas etapas 1 a 3:**
+- **O tempo limite da tela era menor que o do chat.** O cliente desistia em 30 s (`TEMPO_LIMITE_PADRAO_MS`), e o
+  backend dá até 90 s a uma pergunta (`llm_tempo_total_s`) e então o roteiro responde. Com a IA real, a pergunta
+  contaria na cota sem a resposta chegar. **Consertado:** `TEMPO_LIMITE_DO_CHAT_MS` = 150 s só no `POST /chat` (número
+  nosso: os 90 s e folga para o roteiro); o teste lê o `llm_tempo_total_s` do `config.py`.
+- **A resposta da IA pode passar de 4.000 caracteres** (o teto da IA é em tokens, 4096), e o contrato recusa a
+  mensagem longa na pergunta seguinte (422). **Consertado na tela:** no pedido, a resposta antiga vai cortada no
+  limite, contada em pontos de código como o Python (um emoji é um caractere; no JavaScript, dois).
+- **A tela não sabe se a IA real está ligada antes da primeira pergunta:** o `/saude` não diz o provedor, e com o
+  provedor `roteiro` nada sai do ContaAI. Resolver na etapa 6 (a caixa aparece pelo `avisoIa` da resposta, ou o
+  `/saude` passa a dizer; decidir lá).
+- **Achado anterior à 3c-b, consertado na etapa 6 (decisão G):** o catálogo aceitava até 500 itens (`ITENS_POR_EMPRESA`, ADR
+  0017), mas o `POST /carrinho/calcular` e o `ContextoChat` aceitam até 200. Um catálogo com 201 itens ou mais
+  quebraria o cálculo do Painel e do Catálogo (422). No chat, acima de 200 o contexto não vai
+  (`contextoDoCatalogo` devolve null) e o chat só busca classificações.
+- **Teste instável já na main:** `criarConta.test.tsx`, o medidor de força, falhava em toda bateria cheia (passava
+  sozinho; conferido na main sem nenhuma mudança). O dicionário do zxcvbn-ts carrega por import dinâmico e passava de 1
+  s, a espera padrão do `findBy`. **Consertado no teste:** espera de 10 s e teste de 20 s nos dois casos que dependem do
+  dicionário.
+
+**Feito nas etapas 1 a 3 (sem commit):**
+- `telas/legal.ts`: `VERSAO_AVISO_IA` (tipo do contrato) e `TEXTO_AVISO_IA`; `legal.test.ts` lê os dois de
+  `aviso_ia.py` (só literais entre parênteses; outra coisa faz o teste falhar).
+- `sessao/conversa.ts` (`SessaoConversa`): a conversa só na memória da aba, presa a uma chave (origem dos dados e CNPJ);
+  trocar de chave apaga a conversa, cancela a pergunta no ar e descarta a resposta dela; a pergunta só entra com a
+  resposta (a falha a devolve ao campo); o aceite da conversa, sem conta; "Nova conversa" (`esquecer`).
+- `dados/chat.ts`: `contextoDoCatalogo` (o pedido do cálculo no regime atual e o CNPJ), `useChaveDaConversa` e
+  `useConversa` (a tela nunca recebe a conversa de outra chave, nem antes do efeito rodar).
+- A conversa entrou na `Sessao` (`contexto.tsx`, `instancias.ts`, `main.tsx`, `sessaoDeTeste.ts`).
+- `api/cliente.ts`: o tempo limite do chat.
+
+**Achados nas etapas 4 a 10:**
+- **O 503 do provedor de IA sem chave fala com quem opera:** o `detail` traz o nome da variável e o caminho
+  `backend/.env`; o contrato diz que o `detail` não traz caminho do servidor. Não é segredo e tem teste no backend; a
+  tela mostra uma frase fixa para `/problemas/ia-indisponivel`. **Para decidir:** trocar a frase do backend.
+- **A classe `.acoes` já existia** (o Painel): os cartões do chat ficavam centrados. Consertado (prefixo `chat__`).
+- **Rolagem lateral em 768 px no Catálogo (anterior à 3c-b):** o rótulo oculto da coluna "Ações" escapava da moldura
+  rolável. Consertado (`position: relative` na moldura).
+- **"Tentar de novo" apagava um rascunho novo** (uma mutação que escapou mostrou): consertado.
+- **A resposta da margem repete a frase da simulação** (o roteiro a escreve no texto, e a tela mostra o
+  `avisoSimulacao`, que P6 pede). Fica assim.
+
+**Feito nas etapas 4 a 10:** o botão e o painel (`telas/Chat.tsx`, `chat.css`, `temChat`); a conversa e a resposta;
+o aviso da IA (a caixa sem conta, o aceite gravado na conta, `SessaoConta.aceitarIa` e `retirarIa`); os cartões
+(`telas/AcoesDoChat.tsx`; o formulário do item e a sugestão preenchidos); os erros; Sua conta; o aviso de mudança
+para a página recarregar (`sessao/mudancas.ts`); a Privacidade (a conversa não é guardada); os ADRs 0019, 0017 e 0011;
+a crítica da skill (`.taste-skill/app/critica-3cb.md`). Backend: `chatComIa` e o teto de 200, com testes.
+
+**Verificação das etapas 4 a 10:** tela com 745 testes, 19 de 19 mutações pegas, backend com 856 (com os golden).
+Lint, `tsc -b`, build, `npm run seguranca`, `contrato:checar`, `npm audit`, ruff, format, mypy; o inspetor da skill
+com 0 FAIL e 0 WARN. Fixtures `c3b-*` gravadas da API real só por caminhos sem custo.
+
+**Verificação das etapas 1 a 3:** tela com 712 testes (25 novos), três baterias seguidas sem falha, lint, `tsc -b`,
+build, `npm run seguranca`, `contrato:checar` e `npm audit` sem vulnerabilidade; 7 de 7 mutações pegas (uma escapava
+na primeira rodada, o descarte no caminho de sucesso, e ganhou teste com um cliente que ignora o cancelamento). O
+backend não mudou.
 
 ## E6: entrega
 

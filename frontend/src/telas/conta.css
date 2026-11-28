@@ -590,3 +590,14 @@
     min-height: 44px;
   }
 }
+
+/* O texto do aviso do chat com IA (3c-b, etapa 9): fechado, para a seção não ficar longa. */
+.conta__detalhes summary {
+  cursor: pointer;
+  font-weight: var(--peso-medio);
+}
+
+.conta__detalhes p {
+  margin-top: 8px;
+  color: var(--texto-suave);
+}

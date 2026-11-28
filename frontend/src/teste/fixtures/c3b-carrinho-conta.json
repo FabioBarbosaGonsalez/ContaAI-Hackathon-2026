@@ -1,0 +1,112 @@
+{
+  "simulado": true,
+  "avisoSimulacao": "Simulação de 2027 com alíquotas efetivas do Simples assumidas (CBS 1,1612%, IBS 0,0129%)",
+  "premissas": [
+    {
+      "nome": "Alíquotas nominais de 2027",
+      "valor": "CBS 8,8% · IBS estadual 0,05% · IBS municipal 0,05%",
+      "fonte": "Simulação do ContaAI: entradas do exemplo oficial da calculadora RR. Informadas pelo usuário (P6). Não são alíquotas oficiais."
+    },
+    {
+      "nome": "Alíquotas efetivas do Simples (anexo I, atividade 01)",
+      "valor": "CBS 1,1612% · IBS 0,0129%",
+      "fonte": "Simulação do ContaAI: valores de exemplo do esquema do motor SN, até a empresa informar os da apuração dela. Informadas pelo usuário: saem da apuração do Simples do contribuinte (P8, ADR 0001)."
+    },
+    {
+      "nome": "Crédito das compras no Simples tradicional",
+      "valor": "não aproveitado: entra no custo",
+      "fonte": "LC 214/2025, art. 47, §9º, I: o optante do Simples não se credita de IBS e CBS."
+    },
+    {
+      "nome": "Redução de alíquota dentro do DAS",
+      "valor": "sem redução: Arroz tipo 1, pacote 5 kg paga(m) as alíquotas efetivas do anexo",
+      "fonte": "Premissa da equipe. O motor do Simples aplica as alíquotas efetivas informadas, sem a redução do cClassTrib do regime regular; não verificamos na lei se a redução vale dentro do DAS. Validar com o contador (ADR 0003)."
+    },
+    {
+      "nome": "ICMS",
+      "valor": "fora das contas",
+      "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS/CBS (docs/exemplos.md da calculadora RR)."
+    }
+  ],
+  "regime": "simples_tradicional",
+  "data": "2027-03-16",
+  "itens": [
+    {
+      "id": "item-595dde2de359",
+      "descricao": "Chocolate ao leite 90 g",
+      "motor": "simples_nacional",
+      "estado": "CALCULADO",
+      "motivoEstado": null,
+      "quantidade": "100",
+      "valorUnitario": "4.20",
+      "valorProdutos": "420.00",
+      "tributos": {
+        "cbs": "4.88",
+        "ibs": "0.05",
+        "impostoSeletivo": "0.00"
+      },
+      "reducaoPct": null,
+      "aliquotaEfetiva": {
+        "cbs": "1.1612",
+        "ibsUF": null,
+        "ibsMun": null,
+        "ibs": "0.0129"
+      },
+      "precoCliente": "420.00",
+      "custoEfetivo": "446.49",
+      "margemPct": "-7.48",
+      "memoria": {
+        "cbs": "Receita bruta do Simples Nacional de R$ 420,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 420,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 4,88 e pendente/suspenso de R$ 0,00.",
+        "ibs": "Receita bruta do Simples Nacional de R$ 420,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 420,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,05 e pendente/suspenso de R$ 0,00."
+      },
+      "erros": []
+    },
+    {
+      "id": "item-bbd1a8310a3c",
+      "descricao": "Arroz tipo 1, pacote 5 kg",
+      "motor": "simples_nacional",
+      "estado": "CALCULADO",
+      "motivoEstado": null,
+      "quantidade": "100",
+      "valorUnitario": "27.90",
+      "valorProdutos": "2790.00",
+      "tributos": {
+        "cbs": "32.40",
+        "ibs": "0.36",
+        "impostoSeletivo": "0.00"
+      },
+      "reducaoPct": null,
+      "aliquotaEfetiva": {
+        "cbs": "1.1612",
+        "ibsUF": null,
+        "ibsMun": null,
+        "ibs": "0.0129"
+      },
+      "precoCliente": "2790.00",
+      "custoEfetivo": null,
+      "margemPct": null,
+      "memoria": {
+        "cbs": "Receita bruta do Simples Nacional de R$ 2.790,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 2.790,00, com alíquota efetiva de 1,1612%. Valor devido de R$ 32,40 e pendente/suspenso de R$ 0,00.",
+        "ibs": "Receita bruta do Simples Nacional de R$ 2.790,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 2.790,00, com alíquota efetiva de 0,0129%. Valor devido de R$ 0,36 e pendente/suspenso de R$ 0,00."
+      },
+      "erros": []
+    }
+  ],
+  "totais": {
+    "valorProdutos": "3210.00",
+    "tributos": {
+      "cbs": "37.28",
+      "ibs": "0.41",
+      "impostoSeletivo": "0.00"
+    },
+    "precoCliente": "3210.00",
+    "itensCalculados": 2,
+    "itensComErro": 0
+  },
+  "cargaAtualPct": null,
+  "versoes": {
+    "motorRegimeRegular": null,
+    "motorSimplesNacional": "1.0.2",
+    "banco": "V0073"
+  }
+}

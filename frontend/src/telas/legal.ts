@@ -60,5 +60,24 @@ export const REGRAS_DA_CONTA = {
   perguntasPorDia: 10,
 } as const;
 
+export type VersaoAvisoIa = components['schemas']['AceitarIaRequisicao']['aceiteIa'];
+
+/**
+ * A versão do aviso do chat com IA (3c-B, decisão 1; ADR 0019). A fonte é backend/app/contas/aviso_ia.py: o contrato
+ * a declara como o único valor de `aceiteIa`, e o tipo gerado só compila com ela.
+ */
+export const VERSAO_AVISO_IA: VersaoAvisoIa = '2026-11-28';
+
+/**
+ * O texto do aviso do chat com IA, mostrado ao lado da caixa (LGPD, art. 33, VIII). É uma cópia de TEXTO_AVISO_IA
+ * (backend/app/contas/aviso_ia.py), conferida em legal.test.ts: a demonstração não tem o GET /conta, que também o traz
+ * (decisão A da 3c-b). Mudar o texto pede uma versão nova, aqui e no backend, no mesmo PR.
+ */
+export const TEXTO_AVISO_IA =
+  'Para responder com a IA, o ContaAI envia a sua pergunta e os dados da empresa que o chat consulta (itens, custos, ' +
+  'preços, margens e alertas) à Anthropic, nos Estados Unidos. É uma transferência internacional de dados. A ' +
+  'Anthropic não usa esses dados para treinar modelos sem permissão. Sem este aceite, o chat responde pelo roteiro ' +
+  'do ContaAI, sem IA, e nada sai do ContaAI. Você pode retirar o aceite quando quiser, em Sua conta.';
+
 /** Os cookies da API (backend/app/api/dependencias.py, COOKIE_SESSAO e COOKIE_PASSE; conferido em legal.test.ts). */
 export const COOKIES = { sessao: '__Host-contaai_sessao', passe: '__Host-contaai_passe' } as const;

@@ -15,6 +15,9 @@
 //   página guardava da anterior (um formulário, uma frase de "salvo") passa para a nova. Sair não conta como troca;
 // - o Contador não depende da empresa da organização da sessão (as empresas dos clientes ficam em outras): ele não
 //   dá lugar à primeira vez.
+// - o chat (3c-b, decisão B): nas páginas com os dados da empresa (temChat), a barra tem o botão que abre o painel
+//   lateral (telas/Chat.tsx). Ele fica fora da chave do conteúdo: navegar não o fecha nem apaga o rascunho, e numa
+//   página sem chat ele fecha.
 
 import { useRef, useState, type ReactNode } from 'react';
 import './shell.css';
@@ -31,6 +34,7 @@ import { ConfiguracoesDaEmpresa } from '../telas/ConfiguracoesDaEmpresa.tsx';
 import { Conta } from '../telas/Conta.tsx';
 import { Convite } from '../telas/Convite.tsx';
 import { NovosTermos } from '../telas/NovosTermos.tsx';
+import { BotaoDoChat, PainelDoChat } from '../telas/Chat.tsx';
 import { Organizacao } from '../telas/Organizacao.tsx';
 import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
@@ -45,6 +49,7 @@ import {
   ehPaginaDosClientes,
   rotaDe,
   rotaPublicaDe,
+  temChat,
 } from './rotas.ts';
 import { StatusSessao } from './StatusSessao.tsx';
 
@@ -128,10 +133,20 @@ function ShellPublico({ caminho, children }: { caminho: string; children: ReactN
   );
 }
 
-function ShellDoApp({ chave, atual, children }: { chave: string; atual: string | null; children: ReactNode }) {
+interface PropsShellDoApp {
+  chave: string;
+  atual: string | null;
+  /** A página mostra os dados da empresa: a barra tem o botão do chat (3c-b). */
+  chat?: boolean;
+  children: ReactNode;
+}
+
+function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
   const refMenu = useRef<HTMLDialogElement>(null);
   const abrirMenu = () => refMenu.current?.showModal();
   const fecharMenu = () => refMenu.current?.close();
+  // O painel fica montado entre as páginas (a conversa e o rascunho continuam); numa página sem chat, ele fecha.
+  const [chatAberto, setChatAberto] = useState(false);
 
   return (
     <Moldura
@@ -153,6 +168,12 @@ function ShellDoApp({ chave, atual, children }: { chave: string; atual: string |
             <StatusSessao descricaoVisivel aoNavegar={fecharMenu} />
           </dialog>
           <AvisoDemonstracao />
+          <PainelDoChat
+            aberto={chat && chatAberto}
+            aoFechar={() => {
+              setChatAberto(false);
+            }}
+          />
         </>
       }
       barra={
@@ -163,6 +184,13 @@ function ShellDoApp({ chave, atual, children }: { chave: string; atual: string |
           <div className="barra__status">
             <StatusSessao />
           </div>
+          {chat && (
+            <BotaoDoChat
+              aoAbrir={() => {
+                setChatAberto(true);
+              }}
+            />
+          )}
           <button type="button" className="barra__menu botao-secundario" aria-haspopup="dialog" onClick={abrirMenu}>
             Menu
           </button>
@@ -243,10 +271,13 @@ export function Shell() {
     );
   }
 
+  // O chat (3c-b): nas páginas com os dados da empresa, quando há empresa na tela.
+  const comChat = temChat(caminho) && (empresa.tipo === 'demonstracao' || empresa.tipo === 'conta');
+
   // Os clientes empresa: dados da empresa da tela, como as páginas da barra, mas fora dela (C3b2).
   if (ehPaginaDosClientes(caminho)) {
     return (
-      <ShellDoApp chave={chave} atual={null}>
+      <ShellDoApp chave={chave} atual={null} chat={comChat}>
         {empresa.tipo === 'sem-empresa' ? <PrimeiraVez titulo={ROTA_DOS_CLIENTES.nome} dono={empresa.papel === 'dono'} /> : <Clientes />}
       </ShellDoApp>
     );
@@ -264,7 +295,7 @@ export function Shell() {
     pagina = <PaginaAtual />;
   }
   return (
-    <ShellDoApp chave={chave} atual={rota?.caminho ?? null}>
+    <ShellDoApp chave={chave} atual={rota?.caminho ?? null} chat={comChat}>
       {pagina}
     </ShellDoApp>
   );

@@ -4013,6 +4013,11 @@ export interface components {
             modo: "mock" | "real";
             /** Motores */
             motores: components["schemas"]["SaudeMotor"][];
+            /**
+             * Chatcomia
+             * @description O chat pode responder com a IA real (modo real e um provedor de IA no lugar do roteiro). Com ele, a tela pede o aceite do aviso antes da primeira pergunta (LGPD, art. 33, VIII; 3c-b). Sem ele, o roteiro responde e nada sai do ContaAI.
+             */
+            chatComIa: boolean;
         };
         /** SegundaEtapaRequisicao */
         SegundaEtapaRequisicao: {

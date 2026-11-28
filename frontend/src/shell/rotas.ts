@@ -114,6 +114,17 @@ export function ehPaginaDaOrganizacao(pathname: string): boolean {
   return normalizar(pathname) === ROTA_DA_ORGANIZACAO.caminho;
 }
 
+/**
+ * As páginas com o botão do chat (3c-b, decisão B): as que mostram os dados da empresa da tela. O Contador fica de
+ * fora (ele lista os clientes, de outras organizações), e as páginas da conta, do cadastro e das configurações também.
+ */
+const CAMINHOS_COM_CHAT: ReadonlySet<string> = new Set<Caminho>(['/painel', '/catalogo', '/regime', '/notas', ROTA_DOS_CLIENTES.caminho]);
+
+/** O endereço atual mostra o botão do chat? */
+export function temChat(pathname: string): boolean {
+  return CAMINHOS_COM_CHAT.has(normalizar(pathname));
+}
+
 /** O endereço atual é o convite? */
 export function ehPaginaDoConvite(pathname: string): boolean {
   return normalizar(pathname) === ROTA_DO_CONVITE.caminho;

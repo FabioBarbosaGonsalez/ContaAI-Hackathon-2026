@@ -35,9 +35,19 @@ export type TipoDaSugestao = 'preco' | 'classificacao';
 export interface PedidoDeSugestao {
   item: ItemCatalogo;
   tipo: TipoDaSugestao;
+  /**
+   * O que o chat propôs (3c-b, decisão C): o preço ou a classificação já vêm no formulário, e o motivo vem escrito com
+   * os números da proposta. O contador confere, muda o que quiser e envia.
+   */
+  doChat?: { valorUnitario?: string; cClassTrib?: string; motivo: string };
 }
 
-function CampoDoMotivo({ erro }: { erro: string | null }) {
+/** "4.37" → "4,37", como a pessoa digita. */
+function paraDigitar(valor: string): string {
+  return valor.replace('.', ',');
+}
+
+function CampoDoMotivo({ erro, inicial }: { erro: string | null; inicial: string }) {
   const id = useId();
   const idAjuda = `${id}-ajuda`;
   const idErro = `${id}-erro`;
@@ -50,6 +60,7 @@ function CampoDoMotivo({ erro }: { erro: string | null }) {
         className="campo__texto"
         rows={3}
         maxLength={MOTIVO_MAXIMO}
+        defaultValue={inicial}
         required
         aria-invalid={erro === null ? undefined : true}
         aria-describedby={erro === null ? idAjuda : `${idAjuda} ${idErro}`}
@@ -150,7 +161,7 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
                   className="num"
                   inputMode="decimal"
                   autoComplete="off"
-                  defaultValue={item.precoVenda.replace('.', ',')}
+                  defaultValue={paraDigitar(pedido?.doChat?.valorUnitario ?? item.precoVenda)}
                   required
                 />
                 <p className="campo__ajuda">Em reais, com até 2 casas.</p>
@@ -181,13 +192,14 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
                       c={c}
                       nome={nomeClassificacao}
                       atual={c.cClassTrib === item.cClassTrib}
+                      marcada={c.cClassTrib === pedido?.doChat?.cClassTrib}
                     />
                   ))}
                 </fieldset>
               )}
             </>
           )}
-          <CampoDoMotivo erro={erroMotivo} />
+          <CampoDoMotivo erro={erroMotivo} inicial={pedido?.doChat?.motivo ?? ''} />
           <p className="campo__ajuda">Nada muda na empresa até o dono ou um membro aceitar.</p>
           {falha !== null && (
             <p className="dialogo__falha" role="alert">

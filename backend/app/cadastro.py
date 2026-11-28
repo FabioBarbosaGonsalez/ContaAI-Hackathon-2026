@@ -22,6 +22,7 @@ from app.classificacao.candidatos import classificacoes_da_ncm
 from app.cnpj import cnpj_valido
 from app.contas.servico import Contas
 from app.contrato import (
+    MAX_ITENS_POR_PEDIDO,
     AtividadeDaEmpresa,
     AtividadeSimples,
     AtividadesResposta,
@@ -71,7 +72,9 @@ from app.persistencia.repositorio import (
 
 # Tetos de produto, não regra fiscal: só evitam que uma conta cresça sem limite no disco do servidor.
 EMPRESAS_POR_ORGANIZACAO = 10
-ITENS_POR_EMPRESA = 500
+# O mesmo teto do cálculo e do contexto do chat (MAX_ITENS_POR_PEDIDO): era 500, e um catálogo com mais de 200 itens
+# quebrava o cálculo do Painel e do Catálogo (422) e ficava sem contexto no chat (3c-b, decisão G).
+ITENS_POR_EMPRESA = MAX_ITENS_POR_PEDIDO
 CLIENTES_POR_EMPRESA = 50
 TP_DOC_NFE = "55"
 ANEXOS = ("I", "II", "III", "IV", "V")

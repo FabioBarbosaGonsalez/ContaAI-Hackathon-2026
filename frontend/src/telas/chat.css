@@ -1,0 +1,210 @@
+/*
+ * O chat (3c-b): o painel lateral (.lateral, telas.css) mais largo, a conversa que rola no meio e o campo embaixo.
+ * No celular (até 640px), o painel ocupa a tela, como a explicação.
+ */
+
+.lateral.chat {
+  width: min(520px, 100%);
+}
+
+.lateral.chat[open] {
+  gap: var(--espaco);
+}
+
+/* O botão na barra preta: a pílula clara, como o Menu. No celular, ele fica antes do Menu, à direita. */
+.barra__linha .barra__chat {
+  flex: none;
+}
+
+@media (max-width: 899px) {
+  .barra__linha .barra__chat {
+    margin-left: auto;
+  }
+
+  .barra__linha .barra__chat + .barra__menu {
+    margin-left: 0;
+  }
+}
+
+.chat__comandos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat__aviso-ia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-cartao);
+}
+
+.chat__aviso-ia h3 {
+  font-size: var(--tamanho-corpo);
+  font-weight: var(--peso-medio);
+}
+
+.chat__conversa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco);
+}
+
+.chat__exemplos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat__exemplos .botao-texto {
+  text-align: left;
+}
+
+.chat__mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat__mensagem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: var(--espaco);
+  border-bottom: 1px solid var(--regua);
+}
+
+/* A pergunta da pessoa: o fundo de seleção, sem cor (o cromo não tem cor). */
+.chat__mensagem--pessoa {
+  padding: 12px 16px;
+  border-bottom: 0;
+  border-radius: var(--raio-cartao);
+  background: var(--elevado);
+}
+
+.chat__quem {
+  font-size: var(--tamanho-pequeno);
+  font-weight: var(--peso-medio);
+  color: var(--texto-suave);
+}
+
+/* O texto vem da pessoa ou da API: só texto, com as quebras de linha dele. */
+.chat__texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat__resposta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat__simulacao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat__aviso,
+.chat__restantes,
+.chat__ia {
+  font-size: var(--tamanho-pequeno);
+}
+
+.chat__aviso {
+  color: var(--texto-suave);
+}
+
+.chat__falha,
+.chat__token {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: var(--espaco);
+  border-top: 1px solid var(--regua);
+}
+
+/* O campo fica no pé do painel enquanto a conversa rola por cima (o painel rola por dentro, com o respiro de
+   padding: o bottom negativo cola o campo na borda). Sobretudo no celular, onde a conversa passa da tela. */
+.lateral.chat .chat__campo {
+  position: sticky;
+  bottom: calc(-1 * var(--respiro));
+  margin-bottom: calc(-1 * var(--respiro));
+  padding-bottom: var(--respiro);
+  background: var(--superficie);
+}
+
+/* Os cartões das ações (telas/AcoesDoChat.tsx). */
+
+.chat__acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat__acao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+
+.chat__acao__titulo {
+  margin: 0;
+  font-size: var(--tamanho-corpo);
+  line-height: var(--altura-corpo);
+  font-weight: var(--peso-medio);
+}
+
+.chat__acao__dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px var(--espaco);
+  margin: 0;
+}
+
+.chat__acao__dados dt {
+  font-size: var(--tamanho-pequeno);
+  color: var(--texto-suave);
+}
+
+.chat__acao__dados dd {
+  margin: 0;
+}
+
+.chat__acao__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat__acao__feito {
+  font-weight: var(--peso-medio);
+}
+
+@media (max-width: 640px) {
+  .chat__comandos > button {
+    flex: 1;
+    justify-content: center;
+  }
+}

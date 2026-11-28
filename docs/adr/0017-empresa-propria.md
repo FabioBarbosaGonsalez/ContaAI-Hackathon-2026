@@ -99,7 +99,7 @@ O usuário decidiu antes do código (plano v2.1, C3):
   - o código do fornecedor fica livre para outro item;
   - custos, preços, classificações e alertas ficam no banco, como histórico.
 - **Ids de item:** `item-` mais 12 caracteres aleatórios, sem dado da pessoa, e nunca reaproveitados.
-- **Tetos de produto, não regra fiscal:** 10 empresas por conta e 500 itens por empresa.
+- **Tetos de produto, não regra fiscal:** 10 empresas por conta e 500 itens por empresa (200 desde a 3c-b: ver a revisão no fim).
 
 ### 6. Segurança
 
@@ -418,3 +418,9 @@ O mapa das etapas 6 a 9 da C3b (as telas do catálogo, do par da nota e dos clie
 - Os mocks gerados de novo pelos motores: muda só o `catalogo.json` (o fornecedor) e entra o `notas-recibos.json`; os outros saem iguais byte a byte (golden 54).
 - **No modo real, com os motores oficiais (uvicorn):** o recibo lido da nota 2 é igual ao da importação; depois de aplicar o alerta, a leitura traz o `aplicadoEm`; a nota que não existe e a de outra empresa dão 404; a resposta sai com `no-store`, `nosniff` e o CORS da tela; o catálogo traz o fornecedor dos cinco itens.
 - O OpenAPI reexportado e os tipos da tela. A fixture `catalogo.json` da tela ganhou só o campo novo (o resto confere byte a byte com o da gravação), com os mesmos valores do mock.
+
+## Revisão da 3c-b: o catálogo até 200 itens (2026-11-28)
+
+**Achado (no mapa da 3c-b):** o catálogo aceitava 500 itens (`ITENS_POR_EMPRESA`), mas o `POST /carrinho/calcular` e o `ContextoChat` aceitam 200 (`max_length` do contrato). Um catálogo com 201 itens ou mais quebraria o cálculo do Painel e do Catálogo (422, a tela pede o catálogo inteiro num pedido) e ficaria sem contexto no chat.
+
+**Decisão do usuário:** o catálogo até 200 itens neste MVP. `ITENS_POR_EMPRESA` passou a ser `MAX_ITENS_POR_PEDIDO` (`app/contrato.py`), a mesma constante dos dois `max_length`: o catálogo inteiro sempre cabe num cálculo e no chat. O teste `test_o_catalogo_cabe_no_calculo_e_no_chat` confere as três. Um catálogo gravado antes com mais de 200 itens continua lá (nada é apagado), mas não aceita item novo; nenhuma instalação estava publicada.

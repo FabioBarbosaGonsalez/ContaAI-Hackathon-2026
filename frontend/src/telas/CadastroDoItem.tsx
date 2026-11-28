@@ -131,24 +131,35 @@ function opcaoDaClassificacao(c: Candidato['classificacoes'][number]): Opcao {
   };
 }
 
+/**
+ * O item que o chat encontrou e a pessoa escolheu no cartão (3c-b, decisão D): a descrição, a NCM e a classificação
+ * já vêm no formulário. A NCM é buscada de novo nos dados abertos, e o backend confere a classificação como sempre.
+ */
+export interface ItemDoChat {
+  descricao: string;
+  ncm: string;
+  cClassTrib: string;
+}
+
 interface PropsFormulario {
   catalogo: Catalogo;
   origem: OrigemDaNota | null;
+  doChat: ItemDoChat | null;
   aoFechar: () => void;
   aoCadastrado: (item: ItemCatalogo) => void;
 }
 
-function FormularioDoItem({ catalogo, origem, aoFechar, aoCadastrado }: PropsFormulario) {
+function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: PropsFormulario) {
   const { api } = useSessao();
   const gravacao = useGravacao();
   const exigirDigito = useExigeDigito();
   const espera = useEspera();
   const data = catalogo.cenario.operacao.data;
-  const [descricao, setDescricao] = useState(origem?.linha.descricaoNota ?? '');
+  const [descricao, setDescricao] = useState(origem?.linha.descricaoNota ?? doChat?.descricao ?? '');
   const [consulta, setConsulta] = useState('');
-  const [buscada, setBuscada] = useState<string | null>(origem ? origem.linha.ncm : null);
+  const [buscada, setBuscada] = useState<string | null>(origem ? origem.linha.ncm : (doChat?.ncm ?? null));
   const [ncm, setNcm] = useState<string | null>(null);
-  const [cClassTrib, setCClassTrib] = useState<string | null>(null);
+  const [cClassTrib, setCClassTrib] = useState<string | null>(doChat?.cClassTrib ?? null);
   const [unidade, setUnidade] = useState<Unidade | null>(origem?.linha.unidade ?? null);
   const [cnpjFornecedor, setCnpjFornecedor] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -518,14 +529,23 @@ interface PropsCadastrar {
   catalogo: Catalogo | undefined;
   /** A linha sem par da nota de onde o item nasce, ou null (pelo Catálogo). */
   origem: OrigemDaNota | null;
+  /** O item escolhido num cartão do chat (3c-b), ou nada. */
+  doChat?: ItemDoChat | null;
   aoFechar: () => void;
   aoCadastrado: (item: ItemCatalogo) => void;
 }
 
-export function CadastrarItem({ aberto, catalogo, origem, aoFechar, aoCadastrado }: PropsCadastrar) {
+export function CadastrarItem({ aberto, catalogo, origem, doChat = null, aoFechar, aoCadastrado }: PropsCadastrar) {
   return (
-    <Molde aberto={aberto && catalogo !== undefined} titulo={origem ? 'Cadastrar este item' : 'Cadastrar item'} aoFechar={aoFechar} largo>
-      {catalogo && <FormularioDoItem catalogo={catalogo} origem={origem} aoFechar={aoFechar} aoCadastrado={aoCadastrado} />}
+    <Molde
+      aberto={aberto && catalogo !== undefined}
+      titulo={origem || doChat ? 'Cadastrar este item' : 'Cadastrar item'}
+      aoFechar={aoFechar}
+      largo
+    >
+      {catalogo && (
+        <FormularioDoItem catalogo={catalogo} origem={origem} doChat={doChat} aoFechar={aoFechar} aoCadastrado={aoCadastrado} />
+      )}
     </Molde>
   );
 }

@@ -1,0 +1,6 @@
+{
+  "type": "/problemas/ia-indisponivel",
+  "title": "Provedor de IA indisponível",
+  "status": 503,
+  "detail": "O provedor de IA 'claude' precisa de CONTAAI_LLM_CHAVE no backend/.env."
+}

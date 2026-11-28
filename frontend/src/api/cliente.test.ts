@@ -1,8 +1,11 @@
 // @vitest-environment node
 // O cliente não usa DOM. No ambiente Node, Request, Response e AbortSignal são os do próprio Node,
 // como os do navegador.
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { CABECALHO_MOCK, chamar, criarCliente } from './cliente.ts';
+import { CABECALHO_MOCK, TEMPO_LIMITE_DO_CHAT_MS, TEMPO_LIMITE_PADRAO_MS, chamar, criarCliente } from './cliente.ts';
 import { ErroApi } from './problema.ts';
 
 const BASE = 'http://127.0.0.1:8000';
@@ -169,6 +172,42 @@ describe('chamar', () => {
     const { cliente } = clienteCom(() => new Promise<Response>(() => undefined), 20);
     const erro = await erroDe(chamar(cliente.GET('/saude')));
     expect(erro.tipo).toBe('tempo');
+  });
+
+  it('o POST /chat tem o tempo limite dele, e as outras rotas o padrão (3c-b)', async () => {
+    const devagar = (corpo: unknown) => () =>
+      new Promise<Response>((resolver) => {
+        setTimeout(() => {
+          resolver(json(corpo));
+        }, 80);
+      });
+    const fetchChat = vi.fn(devagar({ resposta: 'ok' }));
+    const cliente = criarCliente({
+      baseUrl: `${BASE}/api`,
+      fetch: fetchChat as unknown as typeof globalThis.fetch,
+      tempoLimiteMs: 20,
+      tempoLimiteDoChatMs: 2_000,
+    });
+    const { dados } = await chamar(cliente.POST('/chat', { body: { mensagens: [{ papel: 'usuario', texto: 'oi' }] } }));
+    expect(dados.resposta).toBe('ok');
+    expect((await erroDe(chamar(cliente.GET('/saude')))).tipo).toBe('tempo');
+
+    const curto = criarCliente({
+      baseUrl: BASE,
+      fetch: vi.fn(devagar({})) as unknown as typeof globalThis.fetch,
+      tempoLimiteMs: 2_000,
+      tempoLimiteDoChatMs: 20,
+    });
+    const pedido = curto.POST('/chat', { body: { mensagens: [{ papel: 'usuario', texto: 'oi' }] } });
+    expect((await erroDe(chamar(pedido))).tipo).toBe('tempo');
+  });
+
+  it('o padrão do chat cobre o tempo que o backend dá a uma pergunta (llm_tempo_total_s, config.py)', () => {
+    const config = readFileSync(join(import.meta.dirname, '..', '..', '..', 'backend', 'app', 'config.py'), 'utf8');
+    const totalS = Number(/^\s+llm_tempo_total_s: float = ([0-9.]+)/m.exec(config)?.[1]);
+    expect(totalS).toBeGreaterThan(0);
+    expect(TEMPO_LIMITE_DO_CHAT_MS).toBeGreaterThan(totalS * 1000);
+    expect(TEMPO_LIMITE_PADRAO_MS).toBeLessThan(TEMPO_LIMITE_DO_CHAT_MS);
   });
 
   it('o cancelamento de quem chamou também vale sem o fetch ver o sinal', async () => {

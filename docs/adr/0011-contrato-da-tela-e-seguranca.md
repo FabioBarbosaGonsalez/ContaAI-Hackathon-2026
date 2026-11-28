@@ -156,3 +156,7 @@ Ao todo: 389 testes do CI (antes, 317), 52 golden (antes, 50), cobertura de 96% 
   - a CSP da tela e o Trusted Types: conferidos no Chrome, funcionam com o React;
   - as regras de exibição de texto em `docs/seguranca.md`, com lint, teste e checagem no CI.
 - O erro 500 segue sem os cabeçalhos de segurança ([ADR 0009](0009-camada-http-e-erros.md)). Na bateria nova, nenhuma rota chegou a 500. (Resolvido na etapa 9 da C3-B, [ADR 0017](0017-empresa-propria.md).)
+
+## Revisão da 3c-b: o item confirmado pelo chat (2026-11-28)
+
+A decisão 2 dizia que um item novo cadastrado pelo chat ficava só na tela. Desde a C3b o catálogo tem o cadastro do item (`POST /catalogo/itens`, [ADR 0017](0017-empresa-propria.md); o formulário, [ADR 0018](0018-telas-da-empresa-propria.md)), e a 3c-b (decisão D, [ADR 0019](0019-contador-seletor-e-chat.md)) passou a usá-lo: no cartão "confirmar a classificação", a pessoa escolhe a NCM e a classificação, e "Cadastrar no catálogo" abre o formulário do item com a descrição, a NCM e a classificação preenchidas. A NCM é buscada de novo nos dados abertos, e o backend confere a classificação como em todo cadastro. O item é gravado, e não fica mais só na tela.
