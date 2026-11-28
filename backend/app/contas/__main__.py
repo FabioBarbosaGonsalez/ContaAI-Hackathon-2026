@@ -18,7 +18,7 @@ def main(argumentos: list[str]) -> int:
     if len(argumentos) != 2 or argumentos[0] != "desbloquear":
         print(__doc__)
         return 2
-    if Contas(configuracao().contas_caminho).desbloquear(argumentos[1]):
+    if Contas(configuracao().contas_caminho, configuracao().chave_totp).desbloquear(argumentos[1]):
         print("Conta desbloqueada.")
         return 0
     print("Nenhuma conta com este e-mail.")

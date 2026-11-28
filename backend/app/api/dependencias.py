@@ -14,6 +14,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import Cookie, Depends, Header, HTTPException, Response
+from pydantic import SecretStr
 
 from app.config import Configuracao, configuracao
 from app.contas.servico import Contas, SessaoAtiva
@@ -150,12 +151,12 @@ class Estado:
 
 
 @lru_cache
-def _contas(caminho: Path) -> Contas:
-    return Contas(caminho)
+def _contas(caminho: Path, chave_totp: SecretStr | None) -> Contas:
+    return Contas(caminho, chave_totp)
 
 
 def contas(cfg: Configuracao) -> Contas:
-    return _contas(cfg.contas_caminho)
+    return _contas(cfg.contas_caminho, cfg.chave_totp)
 
 
 def banco_da_organizacao(cfg: Configuracao, organizacao_id: str) -> Banco:

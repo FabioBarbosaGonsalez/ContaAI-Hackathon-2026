@@ -329,7 +329,7 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
 ## Em aberto
 
 - **Sem opção resistente a phishing.** O TOTP não é resistente a phishing, e o AAL2 completo do NIST pede oferecer uma (passkey). Fica como implementação futura ([ADR 0015](adr/0015-contas.md)).
-- **O segredo do TOTP fica em texto no `contas.db`,** protegido pelo acesso ao arquivo. Cifrar fica para o deploy (E6).
+- ~~O segredo do TOTP fica em texto no `contas.db`~~ **Resolvido na E6b:** cifrado com AES-256-GCM e a chave fora do banco (`CONTAAI_CHAVE_TOTP`, obrigatória no deploy), com o id da pessoa como dado associado; os segredos antigos são cifrados na subida ([ADR 0020](adr/0020-deploy.md)). Fica em aberto a troca da chave (não há comando para decifrar e cifrar de novo).
 - **Termos do NCSC** sobre a lista de senhas comuns não verificados (a licença MIT do SecLists foi lida).
 - **Esgotar os espaços de avaliação:** criar um espaço não pede o token, para a banca testar sem combinar nada. Quem fizer muitos pedidos de IPs diferentes pode ocupar o teto (50, configurável) até eles vencerem. A demonstração compartilhada segue funcionando, e o 503 diz em quanto tempo abre vaga ([ADR 0010](adr/0010-espacos-de-avaliacao.md)).
 - **Deploy (E6a, [ADR 0020](adr/0020-deploy.md)): resolvido em `deploy/`** e testado na máquina de desenvolvimento:

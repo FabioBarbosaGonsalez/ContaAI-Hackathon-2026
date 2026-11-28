@@ -13,7 +13,7 @@ FastAPI que orquestra os motores oficiais da Receita. Instruções no README da 
 | `app/nfe/` | Leitor seguro da NF-e, importação (casamento, crédito, histórico e alertas) e consultas do estado (E4), com o preço e a classificação gravados pela tela (ADR 0011) |
 | `app/persistencia/` | SQLite: migrações versionadas (`migracoes/`), repositório, sementes de `data/demo` (E4, ADR 0008) e espaços de avaliação (`espacos.py`, ADR 0010) |
 | `app/api/registro.py` | Log de acesso sem dado pessoal (rota-modelo, sem o IP) e o erro não tratado sem a mensagem (ADR 0017, etapa 7) |
-| `app/contas/` | Contas (C1, ADR 0015): senha, segundo fator (TOTP), sessão e organização, num banco próprio (`contas.db`), e o comando de desbloqueio; na 3c-B (ADR 0019), convites, integrantes, posse, o seletor, os termos novos e o aceite do chat com IA (`aviso_ia.py`) |
+| `app/contas/` | Contas (C1, ADR 0015): senha, segundo fator (TOTP, com o segredo cifrado por `cifra.py`, ADR 0020), sessão e organização, num banco próprio (`contas.db`), e o comando de desbloqueio; na 3c-B (ADR 0019), convites, integrantes, posse, o seletor, os termos novos e o aceite do chat com IA (`aviso_ia.py`) |
 | `app/sugestoes.py` | Sugestões do contador (3c-B, ADR 0019): criar, listar, aceitar (numa transação com o lançamento) e recusar |
 | `app/cnpj.py` | CNPJ numérico e alfanumérico: formato e dígitos verificadores pelo cálculo do Serpro (ADR 0017) |
 | `app/cadastro.py` | Empresa própria (ADR 0017): referências dos motores, cadastro, configurações, catálogo e clientes B2B editáveis, e o item a partir de uma linha sem par da nota (revisão da C3b) |

@@ -85,6 +85,9 @@ class Configuracao(BaseSettings):
     limite_espacos_por_minuto: int = 5  # por IP, em POST /espacos; 0 desliga
     # Contas (C1, ADR 0015): cadastro, entrada e código, por IP. Soma-se ao contador de falhas de cada conta.
     limite_entrada_por_minuto: int = 10  # 0 desliga
+    # Chave que cifra o segredo do segundo fator no contas.db (E6b, app/contas/cifra.py). Sem ela, os segredos ficam em
+    # texto (o desenvolvimento); no deploy é obrigatória (deploy/compose.yml). Só no .env, fora do git.
+    chave_totp: SecretStr | None = Field(default=None, description="Pelo menos 32 caracteres. Nunca vai a log.")
 
     @property
     def contas_caminho(self) -> Path:
@@ -103,7 +106,7 @@ class Configuracao(BaseSettings):
             raise ValueError("Caminho vazio: remova a linha do .env para usar o padrão.")
         return valor
 
-    @field_validator("llm_modelo", "llm_chave", "llm_url", "token_demo", mode="before")
+    @field_validator("llm_modelo", "llm_chave", "llm_url", "token_demo", "chave_totp", mode="before")
     @classmethod
     def vazio_e_nao_definido(cls, valor: object) -> object:
         """CONTAAI_TOKEN_DEMO= (vazio, como no .env.example) vale como não definido, e não como token ''."""

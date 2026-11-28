@@ -65,3 +65,38 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
 - A subida numa máquina ARM de verdade e o tempo do build lá.
 - Os nomes das telas e das opções no painel da Oracle; se o IP público da máquina grátis muda ao reiniciar.
 - A emissão do certificado do Let's Encrypt para o subdomínio do DuckDNS (precisa do domínio apontando para a máquina).
+
+## Revisão da E6b: o endurecimento (2026-11-28)
+
+### Decisões
+
+1. **O segredo do segundo fator cifrado** (`backend/app/contas/cifra.py`). O ADR 0015 deixou o segredo do TOTP em texto
+   no `contas.db`, protegido só pelo acesso ao arquivo, e a cifra para o deploy. Com o backup diário, o arquivo sai do
+   container, e quem o copiasse geraria os códigos de todo mundo.
+   - AES-256-GCM da `cryptography` 50.0.2 (Apache-2.0 ou BSD-3-Clause; a `cffi` que ela usa é MIT-0), publicada em
+     2026-09-30, sem vulnerabilidade registrada no PyPI.
+   - A chave vem de `CONTAAI_CHAVE_TOTP` (pelo menos 32 caracteres), derivada pelo HKDF-SHA256 com um rótulo deste
+     uso. O nonce é aleatório, de 96 bits, por segredo. O id da pessoa vai como dado associado: o segredo de uma linha
+     copiado para outra não decifra.
+   - O formato leva o prefixo `v1:`. Na subida, com a chave, os segredos em texto são cifrados. Sem a chave e com
+     algum segredo cifrado, ou com a chave errada, a API não sobe (em vez de falhar na entrada de cada pessoa).
+   - No deploy, a chave é obrigatória (`deploy/compose.yml`). No desenvolvimento e nos testes, sem ela, o segredo
+     fica em texto, como antes.
+   - **Fica em aberto:** trocar a chave (não há comando para decifrar e cifrar de novo).
+2. **O 503 do provedor de IA sem configuração com frase fixa.** O ADR 0019 registrou que o `detail` citava
+   `CONTAAI_LLM_CHAVE` e o `backend/.env`. Agora quem usa recebe "O chat com IA não está configurado neste servidor.",
+   e o motivo vai para o log (`contaai`, nível ERROR). A tela já mostrava uma frase própria; a fixture
+   `c3b-erro-chat-ia-503.json` foi atualizada.
+
+### Verificação
+
+- `tests/test_cifra_totp.py` (9 testes): cifrado com a chave e a entrada funcionando, em texto sem ela, a migração na
+  subida, a recusa sem a chave e com a chave errada (sem citar a chave), o segredo trocado de pessoa, o nonce próprio,
+  a chave curta e a leitura da configuração. Duas mutações à mão (sem o dado associado; sem a migração) foram pegas.
+- Na pilha do deploy, uma conta criada e ativada pela API gravou o segredo como `v1:...` no `contas.db`.
+- **OWASP ZAP 2.17.0** (`zap-api-scan.py`, varredura ativa pelo `openapi.json`) contra a API da pilha do deploy, pela
+  rede do proxy, com o Host trocado para `127.0.0.1`: 0 FAIL, 0 WARN e 119 PASS.
+- `pip-audit` 2.10.1 nas dependências travadas: nenhuma vulnerabilidade conhecida. Backend com 811 testes, ruff, format
+  e mypy; tela com 745 testes, lint, tipos, build e `npm run seguranca`. O contrato (`openapi.json`) não mudou.
+- Efeito colateral conferido: o teste do provedor desconhecido esperava as opções no `detail`; agora confere a frase
+  fixa na resposta e as opções no log.

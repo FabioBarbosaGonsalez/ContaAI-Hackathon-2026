@@ -56,6 +56,8 @@ services:
       CONTAAI_CORS_ORIGENS: '["${CONTAAI_ORIGEM:?defina CONTAAI_ORIGEM no deploy/.env}"]'
       # O uvicorn só lê o X-Forwarded-For de quem está na rede do proxy (a sub-rede da rede "borda", abaixo).
       FORWARDED_ALLOW_IPS: 172.28.0.0/24
+      # O segredo do segundo fator fica cifrado no contas.db (E6b): sem a chave, o deploy não sobe.
+      CONTAAI_CHAVE_TOTP: ${CONTAAI_CHAVE_TOTP:?defina CONTAAI_CHAVE_TOTP no deploy/.env}
     read_only: true
     tmpfs:
       - /tmp:size=64m

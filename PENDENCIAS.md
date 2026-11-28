@@ -4,7 +4,7 @@ Esta é a **lista única e completa** do que falta. Quem clonar o repositório e
 
 - Atualizado em: 2026-11-28
 - Onde está o detalhe: [plano v2.1](docs/plano-v2.1.md) (a ordem e as decisões), [ADRs](docs/adr/) (o porquê), [segurança](docs/seguranca.md) (riscos aceitos), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) (como subir).
-- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0 e E6a feitas; E6b a E6f abaixo.
+- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a e E6b feitas; as outras partes abaixo.
 
 ## 1. Depende de uma pessoa do time
 
@@ -14,7 +14,7 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 |---|---|---|---|
 | P1 | **Criar a conta na Oracle Cloud (Always Free) e a máquina** Ampere A1, dentro do grátis (no máximo 2 OCPU e 12 GB; sugestão: 1 OCPU e 6 GB), na região certa (não muda depois), e abrir as portas 80 e 443. Não fazer upgrade para conta paga. | O cadastro pede cartão de crédito (virtual, pré-pago e débito com senha são recusados, pela FAQ da Oracle, lida só pelo resumo da busca) e o CPF da pessoa dona da conta. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md), [plano v2.1, E6-0](docs/plano-v2.1.md) |
 | P2 | **Criar o subdomínio grátis no DuckDNS** (ex.: `contaai-demo.duckdns.org`) apontando para o IP da máquina. | Pede uma conta no DuckDNS (a forma de cadastro **não foi verificada**). | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
-| P3 | **Preencher os segredos em `deploy/.env` no servidor:** `CONTAAI_TOKEN_DEMO` e, se o chat for usar a IA real, `CONTAAI_LLM_PROVEDOR=claude` e `CONTAAI_LLM_CHAVE` (com crédito na conta da Anthropic). Guardar uma cópia fora do servidor. | Segredos nunca entram no git nem passam por uma IA. | [deploy/.env.example](deploy/.env.example) |
+| P3 | **Preencher os segredos em `deploy/.env` no servidor:** `CONTAAI_CHAVE_TOTP` (obrigatória; guardar uma cópia fora do servidor, porque sem ela ninguém entra com o código do aplicativo), `CONTAAI_TOKEN_DEMO` e, se o chat for usar a IA real, `CONTAAI_LLM_PROVEDOR=claude` e `CONTAAI_LLM_CHAVE` (com crédito na conta da Anthropic). Guardar uma cópia fora do servidor. | Segredos nunca entram no git nem passam por uma IA. | [deploy/.env.example](deploy/.env.example) |
 | P4 | **Subir no servidor** (`docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build`) e agendar o backup diário no `crontab`. | Acesso à máquina. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
 | P5 | **Decidir se a banca recebe o token da demonstração.** Sem conta, o chat na demonstração e nos espaços pede o token; com uma conta, não pede (a cota protege o crédito). | Decisão do usuário. | [ADR 0010](docs/adr/0010-espacos-de-avaliacao.md), [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md) |
 | P6 | **O contato do controlador e do encarregado na Privacidade.** A LGPD (art. 9º, III e IV, e art. 41, § 1º) pede esse contato; a página mostra só "Equipe ContaAI", por decisão do usuário. Nome e e-mail dos integrantes nunca entram no repositório: é preciso um contato que não seja pessoal. | Decisão do usuário. | [ADR 0016](docs/adr/0016-telas-de-entrada.md) |
@@ -37,8 +37,6 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 | # | O que | Parte |
 |---|---|---|
-| C1 | Cifrar o segredo do TOTP no `contas.db` (chave em `CONTAAI_CHAVE_TOTP`), com a migração dos segredos que já existem. | E6b |
-| C2 | O 503 do provedor de IA sem chave com frase fixa (hoje cita `CONTAAI_LLM_CHAVE` e o `backend/.env`); o OWASP ZAP e o `npm run seguranca` de novo. | E6b |
 | C3 | Testes de ponta a ponta com o Playwright (Apache-2.0) sobre a pilha do deploy: a demonstração sem cadastro, o Painel, o Catálogo, o Regime, a NF-e e o alerta, o painel do contador e o chat. | E6d |
 | C4 | O checklist da seção 21 do plano v2.0, o README em dia (a seção "Status" ainda diz que a próxima etapa é o 3c), a Privacidade com os backups e o prazo de guarda do log (ADR 0016), e a varredura final entre o plano, o código e a documentação. | E6e |
 | C5 | O roteiro do vídeo (seção 19 do plano v2.0) e o roteiro do pitch. | E6f |
@@ -59,3 +57,4 @@ Não bloqueiam a entrega. Cada um está registrado com o motivo.
 | F8 | A nota pela foto do DANFE (estudo feito, sem código). | [plano v2.1](docs/plano-v2.1.md) |
 | F9 | O MEI no cadastro (regras do SIMEI na reforma não lidas). | [plano v2.1](docs/plano-v2.1.md) |
 | F10 | Fora do escopo por decisão: a linha do tempo 2026 × 2027 e a exportação (D3 da E5). | [plano v2.1](docs/plano-v2.1.md) |
+| F11 | Trocar a chave que cifra o segredo do segundo fator (não há comando para decifrar e cifrar de novo). | [ADR 0020](docs/adr/0020-deploy.md) |
