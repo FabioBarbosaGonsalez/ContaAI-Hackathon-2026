@@ -65,6 +65,10 @@ export const ROTAS_DA_CONTA: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
   'DELETE /sessoes',
   'POST /conta/excluir',
   'POST /conta/dados',
+  // 3c-B: os termos novos e o aviso do chat com IA. As da organização e das sugestões entram com as telas (3c-a).
+  'POST /conta/termos',
+  'POST /conta/ia',
+  'POST /conta/ia/retirar',
 ]);
 
 /**

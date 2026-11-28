@@ -19,7 +19,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 5. **Banco:** SQLite agora, com as tabelas novas já desenhadas para o PostgreSQL (tipos e SQL portáveis, a organização em todas as tabelas). Depois, é só trocar o banco.
 6. **Prazo:** seguir o plano completo, sem corte por pressa.
 7. **PR 3b:** o `GET /notas` entra num PR de backend separado e antes das telas (feito, #19); a venda do Regime é fixa (a venda de referência da demo); este plano é gravado na documentação do 3b.
-8. **Chat com IA real** (decisão anterior, também de 2026-11-26): o Claude como principal (cerca de US$ 2 de crédito) e o Gemini como reserva, **se** o nível gratuito for confirmado, com troca automática quando o crédito do Claude acabar.
+8. **Chat com IA real** (decisão anterior, também de 2026-11-26): o Claude como principal (cerca de US$ 2 de crédito) e o Gemini como reserva, **se** o nível gratuito for confirmado, com troca automática quando o crédito do Claude acabar. **Revista em 2026-11-28 (3c-B):** o nível gratuito do Gemini pede que nada confidencial seja enviado e usa o conteúdo para melhorar os produtos do Google; a reserva passou a ser o roteiro. O modelo padrão é o Claude Sonnet 5.5.
 
 ## Onde estamos
 
@@ -41,6 +41,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | C3a: a primeira vez, o cadastro da empresa e as telas com a empresa da conta | PR #28, ADR 0018 |
 | C3b, etapas 1 a 5: o item a partir da nota (backend), as configurações da empresa, excluir a empresa e baixar os dados | PR #29, seção da C3b no ADR 0018 e revisão no ADR 0017 |
 | C3b2, etapas 6a a 10: o fornecedor no catálogo e o recibo de uma nota gravada (backend); cadastrar, alterar e arquivar o item; o item a partir da nota; os clientes empresa | PR #30, seção da C3b2 no ADR 0018 e revisão da C3b2 no ADR 0017 |
+| 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | PR #32, ADR 0019 |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
@@ -799,6 +800,128 @@ Achados do mapa:
 - o custo por pergunta, com as 20 perguntas do `pytest -m llm`.
 
 **Saída:** um contador convida uma empresa, troca entre empresas e sugere um preço; o chat responde dentro da cota.
+
+### 3c-B: o backend, em 10 etapas (feita em 2026-11-28, ADR 0019)
+
+Divisão e decisões validadas pelo usuário em 2026-11-28: D1 (o contador entra como integrante da organização do
+cliente, papel `contador`), D2 (convite por link de uso único, 7 dias, preso ao e-mail), D3 (o contador só sugere
+preço e classificação), D4 (convites de membro e transferência de posse na 3c-B), D5 (o seletor troca a organização
+da sessão no servidor), D6 (cota de 10 perguntas por dia por conta; a demonstração com um teto diário; sem cota, o
+roteiro responde), D7 (versão nova dos termos com novo aceite), D8 (3c em três PRs: 3c-B, 3c-a, 3c-b; E6 em quatro).
+A IA real entra "logo mais": o adaptador fica pronto e testado, e a chave só entra quando o usuário mandar.
+
+Branch `feat/3c-contador` (rebaseada na main bdca3c1, depois do PR #31).
+
+| # | Etapa | Situação |
+|---|---|---|
+| 1 | Conferências | Feita (abaixo) |
+| 2 | Migração 0003 do contas.db: papel `contador` e convites | Feita |
+| 3 | Convites: criar, listar, cancelar, abrir e aceitar | Feita |
+| 4 | Integrantes, posse e saída | Feita |
+| 5 | Seletor de organização | Feita |
+| 6 | Painel do contador com as empresas de todas as organizações | Feita |
+| 7 | Sugestões do contador (migração 0004 do banco da organização) | Feita |
+| 8 | Chat: adaptador do Claude, cota do dia e troca para o roteiro | Feita |
+| 9 | Termos (versão nova e novo aceite) e Privacidade (IA e contador) | Feita |
+| 10 | Verificação, mock, OpenAPI, ADR 0019, plano, commit e PR | Feita |
+
+**Etapa 1, conferências (fontes lidas em 2026-11-28, cópias em scratchpad/3cb/fontes da sessão a226698f):**
+- **Anthropic, erros** (platform.claude.com/docs/en/api/errors e /api/handle-errors): 402 `billing_error`; 429
+  `rate_limit_error` com `error.details.error_code = "enforced_spend_limit_reached"` no teto de gasto mensal; 400 no
+  limite de gasto definido pela própria conta; 529 `overloaded_error`. **Não verificado:** o erro exato de quando o
+  crédito pré-pago acaba (a página não diz). O ContaAI trata o 402 e o 429 com `enforced_spend_limit_reached` como
+  "sem crédito".
+- **Anthropic, preços** (about-claude/pricing), por milhão de tokens: Claude Opus 5.5 US$ 4 de entrada e US$ 20 de
+  saída; Claude Sonnet 5.5 US$ 2 e US$ 10; Claude Haiku 5.5 US$ 0,10 e US$ 0,50 (prompts até 100 mil tokens).
+- **Anthropic, dados** (manage-claude/api-and-data-retention): "Retained data is never used for model training without
+  your express permission". **Não verificado:** o prazo de guarda padrão da API de Mensagens.
+- **Custo por pergunta: não medido.** Precisa da chave e das 20 perguntas do `pytest -m llm` (gasta crédito).
+- **Gemini, termos** (ai.google.dev/gemini-api/terms): no nível gratuito, o Google usa o conteúdo enviado e as
+  respostas "to provide, improve, and develop Google products", com revisores humanos, e pede: "Do not submit
+  sensitive, confidential, or personal information to the Unpaid Services". Exige 18 anos ou mais. O Brasil está
+  nas regiões disponíveis. **Conclusão:** o Gemini gratuito não serve de reserva para a empresa real (preços e margens
+  são confidenciais). A reserva é o roteiro (sem IA e sem custo). A decisão 8 do plano muda: decidir com o usuário.
+- **Decreto 9.772/2019** (Planalto), art. 1º: "Fica encerrada a hora de verão no território nacional". A página não
+  tinha nota de revogação em 2026-11-28. Por isso o dia da cota é o de Brasília, UTC−3 o ano todo.
+- **LGPD, art. 33** (Planalto, lido em 2026-11-28): a transferência internacional só é permitida nos casos dos incisos
+  I a IX (ex.: II, cláusulas contratuais; VIII, consentimento específico e em destaque com informação prévia sobre o
+  caráter internacional; IX, as hipóteses dos incisos II, V e VI do art. 7º). Ainda não decidido em qual caso o chat
+  com a IA real se encaixa (pendência da etapa 9).
+- **Inconsistência achada e corrigida:** o docstring de `app/agente/provedor.py` citava `tests/test_provedores.py`, que
+  não existe. Agora cita `tests/test_rotas_e2.py::test_todo_provedor_registrado_segue_a_interface` e o teste próprio.
+
+**Feito nas etapas 2 a 8 (sem commit):**
+- `app/contas/migracoes/0003_convites.sql`: `membros` reconstruída com o papel `contador`; tabela `convites` (só o
+  SHA-256 do código, `UNIQUE (organizacao_id, email)`).
+- `app/contas/servico.py`: `organizacoes_da_pessoa`, `trocar_organizacao` (token novo, o mesmo limite de 8 h),
+  `convidar`, `convites`, `cancelar_convite`, `abrir_convite`, `aceitar_convite`, `integrantes`, `remover_integrante`
+  (as sessões da pessoa na organização acabam na hora), `sair_da_organizacao` (a sessão vai para a organização mais
+  antiga que sobra), `transferir_posse` (só para um membro), `remover_contadores`, `email_de`. Teto de 20 pessoas por
+  organização, contando os convites pendentes (número nosso).
+- Regras da exclusão mudaram: a organização sai junto com a pessoa quando só sobram contadores; a dona com só contador
+  ao lado exclui a conta sem passar a posse. Excluir a última empresa tira o contador (`cadastro.excluir_empresa`).
+- `app/api/rotas/organizacao.py`: `POST /conta/organizacao`, `GET|POST /organizacao/convites`,
+  `POST /organizacao/convites/{id}/cancelar`, `POST /convites/abrir`, `POST /convites/aceitar` (o código vai no corpo,
+  nunca no caminho), `GET /organizacao/integrantes`, `POST /organizacao/integrantes/{id}/remover`,
+  `POST /organizacao/posse`, `POST /organizacao/sair`. `GET /conta` ganhou `organizacoes`.
+- `GET /contador/painel` com a conta: as empresas de todas as organizações da pessoa, com `organizacao` e `papel`.
+- O arquivo dos dados (`POST /conta/dados`) do contador não leva as empresas do cliente.
+- `app/persistencia/migracoes/0004_sugestoes.sql`, `app/sugestoes.py`, `app/api/rotas/sugestoes.py`:
+  `POST /sugestoes` (só o contador), `GET /sugestoes`, `POST /sugestoes/{id}/aceitar|recusar` (quem edita). Aceitar
+  lança o preço ou a classificação e marca a sugestão numa transação só. O autor é guardado pelo id; o e-mail é lido do
+  contas.db na hora ("Contador que saiu do ContaAI" se a conta não existe mais). As sugestões entram no arquivo dos
+  dados do cliente, sem o autor. Teto de 50 pendentes por empresa (número nosso).
+- `app/agente/provedores/claude.py` (httpx, sem SDK, ADR 0006; `anthropic-version: 2026-10-21`; modelo padrão
+  `claude-opus-5-5`; `output_config.effort` = `CONTAAI_LLM_ESFORCO`, padrão `medium`; `fallbacks: "default"` com o beta
+  `server-side-fallback-2026-07-01`, desligável por `CONTAAI_LLM_FALLBACKS`). Raciocínio preservado: a resposta volta
+  como veio (`Mensagem.extras`) e as ferramentas não mudam na conversa (última rodada com `tool_choice: none`).
+- `app/agente/cota.py` e `app/contas/migracoes/0004_uso_do_chat.sql`: cota por conta (`CONTAAI_COTA_CHAT_POR_DIA`,
+  10) e da demonstração somada (`CONTAAI_COTA_CHAT_DEMO_POR_DIA`, 30, número nosso), por dia de Brasília; reserva antes
+  de chamar a IA e devolução se ela falhar. Sem cota, sem crédito (pausa de 1 h no processo) ou com a IA fora do ar: o
+  roteiro responde, com `avisoIa`. `ChatResposta` ganhou `avisoIa` e `perguntasRestantes`. Provedor mal configurado
+  continua 503 (não troca calada para o roteiro).
+- `CONTAAI_LLM_MAX_TOKENS` passou de 1024 para 4096: no Claude Opus 5.5 o raciocínio conta nesse teto.
+- Sonda de mensagens (`tests/test_mensagens.py`): agora também sonda as rotas só com parâmetro no caminho (antes, o
+  `GET /empresas/{cnpj}` ficava de fora); a folga caiu de 3 rotas para 1 (`GET /problemas/{tipo}`).
+- Mensagem do padrão `^[0-9a-f]{32}$` ficou genérica ("Use um id de 32 caracteres..."), porque serve a espaço,
+  organização, pessoa e convite.
+- Testes novos: `tests/test_organizacao.py` (14), `tests/test_sugestoes.py` (7), `tests/test_provedor_claude.py` (21).
+  Inventários atualizados: `test_papeis.py`, `test_modo_mock.py`; listas de migração em `test_migracao_0003.py` e
+  `test_tela.py`.
+- Última bateria completa (antes da etapa 8): 767 passaram, 2 falharam (as listas de migração, já corrigidas). Depois
+  da etapa 8 rodaram só os arquivos tocados (todos passando). **A bateria completa ainda não rodou de novo.**
+- `docs/contrato/openapi.json` e `frontend/src/api/esquema.gen.ts` regerados depois da etapa 7; **regerar de novo**
+  (a etapa 8 mudou o `ChatResposta`).
+
+**Decisões do usuário na volta (2026-11-28):**
+1. **LGPD, art. 33, VIII:** consentimento específico antes da primeira pergunta à IA, gravado com a versão e a data, e
+   revogável (`POST /conta/ia` e `/conta/ia/retirar`; na demonstração, `aceiteIa` no pedido). A caixa na tela entra na
+   3c-b.
+2. **O Gemini fora:** a reserva é o roteiro. O usuário pediu deixar o roteiro "à beira da perfeição": vira uma etapa
+   própria depois da 3c-B, começando por um mapa do que ele não entende.
+3. **Modelo padrão: Claude Sonnet 5.5**, com o cache do prompt ligado. Estimativa (não medida) com US$ 2: Opus 5.5 de 20
+   a 65 perguntas, Sonnet 5.5 de 40 a 130, Haiku 5.5 de 800 a 2.600 (cerca de 18 mil caracteres por pergunta, medidos
+   pelo roteiro nas 20 perguntas). Medir com a chave.
+4. **Fallbacks do servidor desligados** por padrão.
+5. **Demonstração com 10 perguntas por dia** (somadas) até medir o custo; o teto de saída fica em 4096 tokens.
+6. **Com a conta, o chat não pede o token da demonstração** (item 7 da varredura depois da C3).
+
+**Etapas 9 e 10 (feitas):**
+- termos na versão 2026-11-28 (a empresa que a pessoa representa, membros, contador e convites, o chat),
+  `POST /conta/termos` e `termosAtuais` no `GET /conta`; a Privacidade com os convites, a cota, o aceite, as sugestões,
+  quem mais vê os dados e o envio à Anthropic; `REGRAS_DA_CONTA` com o convite, o teto de pessoas e a cota (conferidos
+  com o backend em `legal.test.ts`);
+- `aceiteIa` no chat; `avisoIa` e `perguntasRestantes` na resposta; os mocks `chat.json` e `contador-painel.json`
+  regerados pelos motores (só os campos novos, vazios);
+- `.env.example`, os dois README, ADR 0019, revisões no fim dos ADR 0006 e 0015 e `docs/seguranca.md`.
+
+**Verificação:** backend 797 testes e 54 golden, cobertura de 97%, ruff, format e mypy limpos; tela 591 testes, lint,
+`tsc -b`, build, `npm run seguranca` e `contrato:checar` ok; `pip-audit` e `npm audit` sem vulnerabilidade; gitleaks
+(contêiner oficial 8.28.0) sem vazamento em `backend/app`, `backend/tests`, `frontend/src` e `docs`; nenhum nome ou
+e-mail do time no diff.
+
+**Para a 3c-a e a 3c-b:** as rotas de organização e de sugestões em `frontend/src/api/rotas.ts`; o novo aceite dos
+termos e a caixa do aviso do chat na tela; o texto do aviso do chat na demonstração (hoje só o `GET /conta` o traz).
 
 ## E6: entrega
 

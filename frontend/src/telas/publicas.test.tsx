@@ -6,7 +6,7 @@ import { Ancora } from '../shell/navegacao.tsx';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import { TEXTO_DEMONSTRACAO } from '../shell/demonstracao.tsx';
 import { CONTA_DE_TESTE, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { AVISO_RASCUNHO, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
+import { ATUALIZACAO_PRIVACIDADE, AVISO_RASCUNHO, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -98,7 +98,7 @@ describe('página inicial', () => {
 describe('termos de uso e privacidade', () => {
   it.each([
     ['/termos', 'Termos de uso', `Versão de ${dataDaVersao(VERSAO_TERMOS)}`],
-    ['/privacidade', 'Privacidade', 'Atualizada em 27/11/2026'],
+    ['/privacidade', 'Privacidade', `Atualizada em ${dataDaVersao(ATUALIZACAO_PRIVACIDADE)}`],
   ])('%s: título, data, aviso de rascunho e um índice igual às seções', async (caminho, titulo, data) => {
     await montar(caminho);
     expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeDefined();

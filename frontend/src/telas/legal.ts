@@ -9,10 +9,10 @@ import type { components } from '../api/esquema.gen.ts';
 
 export type VersaoTermos = components['schemas']['CadastroRequisicao']['termosAceitos'];
 
-export const VERSAO_TERMOS: VersaoTermos = '2026-11-26';
+export const VERSAO_TERMOS: VersaoTermos = '2026-11-28';
 
 /** A data da última mudança no texto de src/telas/Privacidade.tsx. */
-export const ATUALIZACAO_PRIVACIDADE = '2026-11-27';
+export const ATUALIZACAO_PRIVACIDADE = '2026-11-28';
 
 /** "2026-11-26" → "26/11/2026", sem passar por Date (sem fuso). */
 export function dataDaVersao(iso: string): string {
@@ -52,6 +52,12 @@ export const REGRAS_DA_CONTA = {
   passeMin: 5,
   /** servico.py, PENDENTE (minutos) */
   pendenteMin: 30,
+  /** servico.py, CONVITE (dias; 3c-B) */
+  diasDoConvite: 7,
+  /** servico.py, MAX_INTEGRANTES (3c-B) */
+  maxIntegrantes: 20,
+  /** config.py, cota_chat_por_dia (3c-B, decisão D6) */
+  perguntasPorDia: 10,
 } as const;
 
 /** Os cookies da API (backend/app/api/dependencias.py, COOKIE_SESSAO e COOKIE_PASSE; conferido em legal.test.ts). */

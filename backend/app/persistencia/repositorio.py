@@ -85,6 +85,39 @@ class AlertaRegistro:
     aplicado_em: datetime | None
 
 
+@dataclass(frozen=True)
+class SugestaoRegistro:
+    """Uma sugestão do contador (3c-B). `autor_id`: o id da pessoa no contas.db, nunca o e-mail."""
+
+    id: str
+    cnpj: str
+    item_id: str
+    tipo: Literal["preco", "classificacao"]
+    valor_unitario: Decimal | None
+    cclasstrib: str | None
+    motivo: str
+    autor_id: str
+    criada_em: datetime
+    situacao: Literal["pendente", "aceita", "recusada"] = "pendente"
+    decidida_em: datetime | None = None
+
+
+def _sugestao(r: sqlite3.Row) -> SugestaoRegistro:
+    return SugestaoRegistro(
+        id=r["id"],
+        cnpj=r["cnpj"],
+        item_id=r["item_id"],
+        tipo=r["tipo"],
+        valor_unitario=_dec(r["valor_unitario"]),
+        cclasstrib=r["cclasstrib"],
+        motivo=r["motivo"],
+        autor_id=r["autor_id"],
+        criada_em=datetime.fromisoformat(r["criada_em"]),
+        situacao=r["situacao"],
+        decidida_em=None if r["decidida_em"] is None else datetime.fromisoformat(r["decidida_em"]),
+    )
+
+
 def _dec(valor: str | None) -> Decimal | None:
     return None if valor is None else Decimal(valor)
 
@@ -265,6 +298,25 @@ class Sessao:
                 {"cnpjCliente": r["cnpj_cliente"], "cliente": json.loads(r["cliente_json"])}
                 for r in c.execute(
                     "SELECT cnpj_cliente, cliente_json FROM clientes_b2b WHERE cnpj = ? ORDER BY cnpj_cliente",
+                    (cnpj,),
+                )
+            ],
+            # O autor sai como o id sorteado (o contas.db é que sabe quem é): o e-mail do contador é dado dele.
+            "sugestoes": [
+                {
+                    "id": r["id"],
+                    "itemId": r["item_id"],
+                    "tipo": r["tipo"],
+                    "valorUnitario": r["valor_unitario"],
+                    "cClassTrib": r["cclasstrib"],
+                    "motivo": r["motivo"],
+                    "criadaEm": r["criada_em"],
+                    "situacao": r["situacao"],
+                    "decididaEm": r["decidida_em"],
+                }
+                for r in c.execute(
+                    "SELECT id, item_id, tipo, valor_unitario, cclasstrib, motivo, criada_em, situacao, decidida_em "
+                    "FROM sugestoes WHERE cnpj = ? ORDER BY criada_em, id",
                     (cnpj,),
                 )
             ],
@@ -452,6 +504,56 @@ class Sessao:
             (cnpj, item_id),
         ).fetchone()
         return None if linha is None else Decimal(linha["valor_unitario"])
+
+    # -- sugestões do contador (3c-B, ADR 0019) ----------------------------
+
+    def inserir_sugestao(self, s: SugestaoRegistro) -> None:
+        self._c.execute(
+            "INSERT INTO sugestoes (id, cnpj, item_id, tipo, valor_unitario, cclasstrib, motivo, autor_id, criada_em,"
+            " situacao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente')",
+            (
+                s.id,
+                s.cnpj,
+                s.item_id,
+                s.tipo,
+                None if s.valor_unitario is None else _texto(s.valor_unitario),
+                s.cclasstrib,
+                s.motivo,
+                s.autor_id,
+                _utc(s.criada_em),
+            ),
+        )
+
+    def sugestoes(self, cnpj: str) -> list[SugestaoRegistro]:
+        """As pendentes primeiro; dentro de cada grupo, a mais nova primeiro."""
+        return [
+            _sugestao(r)
+            for r in self._c.execute(
+                "SELECT * FROM sugestoes WHERE cnpj = ? ORDER BY situacao <> 'pendente', criada_em DESC, id",
+                (cnpj,),
+            )
+        ]
+
+    def sugestao(self, cnpj: str, sugestao_id: str) -> SugestaoRegistro | None:
+        linha = self._c.execute("SELECT * FROM sugestoes WHERE cnpj = ? AND id = ?", (cnpj, sugestao_id)).fetchone()
+        return None if linha is None else _sugestao(linha)
+
+    def contar_sugestoes_pendentes(self, cnpj: str) -> int:
+        return int(
+            self._c.execute(
+                "SELECT count(*) AS n FROM sugestoes WHERE cnpj = ? AND situacao = 'pendente'", (cnpj,)
+            ).fetchone()["n"]
+        )
+
+    def decidir_sugestao(self, cnpj: str, sugestao_id: str, situacao: str, quando: datetime) -> bool:
+        """Só a pendente muda (checagem otimista: duas decisões ao mesmo tempo não passam as duas)."""
+        return (
+            self._c.execute(
+                "UPDATE sugestoes SET situacao = ?, decidida_em = ? WHERE cnpj = ? AND id = ? AND situacao = 'pendente'",
+                (situacao, _utc(quando), cnpj, sugestao_id),
+            ).rowcount
+            == 1
+        )
 
     # -- notas e custos ----------------------------------------------------
 

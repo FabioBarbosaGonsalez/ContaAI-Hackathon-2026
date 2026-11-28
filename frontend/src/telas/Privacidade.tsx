@@ -12,6 +12,11 @@
 // legal.test.ts). O id do espaço, de sessao/espaco.ts. O que vai às calculadoras, de
 // backend/app/motores/requisicoes.py (os itens, a data, a UF, o município e a atividade).
 //
+// Lidos em 2026-11-28 (3c-B, ADR 0019): LGPD, art. 33, VIII (transferência internacional com consentimento específico
+// e em destaque) e art. 8º, §§ 2º, 4º e 5º (prova, finalidade e revogação); a página de retenção da API da Anthropic
+// ("Retained data is never used for model training without your express permission"). O prazo de guarda do provedor
+// NÃO foi verificado: a página não cita um número. O texto do aviso do chat vem do backend (app/contas/aviso_ia.py).
+//
 // Risco registrado no plano v2.1 (C2, decisão 4): o art. 9º, III e IV, e o art. 41, § 1º, pedem o contato do
 // controlador e do encarregado. A página mostra só "Equipe ContaAI", por decisão do usuário; rever antes da E6.
 
@@ -64,7 +69,13 @@ export function Privacidade() {
                 <li>as sessões abertas: só o resumo do token, o início, o último uso e o vencimento;</li>
                 <li>quantas tentativas erradas seguidas houve, e a espera ou o bloqueio;</li>
                 <li>avisos de segurança, como “código de recuperação usado”: só o tipo e a data, sem IP e sem navegador;</li>
-                <li>a versão dos termos que você aceitou e a data do aceite.</li>
+                <li>a versão dos termos que você aceitou e a data do aceite;</li>
+                <li>se você aceitou o aviso do chat com IA: a versão do aviso e a data do aceite;</li>
+                <li>quantas perguntas você fez à IA no dia: só o número, sem o texto da conversa;</li>
+                <li>
+                  os convites que o dono da organização fez e que ainda não foram aceitos: o e-mail convidado, o papel e o
+                  vencimento. O link do convite é guardado só como resumo SHA-256.
+                </li>
               </ul>
               <p>Quando você cadastra a empresa, ficam guardados também, no espaço da sua organização:</p>
               <ul>
@@ -78,12 +89,33 @@ export function Privacidade() {
                   recibo da importação. O arquivo XML não é guardado: guarde as suas notas, porque o ContaAI não é o seu
                   arquivo fiscal;
                 </li>
-                <li>os clientes empresa: o CNPJ, a razão social, o regime, o local e a compra mensal.</li>
+                <li>os clientes empresa: o CNPJ, a razão social, o regime, o local e a compra mensal;</li>
+                <li>
+                  as sugestões do contador: o item, o preço ou a classificação sugerida, o motivo, as datas e a referência à
+                  conta de quem sugeriu (o e-mail dele não fica no espaço da empresa).
+                </li>
               </ul>
               <p>
                 Os dados da conta servem só para criar a conta, deixar você entrar e proteger a conta; os da empresa, para
                 os cálculos que você pede. A base legal é a execução do contrato que os{' '}
                 <Link para="/termos">termos de uso</Link> formam, a seu pedido (LGPD, art. 7º, V).
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'privacidade-organizacao',
+          titulo: 'Quem mais vê os dados da empresa',
+          conteudo: (
+            <>
+              <p>
+                As pessoas que o dono convida para a organização: os membros e o contador. Todos veem os dados da empresa. O
+                contador só sugere, e quem decide é o dono ou um membro. Quem recebe uma sugestão vê o e-mail do contador
+                que a fez. Só o dono vê a lista das pessoas da organização, com o e-mail de cada uma.
+              </p>
+              <p>
+                Quando alguém sai ou é tirado da organização, o acesso acaba na hora. O arquivo dos dados do contador não leva
+                as empresas dos clientes: elas são do cliente.
               </p>
             </>
           ),
@@ -154,9 +186,18 @@ export function Privacidade() {
           conteudo: (
             <>
               <p>
-                Com ninguém. As calculadoras oficiais rodam no próprio servidor do ContaAI e recebem só os dados dos itens e
-                da operação (a data, a UF, o município e a atividade), nunca o CNPJ, a razão social ou um dado pessoal.
+                As calculadoras oficiais rodam no próprio servidor do ContaAI e recebem só os dados dos itens e da operação
+                (a data, a UF, o município e a atividade), nunca o CNPJ, a razão social ou um dado pessoal.
               </p>
+              <p>
+                O chat com IA, só se você aceitar o aviso: a pergunta, a conversa e os dados da empresa que o chat consulta
+                (itens, custos, preços, margens e alertas, que podem trazer o nome e o CNPJ da empresa) vão à Anthropic, nos
+                Estados Unidos. É uma transferência internacional de dados, feita com o seu consentimento específico (LGPD,
+                art. 33, VIII), só para responder à pergunta. A Anthropic não usa esses dados para treinar modelos sem
+                permissão. Por quanto tempo ela os guarda segue a política dela. Sem o aceite, o chat responde pelo roteiro
+                do ContaAI e nada sai do ContaAI. Na demonstração, sem conta, o aceite vale só para a conversa aberta.
+              </p>
+              <p>Fora isso, com ninguém.</p>
             </>
           ),
         },
@@ -169,13 +210,20 @@ export function Privacidade() {
                 <li>A conta e os dados dela: até você excluir a conta.</li>
                 <li>
                   A empresa e os dados dela: até o dono excluir a empresa, e no máximo enquanto a organização existir. A
-                  exclusão da conta da única pessoa da organização apaga a organização e tudo o que ela guarda.
+                  exclusão da conta da última pessoa que mantém a organização (um dono ou um membro) apaga a organização e
+                  tudo o que ela guarda.
                 </li>
                 <li>
                   Um cadastro sem o segundo fator confirmado: deixa de valer {R.pendenteMin} minutos depois do cadastro, ou
                   da última entrada com a senha, e depois é apagado.
                 </li>
                 <li>As sessões e as etapas de entrada: apagadas depois de vencer.</li>
+                <li>
+                  Um convite: até ser aceito ou cancelado, ou {R.diasDoConvite} dias depois de criado, quando vence e é
+                  apagado.
+                </li>
+                <li>A contagem de perguntas à IA: só a do dia; a dos dias anteriores é apagada.</li>
+                <li>O aceite do aviso do chat com IA: até você retirar o aceite ou excluir a conta.</li>
               </ul>
             </>
           ),
@@ -200,8 +248,12 @@ export function Privacidade() {
                   dono da organização exclui. A exclusão apaga a empresa e os dados dela na hora;
                 </li>
                 <li>
-                  excluir a conta: em “Sua conta”, com a senha. A exclusão apaga a conta na hora e, se você for a única
-                  pessoa da organização, também a organização e os dados dela.
+                  retirar o aceite do chat com IA: em “Sua conta”, quando quiser, sem custo (LGPD, art. 8º, § 5º). A partir
+                  daí, o chat responde pelo roteiro;
+                </li>
+                <li>
+                  excluir a conta: em “Sua conta”, com a senha. A exclusão apaga a conta na hora e, se ninguém mais mantiver
+                  a organização (um dono ou um membro), também a organização e os dados dela.
                 </li>
               </ul>
             </>

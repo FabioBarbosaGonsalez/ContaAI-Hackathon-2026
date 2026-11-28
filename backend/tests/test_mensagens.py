@@ -144,6 +144,8 @@ def _pedidos() -> Iterator[tuple[str, str, dict[str, Any]]]:
         for metodo, op in operacoes.items():
             metodo = metodo.upper()
             url = re.sub(r"\{[^}]+\}", SEGREDO, rota)
+            if any(prm["in"] == "path" for prm in op.get("parameters", [])):
+                yield metodo, url, {}  # só o caminho trocado (3c-B: antes, a rota só com caminho ficava de fora)
             for prm in op.get("parameters", []):
                 if prm["in"] in ("query", "header"):
                     for v in ("", SEGREDO, SEGREDO * 5, "2027-13-45", "talvez"):
@@ -219,7 +221,8 @@ def test_sonda_cobre_as_rotas_com_entrada(respostas_422) -> None:
         for m, op in ops.items()
         if op.get("parameters") or op.get("requestBody")
     ]
-    assert len(rotas) >= len(com_entrada) - 3, sorted(rotas)  # algumas só têm header opcional
+    # Só GET /problemas/{tipo} fica de fora: ela aceita qualquer texto e responde 404 com o tipo desconhecido.
+    assert len(rotas) >= len(com_entrada) - 1, sorted(rotas)
     assert len(respostas_422) > 300
 
 

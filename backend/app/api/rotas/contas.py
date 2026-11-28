@@ -26,6 +26,7 @@ from app.api.dependencias import (
     sessao_do_cookie,
     so_no_modo_real,
 )
+from app.contas.aviso_ia import TEXTO_AVISO_IA, VERSAO_AVISO_IA
 from app.contas.servico import (
     AguardeParaTentar,
     CadastroRecusado,
@@ -36,7 +37,11 @@ from app.contas.servico import (
     SessaoAtiva,
 )
 from app.contas.servico import Conta as ContaServico
+from app.contas.termos import VERSAO_TERMOS
 from app.contrato import (
+    AceitarIaRequisicao,
+    AceitarTermosRequisicao,
+    AceiteIaDaConta,
     AtivacaoResposta,
     CadastroRequisicao,
     CadastroResposta,
@@ -50,6 +55,7 @@ from app.contrato import (
     EventoSeguranca,
     ExcluirContaRequisicao,
     OrganizacaoDaConta,
+    OrganizacaoNoSeletor,
     RespostaDaEntrada,
     SegundaEtapaRequisicao,
     SegundaEtapaResposta,
@@ -111,7 +117,15 @@ def _conta(c: ContaServico, expira: datetime) -> ContaResposta:
         criadaEm=c.criada_em,
         organizacao=OrganizacaoDaConta(id=c.organizacao_id, nome=c.organizacao_nome, papel=c.papel),
         termos=TermosDaConta(versao=c.termos[0], aceitosEm=c.termos[1]) if c.termos else None,
+        termosAtuais=c.termos is not None and c.termos[0] == VERSAO_TERMOS,
+        aceiteIa=AceiteIaDaConta(versao=c.aceite_ia[0], aceitoEm=c.aceite_ia[1])
+        if c.aceite_ia and c.aceite_ia[0] == VERSAO_AVISO_IA
+        else None,
+        avisoIa=TEXTO_AVISO_IA,
         empresas=c.empresas,
+        organizacoes=[
+            OrganizacaoNoSeletor(id=o.id, nome=o.nome, papel=o.papel, empresas=o.empresas) for o in c.organizacoes
+        ],
         codigosRecuperacaoRestantes=c.codigos_restantes,
         eventos=[EventoSeguranca(tipo=t, em=em) for t, em in c.eventos],
         sessaoExpiraEm=expira,
@@ -322,3 +336,34 @@ async def baixar_dados(
     response.headers["Content-Disposition"] = f'attachment; filename="{dados_da_conta.nome_do_arquivo(agora)}"'
     response.headers["Cache-Control"] = "no-store"
     return arquivo
+
+
+# -- termos novos e o aviso do chat com IA (3c-B, ADR 0019) -------------------------------------------------
+
+
+@rotas.post("/conta/termos", response_model=ContaResposta, responses={**SESSAO, **respostas.LIMITE})
+def aceitar_termos(cfg: Cfg, req: AceitarTermosRequisicao, sessao_token: SessaoCookie = None) -> ContaResposta:
+    """Aceita a versão atual dos termos de uso (quando ela muda, o GET /conta traz `termosAtuais: false`)."""
+    so_no_modo_real(cfg)
+    sessao = _exigir_sessao(cfg, sessao_token)
+    contas(cfg).aceitar_termos(sessao.usuario_id, req.termosAceitos, agora_utc())
+    return _conta(contas(cfg).conta(sessao), sessao.expira_em)
+
+
+@rotas.post("/conta/ia", response_model=ContaResposta, responses={**SESSAO, **respostas.LIMITE})
+def aceitar_ia(cfg: Cfg, req: AceitarIaRequisicao, sessao_token: SessaoCookie = None) -> ContaResposta:
+    """O consentimento para o chat com a IA real (LGPD, art. 33, VIII): a pergunta e os dados da empresa vão à
+    Anthropic, nos EUA. Fica gravada a versão do aviso e quando (art. 8º, § 2º)."""
+    so_no_modo_real(cfg)
+    sessao = _exigir_sessao(cfg, sessao_token)
+    contas(cfg).aceitar_ia(sessao.usuario_id, req.aceiteIa, agora_utc())
+    return _conta(contas(cfg).conta(sessao), sessao.expira_em)
+
+
+@rotas.post("/conta/ia/retirar", response_model=ContaResposta, responses={**SESSAO, **respostas.LIMITE})
+def retirar_ia(cfg: Cfg, sessao_token: SessaoCookie = None) -> ContaResposta:
+    """Retira o consentimento (LGPD, art. 8º, § 5º): a partir daqui, o chat responde pelo roteiro."""
+    so_no_modo_real(cfg)
+    sessao = _exigir_sessao(cfg, sessao_token)
+    contas(cfg).retirar_ia(sessao.usuario_id)
+    return _conta(contas(cfg).conta(sessao), sessao.expira_em)

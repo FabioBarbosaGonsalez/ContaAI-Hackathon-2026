@@ -11,6 +11,8 @@ import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import { CONTA_DE_TESTE, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { AVISO_DE_CODIGOS, FRASE_DA_CONFIRMACAO } from './Conta.tsx';
 import { TIPO_CONTA_BLOQUEADA } from './formulario.tsx';
+import { VERSAO_TERMOS, dataDaVersao } from './legal.ts';
+
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -175,7 +177,7 @@ describe('Sua conta: os dados', () => {
     expect(p.getByText(CONTA_DE_TESTE.email)).toBeDefined();
     expect(p.getByText(`${CONTA_DE_TESTE.organizacao.nome} · Dono`)).toBeDefined();
     expect(p.getByText(instante(CONTA_DE_TESTE.criadaEm))).toBeDefined();
-    expect(p.getByText(`Versão de 26/11/2026, aceita em ${instante(CONTA_DE_TESTE.termos?.aceitosEm)}.`)).toBeDefined();
+    expect(p.getByText(`Versão de ${dataDaVersao(VERSAO_TERMOS)}, aceita em ${instante(CONTA_DE_TESTE.termos?.aceitosEm)}.`)).toBeDefined();
     expect(p.getByText('Nenhuma empresa cadastrada.')).toBeDefined();
     expect(p.getByText(/^10 de 10 válidos\./u)).toBeDefined();
     expect(p.getByText('Nenhum aviso.')).toBeDefined();

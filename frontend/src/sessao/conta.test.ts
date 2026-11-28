@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { criarCliente } from '../api/cliente.ts';
 import empresaCadastrada from '../teste/fixtures/empresa-cadastrada.json';
 import erroEmpresaDigito from '../teste/fixtures/erro-empresa-digito.json';
+import { VERSAO_TERMOS } from '../telas/legal.ts';
 import { CONTA_DE_TESTE } from '../teste/sessaoDeTeste.ts';
 import { SessaoConta } from './conta.ts';
 import { SessaoEspaco } from './espaco.ts';
@@ -196,7 +197,7 @@ const DADOS_DO_CADASTRO = {
   email: 'pessoa@exemplo.test',
   senha: 'uma senha longa de teste',
   organizacao: 'Organização de teste',
-  termosAceitos: '2026-11-26',
+  termosAceitos: VERSAO_TERMOS,
 } as const;
 const ENTROU = () => json({ conta: CONTA_DE_TESTE, novoCodigoRecuperacao: null, aviso: null });
 

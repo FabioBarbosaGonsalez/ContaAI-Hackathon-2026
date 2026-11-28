@@ -18,6 +18,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.contas.aviso_ia import VERSAO_AVISO_IA
+from app.contas.termos import VERSAO_TERMOS
 from app.main import app
 from tests.test_agente import contexto, item
 from tests.test_clientes_b2b import CLIENTE, corpo_cliente
@@ -25,6 +27,8 @@ from tests.test_empresa_propria import NUMERICO, corpo_empresa, corpo_item
 
 cliente = TestClient(app)
 SENHA = "uma senha longa o bastante"
+ID = "a" * 32
+CODIGO_CONVITE = "A" * 43
 
 SERVIDAS_PELO_MOCK = {
     ("POST", "/carrinho/calcular"),
@@ -90,7 +94,7 @@ SO_NO_MODO_REAL: dict[tuple[str, str], dict[str, Any]] = {
             "email": "ana@exemplo.com.br",
             "senha": SENHA,
             "organizacao": "Mercadinho da Ana",
-            "termosAceitos": "2026-11-26",
+            "termosAceitos": VERSAO_TERMOS,
         },
     },
     ("POST", "/contas/ativar"): {"url": "/contas/ativar", "json": {"codigo": "123456"}},
@@ -101,6 +105,31 @@ SO_NO_MODO_REAL: dict[tuple[str, str], dict[str, Any]] = {
     ("DELETE", "/sessoes/atual"): {"url": "/sessoes/atual"},
     ("POST", "/conta/excluir"): {"url": "/conta/excluir", "json": {"senha": SENHA}},
     ("POST", "/conta/dados"): {"url": "/conta/dados", "json": {"senha": SENHA}},
+    # 3c-B: o seletor, os convites, os integrantes e a posse (só com a conta).
+    ("POST", "/conta/organizacao"): {"url": "/conta/organizacao", "json": {"organizacao": ID}},
+    ("GET", "/organizacao/convites"): {"url": "/organizacao/convites"},
+    ("POST", "/organizacao/convites"): {
+        "url": "/organizacao/convites",
+        "json": {"email": "bia@exemplo.com.br", "papel": "contador"},
+    },
+    ("POST", "/organizacao/convites/{convite_id}/cancelar"): {"url": f"/organizacao/convites/{ID}/cancelar"},
+    ("POST", "/convites/abrir"): {"url": "/convites/abrir", "json": {"codigo": CODIGO_CONVITE}},
+    ("POST", "/convites/aceitar"): {"url": "/convites/aceitar", "json": {"codigo": CODIGO_CONVITE}},
+    ("GET", "/organizacao/integrantes"): {"url": "/organizacao/integrantes"},
+    ("POST", "/organizacao/integrantes/{integrante_id}/remover"): {"url": f"/organizacao/integrantes/{ID}/remover"},
+    ("POST", "/organizacao/posse"): {"url": "/organizacao/posse", "json": {"integrante": ID}},
+    ("POST", "/organizacao/sair"): {"url": "/organizacao/sair"},
+    ("POST", "/conta/termos"): {"url": "/conta/termos", "json": {"termosAceitos": VERSAO_TERMOS}},
+    ("POST", "/conta/ia"): {"url": "/conta/ia", "json": {"aceiteIa": VERSAO_AVISO_IA}},
+    ("POST", "/conta/ia/retirar"): {"url": "/conta/ia/retirar"},
+    # 3c-B: as sugestões do contador (só com a conta).
+    ("POST", "/sugestoes"): {
+        "url": "/sugestoes",
+        "json": {"cnpj": NUMERICO, "itemId": "arroz-5kg", "valorUnitario": "27.90", "motivo": "Margem baixa."},
+    },
+    ("GET", "/sugestoes"): {"url": f"/sugestoes?cnpj={NUMERICO}"},
+    ("POST", "/sugestoes/{sugestao_id}/aceitar"): {"url": f"/sugestoes/{ID}/aceitar", "json": {"cnpj": NUMERICO}},
+    ("POST", "/sugestoes/{sugestao_id}/recusar"): {"url": f"/sugestoes/{ID}/recusar", "json": {"cnpj": NUMERICO}},
     ("POST", "/explicar"): {
         "url": "/explicar",
         "json": {k: v for k, v in contexto(itens=["arroz-5kg"]).items() if k != "itens"} | {"item": item("arroz-5kg")},

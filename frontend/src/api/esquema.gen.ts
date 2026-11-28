@@ -733,6 +733,321 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conta/termos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar Termos
+         * @description Aceita a versão atual dos termos de uso (quando ela muda, o GET /conta traz `termosAtuais: false`).
+         */
+        post: operations["aceitar_termos_conta_termos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conta/ia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar Ia
+         * @description O consentimento para o chat com a IA real (LGPD, art. 33, VIII): a pergunta e os dados da empresa vão à
+         *     Anthropic, nos EUA. Fica gravada a versão do aviso e quando (art. 8º, § 2º).
+         */
+        post: operations["aceitar_ia_conta_ia_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conta/ia/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar Ia
+         * @description Retira o consentimento (LGPD, art. 8º, § 5º): a partir daqui, o chat responde pelo roteiro.
+         */
+        post: operations["retirar_ia_conta_ia_retirar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conta/organizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trocar Organizacao
+         * @description O seletor de empresa (decisão D5): a sessão passa a ver outra organização da pessoa. O cookie leva um token
+         *     novo; o limite total da sessão (8 h) continua o mesmo.
+         */
+        post: operations["trocar_organizacao_conta_organizacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizacao/convites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Convites
+         * @description Os convites pendentes da organização da sessão. O código não aparece: o banco só tem o SHA-256 dele.
+         */
+        get: operations["listar_convites_organizacao_convites_get"];
+        put?: never;
+        /**
+         * Convidar
+         * @description Convida alguém como membro ou contador (decisão D2). Um convite novo para o mesmo e-mail substitui o
+         *     anterior. O código sai uma vez só; quem convida manda o link.
+         */
+        post: operations["convidar_organizacao_convites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizacao/convites/{convite_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar Convite
+         * @description O link do convite deixa de valer.
+         */
+        post: operations["cancelar_convite_organizacao_convites__convite_id__cancelar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convites/abrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abrir Convite
+         * @description Quem convida e com que papel, para a pessoa decidir. Só com a conta do e-mail convidado: o link vazado para
+         *     outra pessoa dá o mesmo 404 de um código que não existe.
+         */
+        post: operations["abrir_convite_convites_abrir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convites/aceitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar Convite
+         * @description A pessoa entra na organização com o papel do convite, o link deixa de valer e a sessão passa a ver a
+         *     organização nova (token novo, o mesmo limite total).
+         */
+        post: operations["aceitar_convite_convites_aceitar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizacao/integrantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Integrantes
+         * @description Quem faz parte da organização da sessão. Só o dono vê a lista com os e-mails.
+         */
+        get: operations["listar_integrantes_organizacao_integrantes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizacao/integrantes/{integrante_id}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remover Integrante
+         * @description Tira alguém da organização: o acesso e as sessões da pessoa nela acabam na hora.
+         */
+        post: operations["remover_integrante_organizacao_integrantes__integrante_id__remover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizacao/posse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transferir Posse
+         * @description Passa a posse a um membro: ele vira dono, e quem passou vira membro.
+         */
+        post: operations["transferir_posse_organizacao_posse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizacao/sair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sair Da Organizacao
+         * @description Sai da organização da sessão. A sessão passa para a organização mais antiga que sobra.
+         */
+        post: operations["sair_da_organizacao_organizacao_sair_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description As sugestões do contador para a empresa, as pendentes primeiro.
+         */
+        get: operations["listar_sugestoes_get"];
+        put?: never;
+        /**
+         * Sugerir
+         * @description O contador sugere um preço de venda ou uma classificação para um item, com o motivo. Nada muda na empresa
+         *     até alguém que edita aceitar.
+         */
+        post: operations["sugerir_sugestoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sugestoes/{sugestao_id}/aceitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar
+         * @description Aceita a sugestão: o preço ou a classificação é lançado como na tela, e a sugestão fica aceita, numa
+         *     transação só. A classificação é conferida de novo nos dados abertos do motor RR.
+         */
+        post: operations["aceitar_sugestoes__sugestao_id__aceitar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sugestoes/{sugestao_id}/recusar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recusar
+         * @description Recusa a sugestão. Nada muda na empresa.
+         */
+        post: operations["recusar_sugestoes__sugestao_id__recusar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/busca/ncm": {
         parameters: {
             query?: never;
@@ -825,7 +1140,10 @@ export interface paths {
          * @description Agente com tool use (E2). As ações voltam como propostas: nada é aplicado sem o clique do usuário.
          *
          *     O token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o
-         *     estado. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).
+         *     estado. Com a conta (sem o header do espaço), o token não é pedido: a sessão e a cota protegem. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).
+         *
+         *     Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada). Sem
+         *     cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por quê.
          */
         post: operations["chat_chat_post"];
         delete?: never;
@@ -959,6 +1277,37 @@ export interface components {
             ncm: string;
             /** Candidatas */
             candidatas: components["schemas"]["ClassificacaoCandidata"][];
+        };
+        /** AceitarIaRequisicao */
+        AceitarIaRequisicao: {
+            /**
+             * Aceiteia
+             * @description A versão atual do aviso do chat com IA.
+             * @enum {string}
+             */
+            aceiteIa: "2026-11-28";
+        };
+        /** AceitarTermosRequisicao */
+        AceitarTermosRequisicao: {
+            /**
+             * Termosaceitos
+             * @description A versão dos termos de uso aceita ao marcar a caixa do cadastro (a atual, e só ela).
+             * @enum {string}
+             */
+            termosAceitos: "2026-11-28";
+        };
+        /**
+         * AceiteIaDaConta
+         * @description O consentimento para o chat com a IA real (LGPD, art. 33, VIII), com a versão do aviso e quando.
+         */
+        AceiteIaDaConta: {
+            /** Versao */
+            versao: string;
+            /**
+             * Aceitoem
+             * Format: date-time
+             */
+            aceitoEm: string;
         };
         /** Alerta */
         Alerta: {
@@ -1242,7 +1591,7 @@ export interface components {
              * @description A versão dos termos de uso aceita ao marcar a caixa do cadastro (a atual, e só ela).
              * @enum {string}
              */
-            termosAceitos: "2026-11-26";
+            termosAceitos: "2026-11-28";
         };
         /**
          * CadastroResposta
@@ -1387,6 +1736,11 @@ export interface components {
             mensagens: components["schemas"]["MensagemChat"][];
             /** @description Sem contexto, o agente só busca classificações e explica erros (não calcula). */
             contexto?: components["schemas"]["ContextoChat"] | null;
+            /**
+             * Aceiteia
+             * @description Sem conta (demonstração e espaço): a caixa do aviso do chat com IA marcada nesta conversa. Sem ela, o roteiro responde. Com a conta, vale o aceite gravado (POST /conta/ia).
+             */
+            aceiteIa?: "2026-11-28" | null;
         };
         /** ChatResposta */
         ChatResposta: {
@@ -1425,6 +1779,16 @@ export interface components {
             premissas: components["schemas"]["Premissa"][];
             /** Aviso */
             aviso: string;
+            /**
+             * Avisoia
+             * @description Com a IA real configurada: por que esta resposta veio do roteiro (cota do dia, crédito ou falha da IA). Vazio quando a IA respondeu ou quando o ContaAI roda só com o roteiro (3c-B).
+             */
+            avisoIa?: string | null;
+            /**
+             * Perguntasrestantes
+             * @description Perguntas à IA que ainda restam hoje (dia de Brasília). Vazio sem a IA real.
+             */
+            perguntasRestantes?: number | null;
         };
         /** ClassificacaoCandidata */
         ClassificacaoCandidata: {
@@ -1605,6 +1969,17 @@ export interface components {
         ClienteResposta: {
             cliente: components["schemas"]["ClienteB2BEstado"];
         };
+        /**
+         * CodigoDoConviteRequisicao
+         * @description O código vai no corpo, nunca no caminho: assim ele não entra em log de acesso nem em histórico de proxy.
+         */
+        CodigoDoConviteRequisicao: {
+            /**
+             * Codigo
+             * @description O código do link do convite (vale uma vez, por 7 dias).
+             */
+            codigo: string;
+        };
         /** CodigoFornecedorExportado */
         CodigoFornecedorExportado: {
             /** Cnpjfornecedor */
@@ -1668,13 +2043,30 @@ export interface components {
              */
             criadaEm: string;
             organizacao: components["schemas"]["OrganizacaoDaConta"];
-            /** @description A versão dos termos de uso aceita no cadastro e quando. Vazio para conta de antes do aceite. */
+            /** @description A versão dos termos de uso aceita e quando. Vazio para conta de antes do aceite. */
             termos: components["schemas"]["TermosDaConta"] | null;
             /**
+             * Termosatuais
+             * @description A versão aceita é a atual. Se não, a tela pede o aceite de novo (3c-B).
+             */
+            termosAtuais: boolean;
+            /** @description O aceite do aviso do chat com IA. Vazio sem aceite ou depois de retirado (3c-B). */
+            aceiteIa: components["schemas"]["AceiteIaDaConta"] | null;
+            /**
+             * Avisoia
+             * @description O texto atual do aviso do chat com IA (o da versão de POST /conta/ia).
+             */
+            avisoIa: string;
+            /**
              * Empresas
-             * @description CNPJs que a organização acessa (a C3 cadastra a empresa própria).
+             * @description CNPJs que a organização da sessão acessa.
              */
             empresas: string[];
+            /**
+             * Organizacoes
+             * @description Todas as organizações da pessoa, a mais antiga primeiro (o seletor, 3c-B).
+             */
+            organizacoes: components["schemas"]["OrganizacaoNoSeletor"][];
             /** Codigosrecuperacaorestantes */
             codigosRecuperacaoRestantes: number;
             /**
@@ -1723,6 +2115,96 @@ export interface components {
              * @description Empresa da tela: os alertas do chat são os dela (E4).
              */
             cnpj?: string | null;
+        };
+        /** ConviteAbertoResposta */
+        ConviteAbertoResposta: {
+            /**
+             * Organizacao
+             * @description O nome da organização que convida.
+             */
+            organizacao: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "membro" | "contador";
+            /**
+             * Expiraem
+             * Format: date-time
+             */
+            expiraEm: string;
+        };
+        /**
+         * ConviteCriadoResposta
+         * @description O código sai uma vez só: o banco guarda o SHA-256 dele. Quem convidou manda o link por conta própria (o
+         *     ContaAI não envia e-mail).
+         */
+        ConviteCriadoResposta: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "membro" | "contador";
+            /**
+             * Expiraem
+             * Format: date-time
+             */
+            expiraEm: string;
+            /**
+             * Codigo
+             * @description O código do link. Não aparece de novo.
+             */
+            codigo: string;
+            /** Aviso */
+            aviso: string;
+        };
+        /** ConvitePendente */
+        ConvitePendente: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "membro" | "contador";
+            /**
+             * Criadoem
+             * Format: date-time
+             */
+            criadoEm: string;
+            /**
+             * Expiraem
+             * Format: date-time
+             */
+            expiraEm: string;
+        };
+        /** ConviteRequisicao */
+        ConviteRequisicao: {
+            /**
+             * Email
+             * @description E-mail de quem entra.
+             */
+            email: string;
+            /**
+             * Papel
+             * @description membro: lê e muda os dados da empresa; contador: lê e só sugere (preço e classificação).
+             * @enum {string}
+             */
+            papel: "membro" | "contador";
+        };
+        /** ConvitesResposta */
+        ConvitesResposta: {
+            /**
+             * Convites
+             * @description Os pendentes, o mais novo primeiro. Sem o código.
+             */
+            convites: components["schemas"]["ConvitePendente"][];
         };
         /**
          * CorrigirClassificacaoRequisicao
@@ -1786,6 +2268,7 @@ export interface components {
              */
             situacao: "pendente" | "ativa";
             termos: components["schemas"]["TermosDaConta"] | null;
+            aceiteIa: components["schemas"]["AceiteIaDaConta"] | null;
             /** Segundofatorconfirmadoem */
             segundoFatorConfirmadoEm: string | null;
             /**
@@ -1802,6 +2285,11 @@ export interface components {
             eventos: components["schemas"]["EventoSeguranca"][];
             /** Sessoes */
             sessoes: components["schemas"]["SessaoExportada"][];
+        };
+        /** DecidirSugestaoRequisicao */
+        DecidirSugestaoRequisicao: {
+            /** Cnpj */
+            cnpj: string;
         };
         /** Emitente */
         Emitente: {
@@ -1955,6 +2443,11 @@ export interface components {
             classificacoes: components["schemas"]["ClassificacaoExportada"][];
             /** Clientesb2B */
             clientesB2B: components["schemas"]["ClienteExportado"][];
+            /**
+             * Sugestoes
+             * @description As sugestões do contador (o autor fica de fora: é dado dele).
+             */
+            sugestoes: components["schemas"]["SugestaoExportada"][];
         };
         /** EmpresaNoPainel */
         EmpresaNoPainel: {
@@ -1966,6 +2459,16 @@ export interface components {
             /** Ultimanota */
             ultimaNota: string | null;
             alertaMaisRecente: components["schemas"]["Alerta"] | null;
+            /**
+             * Organizacao
+             * @description Com a conta: a organização da empresa (o seletor troca para ela, POST /conta/organizacao). Vazio na demonstração e no espaço de avaliação.
+             */
+            organizacao?: string | null;
+            /**
+             * Papel
+             * @description Com a conta: o papel de quem pede nessa organização (o contador só sugere).
+             */
+            papel?: ("dono" | "membro" | "contador") | null;
         };
         /** EmpresaResposta */
         EmpresaResposta: {
@@ -2219,6 +2722,36 @@ export interface components {
             cClassTrib: string;
             /** Litrosporunidade */
             litrosPorUnidade?: string | null;
+        };
+        /** IntegranteDaOrganizacao */
+        IntegranteDaOrganizacao: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "dono" | "membro" | "contador";
+            /**
+             * Desde
+             * Format: date-time
+             */
+            desde: string;
+            /**
+             * Voce
+             * @description A pessoa que pediu a lista.
+             */
+            voce: boolean;
+        };
+        /** IntegrantesResposta */
+        IntegrantesResposta: {
+            /**
+             * Integrantes
+             * @description O mais antigo primeiro.
+             */
+            integrantes: components["schemas"]["IntegranteDaOrganizacao"][];
         };
         /**
          * ItemAlteracaoRequisicao
@@ -2882,7 +3415,10 @@ export interface components {
             aliquotasNominais?: components["schemas"]["AliquotasNominais-Output"] | null;
             premissasDas?: components["schemas"]["PremissasDas-Output"] | null;
         };
-        /** OrganizacaoDaConta */
+        /**
+         * OrganizacaoDaConta
+         * @description A organização que a sessão vê agora (o seletor troca: POST /conta/organizacao).
+         */
         OrganizacaoDaConta: {
             /** Id */
             id: string;
@@ -2892,7 +3428,7 @@ export interface components {
              * Papel
              * @enum {string}
              */
-            papel: "dono" | "membro";
+            papel: "dono" | "membro" | "contador";
         };
         /**
          * OrganizacaoExportada
@@ -2912,14 +3448,34 @@ export interface components {
              * Papel
              * @enum {string}
              */
-            papel: "dono" | "membro";
+            papel: "dono" | "membro" | "contador";
             /**
              * Desde
              * Format: date-time
              */
             desde: string;
-            /** Empresas */
+            /**
+             * Empresas
+             * @description Vazio para o contador: as empresas são do cliente, e o arquivo leva os dados de quem pede.
+             */
             empresas: components["schemas"]["EmpresaExportada"][];
+        };
+        /** OrganizacaoNoSeletor */
+        OrganizacaoNoSeletor: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "dono" | "membro" | "contador";
+            /**
+             * Empresas
+             * @description CNPJs que a organização acessa.
+             */
+            empresas: string[];
         };
         /** OrigemAlerta */
         OrigemAlerta: {
@@ -2940,7 +3496,8 @@ export interface components {
         };
         /**
          * PainelContadorResposta
-         * @description Painel do contador (D1): as empresas da carteira, a que tem mais alertas abertos primeiro.
+         * @description Painel do contador (D1): as empresas da carteira, a que tem mais alertas abertos primeiro. Com a conta, as de
+         *     todas as organizações da pessoa (as dela e as dos clientes que a convidaram, 3c-B).
          */
         PainelContadorResposta: {
             /** Empresas */
@@ -2962,6 +3519,14 @@ export interface components {
              * @description nItem da linha (de 1 a 990, leiaute da NF-e 4.00).
              */
             nItem: number;
+        };
+        /** PosseRequisicao */
+        PosseRequisicao: {
+            /**
+             * Integrante
+             * @description O id de um membro (GET /organizacao/integrantes).
+             */
+            integrante: string;
         };
         /** PrecoAlvoRequisicao */
         PrecoAlvoRequisicao: {
@@ -3496,6 +4061,98 @@ export interface components {
              */
             atual: boolean;
         };
+        /** Sugestao */
+        Sugestao: {
+            /** Id */
+            id: string;
+            /** Itemid */
+            itemId: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "preco" | "classificacao";
+            /** Valorunitario */
+            valorUnitario: string | null;
+            /** Cclasstrib */
+            cClassTrib: string | null;
+            /** Motivo */
+            motivo: string;
+            /**
+             * Autor
+             * @description O e-mail do contador, ou 'Contador que saiu do ContaAI' se a conta dele não existe mais.
+             */
+            autor: string;
+            /**
+             * Criadaem
+             * Format: date-time
+             */
+            criadaEm: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "pendente" | "aceita" | "recusada";
+            /** Decididaem */
+            decididaEm: string | null;
+        };
+        /** SugestaoExportada */
+        SugestaoExportada: {
+            /** Id */
+            id: string;
+            /** Itemid */
+            itemId: string;
+            /** Tipo */
+            tipo: string;
+            /** Valorunitario */
+            valorUnitario: string | null;
+            /** Cclasstrib */
+            cClassTrib: string | null;
+            /** Motivo */
+            motivo: string;
+            /** Criadaem */
+            criadaEm: string;
+            /** Situacao */
+            situacao: string;
+            /** Decididaem */
+            decididaEm: string | null;
+        };
+        /**
+         * SugestaoRequisicao
+         * @description Um preço de venda ou uma classificação para um item (um dos dois), com o motivo. A classificação só é aceita
+         *     se for válida para a NCM do item nos dados abertos do motor RR, como na correção feita na tela.
+         */
+        SugestaoRequisicao: {
+            /** Cnpj */
+            cnpj: string;
+            /** Itemid */
+            itemId: string;
+            /**
+             * Valorunitario
+             * @description O preço de venda sugerido (vUnCom).
+             */
+            valorUnitario?: number | string | null;
+            /**
+             * Cclasstrib
+             * @description A classificação sugerida.
+             */
+            cClassTrib?: string | null;
+            /**
+             * Motivo
+             * @description Por que o contador sugere (aparece para o cliente).
+             */
+            motivo: string;
+        };
+        /** SugestoesResposta */
+        SugestoesResposta: {
+            /**
+             * Sugestoes
+             * @description As pendentes primeiro; em cada grupo, a mais nova primeiro.
+             */
+            sugestoes: components["schemas"]["Sugestao"][];
+            /** Aviso */
+            aviso: string;
+        };
         /** TentativasExportadas */
         TentativasExportadas: {
             /** Falhasseguidas */
@@ -3555,6 +4212,14 @@ export interface components {
             ibs?: string | null;
             /** Impostoseletivo */
             impostoSeletivo?: string | null;
+        };
+        /** TrocarOrganizacaoRequisicao */
+        TrocarOrganizacaoRequisicao: {
+            /**
+             * Organizacao
+             * @description Uma das organizações de GET /conta.
+             */
+            organizacao: string;
         };
         /** UfReferencia */
         UfReferencia: {
@@ -7470,6 +8135,1888 @@ export interface operations {
                 };
             };
             /** @description Espera depois de falhas seguidas (header Retry-After), ou conta bloqueada (/problemas/conta-bloqueada). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aceitar_termos_conta_termos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceitarTermosRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aceitar_ia_conta_ia_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceitarIaRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    retirar_ia_conta_ia_retirar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    trocar_organizacao_conta_organizacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocarOrganizacaoRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Organização de que a pessoa não faz parte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_convites_organizacao_convites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvitesResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o dono da organização convida, vê e tira integrantes e passa a posse. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    convidar_organizacao_convites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConviteRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteCriadoResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A pessoa já faz parte, ou a organização chegou ao limite de convites ou de pessoas. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cancelar_convite_organizacao_convites__convite_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id sorteado (128 bits, em hexadecimal). */
+                convite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Convite não encontrado nesta organização. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    abrir_convite_convites_abrir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDoConviteRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteAbertoResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Convite inexistente, já usado, vencido ou para outro e-mail (a mesma resposta nos quatro casos). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aceitar_convite_convites_aceitar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodigoDoConviteRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Convite inexistente, já usado, vencido ou para outro e-mail (a mesma resposta nos quatro casos). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_integrantes_organizacao_integrantes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrantesResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o dono da organização convida, vê e tira integrantes e passa a posse. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    remover_integrante_organizacao_integrantes__integrante_id__remover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id sorteado (128 bits, em hexadecimal). */
+                integrante_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Integrante não encontrado nesta organização (o dono não é tirado). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O dono não tira a si mesmo: ele sai pela rota de sair. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    transferir_posse_organizacao_posse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosseRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o dono da organização convida, vê e tira integrantes e passa a posse; ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Integrante não encontrado nesta organização. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só um membro recebe a posse (o contador só sugere). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    sair_da_organizacao_organizacao_sair_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Última organização da pessoa, única pessoa que mantém a organização, ou única dona com outro membro (passe a posse antes). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_sugestoes_get: {
+        parameters: {
+            query: {
+                cnpj: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestoesResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Empresa, item ou sugestão fora do alcance da organização da sessão. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    sugerir_sugestoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SugestaoRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sugestao"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o contador sugere (quem edita muda direto); ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Empresa, item ou sugestão fora do alcance da organização da sessão. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A empresa já tem o máximo de sugestões pendentes. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada fora do contrato, ou classificação não válida para a NCM do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O motor devolveu uma resposta que o ContaAI não reconhece. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaMotor"];
+                };
+            };
+            /** @description Motor indisponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaMotor"];
+                };
+            };
+        };
+    };
+    aceitar_sugestoes__sugestao_id__aceitar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id sorteado (128 bits, em hexadecimal). */
+                sugestao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecidirSugestaoRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sugestao"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Na organização, papel sem permissão para mudar os dados da empresa (só o dono e o membro mudam); ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Empresa, item ou sugestão fora do alcance da organização da sessão. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sugestão já decidida, preço igual ao atual ou item que já tem a classificação. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O motor recusou a operação (/problemas/motor-recusou, ex.: VSN-015) ou a entrada não segue o contrato (/problemas/entrada-invalida). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaMotor"] | components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O motor devolveu uma resposta que o ContaAI não reconhece. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaMotor"];
+                };
+            };
+            /** @description Motor indisponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaMotor"];
+                };
+            };
+        };
+    };
+    recusar_sugestoes__sugestao_id__recusar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id sorteado (128 bits, em hexadecimal). */
+                sugestao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecidirSugestaoRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sugestao"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Na organização, papel sem permissão para mudar os dados da empresa (só o dono e o membro mudam); ou pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Empresa, item ou sugestão fora do alcance da organização da sessão. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sugestão já decidida, preço igual ao atual ou item que já tem a classificação. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O motor recusou a operação (/problemas/motor-recusou, ex.: VSN-015) ou a entrada não segue o contrato (/problemas/entrada-invalida). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaMotor"] | components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
             429: {
                 headers: {
                     [name: string]: unknown;

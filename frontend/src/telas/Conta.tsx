@@ -52,6 +52,7 @@ const NOME_DO_EVENTO: Record<Evento['tipo'], string> = {
 const NOME_DO_PAPEL: Record<DadosDaConta['organizacao']['papel'], string> = {
   dono: 'Dono',
   membro: 'Membro',
+  contador: 'Contador (só sugere)',
 };
 
 function Item({ nome, children }: { nome: string; children: ReactNode }) {

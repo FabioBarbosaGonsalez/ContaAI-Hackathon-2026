@@ -37,7 +37,9 @@ PADROES: dict[str, str] = {
     "dígitos ou letras maiúsculas e as 2 últimas com dígitos.",
     r"^[A-Z]{2}$": "Use a sigla da UF com 2 letras maiúsculas (ex.: SP).",
     r"^(REG|VSN)-[0-9]{3}$": "Use um código de erro dos motores, como REG-011 ou VSN-015.",
-    r"^[0-9a-f]{32}$": "Use o id do espaço de avaliação: 32 caracteres de 0 a 9 e de a a f.",
+    # O mesmo formato serve ao espaço de avaliação, à organização, à pessoa e ao convite (ids sorteados).
+    r"^[0-9a-f]{32}$": "Use um id de 32 caracteres de 0 a 9 e de a a f.",
+    r"^[A-Za-z0-9_-]{43}$": "Use o código do convite como veio no link: 43 letras, dígitos, - ou _.",
     r"^[a-z-]{3,40}$": "Use o nome de um tipo de problema: de 3 a 40 letras minúsculas ou hífens.",
     r"^[a-z0-9][a-z0-9-]{0,63}$": "Use até 64 letras minúsculas, dígitos ou hífens, sem começar com hífen.",
     r"^alerta-[0-9a-f]{16}$": "Use o id de um alerta: alerta- seguido de 16 caracteres de 0 a 9 e de a a f.",

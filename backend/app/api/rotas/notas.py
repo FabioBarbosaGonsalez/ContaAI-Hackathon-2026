@@ -26,12 +26,15 @@ from app.api.dependencias import (
     SessaoCookie,
     Token,
     abrir_estado,
+    banco_da_organizacao,
+    contas,
     exigir_permissao_para_mudar,
     marcar_mock,
     so_no_modo_real,
 )
 from app.classificacao.candidatos import classificacoes_da_ncm
 from app.cnpj import PADRAO_CNPJ
+from app.config import Configuracao
 from app.contrato import (
     PADRAO_ID_ITEM,
     AlertasResposta,
@@ -48,6 +51,7 @@ from app.contrato import (
 )
 from app.nfe import consultas
 from app.nfe.importacao import agora_utc, importar_nota
+from app.persistencia.repositorio import Repositorio
 
 rotas = APIRouter(tags=["notas"])
 
@@ -285,4 +289,21 @@ def contador_painel(
         marcar_mock(response)
         return mocks.carregar().contador_painel
     estado = abrir_estado(cfg, espaco, sessao)
-    return consultas.painel(estado.repositorio, estado.cnpjs, estado.aviso)
+    if estado.sessao is None or estado.espaco is not None:
+        return consultas.painel(estado.repositorio, estado.cnpjs, estado.aviso)
+    return _painel_da_carteira(cfg, estado.sessao.usuario_id, estado.aviso)
+
+
+def _painel_da_carteira(cfg: Configuracao, usuario_id: str, aviso: str) -> PainelContadorResposta:
+    """Com a conta (3c-B, etapa 6): um painel por organização da pessoa, cada um no banco dela e só com os CNPJs
+    que ela alcança, juntos numa lista. O banco de uma organização sem empresa não é aberto (abrir cria o
+    arquivo)."""
+    linhas = []
+    for org in contas(cfg).organizacoes_da_pessoa(usuario_id):
+        if not org.empresas:
+            continue
+        repo = Repositorio(banco_da_organizacao(cfg, org.id))
+        for linha in consultas.painel(repo, frozenset(org.empresas), aviso).empresas:
+            linhas.append(linha.model_copy(update={"organizacao": org.id, "papel": org.papel}))
+    linhas.sort(key=lambda e: (-e.alertasAbertos, e.empresa.razaoSocial, e.organizacao or ""))
+    return PainelContadorResposta(empresas=linhas, aviso=aviso)
