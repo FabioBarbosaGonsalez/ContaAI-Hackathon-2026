@@ -16,6 +16,7 @@ import { cnpj, instante } from '../dados/formatar.ts';
 import type { Conta as DadosDaConta } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useConta } from '../sessao/ganchos.ts';
+import { BotaoMinhaConta } from '../shell/demonstracao.tsx';
 import { FRASE_SAIR_FALHOU, useSair } from '../shell/MenuDaConta.tsx';
 import { Link, navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
@@ -80,6 +81,13 @@ function Dados({ conta }: { conta: DadosDaConta }) {
           {conta.termos === null
             ? 'Sem registro do aceite: a conta é de antes do aceite dos termos.'
             : `Versão de ${dataDaVersao(conta.termos.versao)}, aceita em ${instante(conta.termos.aceitosEm)}.`}
+          {!conta.termosAtuais && (
+            <>
+              {' '}
+              Há uma versão nova, e o ContaAI pede o aceite dela{' '}
+              <BotaoMinhaConta texto="ao abrir o Painel" />.
+            </>
+          )}
         </Item>
         <Item nome="Empresas">
           {conta.empresas.length === 0 ? (

@@ -5,6 +5,10 @@
 //   (fictícia, data/demo);
 // - na conta: a empresa que a organização cadastrou. Até o seletor do 3c, a primeira do GET /conta (em ordem de
 //   CNPJ). Sem empresa, nenhuma tela pede dados: a primeira vez leva ao cadastro.
+//
+// Quem grava na conta (ADR 0017, etapa 8; ADR 0019): só os papéis de PAPEIS_QUE_EDITAM, a mesma lista do backend
+// (app/api/dependencias.py), conferida em dados.test.ts. A lista diz quem pode, nunca quem não pode: um papel novo
+// fica só de leitura até ser posto nela de propósito. O contador (3c-B) só sugere.
 
 import { chamar, type ClienteApi, type Resposta } from '../api/cliente.ts';
 import type { Conta } from '../sessao/conta.ts';
@@ -25,6 +29,17 @@ import {
 } from './pedidos.ts';
 import { useRecurso, type EstadoRecurso } from './recurso.ts';
 
+type Papel = Conta['organizacao']['papel'];
+
+/** Os papéis que mudam os dados da empresa: o catálogo, os clientes, as notas, os preços, os alertas e as classificações. */
+export const PAPEIS_QUE_EDITAM: ReadonlySet<Papel> = new Set<Papel>(['dono', 'membro']);
+
+/** Por que o botão fica desligado para o contador (decisão D3 da 3c-B: ele só sugere). */
+export const MOTIVO_DO_CONTADOR = 'O contador só sugere: quem muda os dados da empresa é o dono ou um membro.';
+
+/** Para um papel fora da lista: a frase do backend (RECUSA_EDICAO, app/api/dependencias.py). */
+export const MOTIVO_DO_PAPEL = 'O seu papel na organização não permite mudar os dados da empresa.';
+
 /** CNPJ fictício da distribuidora da demonstração (data/demo/distribuidora.json). */
 export const CNPJ_DEMONSTRACAO = '36817420000113';
 
@@ -32,7 +47,7 @@ export type EmpresaDaTela =
   /** A API ainda não respondeu ao /saude ou, no modo real, a tela ainda não sabe se há conta. */
   | { tipo: 'esperando' }
   | { tipo: 'demonstracao'; cnpj: string }
-  | { tipo: 'conta'; cnpj: string; organizacao: string }
+  | { tipo: 'conta'; cnpj: string; organizacao: string; papel: Papel }
   /** A conta ainda não cadastrou a empresa. Só o dono cadastra (ADR 0017, etapa 8). */
   | { tipo: 'sem-empresa'; papel: Conta['organizacao']['papel'] };
 
@@ -48,7 +63,7 @@ export function useEmpresaDaTela(): EmpresaDaTela {
     const { organizacao } = conta.conta;
     return cnpj === undefined
       ? { tipo: 'sem-empresa', papel: organizacao.papel }
-      : { tipo: 'conta', cnpj, organizacao: organizacao.id };
+      : { tipo: 'conta', cnpj, organizacao: organizacao.id, papel: organizacao.papel };
   }
   return { tipo: 'demonstracao', cnpj: CNPJ_DEMONSTRACAO };
 }
@@ -202,7 +217,7 @@ export type Gravacao = { pode: true } | { pode: false; motivo: string };
 
 /**
  * A tela grava (preço, classificação, alerta aplicado, nota importada) só no modo real:
- * - na conta, na empresa dela: o dono e o membro editam (ADR 0017, etapa 8);
+ * - na conta, na empresa dela: só os papéis de PAPEIS_QUE_EDITAM (o dono e o membro; o contador só sugere);
  * - na demonstração, no espaço próprio ou com o token da demo (ADR 0010 e ADR 0011).
  * Fora disso, o botão fica desligado e diz por quê (app-screens §8.1).
  */
@@ -218,7 +233,10 @@ export function useGravacao(): Gravacao {
     return { pode: false, motivo: 'Cadastre a empresa para gravar.' };
   }
   if (empresa.tipo === 'conta') {
-    return { pode: true };
+    if (PAPEIS_QUE_EDITAM.has(empresa.papel)) {
+      return { pode: true };
+    }
+    return { pode: false, motivo: empresa.papel === 'contador' ? MOTIVO_DO_CONTADOR : MOTIVO_DO_PAPEL };
   }
   if (modo.saude.modo === 'mock') {
     return { pode: false, motivo: 'Os dados de demonstração são só leitura: nada é gravado neste modo.' };

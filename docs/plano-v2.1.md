@@ -42,6 +42,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | C3b, etapas 1 a 5: o item a partir da nota (backend), as configurações da empresa, excluir a empresa e baixar os dados | PR #29, seção da C3b no ADR 0018 e revisão no ADR 0017 |
 | C3b2, etapas 6a a 10: o fornecedor no catálogo e o recibo de uma nota gravada (backend); cadastrar, alterar e arquivar o item; o item a partir da nota; os clientes empresa | PR #30, seção da C3b2 no ADR 0018 e revisão da C3b2 no ADR 0017 |
 | 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | PR #32, ADR 0019 |
+| Achados do mapa da 3c-a: o papel na gravação, o novo aceite dos termos e a conta entre abas | revisão de 2026-11-28 no ADR 0019 |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
@@ -922,6 +923,59 @@ e-mail do time no diff.
 
 **Para a 3c-a e a 3c-b:** as rotas de organização e de sugestões em `frontend/src/api/rotas.ts`; o novo aceite dos
 termos e a caixa do aviso do chat na tela; o texto do aviso do chat na demonstração (hoje só o `GET /conta` o traz).
+
+### 3c-a: as telas do contador, do seletor, dos convites e das sugestões, em 10 etapas
+
+Mapa e decisões validados pelo usuário em 2026-11-28. **Não começou:** espera o sinal verde. O chat na tela, a caixa
+do aviso da IA, retirar o aceite em Sua conta e o texto do aviso na demonstração ficam na 3c-b.
+
+| # | Etapa | Situação |
+|---|---|---|
+| 1 | Conferências: as 18 rotas da 3c-B no contrato, o que o backend recusa ao contador, as abas e o link do convite | a fazer |
+| 2 | As rotas de organização, convites e sugestões em `rotas.ts` (com o teste que compara com o contrato) e as ações da sessão: trocar de organização e aceitar o convite | a fazer |
+| 3 | O papel na tela: o que o contador vê e o que fica só com o dono | feita antes (achado 1, abaixo) |
+| 4 | O novo aceite dos termos | feita antes (achado 3, abaixo) |
+| 5 | O seletor de organização, no menu da conta: o nome, o papel e as empresas de cada uma; a troca limpa os dados da anterior e avisa as outras abas | a fazer |
+| 6 | As pessoas da organização (`/organizacao`, pelo menu da conta): integrantes, convidar (e-mail e papel), o link mostrado uma vez com copiar, pendentes e cancelar, tirar alguém, passar a posse; o membro e o contador saem | a fazer |
+| 7 | Abrir o convite (`/convite#código`): a organização e o papel, e aceitar; sem sessão, entrar ou criar a conta e voltar | a fazer |
+| 8 | O painel do contador (`/contador`): as empresas de todas as organizações; abrir uma troca de organização e vai ao Painel; na demonstração, a carteira de exemplo | a fazer |
+| 9 | As sugestões: o contador sugere preço ou classificação no Catálogo, com o motivo; o dono e o membro aceitam ou recusam na linha do item, com a contagem das pendentes no Painel | a fazer |
+| 10 | A Privacidade e os termos conferidos com as telas, testes, varredura, documentação, commit e PR, e a tela e a API abertas | a fazer |
+
+**Decisões do usuário (2026-11-28, as recomendações do mapa):**
+- **A. O link do convite:** `/convite#código`. O que vem depois do `#` não vai ao servidor nem aos logs, e a tela tira o
+  código do endereço assim que o lê. Sem sessão, o código fica só naquela aba e é apagado depois de usado.
+- **B. O seletor:** no menu da conta, só a organização. Continua uma empresa por organização na tela (o backend aceita 10).
+- **C. Termos antigos:** a tela bloqueia as páginas com os dados da conta até o aceite; a demonstração, as páginas
+  públicas e Sua conta ficam livres. O backend não recusa as rotas pela versão.
+- **D. As pessoas da organização:** uma página própria (`/organizacao`), pelo menu da conta.
+- **E. O roteiro "à beira da perfeição":** depois da 3c-b, quando o chat aparece na tela.
+- **F. As sugestões para o dono:** na linha do item, no Catálogo, com a contagem das pendentes no Painel.
+
+**Achados do mapa (no código, antes de começar):**
+1. `useGravacao` liberava a gravação a todo papel na conta: o contador veria os botões ligados e levaria 403.
+   **Consertado antes da 3c-a.**
+2. `/contador` mostrava "Esta tela entra na próxima etapa" (`shell/paginas.tsx`). Etapa 8.
+3. A tela não lia o `termosAtuais`, e o backend não recusa nada com os termos antigos; os termos já diziam que o
+   aceite é pedido de novo. **Consertado antes da 3c-a.**
+4. Só o espaço era acompanhado entre abas (`sessao/instancias.ts`), e a conta não; o seletor troca a organização do
+   cookie, que é de todas as abas. **Consertado antes da 3c-a** (o aviso vale para entrar, sair, a empresa e os termos;
+   a etapa 5 o usa na troca).
+5. O código do convite só sai na resposta 201, e a API o quer no corpo: a tela monta o link (decisão A). Etapa 7.
+6. As 14 rotas de organização, convites e sugestões não estão em `rotas.ts`. Etapa 2.
+7. A tela cadastra uma empresa por organização (C3a), e o backend aceita 10 (decisão B).
+
+**Feito antes da 3c-a** ([revisão no ADR 0019](adr/0019-contador-seletor-e-chat.md)):
+- **o papel:** `PAPEIS_QUE_EDITAM` na tela, a mesma lista do backend (conferida no teste); o motivo do botão diz que o
+  contador só sugere; os botões que só abrem um diálogo continuam ligados, e o envio dentro dele fica desligado;
+- **os termos:** a página "Os termos de uso mudaram" (`telas/NovosTermos.tsx`), com o que mudou tirado do texto dos
+  termos, a caixa e `POST /conta/termos`; nenhum dado da empresa é pedido antes do aceite; Sua conta diz que há uma
+  versão nova;
+- **as abas:** `sessao/abas.ts`, um `BroadcastChannel` com um sinal fixo e sem dado; quem recebe lê o `GET /conta`.
+
+**Verificação:** a tela com 625 testes (34 novos: o papel, os termos, as abas e a lista do backend), lint, `tsc -b`,
+build, `npm run seguranca` e `contrato:checar`. Cada conserto foi desfeito de propósito, e os testes novos falharam
+(17 de 31). **Não conferido no navegador por mim:** a tela e a API ficam abertas para a conferência.
 
 ## E6: entrega
 

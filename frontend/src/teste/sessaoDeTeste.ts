@@ -6,8 +6,8 @@ import type { Sessao } from '../sessao/contexto.tsx';
 import { SessaoEspaco } from '../sessao/espaco.ts';
 import { middlewareDaSessao } from '../sessao/middleware.ts';
 import { SessaoModo } from '../sessao/modo.ts';
-import { SessaoToken } from '../sessao/token.ts';import { VERSAO_TERMOS } from '../telas/legal.ts';
-
+import { SessaoToken } from '../sessao/token.ts';
+import { VERSAO_TERMOS } from '../telas/legal.ts';
 
 export type Responder = (pedido: Request) => Response | Promise<Response>;
 
@@ -42,7 +42,6 @@ export const CONTA_DE_TESTE: Conta = {
   eventos: [],
   sessaoExpiraEm: '2026-11-26T20:00:00Z',
 };
-
 
 export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request[] } {
   const pedidos: Request[] = [];
