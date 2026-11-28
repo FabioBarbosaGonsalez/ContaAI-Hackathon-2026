@@ -41,7 +41,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | C3a: a primeira vez, o cadastro da empresa e as telas com a empresa da conta | PR #28, ADR 0018 |
 | C3b, etapas 1 a 5: o item a partir da nota (backend), as configurações da empresa, excluir a empresa e baixar os dados | PR #29, seção da C3b no ADR 0018 e revisão no ADR 0017 |
 | C3b2, etapas 6a a 10: o fornecedor no catálogo e o recibo de uma nota gravada (backend); cadastrar, alterar e arquivar o item; o item a partir da nota; os clientes empresa | PR #30, seção da C3b2 no ADR 0018 e revisão da C3b2 no ADR 0017 |
-| 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | ADR 0019 |
+| 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | PR #32, ADR 0019 |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
