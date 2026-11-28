@@ -175,7 +175,8 @@ describe('conta conectada (C2a)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Cadastre a empresa para começar' })).toBeDefined();
     expect(principal().getByRole('link', { name: 'Cadastrar a empresa' }).getAttribute('href')).toBe('/empresa/nova');
     expect(screen.queryByText(TEXTO_DEMONSTRACAO)).toBeNull();
-    expect(within(screen.getByRole('banner')).getByText(CONTA_DE_TESTE.organizacao.nome)).toBeDefined();
+    // O menu da conta diz a organização e o papel nela (3c-a).
+    expect(within(screen.getByRole('banner')).getByText(`${CONTA_DE_TESTE.organizacao.nome} · Dono`)).toBeDefined();
     expect(rotasPedidas(sessao.pedidos)).toEqual(['/saude', '/conta']);
   });
 
@@ -214,7 +215,7 @@ describe('conta conectada (C2a)', () => {
   it('o nome da organização vem como texto, nunca como HTML', async () => {
     const conta = { ...CONTA_DE_TESTE, organizacao: { ...CONTA_DE_TESTE.organizacao, nome: '<img src=x onerror=alert(1)>' } };
     await montar('/painel', { conta });
-    expect(within(screen.getByRole('banner')).getByText('<img src=x onerror=alert(1)>')).toBeDefined();
+    expect(within(screen.getByRole('banner')).getByText('<img src=x onerror=alert(1)> · Dono')).toBeDefined();
     expect(document.querySelector('img')).toBeNull();
   });
 });

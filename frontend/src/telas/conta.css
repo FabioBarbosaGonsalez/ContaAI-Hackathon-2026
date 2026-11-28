@@ -522,3 +522,71 @@
   background: var(--selo-positivo-fundo);
   color: var(--selo-positivo-tinta);
 }
+
+/* As pessoas da organização (3c-a): uma linha por pessoa ou convite, com as ações à direita (embaixo no celular). */
+.org__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.org__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--espaco);
+  padding-block: 10px;
+}
+
+.org__linha + .org__linha {
+  border-top: 1px solid var(--regua);
+}
+
+.org__quem {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.org__confirmacao {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: 8px;
+}
+
+.org__confirmacao p {
+  margin: 0;
+}
+
+/* O link do convite, mostrado uma vez: quebra em qualquer ponto para não rolar de lado no celular. */
+.convite__criado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.convite__criado p {
+  margin: 0;
+}
+
+.convite__link {
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--fundo);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+@media (max-width: 640px) {
+  .org__linha .botao-secundario,
+  .org__linha .botao-principal,
+  .org__linha .botao-perigo {
+    min-height: 44px;
+  }
+}

@@ -2,6 +2,7 @@
 
 import { criarCliente } from '../api/cliente.ts';
 import { SessaoConta, type Conta } from '../sessao/conta.ts';
+import { GuardaDoConvite } from '../sessao/convite.ts';
 import type { Sessao } from '../sessao/contexto.tsx';
 import { SessaoEspaco } from '../sessao/espaco.ts';
 import { middlewareDaSessao } from '../sessao/middleware.ts';
@@ -56,5 +57,5 @@ export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request
     }) as typeof globalThis.fetch,
   });
   api.use(middlewareDaSessao(espaco, token, conta));
-  return { api, espaco, token, modo: new SessaoModo(), conta, pedidos };
+  return { api, espaco, token, modo: new SessaoModo(), conta, convite: new GuardaDoConvite(), pedidos };
 }

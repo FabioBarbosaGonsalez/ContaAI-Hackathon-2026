@@ -1508,3 +1508,85 @@ h3 {
     min-height: 44px;
   }
 }
+
+/* As sugestões do contador (3c-a). No Painel, a contagem com o selo de atenção, como texto (sem ícone). */
+.painel__sugestoes {
+  margin: 0 0 var(--espaco);
+  padding: 10px 12px;
+  border-radius: var(--raio-controle);
+  background: var(--selo-atencao-fundo);
+  color: var(--selo-atencao-tinta);
+}
+
+.painel__sugestoes a {
+  color: inherit;
+}
+
+/* No Catálogo: as pendentes logo abaixo da linha do item, ocupando a linha inteira. */
+.tabela__sugestoes td {
+  padding-top: 0;
+}
+
+.sugestoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sugestoes__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--espaco);
+  padding: 10px 12px;
+  border-radius: var(--raio-controle);
+  background: var(--selo-atencao-fundo);
+  color: var(--selo-atencao-tinta);
+}
+
+.sugestoes__texto {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sugestoes__selo {
+  font-weight: var(--peso-medio);
+}
+
+.sugestoes__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.sugestoes__item .campo__ajuda {
+  margin: 0;
+  color: inherit;
+}
+
+.campo__texto {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  resize: vertical;
+}
+
+.campo__texto[aria-invalid='true'] {
+  border-color: var(--negativo);
+}
+
+@media (max-width: 640px) {
+  .sugestoes__acoes button {
+    min-height: 44px;
+  }
+}

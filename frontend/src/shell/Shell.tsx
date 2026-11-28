@@ -7,10 +7,16 @@
 //   app. Quem entrou vê o caminho ao Painel e o menu da conta (C2b, etapa 9);
 // - a página da conta (C2b), o cadastro da empresa (C3a), as configurações da empresa (C3b) e os clientes empresa
 //   (C3b2) usam a barra do app, sem marcar nenhum destino;
+// - as pessoas da organização e o convite (3c-a) também usam a barra do app, sem marcar destino;
 // - com os termos de uso numa versão antiga (`termosAtuais: false`, 3c-B), as páginas com os dados da conta dão lugar
-//   ao novo aceite (NovosTermos.tsx). Sua conta, as páginas públicas e a demonstração ficam livres.
+//   ao novo aceite (NovosTermos.tsx): as da barra, a empresa, os clientes, as pessoas da organização e o convite. Sua
+//   conta, as páginas públicas e a demonstração ficam livres. O código de um convite continua guardado na aba;
+// - o conteúdo da página é montado de novo quando a organização da sessão muda (o seletor, 3c-a): nada do que a
+//   página guardava da anterior (um formulário, uma frase de "salvo") passa para a nova. Sair não conta como troca;
+// - o Contador não depende da empresa da organização da sessão (as empresas dos clientes ficam em outras): ele não
+//   dá lugar à primeira vez.
 
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import './shell.css';
 import { useEmpresaDaTela } from '../dados/empresa.ts';
 import { useConta, useContasLigadas } from '../sessao/ganchos.ts';
@@ -23,7 +29,9 @@ import { CadastroDaEmpresa } from '../telas/CadastroDaEmpresa.tsx';
 import { Clientes } from '../telas/Clientes.tsx';
 import { ConfiguracoesDaEmpresa } from '../telas/ConfiguracoesDaEmpresa.tsx';
 import { Conta } from '../telas/Conta.tsx';
+import { Convite } from '../telas/Convite.tsx';
 import { NovosTermos } from '../telas/NovosTermos.tsx';
+import { Organizacao } from '../telas/Organizacao.tsx';
 import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
 import {
@@ -31,7 +39,9 @@ import {
   ROTA_DOS_CLIENTES,
   ehPaginaDaConta,
   ehPaginaDaEmpresa,
+  ehPaginaDaOrganizacao,
   ehPaginaDoCadastro,
+  ehPaginaDoConvite,
   ehPaginaDosClientes,
   rotaDe,
   rotaPublicaDe,
@@ -118,14 +128,14 @@ function ShellPublico({ caminho, children }: { caminho: string; children: ReactN
   );
 }
 
-function ShellDoApp({ caminho, atual, children }: { caminho: string; atual: string | null; children: ReactNode }) {
+function ShellDoApp({ chave, atual, children }: { chave: string; atual: string | null; children: ReactNode }) {
   const refMenu = useRef<HTMLDialogElement>(null);
   const abrirMenu = () => refMenu.current?.showModal();
   const fecharMenu = () => refMenu.current?.close();
 
   return (
     <Moldura
-      chave={caminho}
+      chave={chave}
       depoisDaBarra={
         <>
           <dialog ref={refMenu} className="folha" aria-label="Menu">
@@ -170,6 +180,16 @@ export function Shell() {
   const conta = useConta();
   // Só na conta: quem está vendo a demonstração vê dados fictícios, que os pedidos buscam sem o cookie.
   const contaComTermosAntigos = conta.tipo === 'conectada' && !conta.naDemo && !conta.conta.termosAtuais ? conta.conta : null;
+  // A chave do conteúdo leva a última organização da conta vista nesta aba: trocar de organização monta a página de
+  // novo. Sair, a sessão que acaba e a demonstração não a mudam (a página de Sua conta continua a dizer que a conta foi
+  // excluída, por exemplo). O estado anterior é guardado como o React recomenda ("Storing information from previous
+  // renders", em react.dev, useState).
+  const orgDaConta = conta.tipo === 'conectada' && !conta.naDemo ? conta.conta.organizacao.id : null;
+  const [ultimaOrg, setUltimaOrg] = useState<string | null>(orgDaConta);
+  if (orgDaConta !== null && orgDaConta !== ultimaOrg) {
+    setUltimaOrg(orgDaConta);
+  }
+  const chave = `${caminho}|${orgDaConta ?? ultimaOrg ?? ''}`;
 
   const publica = rotaPublicaDe(caminho);
   if (publica !== null) {
@@ -183,7 +203,7 @@ export function Shell() {
 
   if (ehPaginaDaConta(caminho)) {
     return (
-      <ShellDoApp caminho={caminho} atual={null}>
+      <ShellDoApp chave={chave} atual={null}>
         <Conta />
       </ShellDoApp>
     );
@@ -192,8 +212,13 @@ export function Shell() {
   if (contaComTermosAntigos !== null) {
     const rotaDoApp = rotaDe(caminho);
     return (
-      <ShellDoApp caminho={caminho} atual={rotaDoApp?.caminho ?? null}>
-        {rotaDoApp === null && !ehPaginaDoCadastro(caminho) && !ehPaginaDaEmpresa(caminho) && !ehPaginaDosClientes(caminho) ? (
+      <ShellDoApp chave={chave} atual={rotaDoApp?.caminho ?? null}>
+        {rotaDoApp === null &&
+        !ehPaginaDoCadastro(caminho) &&
+        !ehPaginaDaEmpresa(caminho) &&
+        !ehPaginaDosClientes(caminho) &&
+        !ehPaginaDaOrganizacao(caminho) &&
+        !ehPaginaDoConvite(caminho) ? (
           <NaoEncontrada />
         ) : (
           <NovosTermos conta={contaComTermosAntigos} />
@@ -202,9 +227,17 @@ export function Shell() {
     );
   }
 
+  if (ehPaginaDaOrganizacao(caminho) || ehPaginaDoConvite(caminho)) {
+    return (
+      <ShellDoApp chave={chave} atual={null}>
+        {ehPaginaDaOrganizacao(caminho) ? <Organizacao /> : <Convite />}
+      </ShellDoApp>
+    );
+  }
+
   if (ehPaginaDoCadastro(caminho) || ehPaginaDaEmpresa(caminho)) {
     return (
-      <ShellDoApp caminho={caminho} atual={null}>
+      <ShellDoApp chave={chave} atual={null}>
         {ehPaginaDoCadastro(caminho) ? <CadastroDaEmpresa /> : <ConfiguracoesDaEmpresa />}
       </ShellDoApp>
     );
@@ -213,7 +246,7 @@ export function Shell() {
   // Os clientes empresa: dados da empresa da tela, como as páginas da barra, mas fora dela (C3b2).
   if (ehPaginaDosClientes(caminho)) {
     return (
-      <ShellDoApp caminho={caminho} atual={null}>
+      <ShellDoApp chave={chave} atual={null}>
         {empresa.tipo === 'sem-empresa' ? <PrimeiraVez titulo={ROTA_DOS_CLIENTES.nome} dono={empresa.papel === 'dono'} /> : <Clientes />}
       </ShellDoApp>
     );
@@ -224,14 +257,14 @@ export function Shell() {
   let pagina: ReactNode;
   if (rota === null) {
     pagina = <NaoEncontrada />;
-  } else if (empresa.tipo === 'sem-empresa') {
+  } else if (empresa.tipo === 'sem-empresa' && rota.caminho !== '/contador') {
     pagina = <PrimeiraVez titulo={rota.nome} dono={empresa.papel === 'dono'} />;
   } else {
     const PaginaAtual = PAGINAS[rota.caminho];
     pagina = <PaginaAtual />;
   }
   return (
-    <ShellDoApp caminho={caminho} atual={rota?.caminho ?? null}>
+    <ShellDoApp chave={chave} atual={rota?.caminho ?? null}>
       {pagina}
     </ShellDoApp>
   );

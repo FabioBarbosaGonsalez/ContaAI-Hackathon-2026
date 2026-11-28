@@ -1,0 +1,18 @@
+{
+  "integrantes": [
+    {
+      "id": "a9ac488a34f41be65eb706a2283ba49e",
+      "email": "dona@exemplo.test",
+      "papel": "dono",
+      "desde": "2026-11-28T18:41:17.417127Z",
+      "voce": true
+    },
+    {
+      "id": "6e6010dda20c295a04428a2120154fe6",
+      "email": "contadora@exemplo.test",
+      "papel": "contador",
+      "desde": "2026-11-28T18:41:22.010064Z",
+      "voce": false
+    }
+  ]
+}

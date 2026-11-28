@@ -276,6 +276,19 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
   qualquer momento. A chave da API vai só no header `x-api-key`; as frases de erro ao usuário não levam a chave, a URL
   nem o texto do provedor (testado). A cota por conta e o teto somado da demonstração protegem o crédito; com a conta,
   o token da demonstração não é pedido (a sessão protege).
+- **Na tela (3c-a):**
+  - o link do convite é `/convite#código`. O fragmento não vai ao servidor nem ao Referer (RFC 9110, seção 10.1.3); a
+    tela o lê ao abrir, tira-o do endereço e do histórico (`history.replaceState`) e o guarda só na memória da aba,
+    nunca no armazenamento do navegador nem em cookie (`frontend/src/sessao/convite.ts`, testado). Só um código no
+    formato do contrato é guardado; o link mostrado ao dono é montado com a origem da própria tela e o código conferido;
+  - o link aparece ao dono uma vez, logo depois de criar; a lista dos pendentes não o traz;
+  - as rotas da organização e das sugestões sempre levam o cookie e nunca o id do espaço nem o token
+    (`sempreComCookie`, conferido com o contrato em `rotas.test.ts`);
+  - quem administra, quem edita e quem sugere são as listas do backend (`PAPEIS_QUE_ADMINISTRAM`,
+    `PAPEIS_QUE_EDITAM`, `PAPEIS_QUE_SUGEREM`), conferidas em `dados/papeis.test.ts`. As listas da organização só são
+    pedidas ao dono;
+  - trocar de organização monta a página de novo: nada do que ela guardava da anterior passa para a nova;
+  - o nome da organização, os e-mails, o motivo e o autor das sugestões vão como texto (testado com HTML no texto).
 
 ## Cadeia de suprimentos e CI
 

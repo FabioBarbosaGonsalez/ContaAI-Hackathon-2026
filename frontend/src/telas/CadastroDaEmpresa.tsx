@@ -2,8 +2,9 @@
 //
 // - Só para quem entrou (PortaDaConta). A página é da conta: quem estava vendo a demonstração volta aos dados da
 //   conta ao abri-la, e as rotas /empresas levam o cookie de qualquer forma (api/rotas.ts, ROTAS_DA_EMPRESA).
-// - Só o dono cadastra (ADR 0017, etapa 8). Até o seletor do 3c, uma empresa por conta: com uma, a página leva ao
-//   Painel (uma segunda ficaria invisível). O backend aceita até 10.
+// - Só o dono cadastra (ADR 0017, etapa 8). A tela mostra uma empresa por organização (decisão B da 3c-a: o
+//   seletor troca a organização, não a empresa): com uma, a página leva ao Painel (uma segunda ficaria invisível). O
+//   backend aceita até 10.
 // - As listas (UF, município e atividade) vêm dos motores oficiais, pela API (GET /referencias/...), com a fonte
 //   impressa. Nenhuma lista fica escrita na tela. Os campos ficam em camposDaEmpresa.tsx, com as configurações (C3b).
 // - O CNPJ vai em maiúsculas e sem a pontuação, e o dígito é conferido antes do envio (regrasDeEntrada.ts). O

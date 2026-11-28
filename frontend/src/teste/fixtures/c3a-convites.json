@@ -1,0 +1,11 @@
+{
+  "convites": [
+    {
+      "id": "f4e10430a4badd94170f5afe2abe8367",
+      "email": "contadora@exemplo.test",
+      "papel": "contador",
+      "criadoEm": "2026-11-28T18:41:21.735707Z",
+      "expiraEm": "2026-12-05T18:41:21.735707Z"
+    }
+  ]
+}

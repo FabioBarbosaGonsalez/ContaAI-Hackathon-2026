@@ -129,17 +129,17 @@ describe('o papel na gravação (só o dono e o membro mudam os dados da empresa
     expect(motivoDe(botao)).toBe(MOTIVO_DO_CONTADOR);
   });
 
-  // Os botões da linha só abrem o diálogo (ver o preço, ver o item), como na demonstração sem espaço: o envio dentro
-  // dele é que fica desligado, com o motivo.
-  it('o contador abre o preço e o item, mas o envio fica desligado e nada vai à API', async () => {
+  // O botão "Alterar" só abre o diálogo (ver o item), como na demonstração sem espaço: o envio dentro dele é que fica
+  // desligado, com o motivo. "Preço" vira "Sugerir preço" (3c-a): o contador sugere, não grava.
+  it('o contador abre o item, mas o envio fica desligado, sugere no lugar do preço, e nada vai à API', async () => {
     const { pedidos } = await montar('/catalogo', contaCom('contador'), { catalogo: catalogoComItens });
     const linha = (await principal().findByText('Arroz tipo 1, pacote 5 kg')).closest('tr') as HTMLElement;
 
-    fireEvent.click(within(linha).getByRole('button', { name: 'Preço' }));
-    const preco = within(screen.getByRole('dialog', { name: 'Alterar o preço de venda' }));
-    expect(preco.getByText(MOTIVO_DO_CONTADOR)).toBeTruthy();
-    expect(preco.getByRole('button', { name: /Salvar|Gravar|Alterar/u })).toHaveProperty('disabled', true);
-    fireEvent.click(preco.getByRole('button', { name: 'Cancelar' }));
+    expect(within(linha).queryByRole('button', { name: 'Preço' })).toBeNull();
+    fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir preço' }));
+    const sugerir = within(screen.getByRole('dialog', { name: 'Sugerir o preço de venda' }));
+    expect(sugerir.getByRole('button', { name: 'Enviar a sugestão' })).toHaveProperty('disabled', false);
+    fireEvent.click(sugerir.getByRole('button', { name: 'Cancelar' }));
 
     fireEvent.click(within(linha).getByRole('button', { name: 'Alterar' }));
     const item = within(screen.getByRole('dialog', { name: 'Alterar o item' }));

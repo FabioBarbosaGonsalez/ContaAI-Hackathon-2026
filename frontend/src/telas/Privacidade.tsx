@@ -74,7 +74,10 @@ export function Privacidade() {
                 <li>quantas perguntas você fez à IA no dia: só o número, sem o texto da conversa;</li>
                 <li>
                   os convites que o dono da organização fez e que ainda não foram aceitos: o e-mail convidado, o papel e o
-                  vencimento. O link do convite é guardado só como resumo SHA-256.
+                  vencimento. O link do convite é guardado só como resumo SHA-256. Na tela, o código fica depois do{' '}
+                  <code>#</code> no endereço, parte que o navegador não manda ao servidor; ao abrir o link, a tela o tira do
+                  endereço e o guarda só na memória da aba, sem gravar no navegador, e o envia à API só para abrir ou aceitar
+                  o convite.
                 </li>
               </ul>
               <p>Quando você cadastra a empresa, ficam guardados também, no espaço da sua organização:</p>

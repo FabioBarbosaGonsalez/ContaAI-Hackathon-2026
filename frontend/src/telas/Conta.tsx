@@ -12,6 +12,7 @@
 // - O aviso de poucos códigos de recuperação aparece com 3 ou menos (decisão 3 da C2b).
 
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { NOME_DO_PAPEL } from '../dados/empresa.ts';
 import { cnpj, instante } from '../dados/formatar.ts';
 import type { Conta as DadosDaConta } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
@@ -48,12 +49,6 @@ type Evento = DadosDaConta['eventos'][number];
 /** O nome de cada aviso de segurança. O tipo vem do contrato: um tipo novo lá obriga a escrever o nome aqui. */
 const NOME_DO_EVENTO: Record<Evento['tipo'], string> = {
   'codigo-recuperacao-usado': 'Código de recuperação usado para entrar',
-};
-
-const NOME_DO_PAPEL: Record<DadosDaConta['organizacao']['papel'], string> = {
-  dono: 'Dono',
-  membro: 'Membro',
-  contador: 'Contador (só sugere)',
 };
 
 function Item({ nome, children }: { nome: string; children: ReactNode }) {

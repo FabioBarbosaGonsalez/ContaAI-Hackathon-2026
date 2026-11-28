@@ -9,7 +9,7 @@ import { CABECALHO_ESPACO } from '../api/cliente.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
 import type { Conta } from '../sessao/conta.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
-import { ROTAS, ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DO_CADASTRO } from '../shell/rotas.ts';
+import { ROTAS, ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DA_ORGANIZACAO, ROTA_DO_CADASTRO } from '../shell/rotas.ts';
 import alertasDaEmpresaNova from '../teste/fixtures/alertas-empresa-nova.json';
 import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import catalogoDaEmpresaNova from '../teste/fixtures/catalogo-empresa-nova.json';
@@ -102,7 +102,10 @@ async function montar(caminho: string, { saude = SAUDE_REAL, conta = CONTA_DE_TE
 
 const principal = () => within(screen.getByRole('main'));
 const rota = (p: Request) => `${p.method} ${new URL(p.url).pathname}`;
-const CAMINHOS = new Set<string>([...ROTAS, ...ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DO_CADASTRO].map((r) => r.caminho));
+// As pessoas da organização (3c-a) estão no menu da conta, como Sua conta.
+const CAMINHOS = new Set<string>(
+  [...ROTAS, ...ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DO_CADASTRO, ROTA_DA_ORGANIZACAO].map((r) => r.caminho),
+);
 
 function conferirLinks() {
   for (const link of screen.getAllByRole('link', { hidden: true })) {
@@ -263,7 +266,7 @@ describe('a página "Cadastrar a empresa" (C3a)', () => {
     });
   });
 
-  it('com a empresa já cadastrada, a página leva ao Painel (uma por conta até o seletor do 3c)', async () => {
+  it('com a empresa já cadastrada, a página leva ao Painel (uma por organização na tela, decisão B da 3c-a)', async () => {
     const sessao = await montar('/empresa/nova', { conta: COM_EMPRESA });
     expect(principal().getByText('A empresa da sua conta já está cadastrada.')).toBeDefined();
     expect(principal().getByRole('link', { name: 'Ir ao Painel' }).getAttribute('href')).toBe('/painel');

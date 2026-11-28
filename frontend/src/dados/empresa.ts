@@ -3,15 +3,16 @@
 // De quem são os dados (C3a, ADR 0018):
 // - na demonstração (compartilhada, num espaço, ou quem tem conta e escolheu vê-la): a Distribuidora Serra Azul ME
 //   (fictícia, data/demo);
-// - na conta: a empresa que a organização cadastrou. Até o seletor do 3c, a primeira do GET /conta (em ordem de
-//   CNPJ). Sem empresa, nenhuma tela pede dados: a primeira vez leva ao cadastro.
+// - na conta: a empresa que a organização da sessão cadastrou, a primeira do GET /conta (em ordem de CNPJ). O seletor
+//   (3c-a) troca a organização, não a empresa: a tela mostra uma empresa por organização (decisão B). Sem empresa,
+//   nenhuma tela pede dados: a primeira vez leva ao cadastro.
 //
 // Quem grava na conta (ADR 0017, etapa 8; ADR 0019): só os papéis de PAPEIS_QUE_EDITAM, a mesma lista do backend
 // (app/api/dependencias.py), conferida em dados.test.ts. A lista diz quem pode, nunca quem não pode: um papel novo
 // fica só de leitura até ser posto nela de propósito. O contador (3c-B) só sugere.
 
 import { chamar, type ClienteApi, type Resposta } from '../api/cliente.ts';
-import type { Conta } from '../sessao/conta.ts';
+import type { Conta, Papel } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useEspaco, useModo, useTemToken } from '../sessao/ganchos.ts';
 import {
@@ -29,10 +30,21 @@ import {
 } from './pedidos.ts';
 import { useRecurso, type EstadoRecurso } from './recurso.ts';
 
-type Papel = Conta['organizacao']['papel'];
-
 /** Os papéis que mudam os dados da empresa: o catálogo, os clientes, as notas, os preços, os alertas e as classificações. */
 export const PAPEIS_QUE_EDITAM: ReadonlySet<Papel> = new Set<Papel>(['dono', 'membro']);
+
+/**
+ * Os papéis que administram a organização: convidar, ver e tirar integrantes e passar a posse (3c-B). A mesma lista
+ * do backend (PAPEIS_QUE_ADMINISTRAM), conferida em papeis.test.ts.
+ */
+export const PAPEIS_QUE_ADMINISTRAM: ReadonlySet<Papel> = new Set<Papel>(['dono']);
+
+/** O nome de cada papel na tela. O tipo vem do contrato: um papel novo lá obriga a escrever o nome aqui. */
+export const NOME_DO_PAPEL: Record<Papel, string> = {
+  dono: 'Dono',
+  membro: 'Membro',
+  contador: 'Contador (só sugere)',
+};
 
 /** Por que o botão fica desligado para o contador (decisão D3 da 3c-B: ele só sugere). */
 export const MOTIVO_DO_CONTADOR = 'O contador só sugere: quem muda os dados da empresa é o dono ou um membro.';
