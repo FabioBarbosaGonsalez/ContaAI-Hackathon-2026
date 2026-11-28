@@ -36,6 +36,7 @@ import {
 } from './camposDaEmpresa.tsx';
 import { Carregando, FalhaNoBloco } from './comum.tsx';
 import { AvisoDeFalha, Campo, CampoSenha, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { REGRAS_DO_DEPLOY } from './legal.ts';
 import { PortaDaConta } from './PortaDaConta.tsx';
 import {
   FRASE_DA_ALIQUOTA,
@@ -483,8 +484,9 @@ function ExcluirEmpresa({ empresa, email, aoExcluir }: { empresa: Empresa; email
     <section className="conta__secao conta__perigo" aria-labelledby="empresa-excluir">
       <h2 id="empresa-excluir">Excluir a empresa</h2>
       <p>
-        A exclusão apaga, na hora e de vez, a empresa e tudo o que ela guarda no ContaAI: o catálogo, as notas
-        importadas, os custos, os preços, os alertas e os clientes empresa. Não dá para desfazer.
+        A exclusão apaga, na hora, a empresa e tudo o que ela guarda no ContaAI: o catálogo, as notas importadas, os
+        custos, os preços, os alertas e os clientes empresa (das cópias de segurança, em até{' '}
+        {String(REGRAS_DO_DEPLOY.copiasDeSeguranca)} dias). Não dá para desfazer.
       </p>
       <p className="conta__aviso" role="note">
         {FRASE_GUARDE_AS_NOTAS} O XML das notas não fica guardado aqui: a guarda é da empresa (Ajuste SINIEF 07/05,

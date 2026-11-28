@@ -22,7 +22,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.agente.provedor import ProvedorFalhou
+from app.agente.provedor import ProvedorFalhou, ProvedorNaoConfigurado
 from app.api.mensagens import traduzir
 from app.api.registro import resumo_da_excecao
 from app.cadastro import ItemEmUso, Recusado
@@ -274,8 +274,16 @@ async def _sementes(_: Request, exc: SementesInvalidas) -> JSONResponse:
     return resposta(tipado("sementes-indisponiveis", 503, exc.mensagem))
 
 
+# A falta de configuração (o provedor ou a chave) é assunto de quem opera o servidor: o motivo vai só para o log, e quem
+# usa recebe esta frase (E6b, revisão do ADR 0020). Antes, o detail citava a variável e o arquivo de configuração.
+MENSAGEM_IA_NAO_CONFIGURADA = "O chat com IA não está configurado neste servidor."
+
+
 async def _provedor(_: Request, exc: ProvedorFalhou) -> JSONResponse:
     """Sem chave, URL nem corpo do provedor."""
+    if isinstance(exc, ProvedorNaoConfigurado):
+        log.error("chat: %s", exc.mensagem)
+        return resposta(tipado("ia-indisponivel", 503, MENSAGEM_IA_NAO_CONFIGURADA))
     return resposta(tipado("ia-indisponivel", 503, exc.mensagem))
 
 

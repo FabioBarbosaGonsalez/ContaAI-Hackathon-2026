@@ -46,3 +46,10 @@ wiki/research/
 backend/.dados/
 *.db-wal
 *.db-shm
+
+# Backups do deploy (dados das contas) e o .env do deploy
+deploy/backups/
+
+# Saídas do Playwright (E6d)
+frontend/test-results/
+frontend/playwright-report/

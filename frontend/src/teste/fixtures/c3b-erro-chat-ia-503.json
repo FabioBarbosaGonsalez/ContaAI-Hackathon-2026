@@ -2,5 +2,5 @@
   "type": "/problemas/ia-indisponivel",
   "title": "Provedor de IA indisponível",
   "status": 503,
-  "detail": "O provedor de IA 'claude' precisa de CONTAAI_LLM_CHAVE no backend/.env."
+  "detail": "O chat com IA não está configurado neste servidor."
 }

@@ -1,0 +1,112 @@
+# ContaAI no deploy (E6a): os dois motores, a API e o proxy (Caddy, com a tela). Passo a passo em deploy/LEIA-ME.md.
+#
+#   cp deploy/.env.example deploy/.env      # e preencher (o .env fica fora do git)
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+#
+# Segurança (docs/seguranca.md, "Deploy"):
+# - só o proxy publica portas; os motores (sem autenticação) ficam numa rede interna, sem saída para a internet;
+# - a API e o proxy rodam sem root, com o sistema de arquivos só de leitura (o estado fica nos volumes);
+# - nenhum container ganha privilégio novo (no-new-privileges) nem capacidade do Linux além das do Caddy.
+
+name: contaai-deploy
+
+x-endurecido: &endurecido
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  motor-rr:
+    <<: *endurecido
+    build:
+      context: ../motores/regime-regular
+    image: contaai/motor-rr:1.7.2
+    # Medido em 2026-11-28 (docs/plano-v2.1.md, E6-0): com 768 MB o golden passa; com 512 MB o RR estoura.
+    mem_limit: 1g
+    cap_drop: [ALL]
+    networks: [motores]
+
+  motor-sn:
+    <<: *endurecido
+    build:
+      context: ../motores/simples-nacional
+    image: contaai/motor-sn:1.0.2
+    mem_limit: 1g
+    cap_drop: [ALL]
+    networks: [motores]
+
+  api:
+    <<: *endurecido
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    image: contaai/api:local
+    env_file: .env
+    environment:
+      CONTAAI_MOTOR_RR_URL: http://motor-rr:8080/api
+      CONTAAI_MOTOR_SN_URL: http://motor-sn:8082/api
+      # O endereço público: o header Host (contra DNS rebinding) e a origem dos POST (ADR 0011). O 127.0.0.1 é o da
+      # checagem de saúde de dentro do container.
+      CONTAAI_HOSTS_PERMITIDOS: '["${CONTAAI_DOMINIO:?defina CONTAAI_DOMINIO no deploy/.env}", "127.0.0.1"]'
+      CONTAAI_CORS_ORIGENS: '["${CONTAAI_ORIGEM:?defina CONTAAI_ORIGEM no deploy/.env}"]'
+      # O uvicorn só lê o X-Forwarded-For de quem está na rede do proxy (a sub-rede da rede "borda", abaixo).
+      FORWARDED_ALLOW_IPS: 172.28.0.0/24
+      # O segredo do segundo fator fica cifrado no contas.db (E6b): sem a chave, o deploy não sobe.
+      CONTAAI_CHAVE_TOTP: ${CONTAAI_CHAVE_TOTP:?defina CONTAAI_CHAVE_TOTP no deploy/.env}
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    volumes:
+      - dados:/dados
+    mem_limit: 768m
+    cap_drop: [ALL]
+    networks: [motores, borda]
+    depends_on:
+      motor-rr:
+        condition: service_healthy
+      motor-sn:
+        condition: service_healthy
+
+  web:
+    <<: *endurecido
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    image: contaai/web:local
+    environment:
+      CONTAAI_ENDERECO: ${CONTAAI_ENDERECO:?defina CONTAAI_ENDERECO no deploy/.env}
+    ports:
+      - "${CONTAAI_PORTA_HTTP:-80}:80"
+      - "${CONTAAI_PORTA_HTTPS:-443}:443"
+      - "${CONTAAI_PORTA_HTTPS:-443}:443/udp"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    volumes:
+      - caddy_dados:/data
+      - caddy_config:/config
+    mem_limit: 256m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    networks: [borda]
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  motores:
+    internal: true
+  borda:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  dados:
+  caddy_dados:
+  caddy_config:

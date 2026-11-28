@@ -17,7 +17,8 @@
     "test": "vitest run",
     "contrato": "openapi-typescript ../docs/contrato/openapi.json -o src/api/esquema.gen.ts",
     "contrato:checar": "openapi-typescript ../docs/contrato/openapi.json -o src/api/esquema.gen.ts --check",
-    "seguranca": "node scripts/checar-seguranca.mjs"
+    "seguranca": "node scripts/checar-seguranca.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",

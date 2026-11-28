@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -19,6 +20,7 @@ from app.agente.provedor import ProvedorFalhou
 from app.agente.provedores.claude import MODELO_PADRAO, NAO_EXECUTADA, VERSAO_DA_API, Claude, SemCredito
 from app.agente.tipos import ChamadaFerramenta, DefinicaoFerramenta, Mensagem, Pedido, ResultadoFerramenta
 from app.api import dependencias
+from app.api.problemas import MENSAGEM_IA_NAO_CONFIGURADA
 from app.api.rotas import agente as rotas_agente
 from app.config import Configuracao, configuracao
 from app.contas.aviso_ia import TEXTO_AVISO_IA, VERSAO_AVISO_IA
@@ -365,11 +367,15 @@ def test_a_ia_fora_do_ar_nao_gasta_a_cota(ia) -> None:
     )
 
 
-def test_sem_chave_continua_503(motores_falsos) -> None:
+def test_sem_chave_continua_503_com_frase_fixa(motores_falsos, caplog: pytest.LogCaptureFixture) -> None:
+    """Quem usa não vê o nome da variável nem do arquivo de configuração; quem opera lê o motivo no log (E6b)."""
     app.dependency_overrides[configuracao] = lambda: Configuracao(modo="real", llm_provedor="claude")
     corpo = {"mensagens": [{"papel": "usuario", "texto": "oi"}], "aceiteIa": VERSAO_AVISO_IA}
-    r = TestClient(app).post("/chat", json=corpo)
-    assert r.status_code == 503 and "CONTAAI_LLM_CHAVE" in r.json()["detail"]
+    with caplog.at_level(logging.ERROR, logger="contaai"):
+        r = TestClient(app).post("/chat", json=corpo)
+    assert r.status_code == 503 and r.json()["detail"] == MENSAGEM_IA_NAO_CONFIGURADA
+    assert "CONTAAI" not in r.text and ".env" not in r.text
+    assert "CONTAAI_LLM_CHAVE" in caplog.text
 
 
 def test_a_cota_sai_junto_com_a_conta(ia) -> None:

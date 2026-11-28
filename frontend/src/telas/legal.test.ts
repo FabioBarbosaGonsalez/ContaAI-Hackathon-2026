@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TIPO_CONTA_BLOQUEADA } from './formulario.tsx';
-import { COOKIES, REGRAS_DA_CONTA, TEXTO_AVISO_IA, VERSAO_AVISO_IA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
+import {
+  COOKIES,
+  REGRAS_DA_CONTA,
+  REGRAS_DO_DEPLOY,
+  TEXTO_AVISO_IA,
+  VERSAO_AVISO_IA,
+  VERSAO_TERMOS,
+  dataDaVersao,
+} from './legal.ts';
 
 // A fonte das regras citadas nos termos e na privacidade: os arquivos do backend, lidos como texto.
 const APP = join(import.meta.dirname, '..', '..', '..', 'backend', 'app');
@@ -52,6 +60,15 @@ describe('regras da conta citadas nos termos e na privacidade', () => {
     expect(Number(constante('contas/servico.py', 'MAX_INTEGRANTES'))).toBe(REGRAS_DA_CONTA.maxIntegrantes);
     const config = readFileSync(join(APP, 'config.py'), 'utf8');
     expect(/^\s+cota_chat_por_dia: int = Field\(default=(\d+),/m.exec(config)?.[1]).toBe(String(REGRAS_DA_CONTA.perguntasPorDia));
+  });
+
+  it('as cópias de segurança e os logs citados na privacidade são os do deploy (E6)', () => {
+    const deploy = join(APP, '..', '..', 'deploy');
+    const backup = readFileSync(join(deploy, 'backup.sh'), 'utf8');
+    expect(/^MANTER=(\d+)$/m.exec(backup)?.[1]).toBe(String(REGRAS_DO_DEPLOY.copiasDeSeguranca));
+    const compose = readFileSync(join(deploy, 'compose.yml'), 'utf8');
+    expect(/^\s+max-size: (\d+)m$/m.exec(compose)?.[1]).toBe(String(REGRAS_DO_DEPLOY.mbPorArquivoDeLog));
+    expect(/^\s+max-file: "(\d+)"$/m.exec(compose)?.[1]).toBe(String(REGRAS_DO_DEPLOY.arquivosDeLog));
   });
 
   it('o tipo do 429 da conta bloqueada existe no backend (problemas.py)', () => {

@@ -1,9 +1,9 @@
 // Endereço da API (ADR 0011, L11; ADR 0015).
 //
 // A API fica em /api, no mesmo endereço da tela: no desenvolvimento e no `vite preview`, pelo proxy do Vite
-// (vite.config.ts); publicada, pelo proxy da E6. Assim, as rotas /catalogo e /contador da tela não colidem
-// com as da API, a CSP `connect-src 'self'` basta, e o cookie da sessão (SameSite=Strict, sem Domain) anda
-// junto, porque a requisição é da mesma origem.
+// (vite.config.ts); publicada, pelo Caddy do deploy (deploy/Caddyfile). Assim, as rotas /catalogo e /contador da
+// tela não colidem com as da API, a CSP `connect-src 'self'` basta, e o cookie da sessão (SameSite=Strict, sem
+// Domain) anda junto, porque a requisição é da mesma origem.
 //
 // VITE_CONTAAI_API troca o padrão. Como toda variável VITE_*, ela vai para o navegador e é pública:
 // nunca ponha segredo nela (docs/seguranca.md, regras da interface, item 4). Com um endereço de outra origem, a

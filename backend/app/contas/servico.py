@@ -25,8 +25,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from pydantic import SecretStr
+
 from app.contas import senha as regras
 from app.contas import totp
+from app.contas.cifra import Cifra, cifrado
 from app.persistencia.banco import Banco
 
 PASTA_MIGRACOES = Path(__file__).with_name("migracoes")
@@ -343,10 +346,26 @@ def _somar_falha(falhas: _Falhas, agora: datetime) -> None:
 
 
 class Contas:
-    def __init__(self, caminho: Path) -> None:
+    def __init__(self, caminho: Path, chave_totp: SecretStr | None = None) -> None:
         self.banco = Banco(caminho, PASTA_MIGRACOES)
         self.banco.migrar()
+        self._cifra = Cifra(chave_totp)
+        self._preparar_segredos()
         self._desconhecidos = _FalhasDesconhecidas()
+
+    def _preparar_segredos(self) -> None:
+        """Na subida: com a chave, cifra os segredos do segundo fator que ainda estão em texto e confere que ela
+        decifra os já cifrados. Sem a chave e com algum segredo cifrado, ou com a chave errada, a API não sobe
+        (ChaveDoSegundoFatorAusente ou ChaveDoSegundoFatorErrada), em vez de falhar na entrada de cada pessoa."""
+        with self.banco.transacao(escrita=True) as c:
+            for linha in c.execute("SELECT usuario_id, segredo FROM segundo_fator").fetchall():
+                if cifrado(linha["segredo"]):
+                    self._cifra.decifrar(linha["segredo"], linha["usuario_id"])
+                elif self._cifra.ligada:
+                    c.execute(
+                        "UPDATE segundo_fator SET segredo = ? WHERE usuario_id = ?",
+                        (self._cifra.cifrar(linha["segredo"], linha["usuario_id"]), linha["usuario_id"]),
+                    )
 
     # -- tentativas -------------------------------------------------------------------------------------
 
@@ -443,7 +462,10 @@ class Contas:
                 "INSERT INTO membros (organizacao_id, usuario_id, papel, desde) VALUES (?, ?, 'dono', ?)",
                 (organizacao_id, usuario_id, _t(agora)),
             )
-            c.execute("INSERT INTO segundo_fator (usuario_id, segredo) VALUES (?, ?)", (usuario_id, segredo))
+            c.execute(
+                "INSERT INTO segundo_fator (usuario_id, segredo) VALUES (?, ?)",
+                (usuario_id, self._cifra.cifrar(segredo, usuario_id)),
+            )
             c.execute(
                 "INSERT INTO passes (hash, usuario_id, tipo, expira_em) VALUES (?, ?, 'ativacao', ?)",
                 (_resumo(passe), usuario_id, _t(expira)),
@@ -460,7 +482,8 @@ class Contas:
             _barrar(self._falhas(c, usuario_id), agora)
             fator = c.execute("SELECT segredo, ultimo_passo FROM segundo_fator WHERE usuario_id = ?", (usuario_id,))
             linha = fator.fetchone()
-            usado = totp.conferir(linha["segredo"], codigo, agora.timestamp(), linha["ultimo_passo"])
+            segredo = self._cifra.decifrar(linha["segredo"], usuario_id)
+            usado = totp.conferir(segredo, codigo, agora.timestamp(), linha["ultimo_passo"])
             if usado is not None:
                 sessao = self._ativar(c, usuario_id, usado, codigos, agora)
         if usado is None:
@@ -531,7 +554,7 @@ class Contas:
             c.execute("DELETE FROM passes WHERE usuario_id = ?", (linha["id"],))
             c.execute(
                 "UPDATE segundo_fator SET segredo = ?, ultimo_passo = 0 WHERE usuario_id = ?",
-                (segredo, linha["id"]),
+                (self._cifra.cifrar(segredo, linha["id"]), linha["id"]),
             )
             c.execute("UPDATE usuarios SET pendente_ate = ? WHERE id = ?", (pendente_ate, linha["id"]))
             c.execute(
@@ -569,7 +592,8 @@ class Contas:
                 linha = c.execute(
                     "SELECT segredo, ultimo_passo FROM segundo_fator WHERE usuario_id = ?", (usuario_id,)
                 ).fetchone()
-                usado = totp.conferir(linha["segredo"], codigo or "", agora.timestamp(), linha["ultimo_passo"])
+                segredo = self._cifra.decifrar(linha["segredo"], usuario_id)
+                usado = totp.conferir(segredo, codigo or "", agora.timestamp(), linha["ultimo_passo"])
                 certo = usado is not None
                 if certo:
                     c.execute("UPDATE segundo_fator SET ultimo_passo = ? WHERE usuario_id = ?", (usado, usuario_id))

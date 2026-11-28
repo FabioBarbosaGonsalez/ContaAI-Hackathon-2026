@@ -18,11 +18,15 @@
 // NÃO foi verificado: a página não cita um número. O texto do aviso do chat vem do backend (app/contas/aviso_ia.py).
 //
 // Risco registrado no plano v2.1 (C2, decisão 4): o art. 9º, III e IV, e o art. 41, § 1º, pedem o contato do
-// controlador e do encarregado. A página mostra só "Equipe ContaAI", por decisão do usuário; rever antes da E6.
+// controlador e do encarregado. A página mostra só "Equipe ContaAI", por decisão do usuário (PENDENCIAS.md, P6).
+//
+// E6 (ADR 0020): os logs do servidor, as cópias de segurança e o provedor de hospedagem (operador, art. 5º, VII),
+// pendências que o ADR 0016 deixou para o deploy. As regras vêm de REGRAS_DO_DEPLOY (conferidas com deploy/ em
+// legal.test.ts). O nome do provedor fica para quando o endereço público estiver no ar (PENDENCIAS.md, U5).
 
 import { CHAVE_ARMAZENAMENTO_ESPACO } from '../sessao/espaco.ts';
 import { Link } from '../shell/navegacao.tsx';
-import { ATUALIZACAO_PRIVACIDADE, COOKIES, REGRAS_DA_CONTA as R, dataDaVersao } from './legal.ts';
+import { ATUALIZACAO_PRIVACIDADE, COOKIES, REGRAS_DA_CONTA as R, REGRAS_DO_DEPLOY as D, dataDaVersao } from './legal.ts';
 import { TextoLegal } from './TextoLegal.tsx';
 
 export function Privacidade() {
@@ -180,6 +184,11 @@ export function Privacidade() {
                 levou: sem o IP e sem dado pessoal. Um erro inesperado entra no log só com o tipo e o lugar do código
                 onde aconteceu, sem a mensagem.
               </p>
+              <p>
+                O servidor que recebe os pedidos antes da API (o proxy, que faz o HTTPS) não grava log de acesso. Os logs
+                técnicos ficam no servidor e giram por tamanho: até {D.arquivosDeLog} arquivos de {D.mbPorArquivoDeLog}{' '}
+                MB por serviço; os mais antigos são apagados.
+              </p>
             </>
           ),
         },
@@ -204,6 +213,10 @@ export function Privacidade() {
                 O ContaAI não guarda a conversa do chat: ela fica só na aba aberta do navegador e some ao recarregar a
                 página, ao trocar de empresa ou ao sair. O servidor registra só quem respondeu, quantas consultas foram
                 feitas e quanto tempo levou, sem o texto.
+              </p>
+              <p>
+                O servidor do ContaAI fica num provedor de nuvem, que guarda os dados em nome do ContaAI e só para isso
+                (operador, LGPD, art. 5º, VII). O nome do provedor entra aqui quando o endereço público estiver no ar.
               </p>
               <p>Fora isso, com ninguém.</p>
             </>
@@ -232,6 +245,11 @@ export function Privacidade() {
                 </li>
                 <li>A contagem de perguntas à IA: só a do dia; a dos dias anteriores é apagada.</li>
                 <li>O aceite do aviso do chat com IA: até você retirar o aceite ou excluir a conta.</li>
+                <li>
+                  As cópias de segurança dos bancos: uma por dia, guardadas no servidor; ficam as {D.copiasDeSeguranca}{' '}
+                  mais recentes. O que você exclui sai na hora dos dados em uso e, das cópias, em até{' '}
+                  {D.copiasDeSeguranca} dias, quando a última cópia que o tem é apagada.
+                </li>
               </ul>
             </>
           ),
@@ -253,7 +271,8 @@ export function Privacidade() {
                 </li>
                 <li>
                   excluir a empresa: em “Configurações da empresa”, no mesmo menu, com a senha e o CNPJ digitado. Só o
-                  dono da organização exclui. A exclusão apaga a empresa e os dados dela na hora;
+                  dono da organização exclui. A exclusão apaga a empresa e os dados dela na hora (e das cópias de
+                  segurança, em até {D.copiasDeSeguranca} dias);
                 </li>
                 <li>
                   retirar o aceite do chat com IA: em “Sua conta”, quando quiser, sem custo (LGPD, art. 8º, § 5º). A partir
@@ -261,7 +280,8 @@ export function Privacidade() {
                 </li>
                 <li>
                   excluir a conta: em “Sua conta”, com a senha. A exclusão apaga a conta na hora e, se ninguém mais mantiver
-                  a organização (um dono ou um membro), também a organização e os dados dela.
+                  a organização (um dono ou um membro), também a organização e os dados dela; das cópias de segurança, em
+                  até {D.copiasDeSeguranca} dias.
                 </li>
               </ul>
             </>

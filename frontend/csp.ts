@@ -10,7 +10,7 @@
 //   para outra origem (VITE_CONTAAI_API), só ela entra.
 //
 // No <meta>, o navegador ignora frame-ancestors (especificação CSP 3); essa diretiva vai só no cabeçalho
-// (vite preview e o proxy da E6).
+// (vite preview e o proxy do deploy, que a recebe de scripts/cabecalhos-do-proxy.mjs).
 //
 // Só vale no build e no `vite preview`. O servidor de desenvolvimento do Vite injeta script e estilo
 // embutidos (React Refresh e CSS), e por isso fica sem CSP.
@@ -50,7 +50,7 @@ export function politicaDeSeguranca({ api, cabecalho }: OpcoesCsp): string {
   return diretivas.map(([nome, valor]) => `${nome} ${valor}`).join('; ');
 }
 
-/** Cabeçalhos de segurança para servir a tela (vite preview; o proxy da E6 deve repetir estes). */
+/** Cabeçalhos de segurança para servir a tela (vite preview e o Caddy do deploy: scripts/cabecalhos-do-proxy.mjs). */
 export function cabecalhosDeSeguranca(api: string | undefined): Record<string, string> {
   return {
     'Content-Security-Policy': politicaDeSeguranca({ api, cabecalho: true }),

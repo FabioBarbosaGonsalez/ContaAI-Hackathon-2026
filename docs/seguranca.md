@@ -196,7 +196,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
    ```
 
    - **No build, ela vai num `<meta>`** logo depois do `charset`, antes de todo script e estilo. No `<meta>`, o navegador ignora `frame-ancestors`, que fica para o cabeçalho.
-   - **O `vite preview`** a manda como cabeçalho, com `nosniff`, `Referrer-Policy` e `X-Frame-Options`. O proxy da E6 deve repetir esses cabeçalhos (`cabecalhosDeSeguranca`).
+   - **O `vite preview`** a manda como cabeçalho, com `nosniff`, `Referrer-Policy` e `X-Frame-Options`. O Caddy do deploy repete esses cabeçalhos, gerados de `cabecalhosDeSeguranca` (`frontend/scripts/cabecalhos-do-proxy.mjs`, [ADR 0020](adr/0020-deploy.md)).
    - **`connect-src`** recebe a origem da API só se o build apontar para outra origem (`VITE_CONTAAI_API`).
    - **O servidor de desenvolvimento do Vite fica sem CSP**, porque injeta script (React Refresh) e estilo embutidos.
    - **Conferido no Chrome em 2026-11-25:**
@@ -329,19 +329,19 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
 ## Em aberto
 
 - **Sem opção resistente a phishing.** O TOTP não é resistente a phishing, e o AAL2 completo do NIST pede oferecer uma (passkey). Fica como implementação futura ([ADR 0015](adr/0015-contas.md)).
-- **O segredo do TOTP fica em texto no `contas.db`,** protegido pelo acesso ao arquivo. Cifrar fica para o deploy (E6).
+- ~~O segredo do TOTP fica em texto no `contas.db`~~ **Resolvido na E6b:** cifrado com AES-256-GCM e a chave fora do banco (`CONTAAI_CHAVE_TOTP`, obrigatória no deploy), com o id da pessoa como dado associado; os segredos antigos são cifrados na subida ([ADR 0020](adr/0020-deploy.md)). Fica em aberto a troca da chave (não há comando para decifrar e cifrar de novo).
 - **Termos do NCSC** sobre a lista de senhas comuns não verificados (a licença MIT do SecLists foi lida).
 - **Esgotar os espaços de avaliação:** criar um espaço não pede o token, para a banca testar sem combinar nada. Quem fizer muitos pedidos de IPs diferentes pode ocupar o teto (50, configurável) até eles vencerem. A demonstração compartilhada segue funcionando, e o 503 diz em quanto tempo abre vaga ([ADR 0010](adr/0010-espacos-de-avaliacao.md)).
-- **Atrás de proxy, o limite por IP vira global.** Ler `X-Forwarded-For` só de um proxy nosso fica para o deploy (E6).
-- **Deploy (E6):**
-  - volume para o SQLite;
-  - container sem root e com sistema de arquivos só de leitura;
-  - limite de corpo no proxy;
-  - `CONTAAI_DOCS_PUBLICA=false`;
-  - o domínio público em `CONTAAI_HOSTS_PERMITIDOS` e em `CONTAAI_CORS_ORIGENS`;
+- **Deploy (E6a, [ADR 0020](adr/0020-deploy.md)): resolvido em `deploy/`** e testado na máquina de desenvolvimento:
+  - o SQLite num volume, com backup (`deploy/backup.sh`);
+  - a API e o proxy sem root, com o sistema de arquivos só de leitura, `cap_drop: ALL` e `no-new-privileges`;
+  - o corpo até 2 MB no proxy (413 acima disso);
+  - `CONTAAI_DOCS_PUBLICA=false` na imagem da API;
+  - o domínio público em `CONTAAI_HOSTS_PERMITIDOS` e em `CONTAAI_CORS_ORIGENS`, a partir do `deploy/.env`;
   - HSTS e a API em `/api` no proxy;
-  - o proxy repetir os cabeçalhos da tela (`cabecalhosDeSeguranca` em `frontend/csp.ts`), com a CSP e `frame-ancestors`.
-  - o log de acesso do proxy também sem o IP e sem o caminho com o CNPJ, como o da API (etapa 7 da C3-B). Sem isso, a decisão "os logs não guardam dado pessoal" vale só para a API.
+  - os cabeçalhos da tela gerados de `cabecalhosDeSeguranca` (`frontend/csp.ts`), com a CSP e o `frame-ancestors`;
+  - o proxy sem log de acesso (sem o IP e sem o caminho com o CNPJ);
+  - o `X-Forwarded-For` lido só da rede do proxy (o uvicorn com `FORWARDED_ALLOW_IPS`); o cabeçalho falso de quem chega é descartado pelo Caddy. Atrás do Quick Tunnel (plano B), o limite por IP volta a ser global.
 - **ESLint 9 em fim de vida** (desde 2026-08-06, sem correção de segurança). Fica por decisão do usuário até o `eslint-plugin-jsx-a11y` aceitar a 10; só roda no desenvolvimento e no CI ([ADR 0012](adr/0012-fundacao-do-frontend.md)).
 - **Telemetria do FastAPI** (OpenTelemetry, no FastAPI 0.165): desligada no código. Ligar observabilidade na E6 é decisão nova, e a documentação dela diz que grava as mensagens das exceções, as pilhas e o corpo lido; sem filtro, isso contraria "os logs não guardam dado pessoal" ([ADR 0017](adr/0017-empresa-propria.md)).
 - **Custo da IA real:** os preços por token foram conferidos na página oficial ([ADR 0019](adr/0019-contador-seletor-e-chat.md)); o custo por pergunta ainda não foi medido (precisa da chave e da bateria `pytest -m llm`).

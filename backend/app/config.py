@@ -32,9 +32,9 @@ class Configuracao(BaseSettings):
     versao_sn: str = "1.0.2"
     # Origens do frontend (CORS e checagem de Origin nos POST, ADR 0011). A tela da E5 roda na porta 3000.
     cors_origens: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    # Hosts aceitos no header Host (contra DNS rebinding, ADR 0011). No deploy, o domínio público (E6).
+    # Hosts aceitos no header Host (contra DNS rebinding, ADR 0011). No deploy, o domínio público (deploy/compose.yml)
     hosts_permitidos: list[str] = ["127.0.0.1", "localhost"]
-    # /docs, /redoc e /openapi.json. O Swagger carrega scripts de uma CDN: no deploy (E6), false.
+    # /docs, /redoc e /openapi.json. O Swagger carrega scripts de uma CDN: no deploy, false (deploy/api.Dockerfile).
     docs_publica: bool = True
     tamanho_max_json_bytes: int = Field(default=1_000_000, gt=0, description="Corpo máximo das rotas JSON.")
     timeout_motores_s: float = 3.0  # /saude
@@ -85,6 +85,9 @@ class Configuracao(BaseSettings):
     limite_espacos_por_minuto: int = 5  # por IP, em POST /espacos; 0 desliga
     # Contas (C1, ADR 0015): cadastro, entrada e código, por IP. Soma-se ao contador de falhas de cada conta.
     limite_entrada_por_minuto: int = 10  # 0 desliga
+    # Chave que cifra o segredo do segundo fator no contas.db (E6b, app/contas/cifra.py). Sem ela, os segredos ficam em
+    # texto (o desenvolvimento); no deploy é obrigatória (deploy/compose.yml). Só no .env, fora do git.
+    chave_totp: SecretStr | None = Field(default=None, description="Pelo menos 32 caracteres. Nunca vai a log.")
 
     @property
     def contas_caminho(self) -> Path:
@@ -103,7 +106,7 @@ class Configuracao(BaseSettings):
             raise ValueError("Caminho vazio: remova a linha do .env para usar o padrão.")
         return valor
 
-    @field_validator("llm_modelo", "llm_chave", "llm_url", "token_demo", mode="before")
+    @field_validator("llm_modelo", "llm_chave", "llm_url", "token_demo", "chave_totp", mode="before")
     @classmethod
     def vazio_e_nao_definido(cls, valor: object) -> object:
         """CONTAAI_TOKEN_DEMO= (vazio, como no .env.example) vale como não definido, e não como token ''."""
