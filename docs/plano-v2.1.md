@@ -42,7 +42,8 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | C3b, etapas 1 a 5: o item a partir da nota (backend), as configurações da empresa, excluir a empresa e baixar os dados | PR #29, seção da C3b no ADR 0018 e revisão no ADR 0017 |
 | C3b2, etapas 6a a 10: o fornecedor no catálogo e o recibo de uma nota gravada (backend); cadastrar, alterar e arquivar o item; o item a partir da nota; os clientes empresa | PR #30, seção da C3b2 no ADR 0018 e revisão da C3b2 no ADR 0017 |
 | 3c-B: convites, contador, seletor, sugestões, o painel da carteira, o chat com o Claude (cota, consentimento e troca para o roteiro) e os termos novos | PR #32, ADR 0019 |
-| Achados do mapa da 3c-a: o papel na gravação, o novo aceite dos termos e a conta entre abas | revisão de 2026-11-28 no ADR 0019 |
+| Achados do mapa da 3c-a: o papel na gravação, o novo aceite dos termos e a conta entre abas | PR #33, revisão de 2026-11-28 no ADR 0019 |
+| 3c-a: o seletor, as pessoas da organização, o convite, o painel do contador e as sugestões | revisão da 3c-a no ADR 0019 |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
@@ -926,21 +927,22 @@ termos e a caixa do aviso do chat na tela; o texto do aviso do chat na demonstra
 
 ### 3c-a: as telas do contador, do seletor, dos convites e das sugestões, em 10 etapas
 
-Mapa e decisões validados pelo usuário em 2026-11-28. **Não começou:** espera o sinal verde. O chat na tela, a caixa
-do aviso da IA, retirar o aceite em Sua conta e o texto do aviso na demonstração ficam na 3c-b.
+Mapa e decisões validados pelo usuário em 2026-11-28. **Feita em 2026-11-28** (branch `feat/3ca-telas`, sobre o PR
+#33; [revisão no ADR 0019](adr/0019-contador-seletor-e-chat.md)). O chat na tela, a caixa do aviso da IA, retirar o
+aceite em Sua conta e o texto do aviso na demonstração ficam na 3c-b.
 
 | # | Etapa | Situação |
 |---|---|---|
-| 1 | Conferências: as 18 rotas da 3c-B no contrato, o que o backend recusa ao contador, as abas e o link do convite | a fazer |
-| 2 | As rotas de organização, convites e sugestões em `rotas.ts` (com o teste que compara com o contrato) e as ações da sessão: trocar de organização e aceitar o convite | a fazer |
+| 1 | Conferências: as 18 rotas da 3c-B no contrato, o que o backend recusa ao contador, as abas e o link do convite | Feita |
+| 2 | As rotas de organização, convites e sugestões em `rotas.ts` (com o teste que compara com o contrato) e as ações da sessão: trocar de organização e aceitar o convite | Feita |
 | 3 | O papel na tela: o que o contador vê e o que fica só com o dono | feita antes (achado 1, abaixo) |
 | 4 | O novo aceite dos termos | feita antes (achado 3, abaixo) |
-| 5 | O seletor de organização, no menu da conta: o nome, o papel e as empresas de cada uma; a troca limpa os dados da anterior e avisa as outras abas | a fazer |
-| 6 | As pessoas da organização (`/organizacao`, pelo menu da conta): integrantes, convidar (e-mail e papel), o link mostrado uma vez com copiar, pendentes e cancelar, tirar alguém, passar a posse; o membro e o contador saem | a fazer |
-| 7 | Abrir o convite (`/convite#código`): a organização e o papel, e aceitar; sem sessão, entrar ou criar a conta e voltar | a fazer |
-| 8 | O painel do contador (`/contador`): as empresas de todas as organizações; abrir uma troca de organização e vai ao Painel; na demonstração, a carteira de exemplo | a fazer |
-| 9 | As sugestões: o contador sugere preço ou classificação no Catálogo, com o motivo; o dono e o membro aceitam ou recusam na linha do item, com a contagem das pendentes no Painel | a fazer |
-| 10 | A Privacidade e os termos conferidos com as telas, testes, varredura, documentação, commit e PR, e a tela e a API abertas | a fazer |
+| 5 | O seletor de organização, no menu da conta: o nome, o papel e as empresas de cada uma; a troca limpa os dados da anterior e avisa as outras abas | Feita |
+| 6 | As pessoas da organização (`/organizacao`, pelo menu da conta): integrantes, convidar (e-mail e papel), o link mostrado uma vez com copiar, pendentes e cancelar, tirar alguém, passar a posse; o membro e o contador saem | Feita |
+| 7 | Abrir o convite (`/convite#código`): a organização e o papel, e aceitar; sem sessão, entrar ou criar a conta e voltar | Feita |
+| 8 | O painel do contador (`/contador`): as empresas de todas as organizações; abrir uma troca de organização e vai ao Painel; na demonstração, a carteira de exemplo | Feita |
+| 9 | As sugestões: o contador sugere preço ou classificação no Catálogo, com o motivo; o dono e o membro aceitam ou recusam na linha do item, com a contagem das pendentes no Painel | Feita |
+| 10 | A Privacidade e os termos conferidos com as telas, testes, varredura, documentação, commit e PR, e a tela e a API abertas | Feita |
 
 **Decisões do usuário (2026-11-28, as recomendações do mapa):**
 - **A. O link do convite:** `/convite#código`. O que vem depois do `#` não vai ao servidor nem aos logs, e a tela tira o
@@ -964,6 +966,23 @@ do aviso da IA, retirar o aceite em Sua conta e o texto do aviso na demonstraç�
 5. O código do convite só sai na resposta 201, e a API o quer no corpo: a tela monta o link (decisão A). Etapa 7.
 6. As 14 rotas de organização, convites e sugestões não estão em `rotas.ts`. Etapa 2.
 7. A tela cadastra uma empresa por organização (C3a), e o backend aceita 10 (decisão B).
+
+**Feito na 3c-a:**
+- **as rotas:** as 14 da organização e das sugestões em `rotas.ts`, conferidas com o contrato; sempre com o cookie;
+- **o seletor** no menu da conta; a troca monta a página de novo e avisa as outras abas;
+- **`/organizacao`:** integrantes, convidar, o link uma vez com copiar, pendentes e cancelar, tirar, passar a posse e
+  sair;
+- **`/convite#código`:** o código sai do endereço e fica só na memória da aba; sem sessão, entrar ou criar a conta volta
+  ao convite;
+- **`/contador`:** a carteira de todas as organizações (a de exemplo na demonstração), com "Abrir o Painel";
+- **as sugestões:** o contador sugere no Catálogo; o dono e o membro aceitam ou recusam na linha do item; a contagem no
+  Painel;
+- **a Privacidade:** onde o código do convite fica na tela.
+
+**Verificação da 3c-a:** tela com 687 testes (62 novos, com respostas gravadas da API real em modo real; 14 de 14
+mutações pegas), lint, `tsc -b`, build, `npm run seguranca`, `contrato:checar`, `npm audit` e `npm audit signatures`.
+As respostas gravadas exercitam o fluxo inteiro na API real: convidar, abrir, aceitar, a carteira, sugerir, aceitar,
+recusar e trocar de organização.
 
 **Feito antes da 3c-a** ([revisão no ADR 0019](adr/0019-contador-seletor-e-chat.md)):
 - **o papel:** `PAPEIS_QUE_EDITAM` na tela, a mesma lista do backend (conferida no teste); o motivo do botão diz que o

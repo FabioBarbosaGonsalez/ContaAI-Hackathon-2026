@@ -4,6 +4,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { ClienteApi } from '../api/cliente.ts';
 import type { SessaoConta } from './conta.ts';
+import type { GuardaDoConvite } from './convite.ts';
 import type { SessaoEspaco } from './espaco.ts';
 import type { SessaoModo } from './modo.ts';
 import type { SessaoToken } from './token.ts';
@@ -14,6 +15,8 @@ export interface Sessao {
   token: SessaoToken;
   modo: SessaoModo;
   conta: SessaoConta;
+  /** O código do convite aberto nesta aba (3c-a), só na memória. */
+  convite: GuardaDoConvite;
 }
 
 const ContextoSessao = createContext<Sessao | null>(null);

@@ -1,6 +1,11 @@
 // O menu da conta na barra (C2b, etapa 9; ADR 0016, decisão 2 da C2b): um botão com o e-mail, que abre "Sua conta",
-// as configurações da empresa (C3b, quando a conta tem empresa) e "Sair". Os detalhes e as outras ações ficam nas
-// páginas.
+// as pessoas da organização (3c-a), as configurações da empresa (C3b, quando a conta tem empresa) e "Sair". Os
+// detalhes e as outras ações ficam nas páginas.
+//
+// O seletor de organização (3c-a, decisão B): com mais de uma organização, o menu lista as outras, com o nome, o papel
+// e quantas empresas cada uma tem. Escolher uma pede POST /conta/organizacao: a sessão passa a vê-la, os dados da
+// anterior saem da tela (a chave de todo dado leva o id da organização, e o conteúdo da página é montado de novo,
+// Shell.tsx), e as outras abas são avisadas (sessao/abas.ts). A página continua a mesma.
 //
 // - É um botão que mostra e esconde uma lista (aria-expanded e aria-controls), e não um role="menu": são só um link
 //   e um botão, e o Tab percorre os dois como em qualquer página. Esc fecha e devolve o foco ao botão; clicar fora
@@ -11,10 +16,12 @@
 // - Na folha do menu do celular, o mesmo conteúdo aparece aberto, sem o botão (`naFolha`).
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { NOME_DO_PAPEL } from '../dados/empresa.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import type { Conta } from '../sessao/conta.ts';
+import type { Conta, OrganizacaoNoSeletor } from '../sessao/conta.ts';
+import { falhaDe } from '../telas/formulario.tsx';
 import { Link, navegar } from './navegacao.tsx';
-import { ROTA_DA_CONTA, ROTA_DA_EMPRESA } from './rotas.ts';
+import { ROTA_DA_CONTA, ROTA_DA_EMPRESA, ROTA_DA_ORGANIZACAO } from './rotas.ts';
 
 export const FRASE_SAIR_FALHOU = 'Não foi possível sair agora. A sessão pode continuar aberta: tente de novo.';
 
@@ -45,15 +52,96 @@ interface PropsMenu {
   aoNavegar?: () => void;
 }
 
+export const FRASE_TROCA_FALHOU = 'Não foi possível trocar de organização. Tente de novo.';
+
+/** "1 empresa", "2 empresas", "Sem empresa". */
+export function empresasEmPalavras(quantas: number): string {
+  if (quantas === 0) {
+    return 'Sem empresa';
+  }
+  return quantas === 1 ? '1 empresa' : `${String(quantas)} empresas`;
+}
+
+/** Trocar a organização da sessão (o seletor). `erro` é a frase para mostrar se o pedido falhar. */
+export function useTrocarOrganizacao(): {
+  trocar: (organizacao: string) => Promise<boolean>;
+  trocando: string | null;
+  erro: string | null;
+} {
+  const sessao = useSessao();
+  const [trocando, setTrocando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const trocar = async (organizacao: string) => {
+    setTrocando(organizacao);
+    setErro(null);
+    try {
+      await sessao.conta.trocarOrganizacao(sessao.api, organizacao);
+      return true;
+    } catch (e) {
+      setErro(falhaDe(e, FRASE_TROCA_FALHOU).texto);
+      return false;
+    } finally {
+      setTrocando(null);
+    }
+  };
+  return { trocar, trocando, erro };
+}
+
+function Seletor({ outras, aoTrocar }: { outras: readonly OrganizacaoNoSeletor[]; aoTrocar?: () => void }) {
+  const idTitulo = useId();
+  const { trocar, trocando, erro } = useTrocarOrganizacao();
+  return (
+    <div className="menu-conta__seletor">
+      <p id={idTitulo} className="menu-conta__titulo">
+        Trocar de organização
+      </p>
+      <ul className="menu-conta__lista" aria-labelledby={idTitulo}>
+        {outras.map((org) => (
+          <li key={org.id}>
+            <button
+              type="button"
+              className="menu-conta__item menu-conta__org"
+              disabled={trocando !== null}
+              onClick={() => {
+                void trocar(org.id).then((trocou) => {
+                  if (trocou) {
+                    aoTrocar?.();
+                  }
+                });
+              }}
+            >
+              <span className="menu-conta__org-nome">{trocando === org.id ? 'Trocando…' : org.nome}</span>
+              <span className="menu-conta__org-detalhe">
+                {NOME_DO_PAPEL[org.papel]} · {empresasEmPalavras(org.empresas.length)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p role="status" className="menu-conta__erro">
+        {erro}
+      </p>
+    </div>
+  );
+}
+
 function Opcoes({ conta, aoNavegar }: { conta: Conta; aoNavegar?: () => void }) {
   const { sair, saindo, erro } = useSair();
+  const outras = conta.organizacoes.filter((org) => org.id !== conta.organizacao.id);
   return (
     <>
-      <p className="menu-conta__organizacao">{conta.organizacao.nome}</p>
+      <p className="menu-conta__organizacao">
+        {conta.organizacao.nome} · {NOME_DO_PAPEL[conta.organizacao.papel]}
+      </p>
       <ul className="menu-conta__lista">
         <li>
           <Link para={ROTA_DA_CONTA.caminho} className="menu-conta__item" onClick={aoNavegar}>
             {ROTA_DA_CONTA.nome}
+          </Link>
+        </li>
+        <li>
+          <Link para={ROTA_DA_ORGANIZACAO.caminho} className="menu-conta__item" onClick={aoNavegar}>
+            {ROTA_DA_ORGANIZACAO.nome}
           </Link>
         </li>
         {conta.empresas.length > 0 && (
@@ -72,6 +160,7 @@ function Opcoes({ conta, aoNavegar }: { conta: Conta; aoNavegar?: () => void }) 
       <p role="status" className="menu-conta__erro">
         {erro}
       </p>
+      {outras.length > 0 && <Seletor outras={outras} {...(aoNavegar ? { aoTrocar: aoNavegar } : {})} />}
     </>
   );
 }

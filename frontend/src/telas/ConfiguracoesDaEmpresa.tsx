@@ -3,7 +3,7 @@
 //
 // - Só para quem entrou (PortaDaConta). A página é da conta: quem estava vendo a demonstração volta aos dados da
 //   conta ao abri-la, e as rotas /empresas levam o cookie de qualquer forma (api/rotas.ts, ROTAS_DA_EMPRESA).
-// - Os dados vêm do GET /empresas/{cnpj}. Até o seletor do 3c, a empresa é a primeira do GET /conta.
+// - Os dados vêm do GET /empresas/{cnpj}. A empresa é a primeira do GET /conta (uma por organização na tela, 3c-a).
 // - Mudar e excluir são do dono (ADR 0017, etapa 8). O membro vê os dados, sem os formulários.
 // - O PATCH leva só o que mudou (a UF e o município juntos, como o contrato pede). A resposta é a empresa nova, e a
 //   página passa a mostrá-la. As outras páginas pedem os dados de novo ao abrir.

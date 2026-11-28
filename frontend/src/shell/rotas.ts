@@ -8,6 +8,9 @@
 // - As configurações da empresa (C3b, ADR 0018): no app e fora dos destinos, pelo menu da conta e pelo Painel.
 // - Os clientes empresa (C3b2, ADR 0018): no app e fora dos destinos, pelo Regime e pelo item que não sai do
 //   catálogo. Como as páginas da barra, mostram os dados da empresa da tela (a demonstração ou a conta).
+// - As pessoas da organização (3c-a, decisão D): no app e fora dos destinos, pelo menu da conta.
+// - O convite (3c-a, decisão A): no app e fora dos destinos. Só se chega a ele pelo link `/convite#código`; o código
+//   sai do endereço na hora (sessao/convite.ts).
 //
 // Os links da tela só apontam para estes caminhos fixos: nenhum texto vindo da API vira href
 // (docs/seguranca.md, regras da interface, item 2). O tipo Caminho garante isso na compilação.
@@ -39,6 +42,10 @@ export const ROTA_DA_EMPRESA = { caminho: '/empresa', nome: 'Configurações da 
 
 export const ROTA_DOS_CLIENTES = { caminho: '/clientes', nome: 'Clientes empresa' } as const;
 
+export const ROTA_DA_ORGANIZACAO = { caminho: '/organizacao', nome: 'Pessoas da organização' } as const;
+
+export const ROTA_DO_CONVITE = { caminho: '/convite', nome: 'Convite' } as const;
+
 export type Rota = (typeof ROTAS)[number];
 export type RotaPublica = (typeof ROTAS_PUBLICAS)[number];
 export type CaminhoDoApp = Rota['caminho'];
@@ -47,10 +54,24 @@ export type CaminhoDaConta =
   | (typeof ROTA_DA_CONTA)['caminho']
   | (typeof ROTA_DO_CADASTRO)['caminho']
   | (typeof ROTA_DA_EMPRESA)['caminho'];
-export type Caminho = CaminhoDoApp | CaminhoPublico | CaminhoDaConta | (typeof ROTA_DOS_CLIENTES)['caminho'];
+export type Caminho =
+  | CaminhoDoApp
+  | CaminhoPublico
+  | CaminhoDaConta
+  | (typeof ROTA_DOS_CLIENTES)['caminho']
+  | (typeof ROTA_DA_ORGANIZACAO)['caminho']
+  | (typeof ROTA_DO_CONVITE)['caminho'];
 
 /** Onde o app começa: o primeiro destino da barra. */
 export const INICIO_DO_APP: CaminhoDoApp = '/painel';
+
+/**
+ * Para onde a tela vai depois de entrar ou de criar a conta: o convite, quando a pessoa chegou por um link de convite
+ * nesta aba (3c-a), ou o Painel.
+ */
+export function destinoDepoisDeEntrar(convitePendente: boolean): Caminho {
+  return convitePendente ? ROTA_DO_CONVITE.caminho : INICIO_DO_APP;
+}
 
 function normalizar(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '').toLowerCase() : pathname;
@@ -86,4 +107,14 @@ export function ehPaginaDoCadastro(pathname: string): boolean {
 /** O endereço atual são os clientes empresa? */
 export function ehPaginaDosClientes(pathname: string): boolean {
   return normalizar(pathname) === ROTA_DOS_CLIENTES.caminho;
+}
+
+/** O endereço atual são as pessoas da organização? */
+export function ehPaginaDaOrganizacao(pathname: string): boolean {
+  return normalizar(pathname) === ROTA_DA_ORGANIZACAO.caminho;
+}
+
+/** O endereço atual é o convite? */
+export function ehPaginaDoConvite(pathname: string): boolean {
+  return normalizar(pathname) === ROTA_DO_CONVITE.caminho;
 }

@@ -2,7 +2,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './estilo/estilo.ts';
 import { App } from './App.tsx';
-import { api, iniciarSessao, sessaoConta, sessaoEspaco, sessaoModo, sessaoToken } from './sessao/instancias.ts';
+import {
+  api,
+  guardaDoConvite,
+  iniciarSessao,
+  sessaoConta,
+  sessaoEspaco,
+  sessaoModo,
+  sessaoToken,
+} from './sessao/instancias.ts';
 
 const raiz = document.getElementById('raiz');
 if (raiz === null) {
@@ -13,6 +21,8 @@ void iniciarSessao();
 
 createRoot(raiz).render(
   <StrictMode>
-    <App sessao={{ api, espaco: sessaoEspaco, token: sessaoToken, modo: sessaoModo, conta: sessaoConta }} />
+    <App
+      sessao={{ api, espaco: sessaoEspaco, token: sessaoToken, modo: sessaoModo, conta: sessaoConta, convite: guardaDoConvite }}
+    />
   </StrictMode>,
 );

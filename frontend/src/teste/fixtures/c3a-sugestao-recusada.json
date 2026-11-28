@@ -1,0 +1,12 @@
+{
+  "id": "fcc37277b25b15d81fb24395b9dd1d2c",
+  "itemId": "item-7b620ad20907",
+  "tipo": "classificacao",
+  "valorUnitario": null,
+  "cClassTrib": "200038",
+  "motivo": "Confira o enquadramento do arroz com a nota do fornecedor.",
+  "autor": "contadora@exemplo.test",
+  "criadaEm": "2026-11-28T18:41:22.715800Z",
+  "situacao": "recusada",
+  "decididaEm": "2026-11-28T18:41:23.067787Z"
+}

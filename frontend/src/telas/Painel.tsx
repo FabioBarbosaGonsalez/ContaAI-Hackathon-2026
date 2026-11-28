@@ -9,6 +9,9 @@
 // A empresa nova, sem itens (C3a, ADR 0018): não há margem nem cálculo (o carrinho pede pelo menos um item). O Painel
 // diz isso no lugar das margens e mostra a empresa cadastrada e a última nota.
 //
+// As sugestões do contador (3c-a, decisão F): na conta, quantas estão pendentes, com o caminho ao Catálogo, onde o dono e
+// o membro aceitam ou recusam na linha do item. O contador vê quantas das dele esperam.
+//
 // Um fato, uma variável: a margem do alerta e a da linha do item saem do mesmo cálculo do backend
 // (test_tela.py::test_a_tela_refaz_a_margem_do_alerta_so_com_o_catalogo).
 
@@ -35,6 +38,7 @@ import {
   type Carrinho,
   type Catalogo,
 } from '../dados/pedidos.ts';
+import { quantasPendentes, sugestoesEmPalavras, usePapelNasSugestoes, useSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
@@ -405,6 +409,25 @@ function PainelSemItens({ catalogo }: { catalogo: Catalogo }) {
   );
 }
 
+/** A contagem das sugestões pendentes, na conta. Sem pendente (ou fora da conta), nada aparece. */
+export function SugestoesPendentes() {
+  const papel = usePapelNasSugestoes();
+  const sugestoes = useSugestoes();
+  const quantas = quantasPendentes(sugestoes.dados);
+  if (papel === 'nenhum' || quantas === 0) {
+    return null;
+  }
+  const frase =
+    papel === 'sugere'
+      ? `${sugestoesEmPalavras(quantas)} sua${quantas === 1 ? '' : 's'} ${quantas === 1 ? 'espera' : 'esperam'} o dono ou um membro decidir.`
+      : `${sugestoesEmPalavras(quantas)} do contador ${quantas === 1 ? 'espera' : 'esperam'} a decisão de quem edita a empresa.`;
+  return (
+    <p className="painel__sugestoes">
+      {frase} <Link para="/catalogo">Ver no Catálogo</Link>
+    </p>
+  );
+}
+
 export function Painel() {
   // Na empresa da conta, o caminho às configurações (C3b). A demonstração não tem configurações.
   const daConta = useEmpresaDaTela().tipo === 'conta';
@@ -448,6 +471,7 @@ export function Painel() {
 
   return (
     <Pagina titulo="Painel" {...(subtitulo ? { subtitulo } : {})} {...acao}>
+      <SugestoesPendentes />
       <div className="grade">
         {!semAlerta && (
           <BlocoAlerta

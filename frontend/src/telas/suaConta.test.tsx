@@ -91,8 +91,9 @@ describe('menu da conta na barra', () => {
     expect(botao.getAttribute('aria-expanded')).toBe('true');
     expect(painel?.hidden).toBe(false);
     const dentro = within(painel as HTMLElement);
-    expect(dentro.getByText(CONTA_DE_TESTE.organizacao.nome)).toBeDefined();
+    expect(dentro.getByText(`${CONTA_DE_TESTE.organizacao.nome} · Dono`)).toBeDefined();
     expect(dentro.getByRole('link', { name: 'Sua conta' }).getAttribute('href')).toBe('/conta');
+    expect(dentro.getByRole('link', { name: 'Pessoas da organização' }).getAttribute('href')).toBe('/organizacao');
     expect(dentro.getByRole('button', { name: 'Sair' })).toBeDefined();
   });
 

@@ -61,7 +61,7 @@ export interface PedidoDeCorrecao {
   erro: ErroMotor;
 }
 
-function OpcaoCandidata({ c, nome, atual }: { c: Candidata; nome: string; atual: boolean }) {
+export function OpcaoCandidata({ c, nome, atual }: { c: Candidata; nome: string; atual: boolean }) {
   const id = useId();
   return (
     <div className="candidata">
@@ -81,6 +81,19 @@ function OpcaoCandidata({ c, nome, atual }: { c: Candidata; nome: string; atual:
   );
 }
 
+/**
+ * As classificações válidas para a NCM do item, na data do cenário (GET /busca/ncm). Servem à correção e à sugestão
+ * do contador (3c-a): o backend só aceita uma delas.
+ */
+export function useCandidatas(item: ItemCatalogo | null | undefined, data: string) {
+  const { api } = useSessao();
+  const busca = useRecurso(item?.ncm ? `busca:${item.ncm}:${data}` : null, (sinal) =>
+    chamar(api.GET('/busca/ncm', { params: { query: { q: item?.ncm ?? '', data } }, signal: sinal })),
+  );
+  const candidatas = busca.dados?.candidatos.find((c) => c.ncm === item?.ncm)?.classificacoes ?? [];
+  return { busca, candidatas };
+}
+
 interface PropsCorrigir {
   pedido: PedidoDeCorrecao | null;
   catalogo: Catalogo;
@@ -97,10 +110,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
   const data = catalogo.cenario.operacao.data;
 
   const item = pedido?.item;
-  const busca = useRecurso(item?.ncm ? `busca:${item.ncm}:${data}` : null, (sinal) =>
-    chamar(api.GET('/busca/ncm', { params: { query: { q: item?.ncm ?? '', data } }, signal: sinal })),
-  );
-  const candidatas = busca.dados?.candidatos.find((c) => c.ncm === item?.ncm)?.classificacoes ?? [];
+  const { busca, candidatas } = useCandidatas(item, data);
 
   const fechar = () => {
     setFalha(null);

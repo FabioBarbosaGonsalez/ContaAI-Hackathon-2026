@@ -3,7 +3,8 @@
 // - No modo mock as rotas da conta respondem 501: a página diz que as contas não existem nesta instalação e não
 //   mostra formulário.
 // - Antes do /saude e do /conta, a página espera: não oferece o formulário a quem talvez já tenha entrado.
-// - Entrar e Criar conta são para quem não entrou. Quem já entrou e abre uma delas vai ao Painel da conta, com o
+// - Entrar e Criar conta são para quem não entrou. Quem já entrou e abre uma delas vai ao Painel da conta (ou ao
+//   convite que a pessoa abriu nesta aba, 3c-a), com o
 //   endereço trocado (o voltar não cai de novo na página). A exceção é `fluxoAberto`: a página acabou de entrar
 //   ou de criar a conta e ainda mostra algo que só aparece uma vez (os códigos de recuperação).
 // - Sua conta e o cadastro da empresa (C3a) são para quem entrou. Quem não entrou vê o caminho para entrar ou criar
@@ -15,7 +16,18 @@ import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useModo } from '../sessao/ganchos.ts';
 import { BotaoDemonstracao } from '../shell/demonstracao.tsx';
 import { Link, navegar } from '../shell/navegacao.tsx';
-import { INICIO_DO_APP } from '../shell/rotas.ts';
+import { destinoDepoisDeEntrar } from '../shell/rotas.ts';
+
+/**
+ * Depois de entrar ou de criar a conta: o convite, quando a pessoa chegou por um link de convite nesta aba (3c-a), ou
+ * o Painel. O endereço é trocado: o voltar não cai de novo em Entrar.
+ */
+export function useIrDepoisDeEntrar(): () => void {
+  const sessao = useSessao();
+  return () => {
+    navegar(destinoDepoisDeEntrar(sessao.convite.pendente()), { substituir: true });
+  };
+}
 
 interface PropsPorta {
   /** `visitante`: Entrar e Criar conta. `conta`: Sua conta. */
@@ -44,7 +56,7 @@ export function PortaDaConta({ exige, fluxoAberto = false, paraQue = 'ver a sua 
   useEffect(() => {
     if (irAoPainel) {
       sessao.conta.voltarParaConta();
-      navegar(INICIO_DO_APP, { substituir: true });
+      navegar(destinoDepoisDeEntrar(sessao.convite.pendente()), { substituir: true });
     }
   }, [irAoPainel, sessao]);
 

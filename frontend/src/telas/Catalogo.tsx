@@ -4,8 +4,12 @@
 // cálculo nos motores; nenhum número é refeito na tela. As ações de cada linha: explicar, alterar o preço
 // e, na linha que precisa, corrigir a classificação. Desde a C3b2: cadastrar o item e, em cada linha, alterar e
 // arquivar (CadastroDoItem.tsx).
+//
+// As sugestões do contador (3c-a, decisão F): o contador sugere o preço ou a classificação na linha do item (no lugar
+// de "Preço" e de "Corrigir", que gravariam direto); as pendentes aparecem logo abaixo da linha do item, e o dono e o
+// membro aceitam ou recusam ali (Sugestoes.tsx).
 
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { catalogoVazio, useCalculo, useCatalogo, useGravacao } from '../dados/empresa.ts';
 import { inteiro, ncm, noMeioDaFrase, porcentagem, reais } from '../dados/formatar.ts';
 import {
@@ -20,11 +24,19 @@ import {
   type ItemCatalogo,
   type Regime,
 } from '../dados/pedidos.ts';
+import {
+  pendentesDoItem,
+  usePapelNasSugestoes,
+  useSugestoes,
+  type PapelNasSugestoes,
+  type Sugestoes,
+} from '../dados/sugestoes.ts';
 import { Pagina } from '../shell/Pagina.tsx';
 import { Bloco, Carregando, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
 import { AlterarPreco, CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
+import { Sugerir, SugestoesDoItem, type PedidoDeSugestao, type TipoDaSugestao } from './Sugestoes.tsx';
 import './telas.css';
 
 const REGIMES: Regime[] = ['simples_tradicional', 'simples_hibrido'];
@@ -91,9 +103,11 @@ interface PropsLinha {
   aoAlterarPreco: () => void;
   aoAlterar: () => void;
   aoCorrigir: (() => void) | null;
+  /** O contador: "Preço" e "Corrigir" viram sugestões (3c-a). */
+  aoSugerir: ((tipo: TipoDaSugestao) => void) | null;
 }
 
-function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir }: PropsLinha) {
+function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir }: PropsLinha) {
   const margem = linha?.margemPct ?? null;
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
@@ -108,8 +122,18 @@ function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir 
       <td data-rotulo="Estado" className="tabela__estado">
         <span className={ok ? undefined : 'negativo'}>{linha ? estadoEmPalavras(linha) : '—'}</span>
         {aoCorrigir && (
-          <button type="button" className="botao-secundario tabela__corrigir" onClick={aoCorrigir}>
-            Corrigir
+          <button
+            type="button"
+            className="botao-secundario tabela__corrigir"
+            onClick={
+              aoSugerir
+                ? () => {
+                    aoSugerir('classificacao');
+                  }
+                : aoCorrigir
+            }
+          >
+            {aoSugerir ? 'Sugerir a correção' : 'Corrigir'}
           </button>
         )}
       </td>
@@ -137,9 +161,32 @@ function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir 
         <button type="button" className="botao-texto" onClick={aoExplicar}>
           Explicar
         </button>
-        <button type="button" className="botao-texto" onClick={aoAlterarPreco}>
-          Preço
-        </button>
+        {aoSugerir ? (
+          <>
+            <button
+              type="button"
+              className="botao-texto"
+              onClick={() => {
+                aoSugerir('preco');
+              }}
+            >
+              Sugerir preço
+            </button>
+            <button
+              type="button"
+              className="botao-texto"
+              onClick={() => {
+                aoSugerir('classificacao');
+              }}
+            >
+              Sugerir classificação
+            </button>
+          </>
+        ) : (
+          <button type="button" className="botao-texto" onClick={aoAlterarPreco}>
+            Preço
+          </button>
+        )}
         <button type="button" className="botao-texto" onClick={aoAlterar}>
           Alterar
         </button>
@@ -155,8 +202,12 @@ function Tabela(props: {
   aoAlterarPreco: (i: ItemCatalogo) => void;
   aoAlterar: (i: ItemCatalogo) => void;
   aoCorrigir: (p: PedidoDeCorrecao) => void;
+  sugestoes: Sugestoes | undefined;
+  papel: PapelNasSugestoes;
+  aoSugerir: (p: PedidoDeSugestao) => void;
+  aoDecidir: (frase: string) => void;
 }) {
-  const { catalogo, calculo } = props;
+  const { catalogo, calculo, papel } = props;
   const { totais } = calculo;
   return (
     <div className="tabela__moldura">
@@ -195,28 +246,50 @@ function Tabela(props: {
           {catalogo.itens.map((item) => {
             const linha = calculo.itens.find((c) => c.id === item.id);
             const erro = linha?.erros[0];
+            const pendentes = pendentesDoItem(props.sugestoes, item.id);
             return (
-              <Linha
-                key={item.id}
-                item={item}
-                linha={linha}
-                aoExplicar={() => {
-                  props.aoExplicar({ itemId: item.id, descricao: item.descricao, regime: calculo.regime });
-                }}
-                aoAlterarPreco={() => {
-                  props.aoAlterarPreco(item);
-                }}
-                aoAlterar={() => {
-                  props.aoAlterar(item);
-                }}
-                aoCorrigir={
-                  linha && erro && precisaCorrigirClassificacao(linha)
-                    ? () => {
-                        props.aoCorrigir({ item, erro });
-                      }
-                    : null
-                }
-              />
+              <Fragment key={item.id}>
+                <Linha
+                  item={item}
+                  linha={linha}
+                  aoExplicar={() => {
+                    props.aoExplicar({ itemId: item.id, descricao: item.descricao, regime: calculo.regime });
+                  }}
+                  aoAlterarPreco={() => {
+                    props.aoAlterarPreco(item);
+                  }}
+                  aoAlterar={() => {
+                    props.aoAlterar(item);
+                  }}
+                  aoCorrigir={
+                    linha && erro && precisaCorrigirClassificacao(linha)
+                      ? () => {
+                          props.aoCorrigir({ item, erro });
+                        }
+                      : null
+                  }
+                  aoSugerir={
+                    papel === 'sugere'
+                      ? (tipo) => {
+                          props.aoSugerir({ item, tipo });
+                        }
+                      : null
+                  }
+                />
+                {pendentes.length > 0 && (
+                  <tr className="tabela__sugestoes">
+                    <td colSpan={9}>
+                      <SugestoesDoItem
+                        sugestoes={pendentes}
+                        item={item}
+                        cnpj={catalogo.empresa.cnpj}
+                        papel={papel}
+                        aoDecidir={props.aoDecidir}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>
@@ -262,6 +335,9 @@ export function Catalogo() {
   const [cadastrando, setCadastrando] = useState(false);
   const [alterando, setAlterando] = useState<ItemCatalogo | null>(null);
   const [salvo, setSalvo] = useState<string | null>(null);
+  const [sugestao, setSugestao] = useState<PedidoDeSugestao | null>(null);
+  const papelNasSugestoes = usePapelNasSugestoes();
+  const sugestoes = useSugestoes();
   const idMotivo = useId();
 
   const depoisDeGravar = (frase: string) => {
@@ -314,6 +390,16 @@ export function Catalogo() {
         aoAlterarPreco={setPreco}
         aoAlterar={setAlterando}
         aoCorrigir={setCorrecao}
+        sugestoes={sugestoes.dados}
+        papel={papelNasSugestoes}
+        aoSugerir={(p) => {
+          setSalvo(null);
+          setSugestao(p);
+        }}
+        aoDecidir={(frase) => {
+          depoisDeGravar(frase);
+          sugestoes.recarregar();
+        }}
       />
     );
   }
@@ -358,6 +444,14 @@ export function Catalogo() {
         }
       >
         {corpo}
+        {papelNasSugestoes !== 'nenhum' && sugestoes.erro !== undefined && (
+          <p className="gravar__motivo catalogo__motivo" role="alert">
+            Não foi possível carregar as sugestões do contador.{' '}
+            <button type="button" className="botao-texto" onClick={sugestoes.recarregar}>
+              Tentar de novo
+            </button>
+          </p>
+        )}
         {!gravacao.pode && catalogo.dados && (
           <p id={idMotivo} className="gravar__motivo catalogo__motivo">
             {gravacao.motivo}
@@ -411,6 +505,19 @@ export function Catalogo() {
         }}
         aoGravar={catalogo.recarregar}
       />
+      {catalogo.dados && papelNasSugestoes === 'sugere' && (
+        <Sugerir
+          pedido={sugestao}
+          catalogo={catalogo.dados}
+          aoFechar={() => {
+            setSugestao(null);
+          }}
+          aoSugerido={(frase) => {
+            setSalvo(frase);
+            sugestoes.recarregar();
+          }}
+        />
+      )}
       {catalogo.dados && (
         <CorrigirClassificacao
           pedido={correcao}

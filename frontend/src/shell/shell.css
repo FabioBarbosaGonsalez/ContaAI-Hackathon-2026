@@ -338,13 +338,52 @@
   line-height: var(--altura-pequeno);
 }
 
+/* O seletor de organização (3c-a): o nome numa linha e o papel com as empresas embaixo. */
+.menu-conta__seletor {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--regua);
+}
+
+.menu-conta__titulo {
+  margin: 0;
+  padding: 0 8px 4px;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+.menu-conta__item.menu-conta__org {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 44px;
+  padding-block: 4px;
+  text-align: left;
+}
+
+.menu-conta__org-nome,
+.menu-conta__org-detalhe {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.menu-conta__org-detalhe {
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
 /* Na folha do celular: aberto, na coluna, com alvos de 44px. */
 .menu-conta--folha {
   width: 100%;
 }
 
 .menu-conta--folha .menu-conta__organizacao,
-.menu-conta--folha .menu-conta__email {
+.menu-conta--folha .menu-conta__email,
+.menu-conta--folha .menu-conta__titulo {
   padding-inline: 0;
 }
 

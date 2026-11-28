@@ -4,6 +4,7 @@ import { criarCliente, type ClienteApi } from '../api/cliente.ts';
 import { canalDoNavegador, ligarAvisoEntreAbas } from './abas.ts';
 import { carregarSessao, verificarEspaco } from './acoes.ts';
 import { SessaoConta } from './conta.ts';
+import { GuardaDoConvite } from './convite.ts';
 import { CHAVE_ARMAZENAMENTO_ESPACO, SessaoEspaco } from './espaco.ts';
 import { middlewareDaSessao } from './middleware.ts';
 import { SessaoModo } from './modo.ts';
@@ -22,6 +23,15 @@ const avisarOutrasAbas = ligarAvisoEntreAbas(canalDoNavegador(), () => {
 export const sessaoConta = new SessaoConta(avisarOutrasAbas);
 
 export const api: ClienteApi = criarCliente();
+
+// O link do convite (/convite#código): o código é lido ao abrir a página e quando só o fragmento muda (o link colado
+// numa aba que já estava no convite), e sai do endereço na hora (sessao/convite.ts). A página do convite acompanha o
+// guardião (useSyncExternalStore), e o caminho continua o mesmo.
+export const guardaDoConvite = new GuardaDoConvite();
+guardaDoConvite.lerDoEndereco(globalThis.location, globalThis.history);
+globalThis.addEventListener('hashchange', () => {
+  guardaDoConvite.lerDoEndereco(globalThis.location, globalThis.history);
+});
 api.use(middlewareDaSessao(sessaoEspaco, sessaoToken, sessaoConta));
 
 /**

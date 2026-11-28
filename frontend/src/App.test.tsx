@@ -5,6 +5,7 @@ import { AVISO_LEGAL } from './shell/aviso.ts';
 import { reiniciarFocoDePagina } from './shell/Pagina.tsx';
 import { DESCRICAO_ESPACO } from './shell/StatusSessao.tsx';
 import { ROTAS, ROTAS_PUBLICAS } from './shell/rotas.ts';
+import carteiraMock from '../../backend/app/mocks/contador-painel.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste, type Responder } from './teste/sessaoDeTeste.ts';
 
 const ID = '0123456789abcdef0123456789abcdef';
@@ -37,10 +38,15 @@ async function montar(responder: Responder, caminho = '/painel') {
 
 const barra = () => within(screen.getByRole('banner'));
 
+/** A saúde do modo mock e, no Contador (3c-a), a carteira de exemplo dos mocks do backend (lida direto de lá). */
+const comCarteira: Responder = (pedido) =>
+  new URL(pedido.url).pathname === '/contador/painel'
+    ? json(carteiraMock, 200, { 'X-ContaAI-Mock': '1' })
+    : json(SAUDE_MOCK);
+
 describe('navegação', () => {
   it('tem os cinco destinos, com a página atual marcada', async () => {
-    // Contador ainda não chama a API (entra no PR 3c); as telas com dados têm testes em src/telas.
-    await montar(() => json(SAUDE_MOCK), '/contador');
+    await montar(comCarteira, '/contador');
     const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
     expect(nav.getAllByRole('link').map((l) => l.textContent)).toEqual(ROTAS.map((r) => r.nome));
     expect(nav.getByRole('link', { name: 'Contador' }).getAttribute('aria-current')).toBe('page');
@@ -80,7 +86,7 @@ describe('navegação', () => {
   });
 
   it('aceita a barra final e maiúsculas', async () => {
-    await montar(() => json(SAUDE_MOCK), '/Contador/');
+    await montar(comCarteira, '/Contador/');
     expect(screen.getByRole('heading', { level: 1, name: 'Contador' })).toBeDefined();
   });
 

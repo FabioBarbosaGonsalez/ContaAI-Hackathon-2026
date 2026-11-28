@@ -1,7 +1,8 @@
 // As páginas da tela. Painel e Catálogo entraram no PR 3a, Regime e Notas no 3b, as páginas públicas na C2a,
-// Entrar, Criar conta e Sua conta na C2b, a primeira vez e o cadastro da empresa na C3a; Contador entra no 3c.
+// Entrar, Criar conta e Sua conta na C2b, a primeira vez e o cadastro da empresa na C3a, e o Contador na 3c-a.
 
 import { Catalogo } from '../telas/Catalogo.tsx';
+import { Contador } from '../telas/Contador.tsx';
 import { CriarConta } from '../telas/CriarConta.tsx';
 import { Entrar } from '../telas/Entrar.tsx';
 import { Inicio } from '../telas/Inicio.tsx';
@@ -16,20 +17,12 @@ import { Pagina } from './Pagina.tsx';
 import { ROTA_DO_CADASTRO, type CaminhoDoApp, type CaminhoPublico } from './rotas.ts';
 import '../telas/empresa.css';
 
-function EmConstrucao() {
-  return <p className="pagina__vazia">Esta tela entra na próxima etapa da interface.</p>;
-}
-
 export const PAGINAS: Record<CaminhoDoApp, () => React.JSX.Element> = {
   '/painel': Painel,
   '/catalogo': Catalogo,
   '/regime': Regime,
   '/notas': Notas,
-  '/contador': () => (
-    <Pagina titulo="Contador">
-      <EmConstrucao />
-    </Pagina>
-  ),
+  '/contador': Contador,
 };
 
 export const PAGINAS_PUBLICAS: Record<CaminhoPublico, () => React.JSX.Element> = {
@@ -43,7 +36,7 @@ export const PAGINAS_PUBLICAS: Record<CaminhoPublico, () => React.JSX.Element> =
 /**
  * A primeira vez da conta (C3a, ADR 0018): a organização ainda não tem empresa, e as páginas do app não têm o que
  * mostrar. A página mantém o título e diz o próximo passo, no lugar onde os dados vão aparecer (app-screens §11):
- * o dono cadastra a empresa; o membro (com os convites do 3c) fica sabendo quem cadastra.
+ * o dono cadastra a empresa; o membro e o contador (convidados, 3c-a) ficam sabendo quem cadastra.
  */
 export function PrimeiraVez({ titulo, dono }: { titulo: string; dono: boolean }) {
   return (

@@ -21,10 +21,9 @@ import { useRef, useState, type SubmitEvent } from 'react';
 import { ErroApi } from '../api/problema.ts';
 import type { Ativacao, Cadastro } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Link, navegar } from '../shell/navegacao.tsx';
+import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
-import { INICIO_DO_APP } from '../shell/rotas.ts';
-import { PortaDaConta } from './PortaDaConta.tsx';
+import { PortaDaConta, useIrDepoisDeEntrar } from './PortaDaConta.tsx';
 import { CodigosDeRecuperacao, PassoDoQr, Passos, TituloDoPasso } from './SegundoFator.tsx';
 import {
   AvisoDeFalha,
@@ -245,6 +244,7 @@ function ComoAContaEProtegida() {
 }
 
 export function CriarConta() {
+  const irDepoisDeEntrar = useIrDepoisDeEntrar();
   const [passo, setPasso] = useState<Passo>({ tipo: 'dados' });
   const atual = { dados: 0, qr: 1, codigos: 2 }[passo.tipo];
 
@@ -278,7 +278,7 @@ export function CriarConta() {
                 email={passo.email}
                 ativacao={passo.ativacao}
                 aoConcluir={() => {
-                  navegar(INICIO_DO_APP, { substituir: true });
+                  irDepoisDeEntrar();
                 }}
               />
             )}

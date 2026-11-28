@@ -123,9 +123,9 @@ da empresa; o envio à Anthropic com o consentimento; e como retirar o aceite.
 
 - O contador vê os dados da empresa do cliente: os termos e a Privacidade dizem isso.
 - Sem a chave, nada muda para quem usa: o provedor padrão continua `roteiro`.
-- **A tela ainda não tem** o seletor, os convites, as sugestões, o aviso do chat nem o chat (3c-a e 3c-b). O novo
-  aceite dos termos entrou antes da 3c-a (revisão abaixo). A Privacidade cita "Sua conta" para retirar o aceite, que a 3c-b liga.
-- As rotas de organização e de sugestões ainda não estão em `frontend/src/api/rotas.ts` (entram com as telas da 3c-a).
+- **A tela ainda não tem** o aviso do chat nem o chat (3c-b). O seletor, os convites, o painel do contador e as
+  sugestões entraram na 3c-a (revisão abaixo); o novo aceite dos termos, antes dela. A Privacidade cita "Sua conta"
+  para retirar o aceite, que a 3c-b liga.
 
 ## Pendências
 
@@ -160,3 +160,43 @@ próprio, antes da 3c-a:
 
 Os outros achados do mapa (o `/contador` vazio, o link do convite, as rotas de organização e de sugestões em
 `rotas.ts` e uma empresa por organização) são o escopo da própria 3c-a.
+
+## Revisão de 2026-11-28 (a 3c-a: as telas do contador, do seletor, dos convites e das sugestões)
+
+Decisões A a F do mapa, validadas pelo usuário. O backend não mudou.
+
+- **Rotas:** `ROTAS_DA_ORGANIZACAO` e `ROTAS_DAS_SUGESTOES` em `frontend/src/api/rotas.ts`, conferidas com as tags do
+  contrato. Elas sempre levam o cookie (`sempreComCookie`), também com a pessoa vendo a demonstração, e nunca o espaço
+  nem o token. O 401 delas é a sessão que acabou.
+- **A sessão:** `SessaoConta` ganhou `trocarOrganizacao`, `aceitarConvite`, `sairDaOrganizacao` e `transferirPosse`.
+  As três primeiras mostram a conta da resposta (token novo no cookie); a posse lê o `GET /conta` de novo. Todas avisam
+  as outras abas (o aviso da revisão anterior). O 404 da troca lê a conta de novo (a pessoa foi tirada).
+- **O seletor (decisão B):** no menu da conta, as outras organizações com o papel e quantas empresas têm. A tela
+  continua com uma empresa por organização, a primeira em ordem de CNPJ. A chave do conteúdo da página leva a última
+  organização da conta vista na aba: trocar monta a página de novo; sair não conta como troca (senão "A conta foi
+  excluída" sumiria, achado pelo teste de Sua conta). O padrão é o de react.dev, "Storing information from previous
+  renders".
+- **As pessoas da organização (decisão D):** `/organizacao`, pelo menu. O dono vê os integrantes e os convites,
+  convida (e-mail e papel), copia o link mostrado uma vez, cancela, tira alguém e passa a posse a um membro, com a
+  confirmação na linha. Os outros veem o papel e só podem sair. Com uma organização só, a página diz para excluir a
+  conta em vez de sair (a API responde 409).
+- **O convite (decisão A):** `/convite#código` (`frontend/src/sessao/convite.ts`). Sem sessão, a página pede para
+  entrar ou criar a conta com o e-mail convidado; Entrar, Criar conta e a porta das páginas voltam ao convite
+  (`destinoDepoisDeEntrar`). Com termos antigos, o novo aceite vem antes, e o código continua na aba. Aceito, a tela vai
+  ao Contador (papel contador) ou ao Painel; o 404 diz a frase da API e esquece o código.
+- **O painel do contador:** `/contador` com `GET /contador/painel`. Na conta, as empresas de todas as organizações;
+  "Abrir o Painel" troca a organização se for outra. Não dá lugar à primeira vez: o contador na própria organização,
+  sem empresa, vê as dos clientes. Na demonstração, a carteira de exemplo, e só a Distribuidora Serra Azul abre o
+  Painel.
+- **As sugestões (decisão F):** o contador sugere no Catálogo ("Sugerir preço", "Sugerir classificação" e "Sugerir a
+  correção" no lugar de "Preço" e de "Corrigir"), com o motivo; a classificação é uma das candidatas da NCM (as mesmas
+  da correção). As pendentes aparecem abaixo da linha do item; o dono e o membro aceitam ou recusam ali. O Painel conta
+  as pendentes. Fora da conta, nenhuma sugestão é pedida.
+- **Privacidade:** diz onde o código do convite fica na tela (o fragmento, a memória da aba). Os termos não mudaram.
+
+**Verificação:** a tela com 687 testes (62 novos: a sessão, o convite, as rotas, os papéis e a tela da 3c-a, com
+respostas gravadas da API real, modo real, motores RR 1.7.2 e SN 1.0.2, contas fictícias `.test`). Cada peça foi
+desfeita de propósito, e os testes falharam (14 de 14). Lint, `tsc -b`, build, `npm run seguranca`, `contrato:checar`,
+`npm audit` e `npm audit signatures` ok.
+
+**Fica para depois:** mais de uma empresa por organização na tela (o backend aceita 10); o aviso e o chat (3c-b).

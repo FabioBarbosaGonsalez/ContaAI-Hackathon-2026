@@ -21,10 +21,9 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { Ativacao, Cadastro, Entrada } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Link, navegar } from '../shell/navegacao.tsx';
+import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
-import { INICIO_DO_APP } from '../shell/rotas.ts';
-import { PortaDaConta } from './PortaDaConta.tsx';
+import { PortaDaConta, useIrDepoisDeEntrar } from './PortaDaConta.tsx';
 import { CodigosDeRecuperacao, PassoDoQr, TituloDoPasso, prazoDoPasse } from './SegundoFator.tsx';
 import {
   AvisoDeFalha,
@@ -270,6 +269,7 @@ function SegundaEtapa({ email, recebidoEm, aoEntrar, aoVencer }: PropsCodigo) {
  * aba aqui pede confirmação ao navegador, como no passo dos 10 códigos.
  */
 function NovoCodigo({ codigo, aviso }: { codigo: string; aviso: string | null }) {
+  const irDepoisDeEntrar = useIrDepoisDeEntrar();
   useEffect(() => {
     const avisar = (evento: BeforeUnloadEvent) => {
       evento.preventDefault();
@@ -295,7 +295,7 @@ function NovoCodigo({ codigo, aviso }: { codigo: string; aviso: string | null })
           type="button"
           className="botao-principal"
           onClick={() => {
-            navegar(INICIO_DO_APP, { substituir: true });
+            irDepoisDeEntrar();
           }}
         >
           Guardei o código
@@ -332,6 +332,7 @@ function SemAcesso() {
 }
 
 export function Entrar() {
+  const irDepoisDeEntrar = useIrDepoisDeEntrar();
   const [passo, setPasso] = useState<Passo>({ tipo: 'credenciais', email: '', aviso: null });
   const recomecar = (email: string) => {
     setPasso({ tipo: 'credenciais', email, aviso: FRASE_DO_PASSE_VENCIDO });
@@ -365,7 +366,7 @@ export function Entrar() {
                 }}
                 aoEntrar={({ novoCodigoRecuperacao, aviso }) => {
                   if (novoCodigoRecuperacao === null) {
-                    navegar(INICIO_DO_APP, { substituir: true });
+                    irDepoisDeEntrar();
                   } else {
                     setPasso({ tipo: 'novo-codigo', codigo: novoCodigoRecuperacao, aviso });
                   }
@@ -393,7 +394,7 @@ export function Entrar() {
                 email={passo.email}
                 ativacao={passo.ativacao}
                 aoConcluir={() => {
-                  navegar(INICIO_DO_APP, { substituir: true });
+                  irDepoisDeEntrar();
                 }}
               />
             )}

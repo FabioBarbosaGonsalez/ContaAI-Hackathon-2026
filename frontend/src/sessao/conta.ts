@@ -11,6 +11,8 @@
 //   mudam o estado da conta.
 //   Cada ação que muda quem entrou ou o que a conta alcança avisa as outras abas (`avisarOutrasAbas`, ligado em
 //   instancias.ts, sessao/abas.ts): o cookie é o mesmo em todas, e elas leem o GET /conta de novo.
+//   As ações da organização (3c-a, ADR 0019) também: trocar de organização (o seletor), aceitar um convite e sair da
+//   organização. As três trocam o token do cookie, e a resposta é a conta já na organização nova.
 //   O segredo do segundo fator e os códigos de recuperação voltam a quem chamou e não ficam aqui: o componente
 //   os guarda na memória dele, e eles somem quando a pessoa sai do passo (plano v2.1, C2b, etapa 4).
 
@@ -27,6 +29,8 @@ export type SegundaEtapa = { codigo: string } | { codigoRecuperacao: string };
 export type DadosDaEmpresa = components['schemas']['EmpresaCadastroRequisicao'];
 export type EmpresaCadastrada = components['schemas']['EmpresaResposta'];
 export type VersaoDosTermos = components['schemas']['AceitarTermosRequisicao']['termosAceitos'];
+export type Papel = Conta['organizacao']['papel'];
+export type OrganizacaoNoSeletor = Conta['organizacoes'][number];
 
 /** Depois da senha certa: o código, ou (conta pendente) o QR de novo, com o mesmo formato do cadastro. */
 export type ProximoPasso = { etapa: 'codigo'; expiraEm: string } | { etapa: 'ativacao'; cadastro: Cadastro };
@@ -360,6 +364,67 @@ export class SessaoConta {
         await this.consultar(cliente);
       }
       throw erro;
+    }
+  }
+
+  // ---- A organização (3c-a, ADR 0019). ----
+
+  /**
+   * O seletor (POST /conta/organizacao): a sessão passa a ver outra organização da pessoa. O cookie leva um token
+   * novo, e a resposta é a conta na organização escolhida: a tela mostra os dados dela (a chave de todo dado leva o
+   * id da organização, useOrigemDosDados) e avisa as outras abas. 404: a pessoa já não faz parte dela (outra aba ou
+   * o dono a tirou): a conta é lida de novo. 401: a sessão acabou (o middleware marca); 429: espera.
+   */
+  async trocarOrganizacao(cliente: ClienteApi, organizacao: string): Promise<void> {
+    try {
+      const { dados } = await chamar(cliente.POST('/conta/organizacao', { body: { organizacao } }));
+      this.substituir(dados);
+    } catch (erro) {
+      if (erro instanceof ErroApi && erro.status === 404 && this.estado.tipo === 'conectada') {
+        await this.consultar(cliente);
+      }
+      throw erro;
+    }
+  }
+
+  /**
+   * Aceita o convite (POST /convites/aceitar): a pessoa entra na organização com o papel do convite, e a sessão
+   * passa a vê-la (token novo). O código vai no corpo, nunca no endereço. 404: inexistente, usado, vencido ou de
+   * outro e-mail (a mesma frase nos quatro casos); 401: a sessão acabou; 429: espera.
+   */
+  async aceitarConvite(cliente: ClienteApi, codigo: string): Promise<Conta> {
+    const { dados } = await chamar(cliente.POST('/convites/aceitar', { body: { codigo } }));
+    this.substituir(dados);
+    return dados;
+  }
+
+  /**
+   * Sai da organização da sessão (POST /organizacao/sair). A sessão passa à organização mais antiga que sobra, e a
+   * resposta é a conta nela. 409: a última organização da pessoa, a única pessoa que a mantém, ou o único dono com
+   * outro membro (passar a posse antes).
+   */
+  async sairDaOrganizacao(cliente: ClienteApi): Promise<void> {
+    const { dados } = await chamar(cliente.POST('/organizacao/sair'));
+    this.substituir(dados);
+  }
+
+  /**
+   * Passa a posse a um membro (POST /organizacao/posse, 204). Quem passou vira membro: a conta é lida de novo (o
+   * papel muda) e as outras abas são avisadas. 404: o integrante saiu; 422: só um membro recebe a posse.
+   */
+  async transferirPosse(cliente: ClienteApi, integrante: string): Promise<void> {
+    await chamar(cliente.POST('/organizacao/posse', { body: { integrante } }));
+    this.versao += 1;
+    await this.consultar(cliente);
+    this.avisarOutrasAbas();
+  }
+
+  /** A API devolveu a conta numa organização nova: a tela passa a mostrá-la, sem outro GET /conta. */
+  private substituir(conta: Conta): void {
+    if (this.estado.tipo === 'conectada') {
+      this.versao += 1;
+      this.mudar({ tipo: 'conectada', conta, naDemo: false });
+      this.avisarOutrasAbas();
     }
   }
 

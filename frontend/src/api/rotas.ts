@@ -5,7 +5,7 @@
 // - o id do espaço não vai a rotas que não precisam dele;
 // - o token não vai a nenhuma rota fora destas;
 // - o cookie da sessão da conta só vai às rotas da conta, às da empresa da conta e, na conta, às rotas de dados
-//   (ADR 0015, ADR 0016 e ADR 0018).
+//   (ADR 0015, ADR 0016 e ADR 0018), às da organização e às das sugestões (ADR 0019).
 
 /** Chave no formato "MÉTODO /caminho", com o caminho como está no contrato. */
 type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -65,7 +65,7 @@ export const ROTAS_DA_CONTA: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
   'DELETE /sessoes',
   'POST /conta/excluir',
   'POST /conta/dados',
-  // 3c-B: os termos novos e o aviso do chat com IA. As da organização e das sugestões entram com as telas (3c-a).
+  // 3c-B: os termos novos e o aviso do chat com IA.
   'POST /conta/termos',
   'POST /conta/ia',
   'POST /conta/ia/retirar',
@@ -82,6 +82,44 @@ export const ROTAS_DA_EMPRESA: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
   'PATCH /empresas/{cnpj}',
   'POST /empresas/{cnpj}/excluir',
 ]);
+
+/**
+ * As rotas da organização (tag `organizacao` do contrato, 3c-B, ADR 0019): o seletor, os convites, os integrantes,
+ * a posse e sair. Como as da conta, só existem com a sessão e sempre levam o cookie; nenhuma aceita o espaço.
+ */
+export const ROTAS_DA_ORGANIZACAO: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
+  'POST /conta/organizacao',
+  'GET /organizacao/convites',
+  'POST /organizacao/convites',
+  'POST /organizacao/convites/{convite_id}/cancelar',
+  'POST /convites/abrir',
+  'POST /convites/aceitar',
+  'GET /organizacao/integrantes',
+  'POST /organizacao/integrantes/{integrante_id}/remover',
+  'POST /organizacao/posse',
+  'POST /organizacao/sair',
+]);
+
+/**
+ * As sugestões do contador (tag `sugestoes`, 3c-B, ADR 0019). A demonstração e os espaços não têm contador: a API lê
+ * a organização no cookie, e o header do espaço não vale. Por isso também sempre levam o cookie.
+ */
+export const ROTAS_DAS_SUGESTOES: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
+  'POST /sugestoes',
+  'GET /sugestoes',
+  'POST /sugestoes/{sugestao_id}/aceitar',
+  'POST /sugestoes/{sugestao_id}/recusar',
+]);
+
+/** A rota sempre leva o cookie da sessão, também quando a pessoa está vendo a demonstração. */
+export function sempreComCookie(chave: ChaveRota): boolean {
+  return (
+    ROTAS_DA_CONTA.has(chave) ||
+    ROTAS_DA_EMPRESA.has(chave) ||
+    ROTAS_DA_ORGANIZACAO.has(chave) ||
+    ROTAS_DAS_SUGESTOES.has(chave)
+  );
+}
 
 /**
  * Rotas com o cookie em que o 401 quer dizer "e-mail, senha ou código incorretos", e não "a sessão acabou". Quem
