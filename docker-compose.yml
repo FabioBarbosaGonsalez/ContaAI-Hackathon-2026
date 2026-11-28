@@ -1,4 +1,5 @@
-# ContaAI: motores oficiais da Receita. Backend e frontend entram no compose com o deploy (E6, ADR 0004).
+# ContaAI: motores oficiais da Receita, para o desenvolvimento. O deploy (motores, API e proxy) fica em
+# deploy/compose.yml (E6a, deploy/LEIA-ME.md).
 #
 #   docker compose up -d --build     # primeira vez: ~5 a 10 min (Maven + banco do Flyway)
 #   docker compose ps                # aguardar os dois motores "healthy"

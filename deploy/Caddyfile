@@ -1,0 +1,44 @@
+# Proxy do ContaAI no deploy (E6a): a tela (build estático do Vite) e a API em /api, no mesmo endereço.
+#
+# - HTTPS automático (Let's Encrypt) para o domínio em CONTAAI_ENDERECO. Com "localhost", o certificado é da CA
+#   interna do Caddy (só para testar na máquina). Com ":80", só HTTP: o plano B, atrás do Quick Tunnel da Cloudflare,
+#   que faz o HTTPS na frente (deploy/LEIA-ME.md).
+# - Sem a diretiva "log": o Caddy não grava log de acesso, então o IP e o caminho com o CNPJ não ficam guardados
+#   (docs/seguranca.md, "os logs não guardam dado pessoal"). O log de acesso é o da API, sem o IP (app/api/registro.py).
+# - O X-Forwarded-For de quem chega é descartado (o Caddy só confia em proxies listados em trusted_proxies, e aqui
+#   não há nenhum) e trocado pelo IP da conexão. A API só lê esse cabeçalho quando vem da rede do proxy
+#   (FORWARDED_ALLOW_IPS no deploy/compose.yml).
+
+{
+	# A API de administração do Caddy (porta 2019) fica desligada: a configuração só muda com um novo deploy.
+	admin off
+}
+
+{$CONTAAI_ENDERECO} {
+	# HSTS: o navegador passa a usar só HTTPS neste endereço por um ano. No plano B (":80"), o navegador ignora o
+	# cabeçalho numa resposta HTTP, e a Cloudflare serve o HTTPS.
+	header Strict-Transport-Security "max-age=31536000"
+	# O resto da identificação do servidor sai da resposta.
+	header -Server
+
+	# O corpo maior que a API aceita é a NF-e (1 MB, CONTAAI_TAMANHO_MAX_NFE_BYTES) dentro de um formulário.
+	request_body {
+		max_size 2MB
+	}
+
+	# A API: /api/catalogo chega a ela como /catalogo (o mesmo que o proxy do Vite, frontend/vite.config.ts).
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	# A tela: os arquivos do build, e o index.html para as rotas da tela (/painel, /catalogo...).
+	handle {
+		import /etc/caddy/cabecalhos.caddy
+		@arquivos path /assets/*
+		header @arquivos Cache-Control "public, max-age=31536000, immutable"
+		header Cache-Control "no-cache"
+		root * /srv/tela
+		try_files {path} /index.html
+		file_server
+	}
+}

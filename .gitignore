@@ -46,3 +46,6 @@ wiki/research/
 backend/.dados/
 *.db-wal
 *.db-shm
+
+# Backups do deploy (dados das contas) e o .env do deploy
+deploy/backups/

@@ -1134,6 +1134,8 @@ backend não mudou.
 
 Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em localhost para conferência.
 
+**Feito:** E6-0 (PR #36) e E6a (`deploy/`, [ADR 0020](adr/0020-deploy.md)). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
+
 **Decisões do usuário (2026-11-28):**
 - **A.** A hospedagem é escolhida depois da pesquisa da E6-0, entre as opções verificadas.
 - **B.** O banco continua no SQLite, com volume e backup. A troca para o PostgreSQL fica registrada para depois.
@@ -1161,7 +1163,7 @@ Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em loc
 | Cloudflare Quick Tunnel da máquina do usuário | [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/): "no uptime guarantee", até 200 pedidos em andamento, sem SSE, o endereço muda a cada vez, "for testing and development". | **Só plano B** para o dia da banca. O ContaAI não usa SSE, mas a URL não é estável. |
 
 **Não verificado na Oracle (antes da E6c):**
-- as imagens dos motores em ARM64: o `eclipse-temurin:25` e o driver SQLite do motor precisam de versão `arm64`; testar o build com `docker buildx` na E6a;
+- ~~as imagens dos motores em ARM64~~ **verificado na E6a, com emulação:** as duas imagens foram construídas com `docker buildx --platform linux/arm64`, e o golden passou inteiro contra elas (54 testes). A subida numa máquina ARM de verdade segue sem teste;
 - a regra de ociosidade: se basta um dos três números ou se precisam ser os três abaixo de 20%. Com 2 GB de uso em 12 GB, a memória fica abaixo de 20%; reservar menos RAM para a máquina (por exemplo, 6 GB) deixa a memória acima disso;
 - a [FAQ](https://www.oracle.com/cloud/free/faq/) devolveu 403 e não foi lida direto. Há relatos de que o limite do A1 caiu de 4 OCPU e 24 GB para 2 e 12 em 2026; a página oficial já mostra 2 e 12;
 - a falta de capacidade do A1 na região escolhida, relatada em fóruns.

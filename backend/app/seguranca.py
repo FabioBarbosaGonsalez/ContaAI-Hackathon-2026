@@ -3,9 +3,10 @@
 Sem dependência nova: janela deslizante de 60 s em memória, por processo. A tabela de IPs tem
 tamanho máximo (os mais antigos saem), para que muitos IPs diferentes não esgotem a memória.
 
-O IP é o da conexão (request.client.host). Atrás de um proxy reverso todos chegam com o IP do
-proxy: nesse caso o limite vira global, o que ainda protege o crédito de IA. Ler X-Forwarded-For
-só é seguro se o proxy for nosso e o sobrescrever (decisão da E6, no deploy).
+O IP é o da conexão (request.client.host). No deploy (ADR 0020), o uvicorn roda com --proxy-headers e troca esse IP
+pelo do X-Forwarded-For só quando a conexão vem da rede do nosso proxy (FORWARDED_ALLOW_IPS), que descarta o
+cabeçalho de quem chega. Atrás de um proxy que não é nosso, todos chegam com o IP dele e o limite vira global, o que
+ainda protege o crédito de IA.
 """
 
 from __future__ import annotations

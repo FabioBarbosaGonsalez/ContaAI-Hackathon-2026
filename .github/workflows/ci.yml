@@ -133,6 +133,12 @@ jobs:
       - name: Validar docker-compose.yml
         if: hashFiles('docker-compose.yml') != ''
         run: docker compose config --quiet
+      # O compose do deploy (E6a) com o .env de exemplo, e as imagens da API e do proxy (os motores ficam fora: o
+      # Maven deles leva minutos e eles já têm a versão fixada pelo commit da Receita).
+      - name: Validar deploy/compose.yml
+        run: cp deploy/.env.example deploy/.env && docker compose -f deploy/compose.yml --env-file deploy/.env config --quiet
+      - name: Construir as imagens da API e do proxy
+        run: docker compose -f deploy/compose.yml --env-file deploy/.env build api web
 
   # Job agregador: é o único check exigido pela proteção da main.
   ci-ok:

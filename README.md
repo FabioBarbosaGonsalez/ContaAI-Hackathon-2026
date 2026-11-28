@@ -111,6 +111,17 @@ No GitHub, o workflow **Golden** sobe os motores e roda os testes de referência
 
 No Linux e no macOS, o [Makefile](Makefile) tem atalhos para os mesmos comandos: `make motores`, `make parar`, `make api`, `make real`, `make sementes`, `make test`, `make lint`, `make tipos`, `make cobertura`, `make auditoria`, `make golden`, `make llm`, `make gravar-golden`, `make notas`, `make mocks`, `make indice`, `make openapi`, `make tela-instalar`, `make tela`, `make tela-checar` e `make tela-contrato`; a descrição de cada um está no próprio Makefile.
 
+### Deploy
+
+Os motores, a API e o proxy (Caddy, com HTTPS e a tela) numa máquina só, com Docker Compose: [deploy/LEIA-ME.md](deploy/LEIA-ME.md). Para testar na sua máquina:
+
+```bash
+cp deploy/.env.example deploy/.env
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build   # a tela em https://localhost:8443
+```
+
+O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
+
 ## Arquitetura (resumo)
 
 | Peça | Papel |

@@ -1,0 +1,20 @@
+# Contexto do build das imagens do deploy (deploy/api.Dockerfile e deploy/web.Dockerfile): só o que elas copiam.
+# Os motores têm contexto próprio (motores/*). Nada de estado, segredo ou dependência local entra na imagem.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app/
+!frontend/
+!data/demo/
+!deploy/Caddyfile
+!docs/contrato/openapi.json
+!.taste-skill/app/direction.json
+
+**/__pycache__/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/.env
+**/.env.*
+frontend/node_modules/
+frontend/dist/
