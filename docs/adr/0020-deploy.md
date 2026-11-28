@@ -135,7 +135,8 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
 
 - 12 de 12 testes passaram, em três rodadas seguidas, contra a pilha local do deploy. Lint, `tsc -b` (os testes entram
   no `tsconfig.node.json`) e a imagem do proxy construída de novo.
-- **Não verificado:** a rodada contra a URL pública (depende do deploy) e o workflow no GitHub (roda no PR).
+- O workflow "Ponta a ponta" passou no GitHub, nos PRs #39 e #40.
+- **Não verificado:** a rodada contra a URL pública (depende do deploy).
 
 ## Revisão da E6e: o checklist, a Privacidade e a varredura (2026-11-28)
 

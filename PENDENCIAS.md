@@ -20,7 +20,6 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 | P6 | **O contato do controlador e do encarregado na Privacidade.** A LGPD (art. 9º, III e IV, e art. 41, § 1º) pede esse contato; a página mostra só "Equipe ContaAI", por decisão do usuário. Nome e e-mail dos integrantes nunca entram no repositório: é preciso um contato que não seja pessoal. | Decisão do usuário. | [ADR 0016](docs/adr/0016-telas-de-entrada.md) |
 | P7 | **Mandar a mensagem aos contadores** e registrar as respostas, literais, em `docs/validacao.md` (citação no pitch só com autorização). | Contato pessoal do time. | [docs/validacao.md](docs/validacao.md) |
 | P8 | **Gravar o vídeo de 3 minutos,** com o aviso de simulação dito em voz, e ensaiar o pitch duas vezes. | A voz e a tela de uma pessoa. | [Roteiro do vídeo](docs/roteiro-do-video.md) e [roteiro do pitch](docs/pitch.md) |
-| P9 | **Aprovar e mergear os PRs da E6, nesta ordem:** #36 (mapa e hospedagem), #37 (deploy), #38 (TOTP cifrado), #39 (ponta a ponta), #40 (checklist e Privacidade) e #41 (roteiros). Cada um está empilhado sobre o anterior. A `main` exige o CI verde e a aprovação de outra pessoa do time. | Regra do repositório. | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | P10 | **Medir o custo por pergunta do chat com a IA real** (`cd backend && uv run pytest -m llm`, as 20 perguntas). | Gasta crédito da Anthropic e precisa da chave. | [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md) |
 
 ## 2. Depois da URL pública (com acesso à máquina ou à URL)

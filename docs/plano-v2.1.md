@@ -50,7 +50,7 @@ Por isso entram três etapas de contas (C1 a C3) entre o 3b e o 3c. O 3c depende
 | E6b: o segredo do TOTP cifrado e o 503 da IA com frase fixa | PR #38, revisão da E6b no ADR 0020 |
 | E6d: 12 testes de ponta a ponta com o Playwright | PR #39, revisão da E6d no ADR 0020 |
 | E6e: o checklist da seção 21, a Privacidade com os logs, as cópias e o operador, o README e a varredura | PR #40, revisão da E6e no ADR 0020 |
-| E6f: o roteiro do vídeo e o roteiro do pitch | PR da E6f, `docs/roteiro-do-video.md` e `docs/pitch.md` |
+| E6f: o roteiro do vídeo e o roteiro do pitch | PR #41, `docs/roteiro-do-video.md` e `docs/pitch.md` |
 | Varredura depois da C3: o aviso da troca de anexo em `/empresa`, os CNPJs dos testes registrados, o achado do chat para o 3c e o README em dia | PR #31, seção "Varredura depois da C3" no ADR 0018 |
 
 ## A ordem
