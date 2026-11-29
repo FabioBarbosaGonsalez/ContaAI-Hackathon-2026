@@ -118,6 +118,24 @@ def test_um_dos_dois_o_motivo_e_o_teto_de_pendentes(ana_e_bia) -> None:
     assert "sugestões pendentes" in _sugerir(bia, 409, itemId=item, valorUnitario="99")["detail"]
 
 
+def test_arquivar_o_item_fecha_as_sugestoes_pendentes_dele(ana_e_bia) -> None:
+    """Sem o item no catálogo, ninguém decidiria: a pendente não fica contando no Painel nem no teto (E1)."""
+    ana, bia = ana_e_bia
+    item = criar_item(ana)["item"]["id"]
+    outro = criar_item(ana, descricao="Outro item", codigoFornecedor="OUTRO")["item"]["id"]
+    aceita = _sugerir(bia, itemId=item, valorUnitario="7.70")
+    _ok(ana.post(f"/sugestoes/{aceita['id']}/aceitar", json={"cnpj": NUMERICO}))
+    pendente = _sugerir(bia, itemId=item, valorUnitario="8.80")
+    do_outro = _sugerir(bia, itemId=outro, valorUnitario="9.90")
+    _ok(ana.post(f"/catalogo/{item}/arquivar", json={"cnpj": NUMERICO}))
+    situacoes = {s["id"]: s for s in _ok(ana.get("/sugestoes", params={"cnpj": NUMERICO}))["sugestoes"]}
+    assert situacoes[pendente["id"]]["situacao"] == "recusada" and situacoes[pendente["id"]]["decididaEm"]
+    assert situacoes[aceita["id"]]["situacao"] == "aceita"  # a decidida fica como estava
+    assert situacoes[do_outro["id"]]["situacao"] == "pendente"  # a do outro item, também
+    r = ana.post(f"/sugestoes/{pendente['id']}/aceitar", json={"cnpj": NUMERICO})
+    assert r.status_code == 409 and r.json()["detail"] == "Esta sugestão já foi decidida."
+
+
 def test_o_contador_que_exclui_a_conta_vira_contador_que_saiu(ana_e_bia) -> None:
     ana, bia = ana_e_bia
     item = criar_item(ana)["item"]["id"]

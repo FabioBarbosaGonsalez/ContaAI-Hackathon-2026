@@ -33,7 +33,15 @@ function semVazios<T extends object>(objeto: T): T {
   return Object.fromEntries(Object.entries(objeto).filter(([, v]) => v !== null && v !== undefined)) as T;
 }
 
-/** O item do catálogo como linha do carrinho, na quantidade pedida e ao preço de venda atual. */
+/**
+ * O item do catálogo como linha do carrinho, na quantidade pedida, ao preço de venda atual e com o custo da última
+ * nota.
+ *
+ * O crédito por unidade só vai quando veio do grupo IBSCBS da nota (`fonteCredito: 'nfe'`), que é o que o contrato
+ * define para `creditoCompraUnitario`. O crédito que o motor calculou numa nota sem o grupo fica de fora: o backend o
+ * refaz sobre o custo e põe o item na premissa da hipótese. Mandar esse crédito faria o cálculo dizer que ele foi lido
+ * da nota (ADR 0014; revisão por funcionalidade, E2).
+ */
 export function linhaDoItem(item: ItemCatalogo, quantidade: string | number): ItemCarrinho {
   const linha: ItemCarrinho = {
     id: item.id,
@@ -57,7 +65,7 @@ export function linhaDoItem(item: ItemCatalogo, quantidade: string | number): It
   const custo = item.custoAtual;
   if (custo) {
     linha.custoUnitario = custo.custoUnitario;
-    if (custo.creditoCompraUnitario !== null) {
+    if (custo.fonteCredito === 'nfe' && custo.creditoCompraUnitario !== null) {
       linha.creditoCompraUnitario = custo.creditoCompraUnitario;
     }
   }
@@ -80,12 +88,8 @@ export function antesDaComparacao(catalogo: Catalogo): boolean {
 
 /**
  * A venda mensal ao cliente empresa, como o catálogo a descreve (`compraMensal`), ao preço de venda atual
- * e com o custo da última nota de cada item (teste do backend test_tela.py::entrada).
- *
- * O crédito por unidade só vai quando veio do grupo IBSCBS da nota (`fonteCredito: 'nfe'`), que é o que o
- * contrato define para `creditoCompraUnitario`. O crédito que o motor calculou numa nota sem o grupo fica
- * de fora: o backend o refaz sobre o custo e responde `fonteCredito: 'motor'`, com a hipótese impressa.
- * Mandar esse crédito faria a comparação dizer que ele foi lido da nota (ADR 0014).
+ * e com o custo da última nota de cada item (teste do backend test_tela.py::entrada). O crédito segue a regra de
+ * `linhaDoItem`: o do motor fica de fora, e o backend responde `fonteCredito: 'motor'`, com a hipótese impressa.
  *
  * Devolve null se algum item da venda não estiver no catálogo. O backend não deixa isso acontecer: confere as
  * sementes, só aceita cliente com itens do catálogo e não arquiva o item da compra de um cliente (409,
@@ -98,11 +102,7 @@ export function pedidoDeRegime(catalogo: Catalogo, cliente: ClienteB2B): PedidoD
     if (!item) {
       return null;
     }
-    const linha = linhaDoItem(item, compra.quantidade);
-    if (item.custoAtual?.fonteCredito !== 'nfe') {
-      delete linha.creditoCompraUnitario;
-    }
-    itens.push(linha);
+    itens.push(linhaDoItem(item, compra.quantidade));
   }
   return {
     ...semVazios(catalogo.cenario.operacao),

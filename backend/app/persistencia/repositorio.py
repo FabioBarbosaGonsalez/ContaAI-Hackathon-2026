@@ -407,7 +407,10 @@ class Sessao:
 
     def arquivar_item(self, cnpj: str, item_id: str, quando: datetime) -> bool:
         """O item sai do catálogo e o código do fornecedor fica livre para outro item. Custos, preços,
-        classificações e alertas ficam: são o histórico."""
+        classificações e alertas ficam: são o histórico.
+
+        As sugestões pendentes do item saem como recusadas, na mesma transação: sem o item no catálogo, ninguém teria
+        como decidi-las, e elas ficariam contando no Painel e no teto de pendentes (revisão por funcionalidade, E1)."""
         cursor = self._c.execute(
             "UPDATE itens SET arquivado_em = ? WHERE cnpj = ? AND item_id = ? AND arquivado_em IS NULL",
             (_utc(quando), cnpj, item_id),
@@ -415,6 +418,11 @@ class Sessao:
         if cursor.rowcount != 1:
             return False
         self._c.execute("DELETE FROM codigos_fornecedor WHERE cnpj = ? AND item_id = ?", (cnpj, item_id))
+        self._c.execute(
+            "UPDATE sugestoes SET situacao = 'recusada', decidida_em = ? WHERE cnpj = ? AND item_id = ? "
+            "AND situacao = 'pendente'",
+            (_utc(quando), cnpj, item_id),
+        )
         return True
 
     def _com_classificacao(self, cnpj: str, item: ItemCatalogo) -> ItemCatalogo:

@@ -94,6 +94,10 @@ conferida nos dados abertos do motor RR ao criar e de novo ao aceitar. Aceitar l
 e-mail é lido do contas.db na hora ("Contador que saiu do ContaAI" se a conta não existe mais). Teto de 50 pendentes
 por empresa (número nosso). O arquivo dos dados do cliente leva as sugestões sem o autor; o do contador não leva as
 empresas do cliente.
+- **Arquivar o item fecha as sugestões pendentes dele** como recusadas, na mesma transação (revisão por funcionalidade,
+  E1; migração 0005 do banco da organização, que fecha as que já estavam assim, com a data do arquivamento). Antes,
+  sem o item no catálogo, ninguém tinha como decidi-las na tela, e elas seguiam contando no Painel e no teto de 50. A
+  confirmação de arquivar diz isso.
 
 **O chat com a IA real.**
 - **Adaptador do Claude** (`provedores/claude.py`, httpx, sem SDK, ADR 0006): `anthropic-version: 2026-10-21`; sem

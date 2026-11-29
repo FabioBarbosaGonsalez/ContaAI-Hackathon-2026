@@ -150,6 +150,17 @@ describe('pedidos a partir do catálogo', () => {
     expect(arroz && 'creditoCompraUnitario' in linhaDoItem(arroz, 100)).toBe(false);
   });
 
+  it('o crédito que o motor calculou não vai como lido da nota, no Painel e no Catálogo (E2)', () => {
+    const doMotor: ItemCatalogo = {
+      ...ITEM,
+      custoAtual: ITEM.custoAtual && { ...ITEM.custoAtual, fonteCredito: 'motor' },
+    };
+    expect('creditoCompraUnitario' in linhaDoItem(doMotor, 100)).toBe(false);
+    const pedido = pedidoDoCatalogo({ ...CATALOGO, itens: [doMotor] }, 'simples_tradicional');
+    expect(pedido.itens[0] && 'creditoCompraUnitario' in pedido.itens[0]).toBe(false);
+    expect(pedido.itens[0]?.custoUnitario).toBe('3.05');
+  });
+
   it('o carrinho usa a operação do cenário, sem alíquota escrita na tela (P6)', () => {
     const pedido = pedidoDoCatalogo(CATALOGO, 'simples_hibrido');
     expect(pedido.regime).toBe('simples_hibrido');

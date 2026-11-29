@@ -40,6 +40,7 @@ O `GET /notas` entrou antes, num PR de backend separado (#19, revisão no ADR 00
   - O contrato define `creditoCompraUnitario` como o crédito "lido do grupo IBSCBS da NF-e". Mas o `GET /catalogo` também guarda nesse campo o crédito que o motor calculou para uma nota sem o grupo (`fonteCredito: "motor"`).
   - **Achado:** com a nota 1003 importada, mandar esse crédito fazia a comparação responder `fonteCredito: "nfe"` para o chocolate, cujo crédito não veio de nota nenhuma.
   - Por isso a tela só manda o campo quando `custoAtual.fonteCredito` é `"nfe"`. Sem ele, o backend refaz o crédito no motor e diz que refez. A diferença medida foi de 1 centavo (R$ 255,43 contra R$ 255,44), porque o motor calcula sobre a linha inteira.
+  - **Revisão por funcionalidade, E2:** a regra valia só no Regime (`pedidoDeRegime`). O Painel, o Catálogo e o contexto do chat (`pedidoDoCatalogo`) mandavam o crédito do motor como lido da nota, e a premissa do crédito calculado deixava o item de fora. A regra agora está em `linhaDoItem`, que monta toda linha de pedido.
   - **O carrinho do 3a segue mandando o crédito guardado.** É assim que a margem refeita pela tela fica igual à do alerta ("um fato, uma variável", `test_tela.py`), e o carrinho não mostra a origem do crédito.
 - **Os blocos:**
   - a **régua do crédito** (o elemento-assinatura do inventário §3): duas barras na mesma escala, com o custo líquido do cliente em tinta e o crédito que ele leva no matiz;
