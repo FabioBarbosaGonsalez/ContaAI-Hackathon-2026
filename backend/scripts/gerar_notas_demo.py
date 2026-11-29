@@ -6,8 +6,8 @@
   item e os totais são gerados pelo próprio motor RR (POST /calculadora/regime-geral e
   POST /calculadora/xml/generate?tipo=nfe) e validados no XSD oficial
   (POST /calculadora/xml/validate?tipo=nfe&subtipo=grupo) antes de gravar.
-- notas/nfe-item-sem-par.xml (2027-03-18): um item que casa, um código sem cadastro e um código
-  com NCM diferente da do cadastro, para testar os itens sem par (plano, seção 16).
+- notas/nfe-item-sem-par.xml (2027-03-16, à tarde: no dia do cenário e depois da 1002): um item que casa, um
+  código sem cadastro e um código com NCM diferente da do cadastro, para testar os itens sem par (plano, seção 16).
 - carteira/notas/*.xml: notas das outras duas empresas da carteira do contador (D1), com grupos.
 
 As notas seguem a ordem do leiaute oficial da NF-e 4.00 nos elementos incluídos, mas NÃO são
@@ -73,7 +73,7 @@ NOTAS = [
         "empresa": "distribuidora.json",
         "arquivo": "notas/nfe-item-sem-par.xml",
         "nNF": "1003",
-        "dhEmi": "2027-03-18T09:00:00-03:00",
+        "dhEmi": "2027-03-16T15:00:00-03:00",
         "grupoTributacao": False,
         "itens": [
             ("AE-CHO-90", "chocolate-barra", "400", "4.10"),
