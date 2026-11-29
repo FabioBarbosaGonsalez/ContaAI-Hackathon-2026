@@ -22,7 +22,7 @@ from app.api.dependencias import (
     exigir_permissao_para_mudar,
     so_no_modo_real,
 )
-from app.classificacao.candidatos import classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
 from app.contas.servico import SessaoAtiva
@@ -44,10 +44,6 @@ rotas = APIRouter(tags=["sugestoes"])
 
 PAPEIS_QUE_SUGEREM = frozenset({"contador"})
 RECUSA_SUGERIR = "Só o contador sugere. Quem edita a empresa muda o preço e a classificação direto."
-CLASSIFICACAO_INVALIDA = (
-    "Classificação não válida para a NCM do item nos dados abertos do motor RR. Use uma das candidatas da busca "
-    "(GET /busca/ncm)."
-)
 
 COMUNS: respostas.Respostas = {
     **respostas.SO_MODO_REAL,
@@ -91,7 +87,7 @@ async def _conferida(
         **respostas.MOTOR,
         403: {"description": "Só o contador sugere (quem edita muda direto)."},
         409: {"description": "A empresa já tem o máximo de sugestões pendentes."},
-        422: {"description": "Entrada fora do contrato, ou classificação não válida para a NCM do item."},
+        422: {"description": "Entrada fora do contrato, ou classificação fora das candidatas para a NCM do item."},
     },
 )
 async def sugerir(cfg: Cfg, da: Dados, req: SugestaoRequisicao, sessao: SessaoCookie = None) -> Sugestao:
@@ -106,7 +102,7 @@ async def sugerir(cfg: Cfg, da: Dados, req: SugestaoRequisicao, sessao: SessaoCo
         req.cClassTrib is not None
         and await _conferida(da, lido.item, lido.empresa.cenario.data, req.cClassTrib) is None
     ):
-        raise HTTPException(status_code=422, detail=CLASSIFICACAO_INVALIDA)
+        raise HTTPException(status_code=422, detail=FORA_DAS_CANDIDATAS)
     return await asyncio.to_thread(sugestoes.criar, estado.repositorio, req, quem.usuario_id, agora_utc(), _quem_e(cfg))
 
 

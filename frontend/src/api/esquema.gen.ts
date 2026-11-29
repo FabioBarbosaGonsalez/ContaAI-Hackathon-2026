@@ -173,7 +173,7 @@ export interface paths {
         /**
          * Corrigir Classificacao
          * @description Grava a classificação que o usuário confirmou (correção do REG-011 ou do VSN-047, P3). Só aceita uma
-         *     classificação válida para a NCM do item nos dados abertos do motor RR, na data do cenário da empresa;
+         *     das candidatas para a NCM do item nos dados abertos do motor RR (ADR 0003), na data do cenário da empresa;
          *     o CST é o da fundamentação oficial. Depois disso, catálogo, alertas e explicação usam a nova.
          */
         post: operations["corrigir_classificacao_catalogo__item_id__classificacao_post"];
@@ -9725,7 +9725,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Entrada fora do contrato, ou classificação não válida para a NCM do item. */
+            /** @description Entrada fora do contrato, ou classificação fora das candidatas para a NCM do item. */
             422: {
                 headers: {
                     [name: string]: unknown;

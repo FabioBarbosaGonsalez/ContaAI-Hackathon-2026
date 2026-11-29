@@ -78,7 +78,7 @@ Decisões do usuário em 2026-11-25 (todas as recomendações aceitas):
 ### Em aberto
 
 - **Esgotar os espaços.** Criar não pede token, para a banca testar sem combinar nada. Quem fizer muitos pedidos de IPs diferentes ocupa o teto até os espaços vencerem; a demonstração compartilhada segue funcionando. Se isso acontecer na demo pública, as saídas são subir o teto, exigir o token também para criar, ou limitar por IP com o IP real do proxy (E6).
-- **Atrás de proxy** (E6), o limite por IP vira global até o backend ler `X-Forwarded-For` só de um proxy nosso (pendência do ADR 0006).
+- **Atrás de proxy** (E6), o limite por IP vira global até o backend ler `X-Forwarded-For` só de um proxy nosso (pendência do ADR 0006). **Resolvido na E6a e, atrás do Quick Tunnel do plano B, no S5 da revisão por funcionalidade** ([ADR 0020](0020-deploy.md)).
 - **Vários processos** (mais de um worker do uvicorn): cada um monta o próprio modelo. A cópia é atômica e o registro é transacional, então eles não se atrapalham. A conta de 0,28 s acontece uma vez por processo.
 - **Sementes alteradas com o processo no ar** só entram no modelo na próxima subida.
 - **O `criadoEm` dos alertas** de um espaço é a hora em que o modelo foi montado, não a hora da criação do espaço. É a hora real da importação das notas iniciais, como no ADR 0008.

@@ -6,6 +6,9 @@
 - Conexão por unidade de trabalho (`transacao`): chaves estrangeiras ligadas, espera de até 5 s por
   outra escrita e `BEGIN IMMEDIATE`, para que duas importações não se cruzem.
 - Só consultas parametrizadas no repositório; nenhum texto de usuário entra no SQL.
+- O que é apagado é sobrescrito com zeros (`secure_delete`), e depois de uma exclusão pedida pela pessoa o WAL é
+  copiado para o banco e zerado (`esvaziar_wal`): o dado apagado não fica legível no arquivo (revisão por
+  funcionalidade, S4).
 """
 
 from __future__ import annotations
@@ -51,6 +54,9 @@ class Banco:
         conexao.row_factory = sqlite3.Row
         conexao.execute("PRAGMA foreign_keys = ON")
         conexao.execute(f"PRAGMA busy_timeout = {ESPERA_ESCRITA_MS}")
+        # "SQLite overwrites deleted content with zeros" (pragma.html): sem isso, a linha apagada continua no arquivo,
+        # nas páginas livres, até ser reaproveitada. Vale por conexão, então é ligado em toda conexão.
+        conexao.execute("PRAGMA secure_delete = ON")
         return conexao
 
     def migrar(self) -> list[str]:
@@ -97,6 +103,16 @@ class Banco:
         finally:
             conexao.close()
         return aplicadas_agora
+
+    def esvaziar_wal(self) -> bool:
+        """Depois de uma exclusão: copia o WAL para o banco e o zera (`wal_checkpoint(TRUNCATE)`), porque os quadros
+        antigos do WAL ainda guardam as páginas de antes da exclusão. Espera a escrita de outro acesso pelo
+        busy_timeout; se não conseguir, devolve False, e o checkpoint automático do SQLite copia o WAL depois."""
+        conexao = self._conectar()
+        try:
+            return bool(conexao.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0)
+        finally:
+            conexao.close()
 
     def copiar_para(self, destino: Banco) -> None:
         """Substitui todo o conteúdo do destino por este banco, numa operação só (API de backup do SQLite,

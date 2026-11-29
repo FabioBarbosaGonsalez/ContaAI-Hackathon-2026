@@ -46,7 +46,7 @@ def test_sementes_trazem_a_nota_1_sem_alertas(demo) -> None:
 
 
 def test_ordem_pela_emissao_e_nao_pela_importacao(demo) -> None:
-    """Importadas na ordem 1001, 1003 (18/03), 1002 (16/03): a lista segue a data da nota."""
+    """Importadas na ordem 1001, 1003 (16/03, 15h), 1002 (16/03, 9h): a lista segue a data da nota."""
     importar(nota(SEM_PAR))
     importar(nota(NOTA_2))
     assert numeros(listar()) == ["1003", "1002", "1001"]

@@ -32,7 +32,7 @@ from app.api.dependencias import (
     marcar_mock,
     so_no_modo_real,
 )
-from app.classificacao.candidatos import classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
 from app.contrato import (
@@ -179,7 +179,7 @@ async def corrigir_classificacao(
     sessao: SessaoCookie = None,
 ) -> CorrigirClassificacaoResposta:
     """Grava a classificação que o usuário confirmou (correção do REG-011 ou do VSN-047, P3). Só aceita uma
-    classificação válida para a NCM do item nos dados abertos do motor RR, na data do cenário da empresa;
+    das candidatas para a NCM do item nos dados abertos do motor RR (ADR 0003), na data do cenário da empresa;
     o CST é o da fundamentação oficial. Depois disso, catálogo, alertas e explicação usam a nova."""
     so_no_modo_real(cfg)
     estado = await asyncio.to_thread(abrir_estado, cfg, espaco, sessao)
@@ -191,8 +191,7 @@ async def corrigir_classificacao(
     if escolhida is None:
         raise HTTPException(
             status_code=422,
-            detail="Classificação não válida para a NCM do item nos dados abertos do motor RR. Use uma das "
-            "candidatas da busca (GET /busca/ncm) ou da ação de correção do chat.",
+            detail=FORA_DAS_CANDIDATAS.removesuffix(".") + " ou da ação de correção do chat.",
         )
     return await asyncio.to_thread(
         consultas.corrigir_classificacao, estado.repositorio, req.cnpj, lido.item, escolhida, agora_utc()

@@ -20,6 +20,13 @@ INTEGRAL = "000001"
 AVISO_CANDIDATOS = (
     "Candidatos para o usuário confirmar. A classificação fiscal é decisão do usuário ou do contador (P3)."
 )
+# A recusa de uma classificação fora das candidatas. Não diz "não válida para a NCM": a 200001, por exemplo, o motor
+# aceita para qualquer NCM, mas não é candidata, porque vale também para a NCM neutra (ADR 0003, achado 1).
+FORA_DAS_CANDIDATAS = (
+    "Classificação fora das candidatas para a NCM do item. Candidatas são as que, nos dados abertos do motor RR, "
+    "valem para esta NCM e não para qualquer produto, mais a tributação integral (000001). Use uma das candidatas da "
+    "busca (GET /busca/ncm)."
+)
 
 
 async def classificacoes_da_ncm(da: DadosAbertos, ncm: str, data: date) -> list[ClassificacaoCandidata]:

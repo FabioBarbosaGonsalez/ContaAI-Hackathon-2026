@@ -715,6 +715,12 @@ def test_excluir_a_conta_apaga_a_organizacao_e_o_banco(real) -> None:
     with sqlite3.connect(configuracao().contas_caminho) as b:
         for tabela in ("usuarios", "organizacoes", "membros", "sessoes", "codigos_recuperacao", "segundo_fator"):
             assert b.execute(f"SELECT count(*) FROM {tabela}").fetchone()[0] == 0, tabela  # noqa: S608
+    # Nem nos bytes do arquivo (secure_delete) nem no WAL (esvaziado depois da exclusão): revisão por funcionalidade, S4.
+    caminho = configuracao().contas_caminho
+    wal = caminho.with_name(caminho.name + "-wal")
+    assert not wal.exists() or wal.stat().st_size == 0
+    for dado in ("ana@exemplo.com.br", "Escritório da Ana"):
+        assert dado.encode() not in caminho.read_bytes(), dado
     cadastrar(navegador())  # o e-mail fica livre
 
 

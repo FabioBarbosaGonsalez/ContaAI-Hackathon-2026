@@ -101,9 +101,27 @@ services:
       api:
         condition: service_healthy
 
+  # O plano B (deploy/LEIA-ME.md): o Quick Tunnel da Cloudflare, só com `--profile tunel`. Ele abre a conexão de
+  # saída para a Cloudflare e entrega os pedidos ao proxy pela rede "borda", sem passar pelas portas da máquina. O IP
+  # fixo é o único em que o Caddy confia para ler o X-Forwarded-For (trusted_proxies no deploy/Caddyfile, S5).
+  tunel:
+    <<: *endurecido
+    image: cloudflare/cloudflared:2026.11.0
+    profiles: [tunel]
+    command: tunnel --no-autoupdate --url http://web:80
+    read_only: true
+    mem_limit: 256m
+    cap_drop: [ALL]
+    networks:
+      borda:
+        ipv4_address: 172.28.0.254
+    depends_on:
+      - web
+
 networks:
   motores:
     internal: true
+  # Os containers sem IP fixo (a API e o proxy) recebem os primeiros livres; o .254 fica para o túnel.
   borda:
     ipam:
       config:

@@ -18,7 +18,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from app.classificacao.candidatos import classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
 from app.cnpj import cnpj_valido
 from app.contas.servico import Contas
 from app.contrato import (
@@ -250,6 +250,7 @@ def excluir_empresa(repo: Repositorio, contas: Contas, organizacao_id: str, cnpj
     Sem empresa nenhuma, a organização deixa de ter contador (3c-B): ele e as sessões dele nela saem."""
     with repo.escrita() as s:
         s.apagar_empresa(cnpj)
+    repo.banco.esvaziar_wal()  # o que saiu da empresa sai também do WAL (S4)
     contas.desvincular_empresa(organizacao_id, cnpj)
     if not contas.empresas(organizacao_id):
         contas.remover_contadores(organizacao_id)
@@ -350,10 +351,7 @@ async def criar_item(
         (c for c in await classificacoes_da_ncm(da, req.ncm, data) if c.cClassTrib == req.cClassTrib), None
     )
     if escolhida is None:
-        raise Recusado(
-            "Classificação não válida para a NCM nos dados abertos do motor RR. Use uma das candidatas da busca "
-            "(GET /busca/ncm)."
-        )
+        raise Recusado(FORA_DAS_CANDIDATAS)
     fonte = (
         f"Escolhida no cadastro do item em {agora.date().isoformat()} (UTC), com a confirmação do usuário (P3): "
         f"{escolhida.cClassTrib} ({escolhida.descricao}), válida para a NCM nos dados abertos do motor RR em "
@@ -624,4 +622,5 @@ def excluir_cliente(repo: Repositorio, cnpj: str, cnpj_cliente: str, agora: date
         _empresa(s, cnpj)
         if not s.apagar_cliente_b2b(cnpj, cnpj_cliente):
             raise NaoEncontrado("Cliente não encontrado nesta empresa.")
+    repo.banco.esvaziar_wal()  # sem histórico também no WAL (S4)
     return ClienteExcluidoResposta(cnpjCliente=cnpj_cliente, excluidoEm=agora)

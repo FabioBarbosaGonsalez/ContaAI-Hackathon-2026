@@ -5,13 +5,21 @@
 #   que faz o HTTPS na frente (deploy/LEIA-ME.md).
 # - Sem a diretiva "log": o Caddy não grava log de acesso, então o IP e o caminho com o CNPJ não ficam guardados
 #   (docs/seguranca.md, "os logs não guardam dado pessoal"). O log de acesso é o da API, sem o IP (app/api/registro.py).
-# - O X-Forwarded-For de quem chega é descartado (o Caddy só confia em proxies listados em trusted_proxies, e aqui
-#   não há nenhum) e trocado pelo IP da conexão. A API só lê esse cabeçalho quando vem da rede do proxy
-#   (FORWARDED_ALLOW_IPS no deploy/compose.yml).
+# - O X-Forwarded-For de quem chega é descartado e trocado pelo IP da conexão: o Caddy só confia no proxy de
+#   trusted_proxies, o container do túnel do plano B, num IP fixo (a API e o proxy ficam com os primeiros livres da
+#   rede "borda", sem IP fixo). A API só lê esse cabeçalho quando vem da rede do proxy (FORWARDED_ALLOW_IPS no
+#   deploy/compose.yml).
+# - No plano B, a Cloudflare põe no fim do X-Forwarded-For o IP de quem se conectou a ela; o Caddy acrescenta o IP do
+#   túnel, e a API (uvicorn) fica com o último IP que não é de proxy. Assim o limite por IP continua por pessoa atrás
+#   do túnel, em vez de virar um limite só para todos (revisão por funcionalidade, S5).
 
 {
 	# A API de administração do Caddy (porta 2019) fica desligada: a configuração só muda com um novo deploy.
 	admin off
+	servers {
+		# O container "tunel" do deploy/compose.yml (perfil "tunel"). Sem o perfil, nenhum container tem esse IP.
+		trusted_proxies static 172.28.0.254/32
+	}
 }
 
 {$CONTAAI_ENDERECO} {

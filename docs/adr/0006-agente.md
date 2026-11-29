@@ -121,7 +121,7 @@ O log registra o nome, a duração e o resultado (ok ou não) de cada ferramenta
   - Rotas que chamam os motores: 120 por minuto. O `GET /saude`, que consulta a versão dos dois, entrou nelas na etapa 9 da C3-B ([ADR 0017](0017-empresa-propria.md)).
   - `GET /busca/ncm`: mais 20 por minuto, porque uma busca de NCM nova faz até cerca de 430 consultas ao motor (3 NCMs × cerca de 144 classificações).
   - A tabela de IPs tem no máximo 10 mil entradas, para que muitos IPs diferentes não esgotem a memória.
-  - O IP é o da conexão. Atrás de proxy, o limite vira global, o que ainda protege o crédito. Ler `X-Forwarded-For` fica para a E6, só com um proxy nosso.
+  - O IP é o da conexão. Atrás de proxy, o limite vira global, o que ainda protege o crédito. Ler `X-Forwarded-For` fica para a E6, só com um proxy nosso. **Resolvido na E6a** (o uvicorn só lê o cabeçalho da rede do proxy) **e, para o plano B, no S5 da revisão por funcionalidade** (o túnel num IP fixo, o único em que o Caddy confia; [ADR 0020](0020-deploy.md)).
 - **Token.** Com `CONTAAI_TOKEN_DEMO` definido, `/chat` exige o header `X-ContaAI-Token`, comparado em tempo constante; sem ele, responde 401. O CORS libera esse header.
 - **Tamanho da entrada.** Até 50 mensagens de 4.000 caracteres cada, a última do usuário, e até 200 itens no contexto.
 

@@ -42,11 +42,15 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
 8. **Limites.** O corpo vai até 2 MB no proxy (a NF-e é de até 1 MB). A memória fica em 1 GB por motor (com 768 MB o
    golden passa), 768 MB para a API e 256 MB para o Caddy.
 9. **O banco continua no SQLite** (decisão B da E6). O backup (`deploy/backup.sh`) copia cada banco com a API de backup
-   do SQLite, sem parar a API, num `.tar.gz` em `deploy/backups/` (fora do git) e guarda os 7 últimos. A restauração
+   do SQLite, sem parar a API, um por vez e no volume `/dados` (não no `/tmp` de 64 MB; S6), num `.tar.gz` em `deploy/backups/` (fora do git) e guarda os 7 últimos. A restauração
    do `LEIA-ME` foi testada.
 10. **O plano B** é a máquina do time atrás do Quick Tunnel da Cloudflare (`cloudflared`, Apache-2.0), com o Caddy em
     HTTP (`CONTAAI_ENDERECO=:80`). O endereço muda a cada vez e serve para testes; o ContaAI não usa SSE, que o Quick
-    Tunnel não aceita.
+    Tunnel não aceita. **Revisão por funcionalidade, S5 (2026-11-29):** o `cloudflared` roda como o serviço `tunel` do
+    compose (perfil `tunel`, imagem `cloudflare/cloudflared:2026.11.0`), no IP fixo `172.28.0.254`, o único em que o
+    Caddy confia para ler o `X-Forwarded-For`; assim o limite por IP continua por pessoa atrás do túnel. Antes, com o
+    `cloudflared` na máquina, todos chegavam com o mesmo IP e os limites viravam um só para todos (5 espaços por
+    minuto para a banca inteira).
 11. **O CI** valida o `deploy/compose.yml` e constrói as imagens da API e do proxy em todo PR.
 
 ## Verificação (2026-11-28, na máquina de desenvolvimento)

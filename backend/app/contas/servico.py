@@ -780,6 +780,7 @@ class Contas:
             if presa:
                 raise PosseNaoTransferida
             apagadas = self._apagar_usuario(c, sessao.usuario_id)
+        self.banco.esvaziar_wal()  # o e-mail, o hash da senha e o segredo do TOTP saem também do WAL (S4)
         return Exclusao(apagadas)
 
     def dados_da_pessoa(self, usuario_id: str, token: str) -> DadosDaPessoa:

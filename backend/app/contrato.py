@@ -27,6 +27,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 from app.cnpj import PADRAO_CNPJ
 from app.contas import aviso_ia
 from app.contas.termos import VERSAO_TERMOS, conferir_versao
+from app.motores.requisicoes import CST_IS_SEM_INCIDENCIA
 
 AVISO_LEGAL = "Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador."
 
@@ -168,7 +169,7 @@ def validar_itens_do_tradicional(itens: list[ItemEntrada] | list[ItemBase]) -> N
                 f"Item {item.id}: serviço (NBS) no Simples tradicional ainda não é suportado. O ContaAI envia ao "
                 "motor do Simples uma NF-e de mercadorias (tpDoc 55)."
             )
-        if item.impostoSeletivo is not None and item.impostoSeletivo.cst != "200":
+        if item.impostoSeletivo is not None and item.impostoSeletivo.cst != CST_IS_SEM_INCIDENCIA:
             raise ValueError(
                 f"Item {item.id}: Imposto Seletivo com incidência (CST do IS {item.impostoSeletivo.cst}) no Simples "
                 "tradicional ainda não é suportado. Só o IS sem nova incidência (CST 200, ex.: revenda 200007)."
