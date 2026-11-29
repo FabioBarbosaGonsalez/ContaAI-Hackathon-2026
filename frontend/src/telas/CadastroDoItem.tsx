@@ -625,7 +625,8 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
       <h3 id={`arquivar-${item.id}`}>Arquivar o item</h3>
       <p>
         O item sai do catálogo e dos cálculos da tela. O histórico dele (custos, preços, classificações e alertas) fica
-        guardado, e os alertas abertos dele saem das listas. Uma nota nova com o código dele passa a ficar sem par.
+        guardado, e os alertas abertos dele saem das listas. Uma nota nova com o código dele passa a ficar sem par. As
+        sugestões do contador ainda pendentes para ele saem como recusadas.
       </p>
       <p className="conta__aviso" role="note">
         Arquivar não tem volta. Para vender o item de novo, cadastre-o outra vez: o código do fornecedor fica livre.

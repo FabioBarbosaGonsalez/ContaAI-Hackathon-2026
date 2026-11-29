@@ -58,7 +58,7 @@ def test_a_0003_preserva_os_dados_e_as_cascatas(tmp_path: Path) -> None:
     assert set(contagens.values()) == {1}
 
     migrado = Banco(antes_da_0003.caminho)
-    assert migrado.migrar() == ["0003_empresa_propria.sql", "0004_sugestoes.sql"]
+    assert migrado.migrar()[:2] == ["0003_empresa_propria.sql", "0004_sugestoes.sql"]
     assert _contagens(migrado) == contagens
     with migrado.transacao() as c:
         assert c.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -115,3 +115,36 @@ def test_migracao_que_quebra_chave_estrangeira_nao_entra(tmp_path: Path) -> None
         assert c.execute("SELECT count(*) FROM filha").fetchone()[0] == 0
         assert [r[0] for r in c.execute("SELECT versao FROM schema_migrations")] == [1]
         assert c.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+
+
+def test_a_0005_fecha_as_sugestoes_pendentes_de_item_arquivado(tmp_path: Path) -> None:
+    """Revisão por funcionalidade, E1: as pendentes que ficaram órfãs antes do conserto saem como recusadas, com a
+    data do arquivamento; as de item no catálogo e as já decididas não mudam."""
+    banco = _banco_ate(tmp_path, 4)
+    with banco.transacao(escrita=True) as c:
+        c.execute("INSERT INTO empresas VALUES (?, 'Serra Azul', 'simples_tradicional', '{}', '{}')", (CNPJ,))
+        c.execute(
+            "INSERT INTO itens (cnpj, item_id, ncm, unidade, item_json, arquivado_em)"
+            " VALUES (?, ?, '10063021', 'UN', '{}', '2027-03-20T12:00:00+00:00'), (?, 'feijao-1kg', '07133319', 'UN',"
+            " '{}', NULL)",
+            (CNPJ, ITEM, CNPJ),
+        )
+        for id_, item, situacao, decidida in (
+            ("a", ITEM, "pendente", None),
+            ("b", ITEM, "aceita", "2027-03-15T12:00:00+00:00"),
+            ("c", "feijao-1kg", "pendente", None),
+        ):
+            c.execute(
+                "INSERT INTO sugestoes VALUES (?, ?, ?, 'preco', '9.90', NULL, 'x', 'autor',"
+                " '2027-03-11T12:00:00+00:00', ?, ?)",
+                (id_, CNPJ, item, situacao, decidida),
+            )
+    migrado = Banco(banco.caminho)
+    assert migrado.migrar() == ["0005_sugestoes_de_item_arquivado.sql"]
+    with migrado.transacao() as c:
+        linhas = {r["id"]: (r["situacao"], r["decidida_em"]) for r in c.execute("SELECT * FROM sugestoes")}
+    assert linhas == {
+        "a": ("recusada", "2027-03-20T12:00:00+00:00"),
+        "b": ("aceita", "2027-03-15T12:00:00+00:00"),
+        "c": ("pendente", None),
+    }

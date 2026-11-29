@@ -55,14 +55,15 @@ def item_de(cat: CatalogoResposta, item_id: str) -> ItemCatalogoEstado:
 
 
 def entrada(i: ItemCatalogoEstado, quantidade: Decimal) -> dict:
-    """O item do catálogo como a tela o manda ao carrinho: só campos que a API devolveu."""
+    """O item do catálogo como a tela o manda ao carrinho: só campos que a API devolveu. O crédito só quando veio do
+    grupo IBSCBS da nota: o do motor o backend refaz (frontend/src/dados/pedidos.ts, linhaDoItem; E2)."""
     corpo = i.model_dump(
         mode="json", include={"id", "descricao", "ncm", "nbs", "cst", "cClassTrib", "impostoSeletivo", "unidade"}
     )
     corpo |= {"quantidade": str(quantidade), "valorUnitario": str(i.precoVenda)}
     if i.custoAtual is not None:
         corpo["custoUnitario"] = str(i.custoAtual.custoUnitario)
-        if i.custoAtual.creditoCompraUnitario is not None:
+        if i.custoAtual.fonteCredito == "nfe" and i.custoAtual.creditoCompraUnitario is not None:
             corpo["creditoCompraUnitario"] = str(i.custoAtual.creditoCompraUnitario)
     return corpo
 
@@ -296,7 +297,12 @@ def test_migracao_0002_preserva_os_precos_e_as_regras(tmp_path: Path) -> None:
             " VALUES ('36817420000113', 'a', '27.90', '2027-03-01T03:00:00+00:00', 'semente')"
         )
     # A 0003 (C3-B) vem junto: um banco da 0001 recebe todas as que faltam, em ordem.
-    assert Banco(caminho).migrar() == ["0002_tela.sql", "0003_empresa_propria.sql", "0004_sugestoes.sql"]
+    assert Banco(caminho).migrar() == [
+        "0002_tela.sql",
+        "0003_empresa_propria.sql",
+        "0004_sugestoes.sql",
+        "0005_sugestoes_de_item_arquivado.sql",
+    ]
     with sqlite3.connect(caminho) as c:
         assert c.execute("SELECT valor_unitario, origem FROM precos").fetchall() == [("27.90", "semente")]
         with pytest.raises(sqlite3.IntegrityError, match="não se altera"):
