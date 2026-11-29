@@ -62,6 +62,10 @@ class Configuracao(BaseSettings):
     # Teto de tokens de saída por resposta do provedor. No Claude 5.5 o raciocínio conta neste teto: com 1024, a
     # resposta podia ser cortada antes do texto (3c-B).
     llm_max_tokens: int = 4096
+    # Teto de caracteres da conversa que vai à IA (revisão por funcionalidade, S2). O pedido aceita até 50 mensagens de
+    # 4000 caracteres (200 mil, uns 50 mil tokens de entrada em cada rodada); passou do teto, as mensagens mais antigas
+    # ficam de fora. Número nosso; a última mensagem do usuário vai sempre.
+    llm_max_caracteres_conversa: int = Field(default=16000, ge=4000)
     # Claude (3c-B, ADR 0019). O esforço controla o quanto o modelo pensa (e gasta); "medium" é o ponto de partida da
     # documentação para tool use em várias etapas. Os fallbacks do servidor só entram numa recusa do modelo e podem
     # cobrar a tarifa de outro modelo: desligados (decisão do usuário, 2026-11-28). O cache do prompt fica ligado.
@@ -73,6 +77,9 @@ class Configuracao(BaseSettings):
     # o chat responde pelo roteiro (sem IA e sem custo). 0 desliga a IA real nesse grupo.
     cota_chat_por_dia: int = Field(default=10, ge=0)
     cota_chat_demo_por_dia: int = Field(default=10, ge=0)  # 10 até medir o custo por pergunta (2026-11-28)
+    # O teto do dia de todo mundo junto (contas, demonstração e espaços; revisão por funcionalidade, S2): criar conta é
+    # grátis, e a cota por conta sozinha não segura o gasto. Número nosso, até medir o custo por pergunta (P10).
+    cota_chat_total_por_dia: int = Field(default=50, ge=0)
 
     # Proteção da demo pública (ADR 0006): o provedor de IA custa dinheiro e cada pergunta chama os motores.
     token_demo: SecretStr | None = Field(

@@ -253,10 +253,12 @@ class Api:
 
     def __init__(self) -> None:
         self.chamadas = 0
+        self.corpos: list[dict[str, Any]] = []
         self.resposta: Callable[[], httpx.Response] = lambda: httpx.Response(200, json=_texto("Resposta da IA."))
 
     def handler(self, r: httpx.Request) -> httpx.Response:
         self.chamadas += 1
+        self.corpos.append(json.loads(r.content))
         return self.resposta()
 
 
@@ -334,6 +336,60 @@ def test_a_demonstracao_soma_um_teto_so(ia) -> None:
         "roteiro",
     ]
     assert api.chamadas == 2
+
+
+def test_o_teto_do_dia_soma_todo_mundo(ia) -> None:
+    """Criar conta é grátis: contas novas não passam do teto somado do dia (revisão por funcionalidade, S2)."""
+    api, relogio = ia
+    cfg = app.dependency_overrides[configuracao]().model_copy(update={"cota_chat_total_por_dia": 4})
+    app.dependency_overrides[configuracao] = lambda: cfg
+    ana, bia = com_ia(relogio), com_ia(relogio, "bia@exemplo.com.br")
+    vistas = [_chat(ana), _chat(ana), _chat(bia)]
+    assert [(v["provedor"], v["perguntasRestantes"]) for v in vistas] == [("claude", 2), ("claude", 1), ("claude", 1)]
+    ultima = _chat(TestClient(app))  # a demonstração entra no mesmo teto
+    assert (ultima["provedor"], ultima["perguntasRestantes"]) == ("claude", 0)
+    caio = com_ia(relogio, "caio@exemplo.com.br")  # uma conta nova, com a cota dela inteira, e o teto acabou
+    assert (_chat(caio)["avisoIa"], _chat(bia)["avisoIa"]) == (AVISO_SEM_COTA, AVISO_SEM_COTA)
+    assert api.chamadas == 4
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        # As recusas não contam: nem no total, nem na conta do Caio.
+        assert tuple(c.execute("SELECT sum(perguntas), count(*) FROM uso_do_chat_total").fetchone()) == (4, 1)
+        assert c.execute("SELECT count(*) FROM uso_do_chat WHERE perguntas > 0").fetchone()[0] == 2
+
+
+def test_o_grupo_sem_cota_nao_gasta_o_teto_do_dia(ia) -> None:
+    _, relogio = ia
+    ana = com_ia(relogio)
+    for _ in range(5):  # 3 da cota da Ana e 2 recusadas
+        _chat(ana)
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        assert tuple(c.execute("SELECT sum(perguntas), count(*) FROM uso_do_chat_total").fetchone()) == (3, 1)
+
+
+def test_a_ia_que_falha_devolve_a_pergunta_ao_teto_do_dia(ia) -> None:
+    api, relogio = ia
+    api.resposta = lambda: httpx.Response(
+        529, json={"type": "error", "error": {"type": "overloaded_error", "message": "x"}}
+    )
+    _chat(com_ia(relogio))
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        assert c.execute("SELECT coalesce(sum(perguntas), 0) FROM uso_do_chat_total").fetchone()[0] == 0
+
+
+def test_a_conversa_longa_vai_recortada_a_ia(ia) -> None:
+    """50 mensagens de 4000 caracteres não vão inteiras: só as recentes que cabem no teto (S2)."""
+    api, relogio = ia
+    mensagens = [
+        {"papel": "usuario" if i % 2 == 0 else "assistente", "texto": f"{i:02d}" + "x" * 3998} for i in range(49)
+    ]
+    corpo = {"mensagens": mensagens, "aceiteIa": VERSAO_AVISO_IA}
+    assert com_ia(relogio).post("/chat", json=corpo).status_code == 200
+    enviadas = api.corpos[0]["messages"]
+    assert sum(
+        len(m["content"]) if isinstance(m["content"], str) else len(m["content"][0]["text"]) for m in enviadas
+    ) <= (configuracao().llm_max_caracteres_conversa)
+    assert enviadas[0]["role"] == "user" and enviadas[-1]["content"].startswith("48")
+    assert len(enviadas) == 3  # 16000 caracteres: cabem 4, e o recorte começa numa do usuário
 
 
 def test_sem_credito_o_roteiro_responde_sem_insistir_e_a_pergunta_nao_conta(ia) -> None:

@@ -37,6 +37,7 @@ from app.contrato import (
     ChatResposta,
     ClassificacaoCandidata,
     ErroMotor,
+    MensagemChat,
     Premissa,
 )
 from app.motores.cliente import FalhaMotor
@@ -194,10 +195,27 @@ def _simulacao(rastro: Rastro) -> tuple[bool, str | None, list[Premissa]]:
     return simulado, aviso, premissas
 
 
+def _recorte(req: ChatRequisicao, teto: int) -> list[MensagemChat]:
+    """As mensagens mais recentes que cabem em `teto` caracteres (revisão por funcionalidade, S2): o custo de cada
+    pergunta não cresce com a conversa. A última (do usuário, pelo contrato) vai sempre; o recorte começa numa mensagem
+    do usuário, como a API do provedor pede."""
+    escolhidas: list[MensagemChat] = []
+    total = 0
+    for m in reversed(req.mensagens):
+        if escolhidas and total + len(m.texto) > teto:
+            break
+        escolhidas.append(m)
+        total += len(m.texto)
+    escolhidas.reverse()
+    while escolhidas[0].papel != "usuario":
+        escolhidas.pop(0)
+    return escolhidas
+
+
 async def responder_chat(req: ChatRequisicao, provedor: ProvedorLLM, cfg: Configuracao, amb: Ambiente) -> ChatResposta:
     inicio = time.perf_counter()
     sistema = instrucoes(req.contexto)
-    mensagens = [Mensagem(papel=m.papel, texto=m.texto) for m in req.mensagens]
+    mensagens = [Mensagem(papel=m.papel, texto=m.texto) for m in _recorte(req, cfg.llm_max_caracteres_conversa)]
     rastro = Rastro()
     verificacao_final: Literal["aprovada", "resposta_segura"] = "aprovada"
     try:

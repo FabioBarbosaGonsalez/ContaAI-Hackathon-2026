@@ -19,7 +19,7 @@ Os dois motores, a API e o proxy (Caddy, com a tela) numa máquina só, com Dock
    - Liberar as portas 80 e 443 (TCP) na rede da máquina e no firewall do sistema.
    - Não fazer upgrade para conta paga.
 2. **O nome.** Um subdomínio grátis no DuckDNS (por exemplo, `contaai-demo.duckdns.org`) apontando para o IP público da máquina.
-3. **Os segredos,** só no `deploy/.env` do servidor: a chave que cifra o segredo do segundo fator (`CONTAAI_CHAVE_TOTP`, obrigatória; guardar uma cópia fora do servidor), o token da demonstração e, se o chat for usar a IA real, a chave do Claude.
+3. **Os segredos,** só no `deploy/.env` do servidor: a chave que cifra o segredo do segundo fator (`CONTAAI_CHAVE_TOTP`, obrigatória; guardar uma cópia fora do servidor), o token da demonstração (`CONTAAI_TOKEN_DEMO`, também obrigatório: sem ele, o deploy não sobe) e, se o chat for usar a IA real, a chave do Claude.
 
 **Não verificado:** os nomes das telas e das opções no painel da Oracle (este passo a passo não os cita), se o IP público da máquina grátis muda ao reiniciar e o build dos motores em ARM64 (`docker buildx`) até o fim numa máquina ARM.
 
