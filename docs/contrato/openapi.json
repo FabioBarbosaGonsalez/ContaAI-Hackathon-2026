@@ -1134,7 +1134,7 @@
           "notas"
         ],
         "summary": "Corrigir Classificacao",
-        "description": "Grava a classificação que o usuário confirmou (correção do REG-011 ou do VSN-047, P3). Só aceita uma\nclassificação válida para a NCM do item nos dados abertos do motor RR, na data do cenário da empresa;\no CST é o da fundamentação oficial. Depois disso, catálogo, alertas e explicação usam a nova.",
+        "description": "Grava a classificação que o usuário confirmou (correção do REG-011 ou do VSN-047, P3). Só aceita uma\ndas candidatas para a NCM do item nos dados abertos do motor RR (ADR 0003), na data do cenário da empresa;\no CST é o da fundamentação oficial. Depois disso, catálogo, alertas e explicação usam a nova.",
         "operationId": "corrigir_classificacao_catalogo__item_id__classificacao_post",
         "parameters": [
           {
@@ -6752,7 +6752,7 @@
             }
           },
           "422": {
-            "description": "Entrada fora do contrato, ou classificação não válida para a NCM do item.",
+            "description": "Entrada fora do contrato, ou classificação fora das candidatas para a NCM do item.",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -8,7 +8,8 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from app.api.dependencias import RECUSA_EDICAO
-from app.api.rotas.sugestoes import CLASSIFICACAO_INVALIDA, RECUSA_SUGERIR
+from app.api.rotas.sugestoes import RECUSA_SUGERIR
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS
 from app.main import app
 from app.sugestoes import AUTOR_QUE_SAIU, MAX_PENDENTES
 from tests import test_organizacao
@@ -66,7 +67,7 @@ def test_a_classificacao_sugerida_passa_pelos_dados_abertos(ana_e_bia) -> None:
         "/sugestoes",
         json={"cnpj": NUMERICO, "itemId": item, "cClassTrib": "999999", "motivo": "Confira a classificação."},
     )
-    assert r.status_code == 422 and r.json()["detail"] == CLASSIFICACAO_INVALIDA
+    assert r.status_code == 422 and r.json()["detail"] == FORA_DAS_CANDIDATAS
     feita = _sugerir(bia, itemId=item, cClassTrib="000001")
     _ok(ana.post(f"/sugestoes/{feita['id']}/aceitar", json={"cnpj": NUMERICO}))
     assert _catalogo(ana)[item]["cClassTrib"] == "000001"

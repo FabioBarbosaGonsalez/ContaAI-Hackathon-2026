@@ -18,7 +18,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from app.classificacao.candidatos import classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
 from app.cnpj import cnpj_valido
 from app.contas.servico import Contas
 from app.contrato import (
@@ -350,10 +350,7 @@ async def criar_item(
         (c for c in await classificacoes_da_ncm(da, req.ncm, data) if c.cClassTrib == req.cClassTrib), None
     )
     if escolhida is None:
-        raise Recusado(
-            "Classificação não válida para a NCM nos dados abertos do motor RR. Use uma das candidatas da busca "
-            "(GET /busca/ncm)."
-        )
+        raise Recusado(FORA_DAS_CANDIDATAS)
     fonte = (
         f"Escolhida no cadastro do item em {agora.date().isoformat()} (UTC), com a confirmação do usuário (P3): "
         f"{escolhida.cClassTrib} ({escolhida.descricao}), válida para a NCM nos dados abertos do motor RR em "

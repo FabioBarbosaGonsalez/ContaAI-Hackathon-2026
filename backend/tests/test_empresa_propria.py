@@ -400,8 +400,8 @@ def _organizacao(c: TestClient) -> str:
     [
         ({"ncm": "99999999"}, "NCM não encontrada"),
         ({"ncm": "22030000"}, "Imposto Seletivo"),
-        ({"cClassTrib": "200003"}, "Classificação não válida"),  # vale para o arroz, não para o chocolate
-        ({"cClassTrib": "900001"}, "Classificação não válida"),  # só de serviço
+        ({"cClassTrib": "200003"}, "Classificação fora das candidatas"),  # vale para o arroz, não para o chocolate
+        ({"cClassTrib": "900001"}, "Classificação fora das candidatas"),  # só de serviço
         ({"cnpjFornecedor": "71604258000156"}, "CNPJ do fornecedor inválido"),  # o fictício, fora da demo
     ],
 )
