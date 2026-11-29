@@ -153,7 +153,7 @@ def _valor_is_sn(linha: Linha) -> str:
     if linha.valorImpostoSeletivo is not None:
         return f"{linha.valorImpostoSeletivo:.2f}"
     is_item = linha.item.impostoSeletivo
-    if is_item is None or is_item.cst == "200":
+    if is_item is None or is_item.cst == CST_IS_SEM_INCIDENCIA:
         # Sem IS, ou IS sem nova incidência (CST 200, ex.: revenda 200007): o motor SN exige "0.00".
         return "0.00"
     raise ValueError("Item com IS tributado: informe em valorImpostoSeletivo o vIS devolvido pelo motor RR.")
