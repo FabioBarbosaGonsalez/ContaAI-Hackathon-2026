@@ -68,18 +68,22 @@ test('o painel do contador mostra a carteira', async ({ page }) => {
 });
 
 test('o chat responde com os números dos motores', async ({ page }) => {
-  const semErros = escutarErros(page);
+  // Com o token no deploy (S1), a primeira pergunta sem ele leva um 401 do /chat: é o que faz a tela pedir o token.
+  const semErros = escutarErros(page, ['/api/conta', '/api/chat']);
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await page.getByRole('button', { name: 'Por que a cerveja paga mais?' }).click();
   await page.getByRole('button', { name: 'Perguntar' }).click();
-  const token = process.env.CONTAAI_E2E_TOKEN;
-  const campoDoToken = page.getByLabel(/token/i);
-  if (await campoDoToken.isVisible({ timeout: 3_000 }).catch(() => false)) {
+  const conversa = page.getByRole('dialog');
+  const campoDoToken = conversa.getByLabel('Token de acesso');
+  const resposta = conversa.getByText('Cerveja de malte, lata 350 ml').first();
+  // Espera o que vier primeiro: o pedido do token ou a resposta (isVisible não espera).
+  await expect(campoDoToken.or(resposta).first()).toBeVisible({ timeout: 60_000 });
+  if (await campoDoToken.isVisible()) {
+    const token = process.env.CONTAAI_E2E_TOKEN;
     test.skip(!token, 'A demonstração pede o token no chat: defina CONTAAI_E2E_TOKEN.');
     await campoDoToken.fill(token ?? '');
-    await page.getByRole('button', { name: /enviar|perguntar/i }).last().click();
+    await conversa.getByRole('button', { name: 'Usar o token e perguntar' }).click();
   }
-  const conversa = page.getByRole('dialog');
   await expect(conversa).toContainText('Cerveja de malte, lata 350 ml', { timeout: 60_000 });
   await expect(conversa).toContainText('Simples Nacional');
   semErros();
