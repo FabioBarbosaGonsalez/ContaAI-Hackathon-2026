@@ -134,7 +134,7 @@ Na conversa de mapeamento eu tinha citado 2.4.1: corrigido para 2.6.0, por causa
 ### Painel do contador (D1)
 
 - Três empresas fictícias com CNPJ de dígito verificador inválido:
-  - Distribuidora Serra Azul ME (tradicional);
+  - Distribuidora Serra Azul EPP (tradicional);
   - Mercearia Vale Verde ME (tradicional);
   - Empório Lagoa EPP (híbrido).
 - As novas só reaproveitam itens já verificados, com a mesma classificação, a mesma fonte e o mesmo código do fornecedor (um teste confere). Preço e margem-alvo são fictícios. Nenhuma classificação nova precisou de verificação.

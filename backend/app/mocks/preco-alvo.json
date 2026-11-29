@@ -19,6 +19,11 @@
         "fonte": "LC 214/2025, art. 47, §9º, I: o optante do Simples não se credita de IBS e CBS."
       },
       {
+        "nome": "Margem",
+        "valor": "preço ao cliente menos CBS/IBS e custo; o restante do DAS (IRPJ, CSLL, CPP etc.) fica fora",
+        "fonte": "Plano, seção 11.1. O ContaAI só calcula a parcela de CBS/IBS; o restante do DAS sai da apuração do Simples do contribuinte, que o ContaAI não tem. A margem depois de todo o DAS é menor que a mostrada: validar com o contador."
+      },
+      {
         "nome": "ICMS",
         "valor": "fora das contas",
         "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS/CBS (docs/exemplos.md da calculadora RR)."
@@ -62,6 +67,11 @@
         "nome": "Alíquota do Imposto Seletivo",
         "valor": "10%",
         "fonte": "Informada pelo usuário (P7). O motor RR exige a alíquota do IS para NCM sujeita ao IS enquanto ela não está definida em lei (erro REG-035). Sem efeito nos itens sem nova incidência do IS (CST 200 do IS, ex.: revenda 200007)."
+      },
+      {
+        "nome": "Margem",
+        "valor": "preço ao cliente menos CBS/IBS e custo; o restante do DAS (IRPJ, CSLL, CPP etc.) fica fora",
+        "fonte": "Plano, seção 11.1. O ContaAI só calcula a parcela de CBS/IBS; o restante do DAS sai da apuração do Simples do contribuinte, que o ContaAI não tem. A margem depois de todo o DAS é menor que a mostrada: validar com o contador."
       },
       {
         "nome": "ICMS",

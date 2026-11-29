@@ -194,6 +194,7 @@ async def calcular_carrinho(req: CarrinhoRequisicao, motores: ClienteMotores) ->
             usou_rr=req.regime == Regime.SIMPLES_HIBRIDO or compra is not None,
             creditos_pelo_motor=creditos_pelo_motor,
             carga_atual_pct=req.cargaAtualPct,
+            com_margem=True,
         ),
         itens=itens,
         totais=totais(itens),

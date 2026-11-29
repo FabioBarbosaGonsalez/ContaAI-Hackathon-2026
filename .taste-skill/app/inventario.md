@@ -29,7 +29,7 @@ Roteiro de telas de app da skill design-taste-frontend (`references/app-screens.
   5. Levar a decisão ao contador.
 - **Coisas do próprio produto:**
   - nome e marca ContaAI no topo;
-  - o escopo é a empresa (Distribuidora Serra Azul ME, fictícia), que vira um seletor de CNPJ quando o contador usa;
+  - o escopo é a empresa (Distribuidora Serra Azul EPP, fictícia), que vira um seletor de CNPJ quando o contador usa;
   - o cliente B2B (Mercado Bom Preço, fictício);
   - a NF-e do fornecedor;
   - os produtos, identificados por nome e NCM (não há fotos dos produtos; nada de ilustração no lugar);

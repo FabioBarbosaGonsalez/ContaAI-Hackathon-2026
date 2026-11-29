@@ -27,7 +27,8 @@ Também estão aqui as duas gravações da tela que o ADR 0011 preparou: o preç
 - **Quando a tela grava.**
   - Grava só no modo real, no espaço próprio ou com o token.
   - Fora disso, o botão fica desligado, legível (5,6:1), e diz por quê: "Para gravar, crie seu espaço no alto da tela"; no modo mock, "só leitura".
-- **Empresa da tela.** Toda tela abre a Distribuidora Serra Azul ME (CNPJ fictício de `data/demo`). O seletor de empresa entra com o painel do contador, no 3c.
+- **Empresa da tela.** Toda tela abre a Distribuidora Serra Azul EPP (CNPJ fictício de `data/demo`). O seletor de empresa entra com o painel do contador, no 3c. Até a revisão por funcionalidade (D2), o nome dizia ME, mas as compras do cenário passam do teto da ME ([data/demo/README.md](../../data/demo/README.md)).
+- **A margem e o restante do DAS (revisão por funcionalidade, D1).** A margem do ContaAI desconta só a CBS/IBS e o custo (plano v2.0, seção 11.1). O restante do DAS (IRPJ, CSLL, CPP etc.), pago nos dois regimes do Simples, fica de fora. A comparação de regimes já dizia isso nas simplificações, mas o Painel, o Catálogo, o explicar, o preço-alvo e os alertas não diziam. Agora o carrinho e o preço-alvo trazem a premissa "Margem" (`app/cenarios/premissas.py`, `PREMISSA_MARGEM_SEM_DAS`), e o alerta a herda do cálculo.
 - **Barreira de erro por página.** Uma resposta num formato que a tela não espera quebra só a página: a barra, o menu e o rodapé continuam. O texto do erro não é mostrado.
   - **Achado:** sem a barreira, a tela inteira sumia. Os testes antigos do shell mostraram isso, porque respondem a toda rota com o JSON da saúde.
 - **Dados que mudam com a origem.** A chave de todo dado leva o espaço (ou a demonstração compartilhada). Trocar de espaço cancela o pedido antigo e descarta a resposta dele, e uma recarga mantém os valores na tela até os novos chegarem (app-screens §11).

@@ -1,7 +1,7 @@
 // Os dados de uma empresa na tela: catálogo, cálculo por regime e alertas, e se a tela pode gravar.
 //
 // De quem são os dados (C3a, ADR 0018):
-// - na demonstração (compartilhada, num espaço, ou quem tem conta e escolheu vê-la): a Distribuidora Serra Azul ME
+// - na demonstração (compartilhada, num espaço, ou quem tem conta e escolheu vê-la): a Distribuidora Serra Azul EPP
 //   (fictícia, data/demo);
 // - na conta: a empresa que a organização da sessão cadastrou, a primeira do GET /conta (em ordem de CNPJ). O seletor
 //   (3c-a) troca a organização, não a empresa: a tela mostra uma empresa por organização (decisão B). Sem empresa,
