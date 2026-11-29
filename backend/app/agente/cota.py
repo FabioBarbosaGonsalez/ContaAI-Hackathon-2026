@@ -2,8 +2,10 @@
 
 - Conta: `cota_chat_por_dia` perguntas por pessoa e por dia de Brasília (10 no começo).
 - Demonstração e espaços de avaliação (sem conta): `cota_chat_demo_por_dia`, um teto só, somado.
-- A pergunta é reservada antes de chamar a IA (a reserva e a conferência do teto são um UPDATE só, então dois
-  pedidos ao mesmo tempo não passam do teto) e devolvida se a IA falhar.
+- Todo mundo junto (contas, demonstração e espaços): `cota_chat_total_por_dia`. Criar conta é grátis, então a cota
+  por conta sozinha não segura o gasto: este teto segura (revisão por funcionalidade, S2).
+- A pergunta é reservada antes de chamar a IA (a reserva e a conferência de cada teto são um UPDATE só, na mesma
+  transação, então dois pedidos ao mesmo tempo não passam de nenhum teto) e devolvida se a IA falhar.
 - Sem cota, ou com o crédito da IA esgotado, o chat responde pelo roteiro: sem IA, sem custo, e a resposta avisa.
   O crédito esgotado tira a IA do ar no processo por PAUSA_SEM_CREDITO, para não insistir a cada pergunta.
 
@@ -65,14 +67,27 @@ class Cota:
 
     # -- cota -----------------------------------------------------------------------------------------------
 
-    def reservar(self, usuario_id: str | None, teto: int, agora: datetime) -> Reserva | None:
-        """Uma pergunta a mais no dia, se couber no teto; None se a cota acabou (ou o teto é 0)."""
-        if teto <= 0:
+    def reservar(self, usuario_id: str | None, teto: int, agora: datetime, *, teto_total: int) -> Reserva | None:
+        """Uma pergunta a mais no dia, se couber no teto do grupo e no teto somado de todos; None se não couber (ou
+        se um dos tetos é 0)."""
+        if teto <= 0 or teto_total <= 0:
             return None
         dia = dia_de_brasilia(agora)
         with self._contas.banco.transacao(escrita=True) as c:
             c.execute("DELETE FROM uso_do_chat WHERE dia < ?", (dia,))
             c.execute("DELETE FROM uso_do_chat_demo WHERE dia < ?", (dia,))
+            c.execute("DELETE FROM uso_do_chat_total WHERE dia < ?", (dia,))
+            c.execute(
+                "INSERT INTO uso_do_chat_total (dia, perguntas) VALUES (?, 0) ON CONFLICT (dia) DO NOTHING", (dia,)
+            )
+            if (
+                c.execute(
+                    "UPDATE uso_do_chat_total SET perguntas = perguntas + 1 WHERE dia = ? AND perguntas < ?",
+                    (dia, teto_total),
+                ).rowcount
+                != 1
+            ):
+                return None
             if usuario_id is None:
                 c.execute(
                     "INSERT INTO uso_do_chat_demo (dia, perguntas) VALUES (?, 0) ON CONFLICT (dia) DO NOTHING", (dia,)
@@ -94,13 +109,19 @@ class Cota:
                 usadas = c.execute(
                     "SELECT perguntas FROM uso_do_chat WHERE usuario_id = ? AND dia = ?", (usuario_id, dia)
                 ).fetchone()[0]
-        if feito != 1:
-            return None
-        return Reserva(usuario_id, dia, max(0, teto - int(usadas)))
+            if feito != 1:
+                # O grupo não tinha mais: a pergunta não conta no total.
+                c.execute("UPDATE uso_do_chat_total SET perguntas = perguntas - 1 WHERE dia = ?", (dia,))
+                return None
+            usadas_total = c.execute("SELECT perguntas FROM uso_do_chat_total WHERE dia = ?", (dia,)).fetchone()[0]
+        return Reserva(usuario_id, dia, max(0, min(teto - int(usadas), teto_total - int(usadas_total))))
 
     def devolver(self, reserva: Reserva) -> None:
         """A IA falhou: a pergunta não conta."""
         with self._contas.banco.transacao(escrita=True) as c:
+            c.execute(
+                "UPDATE uso_do_chat_total SET perguntas = perguntas - 1 WHERE dia = ? AND perguntas > 0", (reserva.dia,)
+            )
             if reserva.usuario_id is None:
                 c.execute(
                     "UPDATE uso_do_chat_demo SET perguntas = perguntas - 1 WHERE dia = ? AND perguntas > 0",

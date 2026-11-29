@@ -1142,8 +1142,9 @@ export interface paths {
          *     O token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o
          *     estado. Com a conta (sem o header do espaço), o token não é pedido: a sessão e a cota protegem. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).
          *
-         *     Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada). Sem
-         *     cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por quê.
+         *     Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada) e no
+         *     teto do dia de todos juntos. Sem cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por
+         *     quê.
          */
         post: operations["chat_chat_post"];
         delete?: never;

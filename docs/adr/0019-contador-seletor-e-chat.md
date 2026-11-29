@@ -109,9 +109,15 @@ empresas do cliente.
   responde e nada sai do ContaAI.
 - **Cota** (`app/agente/cota.py`, contas.db): por conta e por dia de Brasília (UTC−3), e um teto somado para a
   demonstração e os espaços. A pergunta é reservada antes de chamar a IA e devolvida se a IA falhar.
+  - **O teto de todos juntos** (revisão por funcionalidade, S2; migração 0005 do contas.db): criar conta é grátis, e
+    cada conta nova ganhava a cota inteira, então a cota por conta sozinha não tinha teto. Agora toda pergunta à IA
+    real conta também em `CONTAAI_COTA_CHAT_TOTAL_POR_DIA` (50, número nosso até medir o custo, P10). A recusa de um
+    grupo sem cota não gasta o teto de todos.
+  - **A conversa recortada:** só as mensagens mais recentes que cabem em `CONTAAI_LLM_MAX_CARACTERES_CONVERSA` (16 mil
+    caracteres) vão à IA, começando numa do usuário; antes, até 50 mensagens de 4.000 iam inteiras a cada rodada.
 - **Troca para o roteiro**, com `avisoIa` na resposta: sem cota, sem crédito (a IA sai do ar no processo por 1 h) ou
   com a IA fora do ar. O provedor mal configurado continua 503.
-- **Token da demonstração:** só sem conta (demonstração e espaço).
+- **Token da demonstração:** só sem conta (demonstração e espaço). No deploy é obrigatório (S1).
 - **`CONTAAI_LLM_MAX_TOKENS`** passou de 1024 para 4096: nos modelos 5.5 o raciocínio conta nesse teto.
 
 **Termos e privacidade.** Termos na versão 2026-11-28: cadastrar só a empresa que se representa, membros, contador e

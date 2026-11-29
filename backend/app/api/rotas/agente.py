@@ -62,8 +62,9 @@ async def chat(
     O token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o
     estado. Com a conta (sem o header do espaço), o token não é pedido: a sessão e a cota protegem. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).
 
-    Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada). Sem
-    cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por quê."""
+    Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada) e no
+    teto do dia de todos juntos. Sem cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por
+    quê."""
     if cfg.modo == "mock":
         exigir_token(cfg, token)
         marcar_mock(response)
@@ -89,7 +90,7 @@ async def chat(
     if cota.sem_credito(agora):
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_CREDITO)
     teto = cfg.cota_chat_por_dia if conta is not None else cfg.cota_chat_demo_por_dia
-    reserva = await asyncio.to_thread(cota.reservar, conta, teto, agora)
+    reserva = await asyncio.to_thread(cota.reservar, conta, teto, agora, teto_total=cfg.cota_chat_total_por_dia)
     if reserva is None:
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_COTA, restantes=0)
     try:

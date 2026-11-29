@@ -36,8 +36,8 @@ Os dados do repositório e dos testes são sintéticos (P10): empresas, CNPJs, n
   - mais 20 por minuto na busca de NCM.
 
   A tabela de IPs tem no máximo 10 mil entradas.
-- **Token da demo** (`CONTAAI_TOKEN_DEMO`) no `/chat` e nas rotas que mudam o estado (inclusive preço e classificação pela tela, fora do espaço), comparado em tempo constante.
-- **Teto por mensagem do agente:** 6 rodadas, 16 ferramentas, 1.024 tokens de saída por rodada e 90 s.
+- **Token da demo** (`CONTAAI_TOKEN_DEMO`) no `/chat` e nas rotas que mudam o estado (inclusive preço e classificação pela tela, fora do espaço), comparado em tempo constante. No deploy é obrigatório: sem ele, o `deploy/compose.yml` não sobe (revisão por funcionalidade, S1).
+- **Teto por mensagem do agente:** 6 rodadas, 16 ferramentas, 4.096 tokens de saída por rodada (o raciocínio conta aqui; ADR 0019) e 90 s. Da conversa, só as mensagens mais recentes que cabem em 16 mil caracteres vão à IA (`CONTAAI_LLM_MAX_CARACTERES_CONVERSA`): o pedido aceita até 50 de 4.000.
 - **Cache das respostas dos motores:** pedidos repetidos não chegam ao motor.
 
 ### Entrada não confiável ([ADR 0008](adr/0008-nfe-historico-e-alertas.md))
@@ -280,8 +280,10 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 - **Sugestões:** o autor fica pelo id; o e-mail do contador não vai ao banco do cliente.
 - **Chat com IA real:** só com o consentimento (LGPD, art. 33, VIII), gravado com a versão e a data; revogável a
   qualquer momento. A chave da API vai só no header `x-api-key`; as frases de erro ao usuário não levam a chave, a URL
-  nem o texto do provedor (testado). A cota por conta e o teto somado da demonstração protegem o crédito; com a conta,
-  o token da demonstração não é pedido (a sessão protege).
+  nem o texto do provedor (testado). O crédito tem três tetos por dia de Brasília: o da conta, o somado da
+  demonstração e dos espaços e o de todos juntos (`CONTAAI_COTA_CHAT_TOTAL_POR_DIA`, 50). O último é o que segura o
+  gasto, porque criar conta é grátis e cada conta nova ganha a cota inteira (revisão por funcionalidade, S2). Com a
+  conta, o token da demonstração não é pedido (a sessão protege).
 - **Na tela (3c-a):**
   - o link do convite é `/convite#código`. O fragmento não vai ao servidor nem ao Referer (RFC 9110, seção 10.1.3); a
     tela o lê ao abrir, tira-o do endereço e do histórico (`history.replaceState`) e o guarda só na memória da aba,
