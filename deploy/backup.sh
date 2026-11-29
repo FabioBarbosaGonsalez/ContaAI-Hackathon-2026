@@ -19,13 +19,18 @@ QUANDO="$(date -u +%Y%m%dT%H%M%SZ)"
 umask 077
 mkdir -p "$PASTA"
 
-# Dentro do container, a cópia vai para /tmp (tmpfs), sai pelo stdout como tar e é apagada.
+# Dentro do container, cada banco é copiado numa pasta temporária no próprio volume /dados (no disco, e não no /tmp,
+# que é um tmpfs de 64 MB), entra no tar que sai pelo stdout e é apagado antes do próximo: no pico, o espaço extra é o
+# do maior banco, e não o de todos juntos (revisão por funcionalidade, S6).
 $COMPOSE exec -T api python - <<'PY' > "$PASTA/contaai-$QUANDO.tar.gz"
-import io, pathlib, sqlite3, sys, tarfile, tempfile
+import pathlib, sqlite3, sys, tarfile, tempfile
 
 dados = pathlib.Path("/dados")
 bancos = [dados / "contaai.db", dados / "contas.db", *sorted((dados / "organizacoes").glob("*.db"))]
-with tempfile.TemporaryDirectory() as pasta, tarfile.open(fileobj=sys.stdout.buffer, mode="w|gz") as tar:
+with (
+    tempfile.TemporaryDirectory(dir=dados, prefix=".backup-") as pasta,
+    tarfile.open(fileobj=sys.stdout.buffer, mode="w|gz") as tar,
+):
     for banco in bancos:
         if not banco.exists():
             continue
@@ -37,6 +42,7 @@ with tempfile.TemporaryDirectory() as pasta, tarfile.open(fileobj=sys.stdout.buf
         origem.close()
         destino.close()
         tar.add(copia, arcname=str(banco.relative_to(dados)))
+        copia.unlink()
 PY
 
 echo "backup gravado: $PASTA/contaai-$QUANDO.tar.gz"

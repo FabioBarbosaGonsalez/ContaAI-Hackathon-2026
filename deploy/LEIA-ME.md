@@ -69,12 +69,20 @@ A tela fica em `https://localhost:8443`, com o certificado da CA interna do Cadd
 
 Sem conta e sem cartão, para o dia da banca. O endereço muda a cada vez que o túnel sobe, não tem garantia de disponibilidade e serve para testes ([documentação](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)). O `cloudflared` é Apache-2.0.
 
-1. No `deploy/.env`: `CONTAAI_ENDERECO=:80` (o Caddy só em HTTP; a Cloudflare faz o HTTPS).
-2. Subir o túnel: `cloudflared tunnel --url http://localhost:8088`. Ele mostra um endereço `https://<nome>.trycloudflare.com`.
-3. No `deploy/.env`: `CONTAAI_DOMINIO=<nome>.trycloudflare.com` e `CONTAAI_ORIGEM=https://<nome>.trycloudflare.com`.
-4. `docker compose -f deploy/compose.yml --env-file deploy/.env up -d` (a API lê o endereço novo).
+O túnel roda como o serviço `tunel` do `compose.yml` (perfil `tunel`), e não instalado na máquina:
 
-Atrás do túnel, todos chegam com o IP do `cloudflared`: o limite por IP vira global, o que ainda protege o crédito da IA.
+1. No `deploy/.env`: `CONTAAI_ENDERECO=:80` (o Caddy só em HTTP; a Cloudflare faz o HTTPS).
+2. Subir tudo com o túnel: `docker compose -f deploy/compose.yml --env-file deploy/.env --profile tunel up -d --build`.
+3. Ver o endereço: `docker compose -f deploy/compose.yml --env-file deploy/.env logs tunel` mostra um
+   `https://<nome>.trycloudflare.com`.
+4. No `deploy/.env`: `CONTAAI_DOMINIO=<nome>.trycloudflare.com` e `CONTAAI_ORIGEM=https://<nome>.trycloudflare.com`.
+5. O mesmo comando do passo 2, sem o `--build`: a API lê o endereço novo; o container do túnel não muda, e o endereço
+   continua o mesmo.
+
+O limite por IP continua por pessoa: a Cloudflare põe no fim do `X-Forwarded-For` o IP de quem se conectou a ela, e o
+Caddy só aceita esse cabeçalho do IP fixo do túnel (`172.28.0.254`, `trusted_proxies` no `Caddyfile`). Rodar o
+`cloudflared` direto na máquina também funciona, mas aí todos chegam com o mesmo IP e os limites viram um só para todos
+(5 espaços de avaliação por minuto para a banca inteira).
 
 ## Backup e restauração
 

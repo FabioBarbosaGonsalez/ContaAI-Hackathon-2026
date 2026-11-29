@@ -250,6 +250,7 @@ def excluir_empresa(repo: Repositorio, contas: Contas, organizacao_id: str, cnpj
     Sem empresa nenhuma, a organização deixa de ter contador (3c-B): ele e as sessões dele nela saem."""
     with repo.escrita() as s:
         s.apagar_empresa(cnpj)
+    repo.banco.esvaziar_wal()  # o que saiu da empresa sai também do WAL (S4)
     contas.desvincular_empresa(organizacao_id, cnpj)
     if not contas.empresas(organizacao_id):
         contas.remover_contadores(organizacao_id)
@@ -621,4 +622,5 @@ def excluir_cliente(repo: Repositorio, cnpj: str, cnpj_cliente: str, agora: date
         _empresa(s, cnpj)
         if not s.apagar_cliente_b2b(cnpj, cnpj_cliente):
             raise NaoEncontrado("Cliente não encontrado nesta empresa.")
+    repo.banco.esvaziar_wal()  # sem histórico também no WAL (S4)
     return ClienteExcluidoResposta(cnpjCliente=cnpj_cliente, excluidoEm=agora)

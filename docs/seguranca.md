@@ -55,7 +55,8 @@ Os dados do repositório e dos testes são sintéticos (P10): empresas, CNPJs, n
 - **Contrato:**
   - todo modelo recusa campo desconhecido;
   - CNPJ, id do alerta, id do item do catálogo e código de erro têm padrão fixo;
-  - o texto do produto vindo da nota (`xProd`) é tratado como dado, nunca como instrução ao agente.
+  - o texto do produto vindo da nota (`xProd`) é tratado como dado, nunca como instrução ao agente;
+  - a assinatura digital da nota **não** é conferida (risco aceito, em "Em aberto").
 - **Corpo das rotas JSON** ([ADR 0011](adr/0011-contrato-da-tela-e-seguranca.md)):
   - acima de 1 MB (`CONTAAI_TAMANHO_MAX_JSON_BYTES`), 413 antes de ser lido;
   - em pedaços, sem `Content-Length`, 411.
@@ -75,6 +76,7 @@ Os dados do repositório e dos testes são sintéticos (P10): empresas, CNPJs, n
   - só vira nome de arquivo depois de conferido pelo padrão de 32 hexadecimais;
   - criar tem limite próprio por IP (5 por minuto) e teto de espaços ao mesmo tempo;
   - o espaço vence num tempo fixo e é apagado na limpeza.
+- **Exclusão** (revisão por funcionalidade, S4): toda conexão ao SQLite liga o `secure_delete` ("SQLite overwrites deleted content with zeros", documentação dos PRAGMA), e depois de excluir a conta, a empresa ou um cliente o WAL é copiado para o banco e zerado (`wal_checkpoint(TRUNCATE)`). O dado apagado não fica legível nos arquivos do banco; os testes conferem os bytes. Ficam fora disso: o que foi apagado antes desta mudança (fica nas páginas livres até ser reaproveitado; o deploy público ainda não subiu), os blocos do disco de um arquivo apagado (o banco da organização) e as cópias de segurança, que guardam o dado até a última cópia que o tem ser apagada (7 dias, como diz a Privacidade).
 - **Estado:** a nota só entra se o destinatário for uma empresa cadastrada. Reimportar a mesma nota é idempotente (SHA-256). Os lançamentos de custo só aceitam acréscimo (gatilhos bloqueiam UPDATE). A restauração é atômica.
 
 ### Contas e sessão ([ADR 0015](adr/0015-contas.md))
@@ -333,6 +335,7 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
 - **Sem opção resistente a phishing.** O TOTP não é resistente a phishing, e o AAL2 completo do NIST pede oferecer uma (passkey). Fica como implementação futura ([ADR 0015](adr/0015-contas.md)).
 - ~~O segredo do TOTP fica em texto no `contas.db`~~ **Resolvido na E6b:** cifrado com AES-256-GCM e a chave fora do banco (`CONTAAI_CHAVE_TOTP`, obrigatória no deploy), com o id da pessoa como dado associado; os segredos antigos são cifrados na subida ([ADR 0020](adr/0020-deploy.md)). Fica em aberto a troca da chave (não há comando para decifrar e cifrar de novo).
 - **Termos do NCSC** sobre a lista de senhas comuns não verificados (a licença MIT do SecLists foi lida).
+- **A assinatura digital da NF-e não é conferida** (S3). O XML é lido como dado declarado por quem envia: sem conferir a assinatura XMLDSig nem a autorização na SEFAZ, um XML montado à mão entra como nota. O efeito fica no estado de quem importa (a própria organização, o próprio espaço ou a demonstração, que pede o token) e não alcança outra empresa. Conferir a assinatura fica como implementação futura ([ADR 0008](adr/0008-nfe-historico-e-alertas.md)).
 - **Esgotar os espaços de avaliação:** criar um espaço não pede o token, para a banca testar sem combinar nada. Quem fizer muitos pedidos de IPs diferentes pode ocupar o teto (50, configurável) até eles vencerem. A demonstração compartilhada segue funcionando, e o 503 diz em quanto tempo abre vaga ([ADR 0010](adr/0010-espacos-de-avaliacao.md)).
 - **Deploy (E6a, [ADR 0020](adr/0020-deploy.md)): resolvido em `deploy/`** e testado na máquina de desenvolvimento:
   - o SQLite num volume, com backup (`deploy/backup.sh`);
@@ -343,7 +346,8 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
   - HSTS e a API em `/api` no proxy;
   - os cabeçalhos da tela gerados de `cabecalhosDeSeguranca` (`frontend/csp.ts`), com a CSP e o `frame-ancestors`;
   - o proxy sem log de acesso (sem o IP e sem o caminho com o CNPJ);
-  - o `X-Forwarded-For` lido só da rede do proxy (o uvicorn com `FORWARDED_ALLOW_IPS`); o cabeçalho falso de quem chega é descartado pelo Caddy. Atrás do Quick Tunnel (plano B), o limite por IP volta a ser global.
+  - o `X-Forwarded-For` lido só da rede do proxy (o uvicorn com `FORWARDED_ALLOW_IPS`); o cabeçalho falso de quem chega é descartado pelo Caddy. Atrás do Quick Tunnel (plano B), o limite por IP continua por pessoa (S5): o túnel roda como um container do compose, num IP fixo que é o único em que o Caddy confia (`trusted_proxies`); a Cloudflare põe no fim do `X-Forwarded-For` o IP de quem se conectou a ela, e o uvicorn fica com o último IP que não é de proxy. Testado numa rede isolada (o Caddy e o uvicorn); o túnel aberto de verdade não foi testado;
+  - o backup copia um banco por vez numa pasta temporária no volume `/dados` (no disco), e não no `/tmp` de 64 MB (S6).
 - **ESLint 9 em fim de vida** (desde 2026-08-06, sem correção de segurança). Fica por decisão do usuário até o `eslint-plugin-jsx-a11y` aceitar a 10; só roda no desenvolvimento e no CI ([ADR 0012](adr/0012-fundacao-do-frontend.md)).
 - **Telemetria do FastAPI** (OpenTelemetry, no FastAPI 0.165): desligada no código. Ligar observabilidade na E6 é decisão nova, e a documentação dela diz que grava as mensagens das exceções, as pilhas e o corpo lido; sem filtro, isso contraria "os logs não guardam dado pessoal" ([ADR 0017](adr/0017-empresa-propria.md)).
 - **Custo da IA real:** os preços por token foram conferidos na página oficial ([ADR 0019](adr/0019-contador-seletor-e-chat.md)); o custo por pergunta ainda não foi medido (precisa da chave e da bateria `pytest -m llm`).

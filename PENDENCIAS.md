@@ -38,8 +38,8 @@ O código e a documentação da entrega estão feitos (E6-0 a E6f). Depois dela 
 
 | # | O que | Onde |
 |---|---|---|
-| C1 | ~~**Fase 1, a varredura**~~ **feita** (2026-11-29): 16 achados, relatório só no chat (S1 a S6, E1 a E3, D1 a D4, R1). | [Mapa](docs/mapa-por-funcionalidade.md) |
-| C2 | **Fase 2, os consertos** dos 16 achados, na ordem validada: S1 e S2; E1 e E2; D1 e D2; depois D3, E3, S3 a S6 e R1. **Feitos:** S1 (o token da demonstração obrigatório no deploy), S2 (o teto do dia de todos juntos e a conversa recortada), E1 (arquivar o item fecha as sugestões pendentes dele) E2 (o crédito do motor não vai como lido da nota no Painel, no Catálogo e no chat), D1 (a premissa da margem sem o restante do DAS) e D2 (a Serra Azul como EPP). **Faltam:** D3, E3, S3, S4, S5, S6 e R1. | [Mapa](docs/mapa-por-funcionalidade.md) |
+| C1 | ~~**Fase 1, a varredura**~~ **feita** (2026-11-29): 14 achados, relatório só no chat (S1 a S6, E1 a E3, D1 a D4, R1). | [Mapa](docs/mapa-por-funcionalidade.md) |
+| C2 | ~~**Fase 2, os consertos**~~ **feita** (2026-11-29): 13 dos 14 achados, na ordem validada. S1 (o token da demonstração obrigatório no deploy), S2 (o teto do dia de todos juntos e a conversa recortada), E1 (arquivar o item fecha as sugestões pendentes dele), E2 (o crédito do motor não vai como lido da nota), D1 (a premissa da margem sem o restante do DAS), D2 (a Serra Azul como EPP), D3 (a nota 1003 no dia do cenário), E3 (a recusa diz "fora das candidatas", e não "não válida para a NCM"), S3 (a assinatura da NF-e não conferida, registrada como risco aceito; a conferência ficou no F12), S4 (`secure_delete` e o WAL zerado depois de cada exclusão), S5 (o túnel do plano B como container, e o limite por IP continua por pessoa), S6 (o backup um banco por vez, no disco) e R1 (o CST 200 pela constante). O D4 (o arroz sem redução dentro do DAS) ficou fora dos consertos: é a premissa rotulada no ADR 0003, que só a resposta dos contadores (P7) resolve. | [Mapa](docs/mapa-por-funcionalidade.md) |
 | C3 | **Fase 3, refatoração e UX** (a checagem 4 do mapa), em um PR por categoria. | [Mapa](docs/mapa-por-funcionalidade.md) |
 
 O resto está nas seções 1 e 2 (depende do time) e na seção 4 (fora da entrega).
@@ -61,3 +61,4 @@ Não bloqueiam a entrega. Cada um está registrado com o motivo.
 | F9 | O MEI no cadastro (regras do SIMEI na reforma não lidas). | [plano v2.1](docs/plano-v2.1.md) |
 | F10 | Fora do escopo por decisão: a linha do tempo 2026 × 2027 e a exportação (D3 da E5). | [plano v2.1](docs/plano-v2.1.md) |
 | F11 | Trocar a chave que cifra o segredo do segundo fator (não há comando para decifrar e cifrar de novo). | [ADR 0020](docs/adr/0020-deploy.md) |
+| F12 | Conferir a assinatura digital da NF-e importada (XMLDSig) e, se for o caso, a autorização na SEFAZ. Hoje o XML é lido como dado declarado por quem envia, e o efeito fica no estado de quem importa (risco aceito, S3). | [ADR 0008](docs/adr/0008-nfe-historico-e-alertas.md), [segurança](docs/seguranca.md) |

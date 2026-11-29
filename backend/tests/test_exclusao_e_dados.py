@@ -237,6 +237,11 @@ def test_excluir_a_empresa_apaga_tudo_dela_e_a_conta_fica(real) -> None:
     assert r.status_code == 204, r.text
     assert r.content == b""
     assert set(_contar(org, NUMERICO).values()) == {0}
+    # O CNPJ não fica nos bytes do banco nem no WAL (secure_delete e esvaziar_wal): revisão por funcionalidade, S4.
+    banco = configuracao().pasta_organizacoes / f"{org}.db"
+    wal = banco.with_name(banco.name + "-wal")
+    assert not wal.exists() or wal.stat().st_size == 0
+    assert NUMERICO.encode() not in banco.read_bytes()
     assert c.get(f"/empresas/{NUMERICO}").status_code == 404
     assert c.get("/conta").json()["empresas"] == [ALFANUMERICO]  # a outra empresa e a conta continuam
     assert c.get(f"/empresas/{ALFANUMERICO}").status_code == 200
