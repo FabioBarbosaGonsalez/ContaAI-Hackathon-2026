@@ -2,7 +2,7 @@
 
 Esta é a **lista única e completa** do que falta. Quem clonar o repositório e perguntar "o que falta?", a uma pessoa ou a uma IA, deve receber exatamente esta lista. Ela é mantida em dia: **todo PR que resolve um item o tira daqui (ou o marca como feito) no mesmo PR**, e todo PR que deixa algo para depois o acrescenta aqui.
 
-- Atualizado em: 2026-11-28
+- Atualizado em: 2026-11-29
 - Onde está o detalhe: [plano v2.1](docs/plano-v2.1.md) (a ordem e as decisões), [ADRs](docs/adr/) (o porquê), [segurança](docs/seguranca.md) (riscos aceitos), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) (como subir).
 - Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b, E6d, E6e e E6f feitas; falta o que depende do time (seções 1 e 2).
 
@@ -34,7 +34,15 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 ## 3. Código e documentação ainda por fazer (uma IA pode fazer)
 
-Nada pendente: o código e a documentação que não dependem de uma pessoa estão feitos (E6-0 a E6f). O que resta está nas seções 1 e 2 (depende do time) e na seção 4 (fora da entrega).
+O código e a documentação da entrega estão feitos (E6-0 a E6f). Depois dela começou uma revisão por funcionalidade, nas 32 etapas do [mapa por funcionalidade](docs/mapa-por-funcionalidade.md) (a Fase 0, o mapa, está feita):
+
+| # | O que | Onde |
+|---|---|---|
+| C1 | **Fase 1, a varredura:** as checagens 1 a 3 do mapa (erros e inconsistências, segurança e vazamento, contexto dos dados de demonstração) nas 32 etapas, só como relatório, sem consertar. | [Mapa](docs/mapa-por-funcionalidade.md) |
+| C2 | **Fase 2, os consertos** do que a varredura achar: primeiro segurança, depois erros, depois os dados da demonstração, em um PR por categoria (A a K). | [Mapa](docs/mapa-por-funcionalidade.md) |
+| C3 | **Fase 3, refatoração e UX** (a checagem 4 do mapa), em um PR por categoria. | [Mapa](docs/mapa-por-funcionalidade.md) |
+
+O resto está nas seções 1 e 2 (depende do time) e na seção 4 (fora da entrega).
 
 ## 4. Em aberto, fora da entrega (riscos aceitos e implementação futura)
 
