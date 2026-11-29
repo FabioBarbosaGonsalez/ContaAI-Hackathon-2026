@@ -26,6 +26,19 @@ def br(valor: Decimal) -> str:
     return f"{valor.normalize():f}".replace(".", ",")
 
 
+# A margem do ContaAI (plano v2.0, seção 11.1: m = (b − c) ÷ (b + T)) só desconta a CBS/IBS e o custo. O restante do
+# DAS, que o optante paga nos dois regimes do Simples, fica de fora, e a tela precisa dizer isso onde mostra a margem
+# (revisão por funcionalidade, D1). As mesmas palavras da comparação de regimes (app/regime/comparar.py).
+RESTANTE_DO_DAS = "o restante do DAS (IRPJ, CSLL, CPP etc.)"
+PREMISSA_MARGEM_SEM_DAS = Premissa(
+    nome="Margem",
+    valor=f"preço ao cliente menos CBS/IBS e custo; {RESTANTE_DO_DAS} fica fora",
+    fonte="Plano, seção 11.1. O ContaAI só calcula a parcela de CBS/IBS; o restante do DAS sai da apuração do Simples "
+    "do contribuinte, que o ContaAI não tem. A margem depois de todo o DAS é menor que a mostrada: validar com o "
+    "contador.",
+)
+
+
 def _nomes(itens: Sequence[ItemBase]) -> str:
     return ", ".join(i.descricao for i in itens)
 
@@ -37,6 +50,7 @@ def premissas(
     usou_rr: bool,
     creditos_pelo_motor: Sequence[ItemBase] = (),
     carga_atual_pct: Decimal | None = None,
+    com_margem: bool = False,
 ) -> list[Premissa]:
     ano = op.data.year
     lista: list[Premissa] = []
@@ -121,6 +135,8 @@ def premissas(
                 fonte="Informada pelo usuário, só para comparação. Não entra em nenhuma conta.",
             )
         )
+    if com_margem:
+        lista.append(PREMISSA_MARGEM_SEM_DAS)
     lista.append(
         Premissa(
             nome="ICMS",

@@ -19,7 +19,7 @@
     },
     "destinatario": {
       "cnpj": "36817420000113",
-      "nome": "Distribuidora Serra Azul ME (fictícia)"
+      "nome": "Distribuidora Serra Azul EPP (fictícia)"
     },
     "homologacao": true,
     "temGrupoIbsCbs": true
@@ -88,6 +88,11 @@
           "nome": "Crédito das compras no Simples tradicional",
           "valor": "não aproveitado: entra no custo",
           "fonte": "LC 214/2025, art. 47, §9º, I: o optante do Simples não se credita de IBS e CBS."
+        },
+        {
+          "nome": "Margem",
+          "valor": "preço ao cliente menos CBS/IBS e custo; o restante do DAS (IRPJ, CSLL, CPP etc.) fica fora",
+          "fonte": "Plano, seção 11.1. O ContaAI só calcula a parcela de CBS/IBS; o restante do DAS sai da apuração do Simples do contribuinte, que o ContaAI não tem. A margem depois de todo o DAS é menor que a mostrada: validar com o contador."
         },
         {
           "nome": "ICMS",

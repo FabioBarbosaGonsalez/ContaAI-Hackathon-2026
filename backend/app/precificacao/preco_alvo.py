@@ -204,6 +204,7 @@ async def calcular_preco_alvo(req: PrecoAlvoRequisicao, motores: ClienteMotores)
             [req.item],
             usou_rr=regime == Regime.SIMPLES_HIBRIDO or credito_pelo_motor,
             creditos_pelo_motor=[req.item] if credito_pelo_motor else [],
+            com_margem=True,
         )
         + [
             Premissa(

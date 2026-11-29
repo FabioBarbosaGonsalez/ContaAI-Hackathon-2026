@@ -39,7 +39,7 @@ O código e a documentação da entrega estão feitos (E6-0 a E6f). Depois dela 
 | # | O que | Onde |
 |---|---|---|
 | C1 | ~~**Fase 1, a varredura**~~ **feita** (2026-11-29): 16 achados, relatório só no chat (S1 a S6, E1 a E3, D1 a D4, R1). | [Mapa](docs/mapa-por-funcionalidade.md) |
-| C2 | **Fase 2, os consertos** dos 16 achados, na ordem validada: S1 e S2; E1 e E2; D1 e D2; depois D3, E3, S3 a S6 e R1. **Feitos:** S1 (o token da demonstração obrigatório no deploy), S2 (o teto do dia de todos juntos e a conversa recortada), E1 (arquivar o item fecha as sugestões pendentes dele) e E2 (o crédito do motor não vai como lido da nota no Painel, no Catálogo e no chat). **Faltam:** D1, D2, D3, E3, S3, S4, S5, S6 e R1. | [Mapa](docs/mapa-por-funcionalidade.md) |
+| C2 | **Fase 2, os consertos** dos 16 achados, na ordem validada: S1 e S2; E1 e E2; D1 e D2; depois D3, E3, S3 a S6 e R1. **Feitos:** S1 (o token da demonstração obrigatório no deploy), S2 (o teto do dia de todos juntos e a conversa recortada), E1 (arquivar o item fecha as sugestões pendentes dele) E2 (o crédito do motor não vai como lido da nota no Painel, no Catálogo e no chat), D1 (a premissa da margem sem o restante do DAS) e D2 (a Serra Azul como EPP). **Faltam:** D3, E3, S3, S4, S5, S6 e R1. | [Mapa](docs/mapa-por-funcionalidade.md) |
 | C3 | **Fase 3, refatoração e UX** (a checagem 4 do mapa), em um PR por categoria. | [Mapa](docs/mapa-por-funcionalidade.md) |
 
 O resto está nas seções 1 e 2 (depende do time) e na seção 4 (fora da entrega).

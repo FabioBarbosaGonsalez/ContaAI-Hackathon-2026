@@ -1,7 +1,7 @@
 {
   "empresa": {
     "cnpj": "36817420000113",
-    "razaoSocial": "Distribuidora Serra Azul ME (fictícia)",
+    "razaoSocial": "Distribuidora Serra Azul EPP (fictícia)",
     "regimeAtual": "simples_tradicional",
     "uf": "RS",
     "municipio": 4314902,
@@ -20,7 +20,7 @@
         },
         "destinatario": {
           "cnpj": "36817420000113",
-          "nome": "Distribuidora Serra Azul ME (fictícia)"
+          "nome": "Distribuidora Serra Azul EPP (fictícia)"
         },
         "homologacao": true,
         "temGrupoIbsCbs": false
@@ -42,7 +42,7 @@
         },
         "destinatario": {
           "cnpj": "36817420000113",
-          "nome": "Distribuidora Serra Azul ME (fictícia)"
+          "nome": "Distribuidora Serra Azul EPP (fictícia)"
         },
         "homologacao": true,
         "temGrupoIbsCbs": true
@@ -64,7 +64,7 @@
         },
         "destinatario": {
           "cnpj": "36817420000113",
-          "nome": "Distribuidora Serra Azul ME (fictícia)"
+          "nome": "Distribuidora Serra Azul EPP (fictícia)"
         },
         "homologacao": true,
         "temGrupoIbsCbs": false

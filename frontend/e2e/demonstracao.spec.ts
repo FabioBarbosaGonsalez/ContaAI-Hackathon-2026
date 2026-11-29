@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 test('o Painel mostra a margem de cada item e o cadastro a corrigir', async ({ page }) => {
   const semErros = escutarErros(page);
-  await expect(page.getByText('Distribuidora Serra Azul ME (fictícia)').first()).toBeVisible();
+  await expect(page.getByText('Distribuidora Serra Azul EPP (fictícia)').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Margem de cada item contra o alvo' })).toBeVisible();
   await expect(page.getByText('Cerveja de malte, lata 350 ml').first()).toBeVisible();
   await expect(page.getByText('NCM não combina com a classificação (VSN-047)')).toBeVisible();

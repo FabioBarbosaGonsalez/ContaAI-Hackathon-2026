@@ -1,7 +1,7 @@
 {
   "_aviso": "Dados fictícios para demonstração (princípio P10). Empresa, CNPJ (com dígito verificador propositalmente inválido), preços, margens e quantidades não representam empresas nem preços reais. Classificações, descrições de NCM e premissas trazem a fonte ao lado.",
   "empresa": {
-    "razaoSocial": "Distribuidora Serra Azul ME (fictícia)",
+    "razaoSocial": "Distribuidora Serra Azul EPP (fictícia)",
     "cnpj": "36817420000113",
     "regimeAtual": "simples_tradicional",
     "uf": "RS",

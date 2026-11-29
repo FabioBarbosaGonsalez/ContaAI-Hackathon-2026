@@ -458,7 +458,7 @@ describe('o painel do contador (etapa 8)', () => {
     const tabela = within(await principal().findByRole('table'));
     expect(tabela.getAllByRole('row')).toHaveLength(1 + carteiraMock.empresas.length);
     expect(tabela.getAllByRole('button', { name: 'Abrir o Painel' })).toHaveLength(1);
-    const serraAzul = tabela.getByText('Distribuidora Serra Azul ME (fictícia)').closest('tr') as HTMLElement;
+    const serraAzul = tabela.getByText('Distribuidora Serra Azul EPP (fictícia)').closest('tr') as HTMLElement;
     fireEvent.click(within(serraAzul).getByRole('button', { name: 'Abrir o Painel' }));
     expect(location.pathname).toBe('/painel');
     expect(deRota(pedidos, 'GET /contador/painel')[0]?.comCookie).toBe(false);

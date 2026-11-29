@@ -114,7 +114,7 @@ describe('Notas', () => {
     const nota1003 = linhas[1];
     // 1 item casado e 2 sem par
     expect(nota1003 && within(nota1003).getAllByText(/^[0-9]$/u).map((c) => c.textContent)).toEqual(['1', '2', '0']);
-    expect(screen.getByText('Distribuidora Serra Azul ME (fictícia)')).toBeDefined();
+    expect(screen.getByText('Distribuidora Serra Azul EPP (fictícia)')).toBeDefined();
   });
 
   it('sem espaço nem token, importar fica desligado e diz por quê', async () => {

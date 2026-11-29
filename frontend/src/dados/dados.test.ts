@@ -97,7 +97,7 @@ const ITEM: ItemCatalogo = {
 const CATALOGO = {
   empresa: {
     cnpj: '36817420000113',
-    razaoSocial: 'Distribuidora Serra Azul ME (fictícia)',
+    razaoSocial: 'Distribuidora Serra Azul EPP (fictícia)',
     regimeAtual: 'simples_tradicional',
     uf: 'RS',
     municipio: 4314902,
