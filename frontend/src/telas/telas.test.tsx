@@ -77,9 +77,9 @@ async function montar(caminho: string, responder: (p: Request) => Promise<Respon
 const corpoDe = async (pedido: Request) => (await pedido.clone().json()) as Record<string, unknown>;
 
 describe('Painel', () => {
-  it('o alerta vem primeiro: a frase, o preço sugerido e a margem abaixo do alvo', async () => {
+  it('o alerta vem em "O que fazer agora": a frase, o preço sugerido e a margem abaixo do alvo', async () => {
     await montar('/painel', api(SAUDE_REAL));
-    const bloco = await screen.findByRole('region', { name: 'Margem abaixo do alvo' });
+    const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
     await within(bloco).findByText(/A margem de cerveja de malte, lata 350 ml caiu de 24,12% para 11,19%/u);
     expect(within(bloco).getByText('depois da nota 1002, de 16/03/2027.', { exact: false })).toBeDefined();
     expect(within(bloco).getByText('R$ 3,97')).toBeDefined();
@@ -94,7 +94,7 @@ describe('Painel', () => {
     const linha = (await within(margens).findByText('Cerveja de malte, lata 350 ml')).closest('tr');
     expect(linha && within(linha).getByText('11,19%').className).toContain('negativo');
     const carne = within(margens).getByText('Carne bovina desossada, resfriada (kg)').closest('tr');
-    expect(carne && within(carne).getByText('NCM não combina com a classificação')).toBeDefined();
+    expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
   });
 
   it('sem espaço nem token, o Aplicar fica desligado e diz por quê', async () => {
@@ -137,16 +137,33 @@ describe('Painel', () => {
     expect(aplicar?.headers.get('X-ContaAI-Token')).toBe('token-de-teste');
   });
 
-  it('sem alerta aberto, a resposta fica no topo das margens, na linha inteira, sem cartão vazio', async () => {
+  it('sem alerta aberto, "O que fazer agora" diz isso e leva a importar a próxima nota', async () => {
     await montar(
       '/painel',
       api(SAUDE_REAL, (pedido) => (new URL(pedido.url).pathname === '/alertas' ? json({ alertas: [] }) : undefined)),
     );
-    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
-    await within(margens).findByText('Nenhum item com a margem abaixo do alvo.');
-    expect(margens.className).toContain('painel__margens--inteira');
-    expect(within(margens).getByRole('link', { name: 'Importar uma nota' }).getAttribute('href')).toBe('/notas');
-    expect(screen.queryByRole('region', { name: 'Margem abaixo do alvo' })).toBeNull();
+    const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
+    await within(bloco).findByText('Nenhum item com a margem abaixo do alvo.');
+    expect(within(bloco).getByRole('link', { name: 'Importar uma nota' }).getAttribute('href')).toBe('/notas');
+    expect(within(bloco).queryByRole('button')).toBeNull();
+  });
+
+  it('a faixa do topo: os números saem do mesmo cálculo da tabela e do mesmo catálogo da nota', async () => {
+    await montar('/painel', api(SAUDE_REAL));
+    const resumo = await screen.findByRole('region', { name: 'Resumo' });
+    const celula = (rotulo: string) => {
+      const dt = within(resumo).getByText(rotulo);
+      return within(dt.parentElement as HTMLElement);
+    };
+    // A cerveja (11,19%, alvo 15%) é a única abaixo do alvo; a carne não é calculada e fica a corrigir.
+    await waitFor(() => {
+      expect(resumo.getAttribute('aria-busy')).toBe('false');
+    });
+    expect(celula('Abaixo do alvo').getByText('1').className).toContain('negativo');
+    expect(celula('Menor margem').getByText('11,19%')).toBeDefined();
+    expect(celula('Menor margem').getByText('Cerveja de malte, lata 350 ml')).toBeDefined();
+    expect(celula('Cadastro a corrigir').getByText('1')).toBeDefined();
+    expect(celula('Última nota de compra').getByText('16/03/2027')).toBeDefined();
   });
 
   it('corrigir a classificação: as candidatas oficiais da NCM e a escolhida gravada', async () => {
@@ -193,7 +210,7 @@ describe('Catálogo', () => {
     const linha = (await screen.findByText('Carne bovina desossada, resfriada (kg)')).closest('tr');
     expect(linha).not.toBeNull();
     if (linha) {
-      expect(within(linha).getByText('NCM não combina com a classificação')).toBeDefined();
+      expect(within(linha).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
       expect(within(linha).getByRole('button', { name: 'Corrigir' })).toBeDefined();
     }
   });

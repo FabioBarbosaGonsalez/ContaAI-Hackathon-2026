@@ -35,6 +35,7 @@ Também estão aqui as duas gravações da tela que o ADR 0011 preparou: o preç
 - **A explicação mostra só o que a API manda.**
   - **Achado:** a primeira versão anexava "da LC 214/2025" ao texto curto da fundamentação, que já traz a referência ("Art. 125" ou "LC 214/2025"), e na cerveja saía "LC 214/2025 da LC 214/2025". A tela não acrescenta nada ao texto da lei.
 - **Barra preta com o texto em branco e o símbolo na marca (pedido do usuário, 2026-11-26).**
+  - **Substituída** pelo redesenho do [ADR 0021](0021-redesenho-vidro-perolado.md) (2026-11-30): a barra preta sai na etapa 2, com a barra lateral.
   - O usuário quer a tela alternando preto e branco: a barra do topo fica em `#000`, com os destinos em `#b4b4b4` (10,6:1), o atual em branco com um traço embaixo, e o foco do teclado em branco.
   - A marca ganha o símbolo do favicon (quadrado preto com o "C" branco) à esquerda do nome. Na barra, o quadrado leva um contorno branco fino para não sumir no preto.
   - É uma troca consciente da folha do estilo, que põe a barra no fundo da página, e do capítulo de telas da skill, que desaconselha "quadrado preto com uma letra" como marca. Vale a preferência do usuário pela identidade do produto. O inspetor segue em 0 FAIL e 0 WARN.

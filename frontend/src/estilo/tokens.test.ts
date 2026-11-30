@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import direcao from '../../../.taste-skill/app/direction.json';
 import tokensCss from './tokens.css?raw';
 
-/** Os tokens de :root como mapa nome → valor. */
+/** Os tokens de um trecho de CSS como mapa nome → valor (o último valor de cada nome vence). */
 function lerTokens(css: string): Map<string, string> {
   const tokens = new Map<string, string>();
   for (const [, nome, valor] of css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
@@ -13,7 +13,11 @@ function lerTokens(css: string): Map<string, string> {
   return tokens;
 }
 
-const tokens = lerTokens(tokensCss);
+/** O primeiro :root do arquivo: os tokens que valem sem desfoque. */
+const raiz = /:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? '';
+const tokens = lerTokens(raiz);
+/** O vidro de verdade, no bloco @supports (backdrop-filter). */
+const comDesfoque = lerTokens(/@supports[^{]*\{\s*:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? '');
 
 function cor(nome: string): string {
   const valor = tokens.get(nome);
@@ -23,20 +27,57 @@ function cor(nome: string): string {
   return valor;
 }
 
+function canais(hex: string): [number, number, number] {
+  return [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+function hexDe([r, g, b]: [number, number, number]): string {
+  return `#${[r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Um vidro `rgb(R G B / A%)` composto sobre uma cor sólida: a cor que o olho vê sem o desfoque ajudar. */
+function vidroSobre(nome: string, fundo: string): string {
+  const valor = comDesfoque.get(nome) ?? '';
+  const partes = /^rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)$/.exec(valor);
+  if (partes === null) {
+    throw new Error(`Vidro ${nome} fora do formato rgb(R G B / A%): ${valor}`);
+  }
+  const [, r, g, b, a] = partes.map(Number) as [number, number, number, number, number];
+  const alfa = a / 100;
+  const [fr, fg, fb] = canais(fundo);
+  return hexDe([r * alfa + fr * (1 - alfa), g * alfa + fg * (1 - alfa), b * alfa + fb * (1 - alfa)]);
+}
+
 /** Luminância relativa, como a define a WCAG 2.2 (sRGB, limiar 0,04045). */
 function luminancia(hex: string): number {
-  const canais = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
-  const [r, g, b] = canais.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [
-    number,
-    number,
-    number,
-  ];
+  const [r, g, b] = canais(hex).map((c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 function contraste(a: string, b: string): number {
   const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x) as [number, number];
   return (claro + 0.05) / (escuro + 0.05);
+}
+
+/**
+ * Os fundos de verdade de cada texto: as superfícies sólidas, o ponto mais escuro do gradiente pérola e os dois vidros
+ * compostos sobre esse ponto (o pior caso: o vidro em cima da parte mais escura do fundo).
+ */
+const FUNDOS: Record<string, () => string> = {
+  '--superficie': () => cor('--superficie'),
+  '--fundo': () => cor('--fundo'),
+  '--fundo-escuro': () => cor('--fundo-escuro'),
+  '--elevado': () => cor('--elevado'),
+  'vidro sobre o fundo escuro': () => vidroSobre('--vidro', cor('--fundo-escuro')),
+  'vidro forte sobre o fundo escuro': () => vidroSobre('--vidro-forte', cor('--fundo-escuro')),
+};
+
+function corDoFundo(nome: string): string {
+  const fundo = FUNDOS[nome];
+  return fundo === undefined ? cor(nome) : fundo();
 }
 
 describe('fórmula de contraste', () => {
@@ -46,26 +87,34 @@ describe('fórmula de contraste', () => {
     // #767676 no branco é o cinza clássico de 4,54:1.
     expect(contraste('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
   });
+
+  it('o vidro composto fica entre a cor dele e o fundo', () => {
+    const fundo = cor('--fundo-escuro');
+    const composto = vidroSobre('--vidro', fundo);
+    expect(luminancia(composto)).toBeGreaterThan(luminancia(fundo));
+    expect(luminancia(composto)).toBeLessThan(luminancia('#ffffff'));
+  });
 });
 
-describe('texto: 4,5:1 (WCAG 2.2, 1.4.3)', () => {
+const TODOS_OS_FUNDOS = Object.keys(FUNDOS);
+
+describe('texto: 4,5:1 em todo fundo, até no pior ponto (WCAG 2.2, 1.4.3)', () => {
+  const textos = ['--texto', '--texto-suave', '--positivo', '--negativo', '--atencao'];
+  const pares: [string, string][] = textos.flatMap((t) => TODOS_OS_FUNDOS.map((f): [string, string] => [t, f]));
+  it.each(pares)('%s sobre %s', (frente, fundo) => {
+    expect(contraste(cor(frente), corDoFundo(fundo))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('texto de botão e de selo: 4,5:1 (WCAG 2.2, 1.4.3)', () => {
   const pares: [string, string][] = [
-    ['--texto', '--superficie'],
-    ['--texto', '--fundo'],
-    ['--texto', '--elevado'],
-    ['--texto-suave', '--superficie'],
-    ['--texto-suave', '--fundo'],
-    ['--texto-suave', '--elevado'],
-    ['--positivo', '--superficie'],
-    ['--positivo', '--fundo'],
-    ['--negativo', '--superficie'],
-    ['--negativo', '--fundo'],
-    ['--atencao', '--superficie'],
-    ['--atencao', '--fundo'],
     ['--acao-texto', '--acao'],
+    ['--acao-texto', '--acao-hover'],
     ['--acao-texto', '--negativo'], // o botão de excluir a conta (conta.css, .botao-perigo)
     ['--acao-texto', '--selo-negativo-tinta'], // o mesmo botão sob o ponteiro
     ['--texto', '--acao-secundaria'],
+    ['--texto', '--controle'], // o botão secundário sob o ponteiro
+    ['--desligado-texto', '--acao-secundaria'],
     ['--selo-positivo-tinta', '--selo-positivo-fundo'],
     ['--selo-negativo-tinta', '--selo-negativo-fundo'],
     ['--selo-atencao-tinta', '--selo-atencao-fundo'],
@@ -76,35 +125,56 @@ describe('texto: 4,5:1 (WCAG 2.2, 1.4.3)', () => {
   });
 });
 
-describe('gráfico, foco e borda de campo: 3:1 (WCAG 2.2, 1.4.11 e 2.4.13)', () => {
-  const pares: [string, string][] = [
-    ['--grafico-destaque', '--superficie'],
-    ['--grafico-tinta', '--superficie'],
-    ['--grafico-comparacao', '--superficie'],
-    ['--negativo', '--superficie'],
-    ['--foco', '--superficie'],
-    ['--foco', '--fundo'],
-    ['--borda-campo', '--superficie'],
-    ['--forca-fraca', '--fundo'],
-    ['--forca-media', '--fundo'],
-    ['--forca-forte', '--fundo'],
-    ['--forca-fraca', '--superficie'],
-    ['--forca-media', '--superficie'],
-    ['--forca-forte', '--superficie'],
+describe('gráfico, foco, borda de campo e força da senha: 3:1 (WCAG 2.2, 1.4.11 e 2.4.13)', () => {
+  const frentes = [
+    '--grafico-destaque',
+    '--grafico-tinta',
+    '--grafico-comparacao',
+    '--negativo',
+    '--foco',
+    '--borda-campo',
+    '--forca-fraca',
+    '--forca-media',
+    '--forca-forte',
   ];
+  const pares: [string, string][] = frentes.flatMap((t) => TODOS_OS_FUNDOS.map((f): [string, string] => [t, f]));
   it.each(pares)('%s sobre %s', (frente, fundo) => {
-    expect(contraste(cor(frente), cor(fundo))).toBeGreaterThanOrEqual(3);
+    expect(contraste(cor(frente), corDoFundo(fundo))).toBeGreaterThanOrEqual(3);
   });
 });
 
-describe('os tokens seguem a folha sorteada (direction.json)', () => {
+describe('o vidro tem fallback sólido', () => {
+  it('sem desfoque, o vidro é a superfície sólida', () => {
+    expect(tokens.get('--vidro')).toBe('var(--superficie)');
+    expect(tokens.get('--vidro-forte')).toBe('var(--superficie)');
+    expect(tokens.get('--vidro-filtro')).toBe('none');
+  });
+
+  it('com prefers-reduced-transparency, volta à superfície sólida', () => {
+    const reduzido = lerTokens(/prefers-reduced-transparency:\s*reduce\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? '');
+    expect(reduzido.get('--vidro')).toBe('var(--superficie)');
+    expect(reduzido.get('--vidro-filtro')).toBe('none');
+  });
+});
+
+describe('os tokens seguem o registro do estilo (direction.json)', () => {
   const folha = direcao.style.tokens;
+  it('o estilo registrado é o vidro perolado (ADR 0021)', () => {
+    expect(direcao.style.id).toBe('vidro-perolado');
+    expect(direcao.shell.id).toBe('sidebar-blocks');
+  });
+
   it.each([
+    ['--fundo', folha.ground],
+    ['--fundo-claro', folha.groundLight],
+    ['--fundo-perola', folha.groundPearl],
+    ['--fundo-escuro', folha.groundDark],
     ['--superficie', folha.surface],
     ['--elevado', folha.raised],
     ['--borda', folha.border],
     ['--regua', folha.rule],
     ['--controle', folha.control],
+    ['--borda-campo', folha.fieldBorder],
     ['--texto', folha.text],
     ['--texto-suave', folha.muted],
     ['--acao', folha.accent],
@@ -138,9 +208,14 @@ describe('os tokens seguem a folha sorteada (direction.json)', () => {
     expect(tokens.get(nome)?.toLowerCase()).toBe(String(esperado).toLowerCase());
   });
 
-  it('o fundo é a troca que a própria folha sugere para um livro-caixa', () => {
-    expect(folha.ground).toBe('#f8f8f8');
-    expect(direcao.style.identity[0]).toContain('a blue-grey (#f2f4f7) for a ledger');
-    expect(cor('--fundo')).toBe('#f2f4f7');
+  it.each([
+    ['--vidro', folha.glass],
+    ['--vidro-forte', folha.glassStrong],
+  ])('com desfoque, %s = %s', (nome, esperado) => {
+    expect(comDesfoque.get(nome)).toBe(esperado);
+  });
+
+  it('o desfoque do vidro é o do registro', () => {
+    expect(comDesfoque.get('--vidro-filtro')).toContain(`blur(${folha.glassBlur})`);
   });
 });

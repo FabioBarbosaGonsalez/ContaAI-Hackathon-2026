@@ -1,5 +1,5 @@
-// A marca do ContaAI: o símbolo (o mesmo desenho do favicon, public/favicon.svg: quadrado preto com o "C"
-// branco) à esquerda do nome. Na barra preta, o quadrado leva um contorno branco fino para não sumir no fundo.
+// A marca do ContaAI: o símbolo (o mesmo desenho do favicon, public/favicon.svg: quadrado em tinta com o "C"
+// branco) à esquerda do nome, em serifa (ADR 0021).
 
 export function Simbolo() {
   return (

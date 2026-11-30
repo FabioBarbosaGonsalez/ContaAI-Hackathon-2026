@@ -79,7 +79,7 @@
 .segredo {
   display: block;
   max-width: 440px;
-  font-family: var(--fonte-numero);
+  font-family: var(--fonte-codigo);
   letter-spacing: 0.08em;
 }
 

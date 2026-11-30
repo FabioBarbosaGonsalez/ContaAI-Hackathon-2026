@@ -11,7 +11,7 @@
   gap: var(--espaco);
 }
 
-/* O botão na barra preta: a pílula clara, como o Menu. No celular, ele fica antes do Menu, à direita. */
+/* O botão no cabeçalho: a pílula clara, como o Menu. No celular, ele fica antes do Menu, à direita. */
 .barra__linha .barra__chat {
   flex: none;
 }

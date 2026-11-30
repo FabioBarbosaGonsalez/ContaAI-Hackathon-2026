@@ -4,7 +4,7 @@ import { App } from './App.tsx';
 import { AVISO_LEGAL } from './shell/aviso.ts';
 import { reiniciarFocoDePagina } from './shell/Pagina.tsx';
 import { DESCRICAO_ESPACO } from './shell/StatusSessao.tsx';
-import { ROTAS, ROTAS_PUBLICAS } from './shell/rotas.ts';
+import { ROTAS, ROTAS_PUBLICAS, ROTA_DOS_CLIENTES, gruposDaLateral } from './shell/rotas.ts';
 import carteiraMock from '../../backend/app/mocks/contador-painel.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste, type Responder } from './teste/sessaoDeTeste.ts';
 
@@ -45,10 +45,20 @@ const comCarteira: Responder = (pedido) =>
     : json(SAUDE_MOCK);
 
 describe('navegação', () => {
-  it('tem os cinco destinos, com a página atual marcada', async () => {
+  it('a lateral tem os destinos em blocos, com a página atual marcada', async () => {
     await montar(comCarteira, '/contador');
     const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
-    expect(nav.getAllByRole('link').map((l) => l.textContent)).toEqual(ROTAS.map((r) => r.nome));
+    // Na demonstração, sem conta: o bloco da empresa sem as configurações, e sem o bloco da conta.
+    expect(nav.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Painel',
+      'Catálogo',
+      'Regime',
+      'Notas',
+      'Clientes',
+      'Contador',
+    ]);
+    expect(nav.getByText('Seu negócio')).toBeDefined();
+    expect(nav.getByText('Para o contador')).toBeDefined();
     expect(nav.getByRole('link', { name: 'Contador' }).getAttribute('aria-current')).toBe('page');
     expect(nav.getByRole('link', { name: 'Painel' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Contador' })).toBeDefined();
@@ -98,11 +108,34 @@ describe('navegação', () => {
 
   it('todo link do shell aponta para um caminho fixo da tela', async () => {
     await montar(() => json(SAUDE_MOCK));
-    const caminhos = new Set<string>([...ROTAS, ...ROTAS_PUBLICAS].map((r) => r.caminho));
+    const caminhos = new Set<string>([...ROTAS, ...ROTAS_PUBLICAS, ROTA_DOS_CLIENTES].map((r) => r.caminho));
     for (const link of screen.getAllByRole('link', { hidden: true })) {
       const href = link.getAttribute('href') ?? '';
       expect(caminhos.has(href) || href === '#conteudo').toBe(true);
     }
+  });
+
+  it('os blocos da lateral: as configurações só com a empresa da conta, e a conta só com alguém conectado', () => {
+    const nomes = (empresaDaConta: boolean, conectada: boolean) =>
+      gruposDaLateral({ empresaDaConta, conectada }).map((g) => [g.titulo, g.destinos.map((d) => d.nome)]);
+    expect(nomes(false, false)).toEqual([
+      ['Seu negócio', ['Painel', 'Catálogo', 'Regime', 'Notas']],
+      ['Cadastros', ['Clientes']],
+      ['Para o contador', ['Contador']],
+    ]);
+    expect(nomes(true, true)).toEqual([
+      ['Seu negócio', ['Painel', 'Catálogo', 'Regime', 'Notas']],
+      ['Cadastros', ['Clientes', 'Empresa']],
+      ['Para o contador', ['Contador']],
+      ['Conta', ['Sua conta', 'Pessoas']],
+    ]);
+  });
+
+  it('nos clientes, o destino deles fica marcado na lateral', async () => {
+    await montar(() => json(SAUDE_MOCK), '/clientes');
+    const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
+    expect(nav.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBe('page');
+    expect(nav.getByRole('link', { name: 'Painel' }).getAttribute('aria-current')).toBeNull();
   });
 
   it('o menu do celular abre, navega e fecha', async () => {

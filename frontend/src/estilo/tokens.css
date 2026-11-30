@@ -1,63 +1,84 @@
 /*
  * Tokens da tela do ContaAI.
  *
- * Os valores vêm do estilo `achromatic-ledger` sorteado pela skill design-taste-frontend
- * (.taste-skill/app/direction.json, seed 1986745741). O nome em inglês da folha vai em cada comentário.
- * O CSS é escrito no projeto: o assets/app.css da skill não declara licença e não é copiado (ADR 0011, L9).
+ * Estilo `vidro-perolado` (ADR 0021, a partir de 2026-11-30): vidro fosco claro sobre um fundo cinza-pérola, cantos
+ * grandes, títulos em serifa e uma faixa de números no topo das telas. Veio do print de referência que o usuário
+ * mandou: só o estilo, sem a marca nem os textos do print. Substitui o `achromatic-ledger` (ADR 0013).
+ * O registro do estilo, lido pela skill do projeto, está em .taste-skill/app/direction.json.
  *
- * A regra do estilo:
- * - o cromo (barra, botões, bordas) não tem cor nenhuma;
- * - dinheiro e contagens vão em tinta;
+ * O que continua do estilo anterior:
+ * - o botão principal é tinta (quase preto); o cromo não tem cor de marca;
  * - o único matiz de gráfico marca o dado principal da tela;
- * - o outro matiz é um sinal pequeno onde um número mudou. Menos de 1% dos pixels com cor.
+ * - as cores de sinal (positivo, negativo, atenção) só aparecem onde um número mudou ou quebrou.
  *
- * Contraste conferido em tokens.test.ts (WCAG 2.2): texto 4,5:1; gráfico, foco e borda de campo 3:1.
+ * O vidro nunca é o que dá contraste ao texto: tokens.test.ts mede cada texto contra o ponto mais escuro do fundo e
+ * contra o vidro composto sobre esse ponto (WCAG 2.2: texto 4,5:1; gráfico, foco e borda de campo 3:1). Sem suporte a
+ * backdrop-filter, ou com prefers-reduced-transparency, o vidro vira a superfície sólida.
  */
 
 :root {
   color-scheme: light;
 
-  /* Superfícies */
-  --fundo: #f2f4f7; /* ground: o cinza-azulado de livro-caixa que a folha sugere no lugar de #f8f8f8 */
-  --superficie: #ffffff; /* surface: cartões e painéis */
-  --elevado: #eeeeee; /* raised: linha em foco, fundo de seleção */
-  --borda: #e6e6e6; /* border: borda de cartão */
-  --regua: #f0f0f0; /* rule: divisória entre linhas */
-  --controle: #d4d4d4; /* control: borda de botão secundário e de separador de controle */
-  /*
-   * Borda de campo de texto: o campo é identificado só pela borda, e a WCAG 2.2 (1.4.11) pede 3:1 contra a
-   * superfície. O #d4d4d4 da folha dá cerca de 1,5:1; aqui vai o cinza de comparação do gráfico.
-   */
-  --borda-campo: #8a8a8a;
+  /* Fundo: gradiente cinza-pérola. --fundo é a cor sólida de baixo; --fundo-escuro, o ponto mais escuro do gradiente,
+     contra o qual o contraste é medido. */
+  --fundo: #e9ecf1;
+  --fundo-claro: #f6f7f9;
+  --fundo-perola: #ebe8f1; /* o reflexo lilás do perolado, com saturação baixa */
+  --fundo-escuro: #dde1e8;
+  --fundo-gradiente:
+    radial-gradient(1200px 720px at 8% -10%, var(--fundo-claro) 0%, transparent 60%),
+    radial-gradient(900px 640px at 100% 0%, var(--fundo-perola) 0%, transparent 65%),
+    radial-gradient(1000px 800px at 60% 110%, var(--fundo-escuro) 0%, transparent 70%),
+    linear-gradient(160deg, var(--fundo-claro) 0%, var(--fundo) 45%, var(--fundo-escuro) 100%);
+
+  /* Superfícies sólidas: o vidro sem desfoque, os menus e o que precisa ser opaco */
+  --superficie: #f8f9fb;
+  --elevado: #eceef2; /* linha em foco, barra de carregamento */
+  --borda: #dfe2e8; /* borda de superfície sólida */
+  --regua: #e2e5ea; /* divisória entre linhas, dentro do vidro */
+  --controle: #cfd4dc; /* borda de controle secundário, trilho */
+  /* Borda de campo de texto: 3:1 contra a superfície e contra o vidro (WCAG 2.2, 1.4.11). */
+  --borda-campo: #737985;
+
+  /* Vidro. Valores finais no bloco @supports, embaixo; aqui, o que vale sem desfoque. */
+  --vidro: var(--superficie);
+  --vidro-forte: var(--superficie);
+  --vidro-filtro: none;
+  --vidro-borda: rgb(255 255 255 / 70%); /* o fio claro da borda, que dá a espessura do vidro */
+  --vidro-contorno: rgb(20 24 33 / 8%); /* o contorno escuro e fino por fora, que separa o vidro do fundo */
+  --sombra-vidro: 0 1px 2px rgb(20 24 33 / 4%), 0 12px 32px -12px rgb(20 24 33 / 12%);
+  --sombra-flutuante: 0 24px 56px -16px rgb(20 24 33 / 28%); /* só o que flutua: diálogo, lateral, menu */
+  --veu: rgb(17 19 24 / 28%); /* o fundo atrás de um diálogo */
 
   /* Texto */
-  --texto: #0a0a0a; /* text */
-  --texto-suave: #6b6b6b; /* muted: o cinza mais claro que ainda dá 4,5:1 no branco e no fundo */
+  --texto: #111318;
+  --texto-suave: #545a66; /* 4,5:1 até no ponto mais escuro do fundo */
 
-  /* Ação: o botão principal é quase preto; o secundário, uma pílula cinza (signature da folha) */
-  --acao: #141414; /* accent */
+  /* Ação: o botão principal é tinta; o secundário, uma pílula cinza clara */
+  --acao: #15171c;
+  --acao-hover: #2b2f37;
   --acao-texto: #ffffff;
-  --acao-secundaria: #e5e5e5;
+  --acao-secundaria: #e6e9ee;
+  --desligado-texto: #555b66; /* o texto de um botão desligado, sobre --acao-secundaria */
 
-  /* Sinais: só onde um número mudou */
-  --positivo: #2e7d32; /* positive */
-  --negativo: #c4242a; /* negative: também a margem abaixo do alvo */
-  --atencao: #92400e; /* warning */
+  /* Sinais: só onde um número mudou. Mais escuros que no estilo anterior, para o fundo pérola. */
+  --positivo: #23692a;
+  --negativo: #b91c1c; /* também a margem abaixo do alvo */
+  --atencao: #92400e;
 
   /* Gráfico: tinta, comparação e o matiz do dado principal (o crédito que o cliente leva, a margem em foco) */
-  --grafico-tinta: #141414;
-  --grafico-comparacao: #8a8a8a;
+  --grafico-tinta: #15171c;
+  --grafico-comparacao: #737985;
   --grafico-destaque: #1d5fbf;
 
   /*
-   * Medidor de força da senha (Criar conta): vermelho, amarelo e verde, a pedido do usuário. É a exceção à regra
-   * do cromo sem cor, e a palavra ao lado da barra diz a força em tinta normal (a cor não é o único sinal). As três
-   * cores têm 3:1 no fundo e na superfície (WCAG 2.2, 1.4.11). O amarelo é escuro porque o amarelo puro dá 1,9:1
-   * no branco.
+   * Medidor de força da senha (Criar conta): vermelho, amarelo e verde, a pedido do usuário. A palavra ao lado da barra
+   * diz a força em tinta normal (a cor não é o único sinal). As três têm 3:1 no fundo e na superfície (WCAG 2.2,
+   * 1.4.11); o amarelo é escuro porque o amarelo puro dá 1,9:1 no branco.
    */
-  --forca-fraca: #c4242a; /* o mesmo --negativo */
-  --forca-media: #b58105;
-  --forca-forte: #2e7d32; /* o mesmo --positivo */
+  --forca-fraca: #b91c1c; /* o mesmo --negativo */
+  --forca-media: #a07000;
+  --forca-forte: #23692a; /* o mesmo --positivo */
 
   /* Selos de estado (pills): fundo claro e tinta escura do mesmo matiz */
   --selo-positivo-fundo: #dcfae5;
@@ -66,53 +87,70 @@
   --selo-negativo-tinta: #831c1e;
   --selo-atencao-fundo: #fffbeb;
   --selo-atencao-tinta: #92400e;
-  --selo-neutro-fundo: #eeeeee;
-  --selo-neutro-tinta: #3d3d3d;
+  --selo-atencao-borda: #fde68a;
+  --selo-neutro-fundo: #eceef2;
+  --selo-neutro-tinta: #3d424c;
 
-  /* Foco do teclado: em tinta, sem matiz, com 3:1 no fundo e na superfície */
-  --foco: #141414;
+  /* Foco do teclado: em tinta, com 3:1 no fundo, na superfície e no vidro */
+  --foco: #15171c;
   --foco-largura: 2px;
   --foco-afastamento: 2px;
 
-  /* Tipografia: Geist no texto, Geist Mono em todo número (decisão do estilo, inventário §3) */
+  /*
+   * Tipografia: Newsreader (serifa) nos títulos, Geist no texto e nos números, com algarismos tabulares. A Geist Mono
+   * fica só onde cada caractere precisa ser lido sozinho: o segredo do aplicativo autenticador e os trechos de código.
+   */
   --fonte: 'Geist Variable', Inter, system-ui, sans-serif;
-  --fonte-numero: 'Geist Mono Variable', ui-monospace, monospace;
+  --fonte-titulo: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --fonte-numero: var(--fonte);
+  --fonte-codigo: 'Geist Mono Variable', ui-monospace, monospace;
 
-  --tamanho-titulo: 24px; /* title */
-  --tamanho-secao: 16px; /* section */
-  --tamanho-kpi: 30px; /* kpi */
-  --tamanho-corpo: 14px; /* body */
-  --tamanho-pequeno: 12px; /* small */
+  --tamanho-titulo: 34px; /* h1 da página, em serifa */
+  --tamanho-secao: 20px; /* título de bloco, em serifa */
+  --tamanho-kpi: 32px; /* número da faixa do topo */
+  --tamanho-corpo: 14px;
+  --tamanho-pequeno: 12px;
 
-  --altura-titulo: 32px;
-  --altura-secao: 24px;
-  --altura-kpi: 36px;
+  --altura-titulo: 40px;
+  --altura-secao: 28px;
+  --altura-kpi: 38px;
   --altura-corpo: 20px;
   --altura-pequeno: 16px;
 
   --peso-normal: 400;
   --peso-medio: 500;
-  --peso-dinheiro: 700; /* 700 só em valores em dinheiro; os outros números ficam em 400-500 */
+  --peso-dinheiro: 600; /* só em valores em dinheiro */
 
-  /* Forma e espaço (densidade esparsa, base de 4px) */
-  --raio-cartao: 8px;
-  --raio-controle: 6px;
-  --espaco: 12px; /* gap */
-  --respiro: 24px; /* pad */
-  --altura-controle: 36px;
-  --altura-linha: 44px;
+  /* Forma e espaço */
+  --raio-cartao: 24px;
+  --raio-controle: 12px; /* campo, segmentado, item de menu */
+  --raio-pilula: 999px; /* botão */
+  --espaco: 16px; /* vão entre blocos */
+  --respiro: 24px; /* respiro de dentro do bloco */
+  --altura-controle: 40px;
+  --altura-linha: 48px;
 
-  /*
-   * Barra do topo em preto com o texto em branco (pedido do usuário em 2026-11-26, para a tela alternar preto e
-   * branco). É uma troca consciente da folha, que põe a barra no fundo da página: registrada no ADR 0013.
-   * Contraste: branco 21:1 e o cinza dos destinos 10,6:1 sobre o preto.
-   */
-  --barra-fundo: #000000;
-  --barra-texto: #ffffff;
-  --barra-texto-suave: #b4b4b4;
-
-  /* Shell sem barra lateral: barra de 46-48px sobre coluna centrada de 1088-1208px */
-  --altura-barra: 48px;
-  --largura-coluna: 1152px;
+  /* Shell com barra lateral (ADR 0021, etapa 2): a lateral de vidro e a coluna de conteúdo ao lado */
+  --largura-lateral: 248px;
+  --altura-barra: 56px;
+  --largura-coluna: 1180px;
   --margem-celular: 16px;
+}
+
+/* O vidro de verdade, onde o navegador desfoca o que está atrás. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root {
+    --vidro: rgb(255 255 255 / 58%);
+    --vidro-forte: rgb(255 255 255 / 82%);
+    --vidro-filtro: blur(22px) saturate(160%);
+  }
+}
+
+/* Quem pediu menos transparência ao sistema vê a superfície sólida. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --vidro: var(--superficie);
+    --vidro-forte: var(--superficie);
+    --vidro-filtro: none;
+  }
 }
