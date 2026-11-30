@@ -1,6 +1,7 @@
 // Destinos da tela.
 //
-// - Rotas do app (inventário §3: Painel, Catálogo, Regime e Notas, mais Contador na D1): a barra só mostra estas.
+// - Rotas do app (inventário §3: Painel, Catálogo, Regime e Notas, mais Contador na D1). Desde o redesenho (ADR 0021,
+//   etapa 2), a barra lateral mostra também os clientes, a empresa e a conta, em blocos (gruposDaLateral).
 // - Rotas públicas (C2, ADR 0016): a página inicial, entrar, criar conta, os termos de uso e a privacidade. Elas
 //   não pedem dados da empresa.
 // - A página da conta (C2b): fica no app, com a barra, mas fora dos destinos; ela só lê o GET /conta.
@@ -61,6 +62,59 @@ export type Caminho =
   | (typeof ROTA_DOS_CLIENTES)['caminho']
   | (typeof ROTA_DA_ORGANIZACAO)['caminho']
   | (typeof ROTA_DO_CONVITE)['caminho'];
+
+/** Um destino da barra lateral: um caminho fixo e o nome curto que aparece nela. */
+export interface DestinoDaLateral {
+  caminho: Caminho;
+  nome: string;
+}
+
+export interface GrupoDaLateral {
+  titulo: string;
+  destinos: readonly DestinoDaLateral[];
+}
+
+/**
+ * Os blocos da barra lateral (ADR 0021, etapa 2): todos os destinos do dono ficam à vista, e o Contador e a conta,
+ * à parte. As Configurações da empresa só aparecem quando a empresa da tela é a da conta (a demonstração não as tem),
+ * e o bloco da conta, só com alguém conectado. Os nomes são curtos; o título de cada página continua o de sempre.
+ */
+export function gruposDaLateral({ empresaDaConta, conectada }: { empresaDaConta: boolean; conectada: boolean }): GrupoDaLateral[] {
+  const grupos: GrupoDaLateral[] = [
+    { titulo: 'Seu negócio', destinos: ROTAS.filter((rota) => rota.caminho !== '/contador') },
+    {
+      titulo: 'Cadastros',
+      destinos: [
+        { caminho: ROTA_DOS_CLIENTES.caminho, nome: 'Clientes' },
+        ...(empresaDaConta ? [{ caminho: ROTA_DA_EMPRESA.caminho, nome: 'Empresa' }] : []),
+      ],
+    },
+    { titulo: 'Para o contador', destinos: ROTAS.filter((rota) => rota.caminho === '/contador') },
+  ];
+  if (conectada) {
+    grupos.push({
+      titulo: 'Conta',
+      destinos: [
+        { caminho: ROTA_DA_CONTA.caminho, nome: ROTA_DA_CONTA.nome },
+        { caminho: ROTA_DA_ORGANIZACAO.caminho, nome: 'Pessoas' },
+      ],
+    });
+  }
+  return grupos;
+}
+
+/** O destino da lateral que corresponde ao endereço atual, para marcá-lo (aria-current), ou null. */
+export function destinoAtual(pathname: string): Caminho | null {
+  const caminho = normalizar(pathname);
+  const fixos: readonly Caminho[] = [
+    ...ROTAS.map((rota) => rota.caminho),
+    ROTA_DOS_CLIENTES.caminho,
+    ROTA_DA_EMPRESA.caminho,
+    ROTA_DA_CONTA.caminho,
+    ROTA_DA_ORGANIZACAO.caminho,
+  ];
+  return fixos.find((fixo) => fixo === caminho) ?? null;
+}
 
 /** Onde o app começa: o primeiro destino da barra. */
 export const INICIO_DO_APP: CaminhoDoApp = '/painel';

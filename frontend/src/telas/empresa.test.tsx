@@ -9,7 +9,14 @@ import { CABECALHO_ESPACO } from '../api/cliente.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
 import type { Conta } from '../sessao/conta.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
-import { ROTAS, ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DA_ORGANIZACAO, ROTA_DO_CADASTRO } from '../shell/rotas.ts';
+import {
+  ROTAS,
+  ROTAS_PUBLICAS,
+  ROTA_DA_CONTA,
+  ROTA_DA_ORGANIZACAO,
+  ROTA_DO_CADASTRO,
+  ROTA_DOS_CLIENTES,
+} from '../shell/rotas.ts';
 import alertasDaEmpresaNova from '../teste/fixtures/alertas-empresa-nova.json';
 import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import catalogoDaEmpresaNova from '../teste/fixtures/catalogo-empresa-nova.json';
@@ -104,7 +111,7 @@ const principal = () => within(screen.getByRole('main'));
 const rota = (p: Request) => `${p.method} ${new URL(p.url).pathname}`;
 // As pessoas da organização (3c-a) estão no menu da conta, como Sua conta.
 const CAMINHOS = new Set<string>(
-  [...ROTAS, ...ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DO_CADASTRO, ROTA_DA_ORGANIZACAO].map((r) => r.caminho),
+  [...ROTAS, ...ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DO_CADASTRO, ROTA_DA_ORGANIZACAO, ROTA_DOS_CLIENTES].map((r) => r.caminho),
 );
 
 function conferirLinks() {

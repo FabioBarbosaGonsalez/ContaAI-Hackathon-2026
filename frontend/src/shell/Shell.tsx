@@ -1,13 +1,12 @@
-// Shell sem barra lateral (direction.json, shell "no-sidebar"):
-// - barra preta de 48px, com o texto em branco (pedido do usuário em 2026-11-26), sobre uma coluna centrada;
-// - a marca na borda esquerda da coluna;
-// - no app: os destinos em texto e, à direita, onde a pessoa está (modo, espaço ou conta). No celular, a barra
-//   fica com a marca e um botão de menu, e os destinos vão para uma folha de tela cheia;
-// - nas páginas públicas (C2, ADR 0016): só a marca, Entrar e o caminho para a demonstração, sem os destinos do
-//   app. Quem entrou vê o caminho ao Painel e o menu da conta (C2b, etapa 9);
-// - a página da conta (C2b), o cadastro da empresa (C3a), as configurações da empresa (C3b) e os clientes empresa
-//   (C3b2) usam a barra do app, sem marcar nenhum destino;
-// - as pessoas da organização e o convite (3c-a) também usam a barra do app, sem marcar destino;
+// Shell com barra lateral em blocos (ADR 0021, etapa 2; direction.json, shell "sidebar-blocks"):
+// - no app: a barra lateral de vidro, à esquerda, com a marca e os destinos em blocos (rotas.ts, gruposDaLateral), e
+//   o cabeçalho no topo da coluna de conteúdo, com onde a pessoa está (modo, espaço ou conta), o chat e o menu da
+//   conta. O cabeçalho é o banner da página. Abaixo de 900px a lateral some: o cabeçalho fica com a marca, o chat e um
+//   botão de menu, e os destinos vão para uma folha de tela cheia;
+// - nas páginas públicas (C2, ADR 0016): uma barra de vidro com a marca, Entrar e o caminho para a demonstração, sem
+//   os destinos do app. Quem entrou vê o caminho ao Painel e o menu da conta (C2b, etapa 9);
+// - a página da conta (C2b), as configurações da empresa (C3b), os clientes empresa (C3b2) e as pessoas da
+//   organização (3c-a) têm o seu destino marcado na lateral; o cadastro da empresa (C3a) e o convite, nenhum;
 // - com os termos de uso numa versão antiga (`termosAtuais: false`, 3c-B), as páginas com os dados da conta dão lugar
 //   ao novo aceite (NovosTermos.tsx): as da barra, a empresa, os clientes, as pessoas da organização e o convite. Sua
 //   conta, as páginas públicas e a demonstração ficam livres. O código de um convite continua guardado na aba;
@@ -39,8 +38,9 @@ import { Organizacao } from '../telas/Organizacao.tsx';
 import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
 import {
-  ROTAS,
   ROTA_DOS_CLIENTES,
+  destinoAtual,
+  gruposDaLateral,
   ehPaginaDaConta,
   ehPaginaDaEmpresa,
   ehPaginaDaOrganizacao,
@@ -53,54 +53,50 @@ import {
 } from './rotas.ts';
 import { StatusSessao } from './StatusSessao.tsx';
 
-function Destinos({ atual, aoEscolher }: { atual: string | null; aoEscolher?: () => void }) {
+interface PropsDestinos {
+  atual: string | null;
+  aoEscolher?: () => void;
+  /** Na lateral, o bloco da conta. Na folha do celular, não: o menu da conta já aparece aberto lá, com os mesmos links. */
+  comConta?: boolean;
+}
+
+/** Os destinos do app em blocos, com o título de cada bloco. Na lateral e na folha do celular. */
+function Destinos({ atual, aoEscolher, comConta = false }: PropsDestinos) {
+  const empresa = useEmpresaDaTela();
+  const conta = useConta();
+  const grupos = gruposDaLateral({ empresaDaConta: empresa.tipo === 'conta', conectada: comConta && conta.tipo === 'conectada' });
   return (
-    <ul className="destinos">
-      {ROTAS.map((rota) => (
-        <li key={rota.caminho}>
-          <Link
-            para={rota.caminho}
-            className="destinos__link"
-            aria-current={rota.caminho === atual ? 'page' : undefined}
-            onClick={aoEscolher}
-          >
-            {rota.nome}
-          </Link>
-        </li>
+    <div className="destinos">
+      {grupos.map((grupo) => (
+        <div key={grupo.titulo} className="destinos__grupo">
+          <p className="destinos__titulo">{grupo.titulo}</p>
+          <ul className="destinos__lista">
+            {grupo.destinos.map((destino) => (
+              <li key={destino.caminho}>
+                <Link
+                  para={destino.caminho}
+                  className="destinos__link"
+                  aria-current={destino.caminho === atual ? 'page' : undefined}
+                  onClick={aoEscolher}
+                >
+                  {destino.nome}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 
-interface PropsMoldura {
-  barra: ReactNode;
-  /** Fora da barra preta: a folha do menu e a faixa da demonstração (elas têm o fundo claro). */
-  depoisDaBarra?: ReactNode;
-  chave: string;
-  children: ReactNode;
-}
-
-/** O que toda página tem: pular para o conteúdo, a barra, o conteúdo e o rodapé. */
-function Moldura({ barra, depoisDaBarra, chave, children }: PropsMoldura) {
+/** O conteúdo e o rodapé, com a barreira de erro por página. */
+function Conteudo({ chave, children }: { chave: string; children: ReactNode }) {
   return (
     <>
-      <a className="pular" href="#conteudo">
-        Pular para o conteúdo
-      </a>
-      <header className="barra">
-        <div className="coluna barra__linha">
-          <Link para="/" className="marca">
-            <Marca />
-          </Link>
-          {barra}
-        </div>
-      </header>
-      {depoisDaBarra}
-
       <main id="conteudo" className="coluna conteudo" tabIndex={-1}>
         <BarreiraDeErro key={chave}>{children}</BarreiraDeErro>
       </main>
-
       <Rodape />
     </>
   );
@@ -114,22 +110,28 @@ function ShellPublico({ caminho, children }: { caminho: string; children: ReactN
   const mostrarEntrar =
     contasLigadas && !conectada && conta.tipo !== 'carregando' && conta.tipo !== 'desligada' && caminho !== '/entrar';
   return (
-    <Moldura
-      chave={caminho}
-      barra={
-        <div className="barra__publica">
-          {conectada ? <BotaoMinhaConta className="botao-texto" /> : <BotaoDemonstracao className="botao-texto" />}
-          {conta.tipo === 'conectada' && <MenuDaConta conta={conta.conta} />}
-          {mostrarEntrar && (
-            <Link para="/entrar" className="botao-texto">
-              Entrar
-            </Link>
-          )}
+    <div className="publico">
+      <a className="pular" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <header className="barra barra--publica">
+        <div className="coluna barra__linha vidro">
+          <Link para="/" className="marca">
+            <Marca />
+          </Link>
+          <div className="barra__publica">
+            {conectada ? <BotaoMinhaConta className="botao-texto" /> : <BotaoDemonstracao className="botao-texto" />}
+            {conta.tipo === 'conectada' && <MenuDaConta conta={conta.conta} />}
+            {mostrarEntrar && (
+              <Link para="/entrar" className="botao-texto">
+                Entrar
+              </Link>
+            )}
+          </div>
         </div>
-      }
-    >
-      {children}
-    </Moldura>
+      </header>
+      <Conteudo chave={caminho}>{children}</Conteudo>
+    </div>
   );
 }
 
@@ -149,56 +151,64 @@ function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
   const [chatAberto, setChatAberto] = useState(false);
 
   return (
-    <Moldura
-      chave={chave}
-      depoisDaBarra={
-        <>
-          <dialog ref={refMenu} className="folha" aria-label="Menu">
-            <div className="folha__topo">
-              <span className="marca">
-                <Marca />
-              </span>
-              <button type="button" className="botao-secundario" onClick={fecharMenu}>
-                Fechar
-              </button>
+    <div className="app">
+      <a className="pular" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <aside className="app__lateral vidro">
+        <Link para="/" className="marca app__marca">
+          <Marca />
+        </Link>
+        <nav aria-label="Principal">
+          <Destinos atual={atual} comConta />
+        </nav>
+      </aside>
+
+      <div className="app__corpo">
+        <header className="barra barra--app">
+          <div className="coluna barra__linha">
+            <Link para="/" className="marca barra__marca">
+              <Marca />
+            </Link>
+            <div className="barra__status">
+              <StatusSessao />
             </div>
-            <nav aria-label="Principal no celular">
-              <Destinos atual={atual} aoEscolher={fecharMenu} />
-            </nav>
-            <StatusSessao descricaoVisivel aoNavegar={fecharMenu} />
-          </dialog>
-          <AvisoDemonstracao />
-          <PainelDoChat
-            aberto={chat && chatAberto}
-            aoFechar={() => {
-              setChatAberto(false);
-            }}
-          />
-        </>
-      }
-      barra={
-        <>
-          <nav className="barra__destinos" aria-label="Principal">
-            <Destinos atual={atual} />
-          </nav>
-          <div className="barra__status">
-            <StatusSessao />
+            {chat && (
+              <BotaoDoChat
+                aoAbrir={() => {
+                  setChatAberto(true);
+                }}
+              />
+            )}
+            <button type="button" className="barra__menu botao-secundario" aria-haspopup="dialog" onClick={abrirMenu}>
+              Menu
+            </button>
           </div>
-          {chat && (
-            <BotaoDoChat
-              aoAbrir={() => {
-                setChatAberto(true);
-              }}
-            />
-          )}
-          <button type="button" className="barra__menu botao-secundario" aria-haspopup="dialog" onClick={abrirMenu}>
-            Menu
-          </button>
-        </>
-      }
-    >
-      {children}
-    </Moldura>
+        </header>
+        <dialog ref={refMenu} className="folha" aria-label="Menu">
+          <div className="folha__topo">
+            <span className="marca">
+              <Marca />
+            </span>
+            <button type="button" className="botao-secundario" onClick={fecharMenu}>
+              Fechar
+            </button>
+          </div>
+          <nav aria-label="Principal no celular">
+            <Destinos atual={atual} aoEscolher={fecharMenu} />
+          </nav>
+          <StatusSessao descricaoVisivel aoNavegar={fecharMenu} />
+        </dialog>
+        <AvisoDemonstracao />
+        <PainelDoChat
+          aberto={chat && chatAberto}
+          aoFechar={() => {
+            setChatAberto(false);
+          }}
+        />
+        <Conteudo chave={chave}>{children}</Conteudo>
+      </div>
+    </div>
   );
 }
 
@@ -231,7 +241,7 @@ export function Shell() {
 
   if (ehPaginaDaConta(caminho)) {
     return (
-      <ShellDoApp chave={chave} atual={null}>
+      <ShellDoApp chave={chave} atual={destinoAtual(caminho)}>
         <Conta />
       </ShellDoApp>
     );
@@ -240,7 +250,7 @@ export function Shell() {
   if (contaComTermosAntigos !== null) {
     const rotaDoApp = rotaDe(caminho);
     return (
-      <ShellDoApp chave={chave} atual={rotaDoApp?.caminho ?? null}>
+      <ShellDoApp chave={chave} atual={destinoAtual(caminho)}>
         {rotaDoApp === null &&
         !ehPaginaDoCadastro(caminho) &&
         !ehPaginaDaEmpresa(caminho) &&
@@ -257,7 +267,7 @@ export function Shell() {
 
   if (ehPaginaDaOrganizacao(caminho) || ehPaginaDoConvite(caminho)) {
     return (
-      <ShellDoApp chave={chave} atual={null}>
+      <ShellDoApp chave={chave} atual={destinoAtual(caminho)}>
         {ehPaginaDaOrganizacao(caminho) ? <Organizacao /> : <Convite />}
       </ShellDoApp>
     );
@@ -265,7 +275,7 @@ export function Shell() {
 
   if (ehPaginaDoCadastro(caminho) || ehPaginaDaEmpresa(caminho)) {
     return (
-      <ShellDoApp chave={chave} atual={null}>
+      <ShellDoApp chave={chave} atual={destinoAtual(caminho)}>
         {ehPaginaDoCadastro(caminho) ? <CadastroDaEmpresa /> : <ConfiguracoesDaEmpresa />}
       </ShellDoApp>
     );
@@ -277,7 +287,7 @@ export function Shell() {
   // Os clientes empresa: dados da empresa da tela, como as páginas da barra, mas fora dela (C3b2).
   if (ehPaginaDosClientes(caminho)) {
     return (
-      <ShellDoApp chave={chave} atual={null} chat={comChat}>
+      <ShellDoApp chave={chave} atual={destinoAtual(caminho)} chat={comChat}>
         {empresa.tipo === 'sem-empresa' ? <PrimeiraVez titulo={ROTA_DOS_CLIENTES.nome} dono={empresa.papel === 'dono'} /> : <Clientes />}
       </ShellDoApp>
     );
@@ -295,7 +305,7 @@ export function Shell() {
     pagina = <PaginaAtual />;
   }
   return (
-    <ShellDoApp chave={chave} atual={rota?.caminho ?? null} chat={comChat}>
+    <ShellDoApp chave={chave} atual={destinoAtual(caminho)} chat={comChat}>
       {pagina}
     </ShellDoApp>
   );

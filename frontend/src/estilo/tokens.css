@@ -130,13 +130,10 @@
   --altura-controle: 40px;
   --altura-linha: 48px;
 
-  /* Barra preta do topo (ADR 0013): continua até o shell com barra lateral (ADR 0021, etapa 2). */
-  --barra-fundo: #000000;
-  --barra-texto: #ffffff;
-  --barra-texto-suave: #b4b4b4;
-
-  --altura-barra: 48px;
-  --largura-coluna: 1152px;
+  /* Shell com barra lateral (ADR 0021, etapa 2): a lateral de vidro e a coluna de conteúdo ao lado */
+  --largura-lateral: 248px;
+  --altura-barra: 56px;
+  --largura-coluna: 1180px;
   --margem-celular: 16px;
 }
 

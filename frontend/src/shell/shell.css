@@ -1,8 +1,10 @@
 /*
- * Shell sem barra lateral (direction.json, "no-sidebar"):
- * - barra preta de 48px, com o texto em branco, sobre uma coluna centrada de 1152px (ADR 0013);
- * - a marca na borda esquerda da coluna, e o grupo da direita termina na borda direita.
- * Abaixo de 900px, os destinos e o estado da sessão vão para a folha do menu (§12 do capítulo da skill).
+ * Shell com barra lateral em blocos (ADR 0021, etapa 2; direction.json, "sidebar-blocks"):
+ * - no app, a barra lateral de vidro (248px) fica solta da borda, presa na janela ao rolar; ao lado, a coluna de
+ *   conteúdo com o cabeçalho (o banner: onde a pessoa está, o chat e a conta), a faixa da demonstração, a página e o
+ *   rodapé;
+ * - nas páginas públicas, uma barra de vidro sobre a coluna centrada;
+ * - abaixo de 900px a lateral some, e os destinos e o estado da sessão vão para a folha do menu.
  */
 
 /* A página ocupa a janela inteira: numa página curta, o rodapé fica no pé da janela, sem faixa vazia embaixo. */
@@ -22,76 +24,122 @@
   margin-inline: auto;
 }
 
-
 /* Pular para o conteúdo: escondido até receber o foco do teclado. */
 .pular {
   position: absolute;
   left: var(--espaco);
   top: -100px;
   z-index: 10;
-  padding: 8px 12px;
+  padding: 8px 14px;
   background: var(--acao);
   color: var(--acao-texto);
-  border-radius: var(--raio-controle);
+  border-radius: var(--raio-pilula);
 }
 
 .pular:focus {
   top: var(--espaco);
 }
 
-/* Barra */
+/* App: lateral e corpo */
 
-.barra {
-  background: var(--barra-fundo);
-  color: var(--barra-texto);
+.app {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: var(--largura-lateral) minmax(0, 1fr);
+  gap: var(--espaco);
+  padding: var(--espaco);
 }
 
-/* O foco em tinta sumiria no preto: na barra, ele é branco. */
-.barra :focus-visible {
-  outline-color: var(--barra-texto);
-}
-
-.barra__linha {
+.app__lateral {
+  position: sticky;
+  top: var(--espaco);
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--respiro);
-  min-height: var(--altura-barra);
+  height: calc(100vh - 2 * var(--espaco));
+  height: calc(100dvh - 2 * var(--espaco));
+  padding: 20px 12px;
+  overflow-y: auto;
 }
 
-.marca {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--texto);
-  font-size: var(--tamanho-secao);
-  line-height: var(--altura-secao);
-  font-weight: var(--peso-medio);
-  text-decoration: none;
+.app__marca {
+  padding: 0 10px;
 }
+
+.app__corpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Dentro do corpo, a coluna é a largura dele, até o máximo. */
+.app__corpo .coluna {
+  width: 100%;
+  max-width: var(--largura-coluna);
+}
+
+/* Destinos em blocos: o título pequeno de cada bloco e os links em pílulas; o atual, em vidro claro. */
 
 .destinos {
   display: flex;
+  flex-direction: column;
   gap: 20px;
+}
+
+.destinos__titulo {
+  margin: 0 0 6px;
+  padding: 0 10px;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  font-weight: var(--peso-medio);
+}
+
+.destinos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .destinos__link {
-  color: var(--texto-suave);
+  display: flex;
+  align-items: center;
+  min-height: var(--altura-controle);
+  padding: 0 10px;
+  border-radius: var(--raio-controle);
+  color: var(--texto);
   font-weight: var(--peso-medio);
   text-decoration: none;
 }
 
 .destinos__link:hover {
-  color: var(--texto);
+  background: rgb(255 255 255 / 55%);
 }
 
 .destinos__link[aria-current='page'] {
-  color: var(--texto);
+  background: var(--superficie);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    0 1px 3px rgb(20 24 33 / 10%);
 }
 
-/* O símbolo: quadrado preto; na barra preta, com um contorno branco fino. */
+/* A marca: o símbolo (quadrado em tinta com o "C" branco) e o nome. */
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--texto);
+  font-family: var(--fonte-titulo);
+  font-size: 22px;
+  line-height: var(--altura-secao);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+
 .marca__simbolo {
   flex: none;
 }
@@ -101,50 +149,46 @@
   stroke: none;
 }
 
-.barra .marca {
-  color: var(--barra-texto);
+/* Cabeçalho */
+
+.barra--app .barra__linha {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espaco);
+  min-height: var(--altura-barra);
+  padding: 4px 0 var(--espaco);
 }
 
-.barra .marca__quadrado {
-  stroke: var(--barra-texto);
-  stroke-width: 1.5;
-}
-
-/* Na barra: destinos em cinza claro, o atual em branco com um traço embaixo. */
-.barra .destinos__link {
-  color: var(--barra-texto-suave);
-}
-
-.barra .destinos__link:hover,
-.barra .destinos__link[aria-current='page'] {
-  color: var(--barra-texto);
-}
-
-.barra .destinos__link[aria-current='page'] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-
-.barra .status__linha {
-  color: var(--barra-texto-suave);
-}
-
-.barra .botao-texto {
-  color: var(--barra-texto);
+/* A marca do cabeçalho só aparece sem a lateral (celular). */
+.barra--app .barra__marca {
+  display: none;
+  margin-right: auto;
 }
 
 .barra__status {
-  margin-left: auto;
+  margin-right: auto;
 }
 
 /* Dois seletores: vence o display da .botao-secundario, que vem depois. */
 .barra__linha .barra__menu {
   display: none;
-  margin-left: auto;
 }
 
-/* Barra das páginas públicas: só a marca e o caminho para a demonstração (ou para a conta). */
+/* Barra das páginas públicas: uma pílula de vidro com a marca e o caminho para a demonstração (ou para a conta). */
+.barra--publica {
+  padding-top: var(--espaco);
+}
+
+.barra--publica .barra__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--respiro);
+  min-height: 60px;
+  padding: 8px 10px 8px 20px;
+  border-radius: var(--raio-pilula);
+}
+
 .barra__publica {
   display: flex;
   align-items: center;
@@ -170,14 +214,13 @@
 }
 
 .barra__publica a {
-  color: var(--barra-texto);
+  color: var(--texto);
   font-weight: var(--peso-medio);
 }
 
-/* Faixa da demonstração: um passo de tom sob a barra, sem cor (o cromo não tem cor). */
+/* Faixa da demonstração: uma pílula de vidro claro no topo do conteúdo, sem cor (o cromo não tem cor). */
 .aviso-demo {
-  background: var(--acao-secundaria);
-  color: var(--texto);
+  margin-bottom: var(--espaco);
 }
 
 .aviso-demo__linha {
@@ -185,8 +228,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px var(--espaco);
-  min-height: 36px;
-  padding-block: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 .aviso-demo__linha a {
@@ -322,7 +370,7 @@
   cursor: pointer;
 }
 
-/* Na barra (preta), o .barra__publica a e o .barra .botao-texto deixariam o item branco sobre o painel branco. */
+/* Na barra pública, o .barra__publica a deixaria o item no peso de link. */
 .barra .menu-conta__painel .menu-conta__item {
   display: flex;
   color: var(--texto);
@@ -416,11 +464,7 @@
   text-overflow: ellipsis;
 }
 
-.barra .status__organizacao {
-  color: var(--barra-texto);
-}
-
-/* Botões do cromo: sem cor; o botão principal de cada tela é o quase preto, que fica com as telas. */
+/* Botões do cromo: sem cor; o botão principal de cada tela é a pílula em tinta, que fica com as telas. */
 
 .botao-secundario {
   display: inline-flex;
@@ -459,7 +503,11 @@
 /* Página */
 
 .conteudo {
-  padding-block: 36px 64px;
+  padding-block: 20px 64px;
+}
+
+.publico .conteudo {
+  padding-top: 40px;
 }
 
 .conteudo:focus {
@@ -486,8 +534,8 @@
 /* Rodapé: o aviso legal em texto normal, e as versões dos motores. */
 
 .rodape {
-  border-top: 1px solid var(--borda);
   padding-block: var(--respiro);
+  border-top: 1px solid var(--regua);
   color: var(--texto-suave);
 }
 
@@ -536,7 +584,7 @@
   margin: 0;
   padding: var(--margem-celular);
   border: 0;
-  background: var(--fundo);
+  background: var(--fundo-gradiente), var(--fundo);
   color: var(--texto);
 }
 
@@ -557,16 +605,9 @@
   min-height: var(--altura-barra);
 }
 
-.folha .destinos {
-  flex-direction: column;
-  gap: 0;
-}
-
 .folha .destinos__link {
-  display: flex;
-  align-items: center;
   min-height: 44px;
-  font-size: var(--tamanho-secao);
+  font-size: 16px;
 }
 
 .folha .status {
@@ -584,13 +625,46 @@
 }
 
 @media (max-width: 899px) {
-  .barra__destinos,
+  .app {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+  }
+
+  .app__lateral,
   .barra__status {
     display: none;
   }
 
+  .app__corpo .coluna {
+    width: calc(100% - 2 * var(--margem-celular));
+  }
+
+  .barra--app {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid var(--vidro-borda);
+    background: var(--vidro-forte);
+    -webkit-backdrop-filter: var(--vidro-filtro);
+    backdrop-filter: var(--vidro-filtro);
+  }
+
+  .barra--app .barra__linha {
+    padding: 6px 0;
+  }
+
+  .barra--app .barra__marca {
+    display: inline-flex;
+  }
+
   .barra__linha .barra__menu {
     display: inline-flex;
+  }
+
+  .aviso-demo {
+    margin-top: var(--espaco);
   }
 }
 
@@ -604,6 +678,11 @@
     min-height: 44px;
   }
 
+  .barra--publica .barra__linha {
+    gap: var(--espaco);
+    padding-left: 14px;
+  }
+
   .barra__publica a,
   .aviso-demo__linha a {
     display: inline-flex;
@@ -611,7 +690,8 @@
     min-height: 44px;
   }
 
-  .conteudo {
+  .conteudo,
+  .publico .conteudo {
     padding-block: 24px 48px;
   }
 }
@@ -625,4 +705,17 @@
 .pagina__acao a {
   color: var(--texto);
   font-weight: var(--peso-medio);
+}
+
+/* Na barra pública estreita, o nome da marca sai da vista (fica para o leitor de tela, como nome do link), para a marca,
+   a demonstração e Entrar caberem numa linha em 390 px. */
+@media (max-width: 480px) {
+  .barra--publica .marca span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

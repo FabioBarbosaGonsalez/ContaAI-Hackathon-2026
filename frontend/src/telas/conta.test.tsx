@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { App } from '../App.tsx';
 import { carregarSessao } from '../sessao/acoes.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
-import { ROTAS, ROTAS_PUBLICAS, ROTA_DA_CONTA } from '../shell/rotas.ts';
+import { ROTAS, ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { CONTA_DE_TESTE, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 
 beforeAll(() => {
@@ -62,7 +62,7 @@ async function montar(caminho: string, { saude = SAUDE_REAL, conta = null, naDem
 const principal = () => within(screen.getByRole('main'));
 const barra = () => within(screen.getByRole('banner'));
 const rotasPedidas = (pedidos: Request[]) => pedidos.map((p) => new URL(p.url).pathname);
-const CAMINHOS = new Set<string>([...ROTAS, ...ROTAS_PUBLICAS, ROTA_DA_CONTA].map((r) => r.caminho));
+const CAMINHOS = new Set<string>([...ROTAS, ...ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DOS_CLIENTES].map((r) => r.caminho));
 
 /** Todo link da tela aponta para um caminho fixo (docs/seguranca.md, regras da interface, item 2). */
 function conferirLinks() {

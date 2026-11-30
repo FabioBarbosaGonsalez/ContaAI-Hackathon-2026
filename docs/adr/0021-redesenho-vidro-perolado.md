@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 e 1; as próximas etapas entram como revisões)
+- Status: aceito (etapas 0 a 2; as próximas etapas entram como revisões)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -51,13 +51,32 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
    (`--desligado-texto`), a borda âmbar do aviso de rascunho (`--selo-atencao-borda`), o véu atrás do diálogo (`--veu`)
    e as sombras (`--sombra-vidro`, `--sombra-flutuante`).
 
+## Etapa 2: o shell com a barra lateral
+
+- **A lateral de vidro** (248 px), solta 16 px da borda e presa na janela ao rolar, com a marca e os destinos em
+  blocos (`gruposDaLateral`, em `rotas.ts`): "Seu negócio" (Painel, Catálogo, Regime, Notas), "Cadastros" (Clientes e,
+  só com a empresa da conta, Empresa), "Para o contador" (Contador) e, com alguém conectado, "Conta" (Sua conta e
+  Pessoas). Os clientes, a empresa, a conta e as pessoas passam a ter o destino marcado (`aria-current`) quando abertos.
+- **O cabeçalho continua sendo o banner** da página, agora no topo da coluna de conteúdo: onde a pessoa está, o chat e
+  o menu da conta. Os testes e o e2e que procuram o status e a conta no `banner`, e os destinos na `navigation`
+  "Principal", seguem valendo.
+- **A faixa da demonstração** vira uma pílula de vidro no topo do conteúdo.
+- **No celular** (abaixo de 900 px), a lateral some; o cabeçalho fica preso no topo, em vidro forte, com a marca, o
+  chat e o Menu, que abre a folha com os destinos e a sessão. Na folha, o bloco "Conta" não aparece: o menu da conta já
+  está aberto lá, com os mesmos links.
+- **As páginas públicas** ganham uma barra de vidro em pílula. Abaixo de 480 px, o nome da marca sai da vista (fica
+  como nome do link para o leitor de tela), para a marca, a demonstração e Entrar caberem numa linha.
+- Os tokens `--barra-*` (a barra preta) saem; entram `--largura-lateral` e a coluna de 1180 px.
+
 ## Fora deste ADR (próximas etapas do plano)
 
-- A barra lateral com blocos (etapa 2): a barra preta (`--barra-*`) continua até lá.
 - A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 2: `npm test` (821), `lint` e `typecheck` verdes; Painel, Clientes, Início, Entrar e Termos conferidos em
+  1440 e 390 px, sem rolagem horizontal.
 
 - `npm test` (819 testes, com os 141 de contraste), `npm run lint` e `npm run typecheck` verdes.
 - Painel, Catálogo, Regime e Entrar conferidos no navegador em 1440 e 390 px, sem rolagem horizontal e sem erro no
