@@ -104,7 +104,7 @@ def test_is_da_revenda_vai_como_premissa_zero(motores_falsos) -> None:
 
     r = cliente.post("/carrinho/calcular", json={**contexto(itens=["cerveja-lata"])})
     premissas = {p["nome"]: p for p in r.json()["premissas"]}
-    assert premissas["Alíquota do Imposto Seletivo na revenda"]["valor"].startswith("0% enviada ao motor")
+    assert premissas["Alíquota do Imposto Seletivo na revenda"]["valor"].startswith("0% enviada à calculadora oficial")
 
 
 def test_is_com_incidencia_nao_recebe_premissa() -> None:

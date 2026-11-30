@@ -19,14 +19,14 @@
         "ibsEstadual": "0.05",
         "ibsMunicipal": "0.05",
         "impostoSeletivoAdValorem": "10.0",
-        "fonte": "Cenário de demonstração (data/demo): entradas do exemplo oficial da calculadora RR"
+        "fonte": "Cenário de demonstração: entradas do exemplo da documentação da calculadora oficial do regime regular"
       },
       "premissasDas": {
         "anexo": "I",
         "cAtivSN": "01",
         "pCBSSN": "1.1612",
         "pIBSSN": "0.0129",
-        "fonte": "Cenário de demonstração (data/demo): valores de exemplo do esquema do motor SN"
+        "fonte": "Cenário de demonstração: valores de exemplo da documentação da calculadora oficial do Simples"
       }
     },
     "cargaAtualPct": null
@@ -253,5 +253,5 @@
       ]
     }
   ],
-  "aviso": "Dados fictícios de demonstração (P10): empresas, CNPJs, preços e custos não são reais."
+  "aviso": "Dados fictícios de demonstração: empresas, CNPJs, preços e custos não são reais."
 }

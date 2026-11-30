@@ -18,12 +18,17 @@ from app.contrato import (
 from app.dados_demo import Cenario, Empresa, ItemCatalogo
 from app.precificacao.lote import LOTE
 
-FONTE_ALIQUOTAS_DEMO = "Cenário de demonstração (data/demo): entradas do exemplo oficial da calculadora RR"
-FONTE_DAS_DEMO = "Cenário de demonstração (data/demo): valores de exemplo do esquema do motor SN"
+FONTE_ALIQUOTAS_DEMO = (
+    "Cenário de demonstração: entradas do exemplo da documentação da calculadora oficial do regime regular"
+)
+FONTE_DAS_DEMO = "Cenário de demonstração: valores de exemplo da documentação da calculadora oficial do Simples"
 # Empresa própria (C3-B, ADR 0017): o mesmo cenário, rotulado como simulação, até a empresa informar o que é dela.
-FONTE_ALIQUOTAS_SIMULACAO = "Simulação do ContaAI: entradas do exemplo oficial da calculadora RR"
+FONTE_ALIQUOTAS_SIMULACAO = (
+    "Simulação do ContaAI: entradas do exemplo da documentação da calculadora oficial do regime regular"
+)
 FONTE_DAS_SIMULACAO = (
-    "Simulação do ContaAI: valores de exemplo do esquema do motor SN, até a empresa informar os da apuração dela"
+    "Simulação do ContaAI: valores de exemplo da documentação da calculadora oficial do Simples, até a empresa informar os da "
+    "apuração dela"
 )
 FONTE_DAS_EMPRESA = "Configurações da empresa"
 

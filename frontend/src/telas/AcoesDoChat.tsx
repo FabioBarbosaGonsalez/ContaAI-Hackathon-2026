@@ -16,11 +16,11 @@ import { chamar } from '../api/cliente.ts';
 import type { components } from '../api/esquema.gen.ts';
 import { useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
-import type { Catalogo, ItemCatalogo } from '../dados/pedidos.ts';
+import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatalogo } from '../dados/pedidos.ts';
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoItem.tsx';
-import { AvisoDeGravar, BotaoGravar, useBarreiraDeGravar } from './comum.tsx';
+import { AvisoDeGravar, BotaoGravar, DetalhesTecnicos, useBarreiraDeGravar } from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
 import { falhaDe } from './formulario.tsx';
 import { Sugerir, type PedidoDeSugestao } from './Sugestoes.tsx';
@@ -41,9 +41,9 @@ export function motivoDoPreco(acao: AplicarPreco): string {
   );
 }
 
-/** O motivo da sugestão de classificação, a partir do erro do motor. */
-export function motivoDaClassificacao(acao: CorrigirClassificacao): string {
-  return `A calculadora oficial recusou a classificação atual (${acao.erro.codigo}: ${acao.erro.titulo}).`;
+/** O motivo da sugestão de classificação, em palavras: o erro da calculadora fica nos detalhes técnicos do cartão. */
+export function motivoDaClassificacao(cClassTribAtual: string): string {
+  return recusaEmPalavras(cClassTribAtual);
 }
 
 function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -204,10 +204,12 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
 
   return (
     <Cartao titulo={`Classificação · ${item.descricao}`}>
-      <p>
-        NCM <span className="num">{formatarNcm(acao.ncm)}</span>. A calculadora oficial recusou a classificação{' '}
-        <span className="num">{item.cClassTrib}</span> ({acao.erro.codigo}: {acao.erro.titulo}).
-      </p>
+      <p>{recusaEmPalavras(item.cClassTrib)} Escolha uma das opções abaixo.</p>
+      <DetalhesTecnicos>
+        NCM <span className="num">{formatarNcm(acao.ncm)}</span> · classificação{' '}
+        <span className="num">{item.cClassTrib}</span> · erro da calculadora <span className="num">{acao.erro.codigo}</span>
+        : {acao.erro.titulo}
+      </DetalhesTecnicos>
       {feito !== null ? (
         <Feito texto={feito} />
       ) : (
@@ -218,7 +220,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
             const formulario = e.currentTarget;
             if (papel === 'sugere') {
               const cClassTrib = escolhida(formulario);
-              const motivo = motivoDaClassificacao(acao);
+              const motivo = motivoDaClassificacao(item.cClassTrib);
               aoSugerir({ item, tipo: 'classificacao', doChat: cClassTrib === null ? { motivo } : { cClassTrib, motivo } });
             } else {
               void gravar(formulario);
@@ -348,7 +350,7 @@ function OpcaoDoNovo({ valor, nome, c, desligada }: PropsOpcaoDoNovo) {
         </span>
         <span className="candidata__meta">
           Redução de <span className="num">{porcentagem(c.reducaoPct)}</span>
-          {c.especificaDoProduto ? ' · específica deste produto' : ' · vale para qualquer produto'}
+          {` · ${alcanceDaClassificacao(c.especificaDoProduto)}`}
         </span>
       </label>
     </div>

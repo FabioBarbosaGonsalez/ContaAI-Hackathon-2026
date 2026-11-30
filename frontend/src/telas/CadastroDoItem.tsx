@@ -18,7 +18,7 @@ import { chamar } from '../api/cliente.ts';
 import { ErroApi } from '../api/problema.ts';
 import { useEmpresaDaTela, useGravacao } from '../dados/empresa.ts';
 import { cnpj as formatarCnpj, ncm as formatarNcm, porcentagem, reais, reaisPorUnidade } from '../dados/formatar.ts';
-import type { Catalogo, Esquemas, ItemCatalogo } from '../dados/pedidos.ts';
+import { alcanceDaClassificacao, type Catalogo, type Esquemas, type ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Link } from '../shell/navegacao.tsx';
@@ -125,7 +125,7 @@ function opcaoDaClassificacao(c: Candidato['classificacoes'][number]): Opcao {
     detalhe: (
       <>
         Redução de <span className="num">{porcentagem(c.reducaoPct)}</span>
-        {c.especificaDoProduto ? ' · específica deste produto' : ' · vale para qualquer produto'}
+        {` · ${alcanceDaClassificacao(c.especificaDoProduto)}`}
       </>
     ),
   };

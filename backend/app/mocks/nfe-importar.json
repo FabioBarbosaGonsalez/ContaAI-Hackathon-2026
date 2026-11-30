@@ -4,8 +4,8 @@
   "premissas": [
     {
       "nome": "Nota de homologação",
-      "valor": "tpAmb 2: sem valor fiscal",
-      "fonte": "Campo ide/tpAmb da própria nota. As notas da demonstração são fictícias (data/demo)."
+      "valor": "nota de teste, sem valor fiscal",
+      "fonte": "A própria nota diz que é do ambiente de testes (homologação). As notas da demonstração são fictícias."
     }
   ],
   "jaImportada": false,
@@ -77,12 +77,12 @@
         {
           "nome": "Alíquotas nominais de 2027",
           "valor": "CBS 8,8% · IBS estadual 0,05% · IBS municipal 0,05%",
-          "fonte": "Cenário de demonstração (data/demo): entradas do exemplo oficial da calculadora RR. Informadas pelo usuário (P6). Não são alíquotas oficiais."
+          "fonte": "Cenário de demonstração: entradas do exemplo da documentação da calculadora oficial do regime regular. Informadas pelo usuário. Não são alíquotas oficiais."
         },
         {
           "nome": "Alíquotas efetivas do Simples (anexo I, atividade 01)",
           "valor": "CBS 1,1612% · IBS 0,0129%",
-          "fonte": "Cenário de demonstração (data/demo): valores de exemplo do esquema do motor SN. Informadas pelo usuário: saem da apuração do Simples do contribuinte (P8, ADR 0001)."
+          "fonte": "Cenário de demonstração: valores de exemplo da documentação da calculadora oficial do Simples. Informadas pelo usuário: saem da apuração do Simples da empresa."
         },
         {
           "nome": "Crédito das compras no Simples tradicional",
@@ -92,22 +92,22 @@
         {
           "nome": "Margem",
           "valor": "preço ao cliente menos CBS/IBS e custo; o restante do DAS (IRPJ, CSLL, CPP etc.) fica fora",
-          "fonte": "Plano, seção 11.1. O ContaAI só calcula a parcela de CBS/IBS; o restante do DAS sai da apuração do Simples do contribuinte, que o ContaAI não tem. A margem depois de todo o DAS é menor que a mostrada: validar com o contador."
+          "fonte": "O ContaAI só calcula a parcela de CBS/IBS; o restante do DAS sai da apuração do Simples do contribuinte, que o ContaAI não tem. A margem depois de todo o DAS é menor que a mostrada: validar com o contador."
         },
         {
           "nome": "ICMS",
           "valor": "fora das contas",
-          "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS/CBS (docs/exemplos.md da calculadora RR)."
+          "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS e da CBS (exemplos da documentação da calculadora oficial do regime regular)."
         },
         {
           "nome": "Método do preço-alvo",
           "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ alvo",
-          "fonte": "Plano, seção 11.1, e ADR 0005. Os tributos de cada avaliação vêm do motor."
+          "fonte": "Os tributos de cada avaliação vêm das calculadoras oficiais."
         },
         {
           "nome": "Margem do alerta",
           "valor": "regime atual da empresa, preço de venda atual e data do cenário; lote de 100 unidades por item",
-          "fonte": "Plano, seção 11.3, e ADR 0008. Os tributos vêm do motor; o alerta sai quando a margem cai e fica abaixo do alvo do item."
+          "fonte": "Os tributos vêm das calculadoras oficiais; o alerta sai quando a margem cai e fica abaixo do alvo do item."
         }
       ],
       "id": "alerta-735e6471cedbb22a",

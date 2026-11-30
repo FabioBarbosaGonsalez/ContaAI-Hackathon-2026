@@ -29,6 +29,7 @@ from app.contrato import (
 )
 from app.dados_demo import PASTA_DEMO
 from app.main import app
+from app.nfe.importacao import PREMISSA_CREDITO_MOTOR
 from app.nfe.leitor import MAX_ITENS, NotaInvalida, ler_nfe
 from app.persistencia.banco import Banco, MigracaoAlterada
 
@@ -262,7 +263,7 @@ def test_itens_sem_par_viram_pergunta_com_motivo(demo) -> None:
     assert "NCM da nota diferente" in motivos["AE-BIS-140"]
     # O chocolate saiu pelo motor (nota sem grupo IBSCBS), com a premissa impressa.
     assert corpo.itensCasados[0].fonteCredito == "motor"
-    assert any("sem grupo IBSCBS" in p.nome for p in corpo.premissas)
+    assert any(p.nome == PREMISSA_CREDITO_MOTOR for p in corpo.premissas)
 
 
 def test_nota_mais_antiga_que_o_custo_atual_nao_muda_o_custo(demo) -> None:

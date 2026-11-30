@@ -536,7 +536,7 @@ def arquivar_item(repo: Repositorio, cnpj: str, item_id: str, agora: datetime) -
 # Texto fixo, montado pelo backend: a descrição da compra das sementes (data/demo) deixa de valer quando a pessoa
 # muda a compra.
 DESCRICAO_DA_COMPRA = "Compra mensal informada no cadastro do cliente."
-AVISO_CLIENTE_DEMO = "Dados fictícios de demonstração (P10): empresa, CNPJ e quantidades não são reais."
+AVISO_CLIENTE_DEMO = "Dados fictícios de demonstração: empresa, CNPJ e quantidades não são reais."
 AVISO_CLIENTE_DA_CONTA = "Cliente cadastrado pela empresa da conta."
 MENSAGEM_CLIENTE_DO_SIMPLES = (
     "O ContaAI compara os regimes na venda a um cliente do regime regular. Clientes do Simples Nacional ainda não "

@@ -46,6 +46,19 @@ export function FalhaNoBloco({ erro, aoTentar }: { erro: unknown; aoTentar: () =
   );
 }
 
+/**
+ * Códigos e textos das calculadoras oficiais, recolhidos (C7): quem vende lê a frase comum; quem confere (o contador,
+ * a banca) abre e vê o código exato do erro ou a memória de cálculo.
+ */
+export function DetalhesTecnicos({ children, resumo = 'Detalhes técnicos' }: { children: ReactNode; resumo?: string }) {
+  return (
+    <details className="detalhes-tecnicos">
+      <summary>{resumo}</summary>
+      <div className="detalhes-tecnicos__corpo">{children}</div>
+    </details>
+  );
+}
+
 /** Carregando: o lugar final, com barras cinza do tamanho do dado, sem brilho nem mudança de layout. */
 export function Carregando({ linhas = 3 }: { linhas?: number }) {
   return (

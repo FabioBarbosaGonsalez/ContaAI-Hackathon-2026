@@ -8,10 +8,10 @@ import { chamar } from '../api/cliente.ts';
 import { ErroApi } from '../api/problema.ts';
 import { useCnpjDaTela, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
-import type { Candidata, Catalogo, ErroMotor, ItemCatalogo } from '../dados/pedidos.ts';
+import { alcanceDaClassificacao, recusaEmPalavras, type Candidata, type Catalogo, type ErroMotor, type ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { AvisoDeGravar, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
+import { AvisoDeGravar, Carregando, DetalhesTecnicos, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Campo } from './formulario.tsx';
 
 export function useDialogo(aberto: boolean) {
@@ -82,7 +82,7 @@ export function OpcaoCandidata({ c, nome, atual, marcada = false }: PropsOpcaoCa
         </span>
         <span className="candidata__meta">
           Redução de <span className="num">{porcentagem(c.reducaoPct)}</span>
-          {c.especificaDoProduto ? ' · específica deste produto' : ' · vale para qualquer produto'}
+          {` · ${alcanceDaClassificacao(c.especificaDoProduto)}`}
           {atual ? ' · a classificação atual' : ''}
         </span>
       </label>
@@ -161,13 +161,17 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       {pedido && item && (
         <form className="dialogo__corpo" onSubmit={(e) => void gravar(e)}>
           <p>
-            {item.descricao}, NCM <span className="num">{formatarNcm(item.ncm)}</span>. A calculadora oficial recusou a
-            classificação <span className="num">{item.cClassTrib}</span> ({pedido.erro.codigo}: {pedido.erro.titulo}).
+            {item.descricao}. {recusaEmPalavras(item.cClassTrib)} Escolha uma das opções abaixo.
           </p>
           <p className="texto-suave">
-            As opções são as classificações válidas para esta NCM nos dados abertos da calculadora oficial, na data
-            do cenário. A escolha é sua; confira com o contador.
+            As opções são as classificações que valem para este produto, pela lista oficial da Receita, na data do
+            cenário. A escolha é sua; confira com o contador.
           </p>
+          <DetalhesTecnicos>
+            NCM <span className="num">{formatarNcm(item.ncm)}</span> · classificação{' '}
+            <span className="num">{item.cClassTrib}</span> · erro da calculadora{' '}
+            <span className="num">{pedido.erro.codigo}</span>: {pedido.erro.titulo}
+          </DetalhesTecnicos>
           {busca.erro !== undefined ? (
             <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} />
           ) : busca.dados === undefined ? (

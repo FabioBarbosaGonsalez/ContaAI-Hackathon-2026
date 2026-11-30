@@ -17,9 +17,7 @@ from app.motores.dados_abertos import NCM_NEUTRA, DadosAbertos
 
 C2 = Decimal("0.01")
 INTEGRAL = "000001"
-AVISO_CANDIDATOS = (
-    "Candidatos para o usuário confirmar. A classificação fiscal é decisão do usuário ou do contador (P3)."
-)
+AVISO_CANDIDATOS = "Candidatos para o usuário confirmar. A classificação fiscal é decisão do usuário ou do contador."
 # A recusa de uma classificação fora das candidatas. Não diz "não válida para a NCM": a 200001, por exemplo, o motor
 # aceita para qualquer NCM, mas não é candidata, porque vale também para a NCM neutra (ADR 0003, achado 1).
 FORA_DAS_CANDIDATAS = (

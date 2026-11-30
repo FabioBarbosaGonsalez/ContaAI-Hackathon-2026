@@ -83,7 +83,9 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   usados em todas as telas, trocam "o motor" por "a calculadora oficial" e dizem "A NCM não combina com a classificação
   tributária".
 - **Ainda com termo interno:** as premissas vêm prontas da API ("calculado no motor RR sobre o custo"). Mudar esse
-  texto é mudar o backend, fora deste plano; fica anotado no C5.
+  texto é mudar o backend, fora deste plano; fica anotado no C5. **Resolvido em 2026-11-30 (C7 de
+  [PENDENCIAS.md](../../PENDENCIAS.md)):** as premissas dizem "calculadora oficial do regime regular" e "do Simples",
+  sem P6, P8, ADR, "cClassTrib" nem "grupo IBSCBS".
 
 ## Etapa 4: o Catálogo e as Notas
 
@@ -109,7 +111,9 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   oficial não devolveu a memória"; a correção da classificação diz "A calculadora oficial recusou".
 - **Ainda com termo interno:** o chat (`AcoesDoChat.tsx`) diz "O motor recusou a classificação" (etapa 6), e as
   premissas e o motivo das linhas sem par vêm prontos da API ("motor RR", "grupo IBSCBS", "tpAmb 2"), fora deste
-  plano. "Casar" e "sem par" ficaram: são palavras comuns e o Painel (etapa 3) usa as mesmas.
+  plano. "Casar" e "sem par" ficaram: são palavras comuns e o Painel (etapa 3) usa as mesmas. **Resolvido em
+  2026-11-30 (C7):** a recusa diz "A calculadora oficial não aceita a classificação ... para este produto", e o código
+  do erro fica em "Detalhes técnicos", recolhido; "tpAmb 2" virou "nota de teste, sem valor fiscal".
 
 ## Etapa 5: o Regime e o Contador
 

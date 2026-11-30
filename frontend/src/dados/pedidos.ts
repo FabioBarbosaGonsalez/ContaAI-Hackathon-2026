@@ -158,6 +158,22 @@ export function precisaCorrigirClassificacao(item: Pick<ItemCalculado, 'erros'>)
   return item.erros.some((e) => e.codigo === 'REG-011' || e.codigo === 'VSN-047');
 }
 
+/**
+ * A recusa da classificação em palavras de quem vende (C7). O código e o título do erro da calculadora (REG-011,
+ * VSN-047) ficam em "Detalhes técnicos": os dois dizem que a classificação não vale para a NCM do item.
+ */
+export function recusaEmPalavras(cClassTrib: string): string {
+  return `A calculadora oficial não aceita a classificação ${cClassTrib} para este produto: ela não vale para a NCM dele.`;
+}
+
+/**
+ * O alcance de uma classificação candidata (C7), no lugar de "específica deste produto". `especificaDoProduto`: vale
+ * para esta NCM e não para uma NCM sem benefício (contrato, método do ADR 0003).
+ */
+export function alcanceDaClassificacao(especificaDoProduto: boolean): string {
+  return especificaDoProduto ? 'própria para este tipo de produto' : 'vale para qualquer produto';
+}
+
 export function calculado(item: Pick<ItemCalculado, 'estado'>): boolean {
   return item.estado === 'CALCULADO' || item.estado === 'CALCULO_SIMULADO';
 }

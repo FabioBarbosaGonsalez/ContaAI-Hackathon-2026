@@ -611,6 +611,22 @@ h3 {
   cursor: pointer;
 }
 
+/* Os códigos e textos das calculadoras, recolhidos (C7). */
+.detalhes-tecnicos summary {
+  width: max-content;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  cursor: pointer;
+}
+
+.detalhes-tecnicos__corpo {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
 /* Carregando e falha */
 
 .carregando {

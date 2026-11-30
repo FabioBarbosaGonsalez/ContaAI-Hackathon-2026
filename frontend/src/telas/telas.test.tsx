@@ -202,6 +202,12 @@ describe('Painel', () => {
     const dialogo = await screen.findByRole('dialog', { name: 'Corrigir a classificação' });
     const opcoes = await within(dialogo).findAllByRole('radio');
     expect(opcoes.map((o) => (o as HTMLInputElement).value)).toEqual(['200003', '000001']);
+    // C7: a frase é de quem vende; o código do erro da calculadora fica em "Detalhes técnicos", recolhido.
+    expect(within(dialogo).getByText(/não aceita a classificação 200035 para este produto/u)).toBeDefined();
+    const detalhes = within(dialogo).getByText('Detalhes técnicos').closest('details');
+    expect(detalhes?.open).toBe(false);
+    expect(detalhes?.textContent).toMatch(/REG-011|VSN-047/u);
+    expect(within(dialogo).getByText(/própria para este tipo de produto/u)).toBeDefined();
     fireEvent.click(within(dialogo).getByLabelText(/200003/u));
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar a classificação' }));
     await waitFor(() => {
@@ -252,6 +258,8 @@ describe('Catálogo', () => {
     fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
     const lateral = await screen.findByRole('dialog', { name: 'Cerveja de malte, lata 350 ml' });
     await within(lateral).findByRole('heading', { name: 'Memória de cálculo oficial' });
+    // C7: o texto da calculadora (com os termos dela) fica recolhido para quem confere a conta.
+    expect(within(lateral).getByText('Ver a conta da calculadora oficial').closest('details')?.open).toBe(false);
     expect(within(lateral).getByText(explicarCerveja.aviso)).toBeDefined();
     fireEvent.click(within(lateral).getByRole('button', { name: 'Fechar' }));
     expect(lateral.hasAttribute('open')).toBe(false);

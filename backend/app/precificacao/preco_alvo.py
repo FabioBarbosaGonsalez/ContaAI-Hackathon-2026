@@ -103,7 +103,9 @@ async def custo_efetivo_unitario(motores: ClienteMotores, req: PrecoAlvoRequisic
     )
     lei = compra.itens[0]
     if not lei.calculado:
-        raise CalculoRecusado("O motor RR não calculou o crédito da compra deste item.", lei.erros)
+        raise CalculoRecusado(
+            "A calculadora oficial do regime regular não calculou o crédito da compra deste item.", lei.erros
+        )
     return req.custoUnitario + lei.tributo_cbs_ibs() / LOTE, True
 
 
@@ -210,7 +212,7 @@ async def calcular_preco_alvo(req: PrecoAlvoRequisicao, motores: ClienteMotores)
             Premissa(
                 nome="Método do preço-alvo",
                 valor=f"lote de {int(LOTE)} unidades por avaliação; menor preço em centavos com margem ≥ alvo",
-                fonte="Plano, seção 11.1, e ADR 0005. Os tributos de cada avaliação vêm do motor.",
+                fonte="Os tributos de cada avaliação vêm das calculadoras oficiais.",
             )
         ],
     )

@@ -61,12 +61,11 @@ C4 = Decimal("0.0001")
 Relogio = Callable[[], datetime]
 TENTATIVAS = 2  # a primeira e uma nova, se o estado mudar no meio
 
-PREMISSA_CREDITO_MOTOR = "Crédito da compra sem grupo IBSCBS na nota"
+PREMISSA_CREDITO_MOTOR = "Crédito da compra que a nota não informa"
 PREMISSA_MARGEM = Premissa(
     nome="Margem do alerta",
     valor="regime atual da empresa, preço de venda atual e data do cenário; lote de 100 unidades por item",
-    fonte="Plano, seção 11.3, e ADR 0008. Os tributos vêm do motor; o alerta sai quando a margem cai e fica "
-    "abaixo do alvo do item.",
+    fonte="Os tributos vêm das calculadoras oficiais; o alerta sai quando a margem cai e fica abaixo do alvo do item.",
 )
 
 
@@ -297,8 +296,9 @@ async def _alerta(
 def _premissa_credito_motor(itens: list[ItemCatalogo]) -> Premissa:
     return Premissa(
         nome=PREMISSA_CREDITO_MOTOR,
-        valor="calculado no motor RR sobre o custo, na data da nota: " + ", ".join(i.descricao for i in itens),
-        fonte="Hipótese de fornecedor no regime regular (plano, E3), com as alíquotas do cenário da empresa.",
+        valor="calculado sobre o custo, pela calculadora oficial do regime regular, na data da nota: "
+        + ", ".join(i.descricao for i in itens),
+        fonte="Supõe um fornecedor no regime regular, com as alíquotas do cenário da empresa.",
     )
 
 
@@ -312,7 +312,7 @@ def _premissas_da_importacao(reg: EmpresaRegistro, nota: NotaLida, pelo_motor: l
                 Premissa(
                     nome=f"Alíquotas nominais de {op.data.year} (crédito das compras)",
                     valor=f"CBS {al.cbs}% · IBS estadual {al.ibsEstadual}% · IBS municipal {al.ibsMunicipal}%",
-                    fonte=f"{al.fonte}. Não são alíquotas oficiais (P6).",
+                    fonte=f"{al.fonte}. Não são alíquotas oficiais.",
                 )
             )
         lista.append(_premissa_credito_motor(pelo_motor))
@@ -320,8 +320,9 @@ def _premissas_da_importacao(reg: EmpresaRegistro, nota: NotaLida, pelo_motor: l
         lista.append(
             Premissa(
                 nome="Nota de homologação",
-                valor="tpAmb 2: sem valor fiscal",
-                fonte="Campo ide/tpAmb da própria nota. As notas da demonstração são fictícias (data/demo).",
+                valor="nota de teste, sem valor fiscal",
+                fonte="A própria nota diz que é do ambiente de testes (homologação). As notas da demonstração são "
+                "fictícias.",
             )
         )
     return lista
