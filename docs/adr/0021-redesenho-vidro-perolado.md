@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 5; as próximas etapas entram como revisões)
+- Status: aceito (etapas 0 a 6; as próximas etapas entram como revisões)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -128,12 +128,33 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   fechou o preço de empate".
 - **Ainda com termo interno:** o aviso da carteira vem pronto da API com "(P10)", fora deste plano.
 
+## Etapa 6: o chat, a Conta, a Empresa, os Clientes e a Organização
+
+- **O erro tem uma cara só:** o erro de um campo fica no campo (`.campo__erro`, com `aria-invalid` e o
+  `aria-describedby` apontando para a frase), e a falha de um envio fica num quadro com a borda negativa
+  (`.dialogo__falha`, igual ao `.formulario__falha` da conta). O diálogo "Alterar o preço de venda" passou a usar o
+  `Campo` de `formulario.tsx`: o preço inválido acusa o campo, e não mais a falha do diálogo. Todo campo inválido
+  (`input` e `select` dentro de `.campo`) ganha a borda negativa.
+- **O chat no vidro:** o campo da pergunta é o rodapé do painel, de borda a borda, no vidro forte com desfoque, e
+  fica no pé do painel mesmo com a conversa curta. Os cartões das ações e o aviso da IA são sólidos sobre o vidro,
+  com o fio das linhas de vidro e o canto de 12 px.
+- **O lado do cadastro** (Criar conta e cadastro da empresa) é um painel de vidro, como o bloco. A tabela de Clientes
+  ganha as linhas de vidro.
+- **A cópia sem termos internos:** "os motores" virou "as calculadoras oficiais" no chat, no cadastro e nas
+  configurações da empresa (o aviso ao salvar e a lista do que cada serviço recebe); "O motor recusou a classificação"
+  virou "A calculadora oficial recusou a classificação" nas ações do chat.
+- **Não conferido no navegador:** Conta, Empresa e Organização só abrem com uma conta conectada; ficam cobertas pelos
+  testes de unidade e conferidas na etapa 8.
+
 ## Fora deste ADR (próximas etapas do plano)
 
 - A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 6: `npm test` (828), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; o chat, o diálogo do preço e
+  Clientes conferidos em 1440 e 390 px na demonstração, sem rolagem horizontal.
 
 - Etapa 5: `npm test` (827), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Regime e Contador conferidos em
   1440 e 390 px na demonstração, sem rolagem horizontal e sem erro no console além do `GET /conta` 401.

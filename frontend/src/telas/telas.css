@@ -717,8 +717,18 @@ h3 {
   gap: var(--espaco);
 }
 
+/* A falha de um envio, no diálogo ou no bloco: o mesmo quadro dos formulários da conta (.formulario__falha), para o
+   erro ter uma cara só no app (ADR 0021, etapa 6). O erro de um campo fica no campo (.campo__erro). */
 .dialogo__falha {
+  padding: 12px 16px;
+  border: 1px solid var(--negativo);
+  border-radius: var(--raio-controle);
   color: var(--negativo);
+}
+
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'] {
+  border-color: var(--negativo);
 }
 
 .candidatas {

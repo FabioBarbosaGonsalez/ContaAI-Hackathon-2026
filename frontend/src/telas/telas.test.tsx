@@ -265,6 +265,24 @@ describe('Catálogo', () => {
     });
   });
 
+  it('o preço inválido acusa o próprio campo, sem chamar a API (ADR 0021, etapa 6)', async () => {
+    const sessao = await montar('/catalogo', api(SAUDE_REAL), true);
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    if (!linha) {
+      throw new Error('sem linha');
+    }
+    fireEvent.click(within(linha).getByRole('button', { name: 'Preço' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
+    const campo = within(dialogo).getByLabelText('Novo preço por unidade');
+    fireEvent.change(campo, { target: { value: '3,999' } });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar o preço' }));
+    const erro = await within(dialogo).findByText('Informe o preço em reais, com até 2 casas (ex.: 3,99).');
+    expect(erro.className).toBe('campo__erro');
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(campo.getAttribute('aria-describedby')).toContain(erro.id);
+    expect(sessao.pedidos.filter((p) => p.url.endsWith('/preco'))).toHaveLength(0);
+  });
+
   it('falha do cálculo aparece dentro do bloco, com Tentar de novo', async () => {
     await montar(
       '/catalogo',

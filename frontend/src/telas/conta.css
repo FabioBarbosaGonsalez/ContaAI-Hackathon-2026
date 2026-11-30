@@ -128,15 +128,21 @@
   min-width: 0;
 }
 
+/* O lado do cadastro é um painel de vidro, como o bloco (ADR 0021, etapa 6). */
 .cadastro__lado {
   display: flex;
   grid-column: span 5;
   flex-direction: column;
   gap: 8px;
-  padding: 20px;
-  border: 1px solid var(--borda);
+  padding: var(--respiro);
+  border: 1px solid var(--vidro-borda);
   border-radius: var(--raio-cartao);
-  background: var(--superficie);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 .lado__lista {

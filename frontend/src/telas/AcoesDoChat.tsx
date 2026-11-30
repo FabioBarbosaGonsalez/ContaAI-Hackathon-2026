@@ -37,13 +37,13 @@ export const FRASE_CONTADOR_NAO_CADASTRA = 'O contador só sugere: quem cadastra
 export function motivoDoPreco(acao: AplicarPreco): string {
   return (
     `Preço para a margem-alvo de ${porcentagem(acao.margemAlvoPct)}: com ${reais(acao.valorUnitarioSugerido)} a margem ` +
-    `fica em ${porcentagem(acao.margemObtidaPct)} (cálculo do ContaAI com os motores oficiais).`
+    `fica em ${porcentagem(acao.margemObtidaPct)} (cálculo do ContaAI com as calculadoras oficiais).`
   );
 }
 
 /** O motivo da sugestão de classificação, a partir do erro do motor. */
 export function motivoDaClassificacao(acao: CorrigirClassificacao): string {
-  return `O motor recusou a classificação atual (${acao.erro.codigo}: ${acao.erro.titulo}).`;
+  return `A calculadora oficial recusou a classificação atual (${acao.erro.codigo}: ${acao.erro.titulo}).`;
 }
 
 function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -201,7 +201,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
   return (
     <Cartao titulo={`Classificação · ${item.descricao}`}>
       <p>
-        NCM <span className="num">{formatarNcm(acao.ncm)}</span>. O motor recusou a classificação{' '}
+        NCM <span className="num">{formatarNcm(acao.ncm)}</span>. A calculadora oficial recusou a classificação{' '}
         <span className="num">{item.cClassTrib}</span> ({acao.erro.codigo}: {acao.erro.titulo}).
       </p>
       {feito !== null ? (
