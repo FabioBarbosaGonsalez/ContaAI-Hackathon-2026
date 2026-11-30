@@ -127,8 +127,8 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
   rodapé; as rotas da tela abrem direto pelo endereço; a CSP, o HSTS e os cabeçalhos; `/api/saude` com os dois
   motores coerentes; `/api/docs` e `/api/openapi.json` com 404.
 - `demonstracao.spec.ts`: o Painel (a margem por item e o VSN-047), o Catálogo com a explicação (a memória de cálculo
-  do motor e a lei), o Regime, as Notas, o painel do contador e o chat (o roteiro responde com os números do motor; se
-  a demonstração pedir o token, ele vem de `CONTAAI_E2E_TOKEN`).
+  do motor e a lei), o Regime, as Notas, o painel do contador e o chat (o roteiro responde com os números do motor, sem
+  pedir o token: desde 2026-11-30 o chat não o pede, e `CONTAAI_E2E_TOKEN` saiu).
 - `espaco.spec.ts`: no espaço, a nota 2 gera o alerta (11,19% contra o alvo de 15,00%) com o preço sugerido de R$ 3,97;
   aplicar o preço tira o alerta.
 - `conta.spec.ts`: criar a conta (o TOTP calculado pelo teste a partir do segredo em texto), os 10 códigos de

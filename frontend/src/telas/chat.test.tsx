@@ -28,7 +28,6 @@ import contaComAceite from '../teste/fixtures/c3b-conta-com-aceite.json';
 import contaContadora from '../teste/fixtures/c3b-conta-contadora.json';
 import contaDona from '../teste/fixtures/c3b-conta-dona.json';
 import contaSemAceite from '../teste/fixtures/c3b-conta-sem-aceite.json';
-import erro401 from '../teste/fixtures/c3b-erro-chat-401.json';
 import erro429 from '../teste/fixtures/c3b-erro-chat-429.json';
 import erroIa503 from '../teste/fixtures/c3b-erro-chat-ia-503.json';
 import precoAplicadoConta from '../teste/fixtures/c3b-preco-aplicado-conta.json';
@@ -41,14 +40,7 @@ import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import notasDaDemo from '../teste/fixtures/notas.json';
 import { SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { FRASE_CONTADOR_NAO_CADASTRA, FRASE_ITEM_FORA, motivoDoPreco } from './AcoesDoChat.tsx';
-import {
-  FRASE_DO_TOKEN,
-  FRASE_IA_FORA,
-  FRASE_TOKEN_RECUSADO,
-  NOTA_RESPOSTA_SEGURA,
-  perguntasEmPalavras,
-  quemRespondeu,
-} from './Chat.tsx';
+import { FRASE_IA_FORA, NOTA_RESPOSTA_SEGURA, perguntasEmPalavras, quemRespondeu } from './Chat.tsx';
 import { FRASE_IA_RETIRADA } from './Conta.tsx';
 import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
 
@@ -561,24 +553,15 @@ describe('os cartões das ações (etapa 7)', () => {
 // Etapa 8: os estados
 
 describe('os estados do chat (etapa 8)', () => {
-  it('401 na demonstração pede o token; com ele, a pergunta sai de novo com o header', async () => {
-    const { pedidos } = await montar('/catalogo', null, { chat: [json(erro401, 401), json(chatMargem)] });
+  it('na demonstração, o chat não pede o token: a pergunta sai sem ele e não há campo de token', async () => {
+    // 2026-11-30: todo visitante usa a IA da instalação, dentro da cota do dia (backend, app/agente/cota.py).
+    const { pedidos } = await montar('/catalogo', null, { token: 'token-de-teste' });
     await abrirChat();
     await perguntar('Quero 20% de margem no chocolate');
     const p = painel();
-    expect(await p.findByText(FRASE_DO_TOKEN)).toBeDefined();
-    expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Quero 20% de margem no chocolate');
-    fireEvent.change(p.getByLabelText('Token de acesso'), { target: { value: 'token-de-teste' } });
-    fireEvent.click(p.getByRole('button', { name: 'Usar o token e perguntar' }));
     expect(await p.findByText(chatMargem.resposta)).toBeDefined();
-    expect(deRota(pedidos, 'POST /chat').map((x) => x.token)).toEqual([null, 'token-de-teste']);
-  });
-
-  it('o token errado é apagado, e a tela pede de novo dizendo que não foi aceito', async () => {
-    await montar('/catalogo', null, { token: 'token-errado', chat: [json(erro401, 401)] });
-    await abrirChat();
-    await perguntar('Quero 20% de margem no chocolate');
-    expect(await painel().findByText(FRASE_TOKEN_RECUSADO)).toBeDefined();
+    expect(deRota(pedidos, 'POST /chat').map((x) => x.token)).toEqual([null]);
+    expect(p.queryByLabelText('Token de acesso')).toBeNull();
   });
 
   it('429 espera o Retry-After com o botão desligado, e a pergunta volta ao campo', async () => {

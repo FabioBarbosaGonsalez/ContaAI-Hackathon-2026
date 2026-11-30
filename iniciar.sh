@@ -100,7 +100,6 @@ if [ "$(ler CONTAAI_LLM_PROVEDOR)" = claude ]; then
 else
   echo 'Chat: roteiro da demonstração, sem IA. Para usar a IA: sh iniciar.sh --configurar-ia'
 fi
-echo "Token da demonstração (a tela pede para usar o chat sem conta): $(ler CONTAAI_TOKEN_DEMO)"
 echo "Para parar: docker compose -f deploy/compose.yml --env-file $ARQUIVO_ENV stop"
 if command -v xdg-open >/dev/null 2>&1; then
   xdg-open "$ORIGEM" >/dev/null 2>&1 || true

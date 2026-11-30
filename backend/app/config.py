@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -77,13 +78,23 @@ class Configuracao(BaseSettings):
     # o chat responde pelo roteiro (sem IA e sem custo). 0 desliga a IA real nesse grupo.
     cota_chat_por_dia: int = Field(default=10, ge=0)
     cota_chat_demo_por_dia: int = Field(default=10, ge=0)  # 10 até medir o custo por pergunta (2026-11-28)
+    # Sem conta, cada pessoa (o IP; no IPv6, o bloco /64) tem também a sua cota do dia, dentro da cota somada acima
+    # (2026-11-30: o chat da demonstração deixou de pedir o token). Fica só na memória do processo (app/agente/cota.py).
+    cota_chat_por_pessoa_por_dia: int = Field(default=3, ge=0)
     # O teto do dia de todo mundo junto (contas, demonstração e espaços; revisão por funcionalidade, S2): criar conta é
     # grátis, e a cota por conta sozinha não segura o gasto. Número nosso, até medir o custo por pergunta (P10).
     cota_chat_total_por_dia: int = Field(default=50, ge=0)
+    # O gasto do dia com a IA, de todo mundo junto, em dólares (2026-11-30). O custo de cada pergunta é o dos tokens que
+    # a resposta da IA informa, pelo preço da tabela de app/agente/custo.py, e varia muito de uma pergunta para outra:
+    # este teto segura o crédito, que a contagem de perguntas sozinha não segura. Conta (deploy/LEIA-ME.md): o crédito
+    # dividido pelos dias em que a demonstração precisa da IA (US$ 1,29 em 3 dias: US$ 0,40). 0 desliga a IA real.
+    cota_chat_orcamento_dia_usd: Decimal = Field(default=Decimal("0.40"), ge=0, max_digits=8, decimal_places=4)
 
-    # Proteção da demo pública (ADR 0006): o provedor de IA custa dinheiro e cada pergunta chama os motores.
+    # Proteção da demo pública (ADR 0006): cada pergunta chama os motores. O chat não pede o token (2026-11-30): sem
+    # conta, a cota por pessoa, a cota somada, o gasto do dia e o limite por minuto protegem o crédito.
     token_demo: SecretStr | None = Field(
-        default=None, description="Se definido, /chat exige o header X-ContaAI-Token com este valor."
+        default=None,
+        description="Se definido, as rotas que mudam a demonstração compartilhada exigem o header X-ContaAI-Token.",
     )
     limite_chat_por_minuto: int = 10  # por IP; 0 desliga
     limite_geral_por_minuto: int = 120  # por IP, nas rotas que chamam os motores; 0 desliga

@@ -36,7 +36,7 @@ Os dados do repositório e dos testes são sintéticos (P10): empresas, CNPJs, n
   - mais 20 por minuto na busca de NCM.
 
   A tabela de IPs tem no máximo 10 mil entradas.
-- **Token da demo** (`CONTAAI_TOKEN_DEMO`) no `/chat` e nas rotas que mudam o estado (inclusive preço e classificação pela tela, fora do espaço), comparado em tempo constante. No deploy é obrigatório: sem ele, o `deploy/compose.yml` não sobe (revisão por funcionalidade, S1).
+- **Token da demo** (`CONTAAI_TOKEN_DEMO`) nas rotas que mudam o estado da demonstração compartilhada (inclusive preço e classificação pela tela, fora do espaço), comparado em tempo constante. No deploy é obrigatório: sem ele, o `deploy/compose.yml` não sobe (revisão por funcionalidade, S1). O `/chat` não o pede desde 2026-11-30: o crédito da IA fica com as cotas do dia (abaixo, em "Contador, convites e chat com IA").
 - **Teto por mensagem do agente:** 6 rodadas, 16 ferramentas, 4.096 tokens de saída por rodada (o raciocínio conta aqui; ADR 0019) e 90 s. Da conversa, só as mensagens mais recentes que cabem em 16 mil caracteres vão à IA (`CONTAAI_LLM_MAX_CARACTERES_CONVERSA`): o pedido aceita até 50 de 4.000.
 - **Cache das respostas dos motores:** pedidos repetidos não chegam ao motor.
 
@@ -208,7 +208,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
      A tabela completa está no ADR 0012.
 4. **Segredos fora do código da tela.**
    - Toda variável de ambiente do Vite (`VITE_*`) vai para o navegador e é pública. Só `src/api/config.ts` lê o ambiente, e só o endereço da API; o lint barra o resto.
-   - O token do chat só aparece num campo, quando a API responde 401, e fica só na memória da aba. Não vai ao armazenamento do navegador, a cookie nem ao endereço (testado).
+   - O token da demonstração fica só na memória da aba. Não vai ao armazenamento do navegador, a cookie nem ao endereço (testado). A tela o pedia num campo do chat; desde 2026-11-30 o chat não o pede, e nenhuma tela o pede (a sessão do token sai da tela na pendência C4).
 5. **A conta (C2a, [ADR 0016](adr/0016-telas-de-entrada.md)):**
    - a tela só sabe da conta pelo `GET /conta`; o cookie da sessão é `HttpOnly`, e nada da conta vai ao armazenamento do navegador nem ao endereço (testado);
    - o cookie só vai às rotas da conta e, quando a tela mostra a conta, às rotas de dados. Fora disso, o pedido sai com `credentials: 'omit'`; na conta, o espaço e o token não vão;
@@ -282,10 +282,18 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 - **Sugestões:** o autor fica pelo id; o e-mail do contador não vai ao banco do cliente.
 - **Chat com IA real:** só com o consentimento (LGPD, art. 33, VIII), gravado com a versão e a data; revogável a
   qualquer momento. A chave da API vai só no header `x-api-key`; as frases de erro ao usuário não levam a chave, a URL
-  nem o texto do provedor (testado). O crédito tem três tetos por dia de Brasília: o da conta, o somado da
-  demonstração e dos espaços e o de todos juntos (`CONTAAI_COTA_CHAT_TOTAL_POR_DIA`, 50). O último é o que segura o
-  gasto, porque criar conta é grátis e cada conta nova ganha a cota inteira (revisão por funcionalidade, S2). Com a
-  conta, o token da demonstração não é pedido (a sessão protege).
+  nem o texto do provedor (testado). O crédito tem estes tetos por dia de Brasília: o da conta; sem conta, o da
+  pessoa (`CONTAAI_COTA_CHAT_POR_PESSOA_POR_DIA`, 3) dentro do somado da demonstração e dos espaços; e os de todos
+  juntos, em perguntas (`CONTAAI_COTA_CHAT_TOTAL_POR_DIA`, 50) e em dólares (`CONTAAI_COTA_CHAT_ORCAMENTO_DIA_USD`,
+  0.40). O em dólares é o que segura o gasto: criar conta é grátis (revisão por funcionalidade, S2), e o custo de uma
+  pergunta, medido pelos tokens de cada resposta (`app/agente/custo.py`), varia muito. O chat não pede o token da
+  demonstração (2026-11-30): a chave do time vale para todo visitante, dentro desses tetos. A chave fica só no
+  `deploy/.env` do servidor, nunca no repositório público.
+- **A pessoa sem conta é o IP** (no IPv6, o bloco /64; `app.seguranca.pessoa_do_ip`), só na memória do processo e
+  trocado por um resumo BLAKE2b com chave aleatória que muda a cada dia: o IP não vai ao disco nem ao log. Riscos
+  aceitos: quem divide o IP (o Wi-Fi do evento) divide a cota; quem tem muitos IPs ganha mais perguntas, mas não passa
+  dos tetos somados nem do gasto do dia; reiniciar a API zera a contagem por pessoa (os tetos somados ficam no banco);
+  a pergunta que começa abaixo do teto em dólares vai até o fim, e o teto pode passar pelo custo de uma pergunta.
 - **Na tela (3c-a):**
   - o link do convite é `/convite#código`. O fragmento não vai ao servidor nem ao Referer (RFC 9110, seção 10.1.3); a
     tela o lê ao abrir, tira-o do endereço e do histórico (`history.replaceState`) e o guarda só na memória da aba,
@@ -350,5 +358,5 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
   - o backup copia um banco por vez numa pasta temporária no volume `/dados` (no disco), e não no `/tmp` de 64 MB (S6).
 - **ESLint 9 em fim de vida** (desde 2026-08-06, sem correção de segurança). Fica por decisão do usuário até o `eslint-plugin-jsx-a11y` aceitar a 10; só roda no desenvolvimento e no CI ([ADR 0012](adr/0012-fundacao-do-frontend.md)).
 - **Telemetria do FastAPI** (OpenTelemetry, no FastAPI 0.165): desligada no código. Ligar observabilidade na E6 é decisão nova, e a documentação dela diz que grava as mensagens das exceções, as pilhas e o corpo lido; sem filtro, isso contraria "os logs não guardam dado pessoal" ([ADR 0017](adr/0017-empresa-propria.md)).
-- **Custo da IA real:** os preços por token foram conferidos na página oficial ([ADR 0019](adr/0019-contador-seletor-e-chat.md)); o custo por pergunta ainda não foi medido (precisa da chave e da bateria `pytest -m llm`).
-- **Prazo de guarda da Anthropic** e o erro exato do crédito pré-pago esgotado: não verificados ([ADR 0019](adr/0019-contador-seletor-e-chat.md)).
+- **Custo da IA real:** os preços por token foram conferidos na página oficial ([ADR 0019](adr/0019-contador-seletor-e-chat.md)); o custo por pergunta ainda não foi medido (precisa da chave e da bateria `pytest -m llm`). Desde 2026-11-30, o log da API grava o custo de cada pergunta respondida pela IA, e o gasto do dia tem teto em dólares. O preço de ler do cache no Haiku 5.5 é a regra geral da skill claude-api, não conferida na página de preços.
+- **Prazo de guarda da Anthropic** e o erro exato do crédito pré-pago esgotado: não verificados na documentação ([ADR 0019](adr/0019-contador-seletor-e-chat.md)). Desde 2026-11-30, o adaptador trata como "sem crédito" também o 400 com "credit balance is too low", relatado numa issue do SDK da Anthropic; qualquer outra falha também faz o roteiro responder.

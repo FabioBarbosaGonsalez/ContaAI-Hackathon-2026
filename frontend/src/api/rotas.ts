@@ -47,7 +47,6 @@ export const ROTAS_COM_TOKEN: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
   'POST /clientes',
   'PATCH /clientes/{cnpj_cliente}',
   'POST /clientes/{cnpj_cliente}/excluir',
-  'POST /chat',
   'POST /demo/restaurar',
 ]);
 

@@ -118,12 +118,13 @@ describe('middlewareDaSessao', () => {
   });
 
   it('401 com token apaga o token; 401 sem token não mexe', async () => {
+    // O /chat não leva o token (2026-11-30): a rota de exemplo é uma das que mudam a demonstração.
     const { cliente, token } = montar(() => json({ title: 'Unauthorized', status: 401 }, 401));
-    await semFalha(chamar(cliente.POST('/chat', { body: { mensagem: 'oi' } as never })));
+    await semFalha(chamar(cliente.POST('/demo/restaurar')));
     expect(token.temToken()).toBe(false);
 
     token.definir('errado');
-    await semFalha(chamar(cliente.POST('/chat', { body: { mensagem: 'oi' } as never })));
+    await semFalha(chamar(cliente.POST('/demo/restaurar')));
     expect(token.temToken()).toBe(false);
   });
 });

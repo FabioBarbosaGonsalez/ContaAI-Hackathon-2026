@@ -122,7 +122,7 @@ O log registra o nome, a duração e o resultado (ok ou não) de cada ferramenta
   - `GET /busca/ncm`: mais 20 por minuto, porque uma busca de NCM nova faz até cerca de 430 consultas ao motor (3 NCMs × cerca de 144 classificações).
   - A tabela de IPs tem no máximo 10 mil entradas, para que muitos IPs diferentes não esgotem a memória.
   - O IP é o da conexão. Atrás de proxy, o limite vira global, o que ainda protege o crédito. Ler `X-Forwarded-For` fica para a E6, só com um proxy nosso. **Resolvido na E6a** (o uvicorn só lê o cabeçalho da rede do proxy) **e, para o plano B, no S5 da revisão por funcionalidade** (o túnel num IP fixo, o único em que o Caddy confia; [ADR 0020](0020-deploy.md)).
-- **Token.** Com `CONTAAI_TOKEN_DEMO` definido, `/chat` exige o header `X-ContaAI-Token`, comparado em tempo constante; sem ele, responde 401. O CORS libera esse header.
+- **Token.** Com `CONTAAI_TOKEN_DEMO` definido, `/chat` exige o header `X-ContaAI-Token`, comparado em tempo constante; sem ele, responde 401. O CORS libera esse header. **Revisto em 2026-11-30:** o `/chat` não pede mais o token; a cota por pessoa e o gasto do dia protegem o crédito ([ADR 0019](0019-contador-seletor-e-chat.md), revisão de 2026-11-30).
 - **Tamanho da entrada.** Até 50 mensagens de 4.000 caracteres cada, a última do usuário, e até 200 itens no contexto.
 
 ### Mudanças no contrato

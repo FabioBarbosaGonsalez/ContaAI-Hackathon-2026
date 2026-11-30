@@ -6,7 +6,7 @@ import asyncio
 import logging
 from functools import lru_cache
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 from app import mocks
 from app.agente.cota import (
@@ -16,11 +16,14 @@ from app.agente.cota import (
     AVISO_SEM_CREDITO,
     PAUSA_SEM_CREDITO,
     Cota,
+    Tetos,
+    em_microdolares,
 )
+from app.agente.custo import Consumo, ProvedorMedido
 from app.agente.ferramentas import Ambiente
 from app.agente.loop import responder_chat
-from app.agente.provedor import ProvedorFalhou, ProvedorNaoConfigurado, criar_provedor
-from app.agente.provedores.claude import SemCredito
+from app.agente.provedor import ProvedorFalhou, ProvedorLLM, ProvedorNaoConfigurado, criar_provedor
+from app.agente.provedores.claude import MODELO_PADRAO, SemCredito
 from app.agente.provedores.roteiro import Roteiro
 from app.api import respostas
 from app.api.dependencias import (
@@ -29,10 +32,8 @@ from app.api.dependencias import (
     EspacoId,
     Motores,
     SessaoCookie,
-    Token,
     abrir_estado,
     contas,
-    exigir_token,
     http_interno,
     marcar_mock,
 )
@@ -41,6 +42,7 @@ from app.contas.aviso_ia import VERSAO_AVISO_IA
 from app.contas.servico import Contas
 from app.contrato import ChatRequisicao, ChatResposta
 from app.nfe.importacao import agora_utc
+from app.seguranca import pessoa_do_ip
 
 rotas = APIRouter(tags=["agente"])
 log = logging.getLogger("contaai.agente")
@@ -49,31 +51,26 @@ log = logging.getLogger("contaai.agente")
 @rotas.post("/chat", response_model=ChatResposta, responses=respostas.CHAT)
 async def chat(
     req: ChatRequisicao,
+    request: Request,
     cfg: Cfg,
     response: Response,
     motores: Motores,
     da: Dados,
-    token: Token = None,
     espaco: EspacoId = None,
     sessao: SessaoCookie = None,
 ) -> ChatResposta:
     """Agente com tool use (E2). As ações voltam como propostas: nada é aplicado sem o clique do usuário.
 
-    O token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o
-    estado. Com a conta (sem o header do espaço), o token não é pedido: a sessão e a cota protegem. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).
+    O chat não pede o token da demonstração (2026-11-30): todo visitante usa a IA da instalação. Com X-ContaAI-Espaco,
+    as ferramentas leem os alertas daquele espaço (ADR 0010).
 
-    Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada) e no
-    teto do dia de todos juntos. Sem cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por
-    quê."""
+    Com a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta; sem conta, a da pessoa, pelo IP, e a
+    da demonstração somada), no teto de perguntas do dia de todos juntos e no gasto do dia em dólares. Sem cota, sem
+    crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por quê."""
     if cfg.modo == "mock":
-        exigir_token(cfg, token)
         marcar_mock(response)
         return mocks.carregar().chat
     estado = await asyncio.to_thread(abrir_estado, cfg, espaco, sessao)
-    # O token protege o crédito na demonstração e nos espaços (sem conta). Com a conta, a proteção é a sessão e a cota
-    # da pessoa (3c-B, decisão 6; varredura depois da C3, item 7): a tela não manda o token para quem entrou.
-    if estado.sessao is None or estado.espaco is not None:
-        exigir_token(cfg, token)
     amb = Ambiente(motores, da, req.contexto, repositorio=estado.repositorio, cnpjs=estado.cnpjs)
     if cfg.llm_provedor == "roteiro":
         return await _responder(req, cfg, amb, roteiro=True)
@@ -89,12 +86,20 @@ async def chat(
     agora = agora_utc()
     if cota.sem_credito(agora):
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_CREDITO)
-    teto = cfg.cota_chat_por_dia if conta is not None else cfg.cota_chat_demo_por_dia
-    reserva = await asyncio.to_thread(cota.reservar, conta, teto, agora, teto_total=cfg.cota_chat_total_por_dia)
+    tetos = Tetos(
+        grupo=cfg.cota_chat_por_dia if conta is not None else cfg.cota_chat_demo_por_dia,
+        total=cfg.cota_chat_total_por_dia,
+        microdolares=em_microdolares(cfg.cota_chat_orcamento_dia_usd),
+        por_pessoa=None if conta is not None else cfg.cota_chat_por_pessoa_por_dia,
+    )
+    # O IP da conexão: no deploy, o uvicorn já o trocou pelo do X-Forwarded-For do nosso proxy (app.seguranca).
+    pessoa = pessoa_do_ip(request.client.host if request.client else "desconhecido") if conta is None else None
+    reserva = await asyncio.to_thread(cota.reservar, conta, tetos, agora, pessoa=pessoa)
     if reserva is None:
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_COTA, restantes=0)
+    consumo = Consumo()
     try:
-        resposta = await _responder(req, cfg, amb, roteiro=False, restantes=reserva.restantes)
+        resposta = await _responder(req, cfg, amb, roteiro=False, restantes=reserva.restantes, consumo=consumo)
     except SemCredito:
         await asyncio.to_thread(cota.devolver, reserva)
         cota.marcar_sem_credito(agora)
@@ -107,6 +112,12 @@ async def chat(
         await asyncio.to_thread(cota.devolver, reserva)
         log.warning("chat: a IA falhou (%s); o roteiro responde", type(e).__name__)
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_IA_FALHOU, restantes=reserva.restantes + 1)
+    finally:
+        # Os tokens das respostas que vieram foram cobrados, com ou sem falha depois delas.
+        if consumo.microdolares > 0:
+            await asyncio.to_thread(cota.gastar, reserva, consumo.microdolares)
+            # Sem dado pessoal e sem a conversa: o custo medido de cada pergunta (P10).
+            log.info("chat: custo US$ %.4f em %d respostas da IA", consumo.microdolares / 1_000_000, consumo.respostas)
     return resposta
 
 
@@ -118,9 +129,12 @@ async def _responder(
     roteiro: bool,
     aviso: str | None = None,
     restantes: int | None = None,
+    consumo: Consumo | None = None,
 ) -> ChatResposta:
     async with http_interno(cfg.llm_timeout_s) as http:
-        provedor = Roteiro() if roteiro else criar_provedor(cfg, http)
+        provedor: ProvedorLLM = Roteiro() if roteiro else criar_provedor(cfg, http)
+        if consumo is not None:
+            provedor = ProvedorMedido(provedor, consumo, cfg.llm_modelo or MODELO_PADRAO)
         resposta = await responder_chat(req, provedor, cfg, amb)
     return resposta.model_copy(update={"avisoIa": aviso, "perguntasRestantes": restantes})
 

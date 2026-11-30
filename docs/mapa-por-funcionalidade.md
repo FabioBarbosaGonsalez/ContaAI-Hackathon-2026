@@ -325,13 +325,15 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 - **Tela:** `frontend/src/telas/Chat.tsx`, `AcoesDoChat.tsx`, `chat.css`; `frontend/src/dados/chat.ts`;
   `frontend/src/sessao/conversa.ts`, `mudancas.ts`
 - **API:** `POST /chat`, `POST /conta/ia`, `POST /conta/ia/retirar`
-- **Backend:** `backend/app/agente/loop.py`, `ferramentas.py`, `verificador.py`, `prompt.py`, `cota.py`,
-  `provedor.py`, `provedores/claude.py`, `provedores/roteiro.py`, `tipos.py`; `backend/app/contas/aviso_ia.py`,
-  `migracoes/0004_chat_com_ia.sql`
+- **Backend:** `backend/app/agente/loop.py`, `ferramentas.py`, `verificador.py`, `prompt.py`, `cota.py`, `custo.py`,
+  `provedor.py`, `provedores/claude.py`, `provedores/roteiro.py`, `tipos.py`; `backend/app/seguranca.py`
+  (`pessoa_do_ip`); `backend/app/contas/aviso_ia.py`, `migracoes/0004_chat_com_ia.sql`, `0005_teto_do_chat.sql`,
+  `0006_gasto_do_chat.sql`
 - **Testes:** `frontend/src/telas/chat.test.tsx`; `frontend/src/dados/chat.test.tsx`;
   `frontend/src/sessao/conversa.test.ts`; `backend/tests/test_agente.py`, `test_verificador.py`,
   `test_perguntas.py`, `test_provedor_claude.py`
-- **Docs:** [ADR 0006](adr/0006-agente.md), [ADR 0019](adr/0019-contador-seletor-e-chat.md); P3, P5, P10, F5
+- **Docs:** [ADR 0006](adr/0006-agente.md), [ADR 0019](adr/0019-contador-seletor-e-chat.md),
+  [deploy/LEIA-ME.md](../deploy/LEIA-ME.md) ("A IA com a chave do time"); P3, P10, P11, C4, F5
 
 ## K. Plataforma
 

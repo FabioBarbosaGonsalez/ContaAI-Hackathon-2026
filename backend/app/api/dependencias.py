@@ -267,7 +267,8 @@ def exigir_permissao_para_mudar(cfg: Configuracao, token: str | None, estado: Es
 
 
 def exigir_token(cfg: Configuracao, token: str | None) -> None:
-    """Rotas que mudam o estado compartilhado da demo (e o chat) exigem o token, quando ele está configurado."""
+    """Rotas que mudam o estado compartilhado da demo exigem o token, quando ele está configurado. O chat não o
+    pede desde 2026-11-30 (app/api/rotas/agente.py)."""
     if not token_confere(cfg.token_demo, token):
         raise HTTPException(status_code=401, detail="Token da demo ausente ou inválido.")
 

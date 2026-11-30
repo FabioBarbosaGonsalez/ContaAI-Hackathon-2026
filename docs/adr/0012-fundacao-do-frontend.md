@@ -75,7 +75,7 @@ Ela entrega tudo de que as telas precisam, menos as telas: as páginas mostram s
   - criar, conferir e usar o espaço;
   - restaurar dentro dele sem token;
   - 401 fora dele;
-  - chat exigindo o token mesmo no espaço;
+  - chat exigindo o token mesmo no espaço (até 2026-11-30, quando o chat deixou de pedir o token: ADR 0019);
   - espaço inexistente voltando à demonstração compartilhada.
 
 ### S4: tokens e fontes

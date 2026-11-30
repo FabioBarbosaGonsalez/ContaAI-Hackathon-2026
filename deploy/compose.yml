@@ -58,8 +58,8 @@ services:
       FORWARDED_ALLOW_IPS: 172.28.0.0/24
       # O segredo do segundo fator fica cifrado no contas.db (E6b): sem a chave, o deploy não sobe.
       CONTAAI_CHAVE_TOTP: ${CONTAAI_CHAVE_TOTP:?defina CONTAAI_CHAVE_TOTP no deploy/.env}
-      # Sem o token, a demonstração compartilhada fica aberta a qualquer um (e, com a IA real, o crédito também): sem
-      # ele, o deploy não sobe (revisão por funcionalidade, S1).
+      # Sem o token, a demonstração compartilhada fica aberta a qualquer um: sem ele, o deploy não sobe (revisão por
+      # funcionalidade, S1). O crédito da IA não depende dele: o chat não pede o token, e as cotas do dia o protegem.
       CONTAAI_TOKEN_DEMO: ${CONTAAI_TOKEN_DEMO:?defina CONTAAI_TOKEN_DEMO no deploy/.env}
     read_only: true
     tmpfs:

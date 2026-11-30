@@ -63,6 +63,9 @@ class Pedido:
 class RespostaModelo:
     texto: str = ""
     chamadas: tuple[ChamadaFerramenta, ...] = ()
-    tokens_entrada: int | None = None
+    tokens_entrada: int | None = None  # a entrada fora do cache
     tokens_saida: int | None = None
+    # O cache do prompt (o Claude): o que foi gravado e o que foi lido nesta resposta. O custo (app/agente/custo.py).
+    tokens_cache_escrita: int | None = None
+    tokens_cache_leitura: int | None = None
     extras: dict[str, Any] = field(default_factory=dict)  # dados do provedor que o loop não usa

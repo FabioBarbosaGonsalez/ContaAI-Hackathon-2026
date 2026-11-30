@@ -25,11 +25,14 @@ from app.config import Configuracao
 
 
 class ProvedorFalhou(Exception):
-    """Falha do provedor (rede, limite, chave, formato). A mensagem vai ao usuário: sem chave nem URL."""
+    """Falha do provedor (rede, limite, chave, formato). A mensagem vai ao usuário: sem chave nem URL.
 
-    def __init__(self, mensagem: str) -> None:
+    `gasto`: os tokens que a resposta recusada ou cortada consumiu, quando houve resposta (app/agente/custo.py)."""
+
+    def __init__(self, mensagem: str, *, gasto: RespostaModelo | None = None) -> None:
         super().__init__(mensagem)
         self.mensagem = mensagem
+        self.gasto = gasto
 
 
 class ProvedorNaoConfigurado(ProvedorFalhou):

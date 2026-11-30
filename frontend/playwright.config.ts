@@ -3,7 +3,6 @@
 //
 //   npm run e2e                                         # contra https://localhost:8443 (a pilha local do deploy)
 //   CONTAAI_E2E_URL=https://<domínio> npm run e2e       # contra a URL pública
-//   CONTAAI_E2E_TOKEN=<token> ...                       # se a demonstração pedir o token no chat (CONTAAI_TOKEN_DEMO)
 //
 // Um teste por vez: os limites por IP da API (espaços, entrada e chat) valem para quem roda os testes.
 

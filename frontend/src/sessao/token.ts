@@ -2,8 +2,9 @@
 //
 // - Só fica na memória da aba: nunca vai ao localStorage, ao sessionStorage, a cookie ou ao endereço da
 //   página. Recarregar a página o apaga (docs/seguranca.md, regras da interface, item 4).
-// - A tela só pede o token quando a API responde 401, num campo; ele nunca vem de variável VITE_*.
-// - Dentro de um espaço de avaliação, só o /chat pede o token (ADR 0010).
+// - Ele nunca vem de variável VITE_*. A tela pedia o token num campo do chat, quando a API respondia 401; desde
+//   2026-11-30 o chat não pede o token, e nenhuma tela o pede: esta sessão ficou sem entrada e sai da tela na
+//   pendência C4 (PENDENCIAS.md). Na demonstração, a tela grava pelo espaço de avaliação (ADR 0010).
 
 type Ouvinte = () => void;
 

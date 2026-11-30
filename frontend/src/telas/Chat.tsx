@@ -11,9 +11,11 @@
 // - O aviso do chat com IA (LGPD, art. 33, VIII; decisão F): só quando a IA existe nesta instalação (`chatComIa` do
 //   /saude). Na conta, o aceite fica gravado (POST /conta/ia) e se retira em Sua conta. Sem conta, a caixa vale só
 //   nesta conversa. Sem o aceite, o roteiro responde, e nada sai do ContaAI.
-// - Os erros (etapa 8): o 401 pede o token na demonstração e nos espaços (na conta, a sessão acabou); o 429 espera o
-//   Retry-After; o 503 diz se foi a IA ou um motor (o `detail` do backend) e deixa tentar de novo. A resposta segura
-//   (o verificador trocou a resposta) é uma nota neutra, sem alarme.
+// - O chat não pede o token da demonstração (2026-11-30): todo visitante usa a IA da instalação, dentro da cota do dia
+//   (sem conta, a da pessoa e a da demonstração somada; o backend, app/agente/cota.py).
+// - Os erros (etapa 8): o 401 na conta é a sessão que acabou; o 429 espera o Retry-After; o 503 diz se foi a IA ou um
+//   motor (o `detail` do backend) e deixa tentar de novo. A resposta segura (o verificador trocou a resposta) é uma
+//   nota neutra, sem alarme.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import './chat.css';
@@ -61,10 +63,6 @@ export const NOTA_RESPOSTA_SEGURA =
   'A IA citou um número que não estava nos resultados do cálculo, e o ContaAI trocou a resposta por esta. Os números ' +
   'que valem estão nos cartões e nas tabelas.';
 
-export const FRASE_DO_TOKEN =
-  'Esta demonstração pede o token de acesso para responder pelo chat. Ele fica só nesta aba, até recarregar a página.';
-export const FRASE_TOKEN_RECUSADO = 'O token não foi aceito. Confira e digite de novo.';
-export const FRASE_TOKEN_INVALIDO = 'Digite o token sem espaços nem quebras de linha.';
 /** O tipo do 503 do provedor de IA (backend, app/api/problemas.py). */
 export const TIPO_IA_INDISPONIVEL = '/problemas/ia-indisponivel';
 export const FRASE_IA_FORA =
@@ -208,57 +206,13 @@ function AvisoDaIa({ aceite, chave }: { aceite: Exclude<Aceite, { tipo: 'sem-ia'
 }
 
 // ---------------------------------------------------------------------------
-// O token da demonstração (etapa 8)
-
-function PedidoDoToken({ recusado, aoDefinir }: { recusado: boolean; aoDefinir: () => void }) {
-  const { token } = useSessao();
-  const id = useId();
-  const [erro, setErro] = useState<string | null>(null);
-  const enviar = (evento: SubmitEvent<HTMLFormElement>) => {
-    evento.preventDefault();
-    const valor = new FormData(evento.currentTarget).get('token');
-    if (typeof valor !== 'string' || !token.definir(valor)) {
-      setErro(FRASE_TOKEN_INVALIDO);
-      return;
-    }
-    setErro(null);
-    aoDefinir();
-  };
-  return (
-    <form className="chat__token" noValidate onSubmit={enviar}>
-      <p>{recusado ? FRASE_TOKEN_RECUSADO : FRASE_DO_TOKEN}</p>
-      <div className="campo">
-        <label htmlFor={id}>Token de acesso</label>
-        <input
-          id={id}
-          name="token"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={erro === null ? undefined : true}
-          aria-describedby={erro === null ? undefined : `${id}-erro`}
-        />
-        {erro !== null && (
-          <p id={`${id}-erro`} className="campo__erro">
-            {erro}
-          </p>
-        )}
-      </div>
-      <p className="chat__comandos">
-        <button type="submit" className="botao-principal">
-          Usar o token e perguntar
-        </button>
-      </p>
-    </form>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // A conversa
 
-type Problema =
-  | { tipo: 'token'; recusado: boolean; pergunta: string }
-  | { tipo: 'falha'; texto: string; pergunta: string; repetir: boolean };
+interface Problema {
+  texto: string;
+  pergunta: string;
+  repetir: boolean;
+}
 
 interface PropsConversa {
   rascunho: string;
@@ -282,7 +236,6 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   const refCampo = useRef<HTMLTextAreaElement>(null);
   const refFim = useRef<HTMLDivElement>(null);
   const refRascunho = useRef(rascunho);
-  const naConta = empresa.tipo === 'conta';
   useEffect(() => {
     refRascunho.current = rascunho;
   }, [rascunho]);
@@ -324,7 +277,6 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
     }
     setProblema(null);
     setRecusa(null);
-    const tinhaToken = sessao.token.temToken();
     const resultado = await sessao.conversa.perguntar(sessao.api, {
       chave,
       texto,
@@ -346,15 +298,11 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
       }
     } else if (resultado.tipo === 'falhou') {
       // A pergunta que falhou continua no campo (ele só é limpo com a resposta).
-      tratarFalha(resultado.erro, resultado.pergunta, tinhaToken);
+      tratarFalha(resultado.erro, resultado.pergunta);
     }
   };
 
-  const tratarFalha = (erro: ErroApi, pergunta: string, tinhaToken: boolean) => {
-    if (erro.status === 401 && !naConta) {
-      setProblema({ tipo: 'token', recusado: tinhaToken, pergunta });
-      return;
-    }
+  const tratarFalha = (erro: ErroApi, pergunta: string) => {
     const falha = falhaDe(erro, 'Não foi possível responder. Tente de novo.');
     const { esperaS } = falha;
     // A IA fora do ar ou sem configuração: uma frase fixa. O `detail` desse tipo fala com quem opera o servidor.
@@ -365,7 +313,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
     // 503 (a IA ou um motor fora do ar), a rede e o tempo: tentar de novo pode dar certo. 401 na conta: a sessão
     // acabou, e a faixa da demonstração já diz; 422: a pergunta não passou na validação.
     const repetir = erro.tipo !== 'resposta' || erro.status === 503 || erro.status === 502;
-    setProblema({ tipo: 'falha', texto, pergunta, repetir });
+    setProblema({ texto, pergunta, repetir });
   };
 
   const enviar = (evento: SubmitEvent<HTMLFormElement>) => {
@@ -480,15 +428,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
         <div ref={refFim} />
       </section>
 
-      {problema?.tipo === 'token' && (
-        <PedidoDoToken
-          recusado={problema.recusado}
-          aoDefinir={() => {
-            void perguntar(problema.pergunta);
-          }}
-        />
-      )}
-      {problema?.tipo === 'falha' && (
+      {problema !== null && (
         <div className="chat__falha">
           <AvisoDeFalha texto={problema.texto} />
           {problema.repetir && (
@@ -532,7 +472,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
           <button
             type="submit"
             className="botao-principal"
-            disabled={!pronto || ocupado || espera.aguardando || problema?.tipo === 'token'}
+            disabled={!pronto || ocupado || espera.aguardando}
           >
             {rotuloDoEnvio}
           </button>
