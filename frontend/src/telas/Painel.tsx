@@ -1,10 +1,13 @@
 // Painel do negócio (inventário §2): "qual item está perdendo margem e o que eu faço?".
 //
-// Blocos, na ordem das perguntas:
-// 1. o alerta de margem, o maior bloco, com "Aplicar" (a tarefa mais frequente, a um clique); sem alerta
-//    aberto, a resposta ("nenhum item abaixo do alvo") vai para o topo do bloco das margens, na linha inteira;
-// 2. a última nota de compra e as pendências de cadastro (a carne com a NCM que não combina);
-// 3. a margem de cada item contra o alvo, e as premissas da simulação.
+// Na ordem do redesenho (ADR 0021, etapa 3), para o dono que abre o app e quer saber o que mudou e o que fazer:
+// 1. a faixa de números no topo: quantos itens estão abaixo do alvo, a menor margem, quantos itens têm o cadastro a
+//    corrigir e a última nota de compra. Só contagens e valores que a API já entrega (o catálogo, o cálculo e a nota);
+//    nenhuma série no tempo, porque a API não tem histórico;
+// 2. "O que fazer agora": o alerta de margem, com "Aplicar" (a tarefa mais frequente, a um clique). Sem alerta aberto,
+//    o bloco diz isso e o caminho para importar a próxima nota;
+// 3. ao lado, a última nota de compra e o cadastro a corrigir (a carne com a NCM que não combina);
+// 4. a margem de cada item contra o alvo, e as premissas da simulação.
 //
 // A empresa nova, sem itens (C3a, ADR 0018): não há margem nem cálculo (o carrinho pede pelo menos um item). O Painel
 // diz isso no lugar das margens e mostra a empresa cadastrada e a última nota.
@@ -140,7 +143,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
       )}
       <p className="texto-suave origem">
         Nota {alerta.origem.numero} de {alerta.origem.emitente}, emitida em {dataDoDocumento(alerta.origem.dataEmissao)}.
-        Margem a cada 100 unidades no {NOME_REGIME[alerta.regime]}, com o preço atual.
+        A margem é a do {NOME_REGIME[alerta.regime]}, com o preço de hoje.
       </p>
       {outros.length > 0 && (
         <div className="outros">
@@ -174,7 +177,7 @@ function BlocoAlerta(props: {
   } else if (alertas === undefined) {
     corpo = <Carregando linhas={4} />;
   } else if (alertas.length === 0) {
-    corpo = null; // o Painel não mostra este bloco sem alerta (NenhumAlerta, no bloco das margens)
+    corpo = <NenhumAlerta />;
   } else {
     const [primeiro, ...outros] = alertas;
     corpo = primeiro && (
@@ -184,7 +187,7 @@ function BlocoAlerta(props: {
   const total = alertas?.length ?? 0;
   return (
     <Bloco
-      titulo="Margem abaixo do alvo"
+      titulo="O que fazer agora"
       className="painel__alerta"
       extra={total > 1 ? <span className="bloco__meta">{inteiro(total)} alertas abertos</span> : undefined}
     >
@@ -229,7 +232,7 @@ function BlocoNota({ catalogo }: { catalogo: Catalogo | undefined }) {
     );
   }
   return (
-    <Bloco titulo="Última nota de compra" className="painel__metade" extra={<Link para="/notas">Importar nota</Link>}>
+    <Bloco titulo="Última nota de compra" className="painel__lado" extra={<Link para="/notas">Importar nota</Link>}>
       {catalogo === undefined ? (
         <Carregando linhas={2} />
       ) : nota === null ? (
@@ -256,11 +259,11 @@ function BlocoPendencias({
 }) {
   const pendentes = calculo?.itens.filter(precisaCorrigirClassificacao) ?? [];
   return (
-    <Bloco titulo="Cadastro a corrigir" className="painel__metade">
+    <Bloco titulo="Cadastro a corrigir" className="painel__lado">
       {catalogo === undefined || calculo === undefined ? (
         <Carregando linhas={2} />
       ) : pendentes.length === 0 ? (
-        <p className="texto-suave">Nenhum item com a classificação recusada pelo motor.</p>
+        <p className="texto-suave">Nenhum item com o cadastro fiscal a corrigir.</p>
       ) : (
         <ul className="lista">
           {pendentes.map((p) => {
@@ -270,9 +273,7 @@ function BlocoPendencias({
               <li key={p.id} className="pendencia">
                 <span className="pendencia__texto">
                   <span>{p.descricao}</span>
-                  <span className="pendencia__motivo">
-                    {estadoEmPalavras(p)} <span className="num">({erro?.codigo})</span>
-                  </span>
+                  <span className="pendencia__motivo">{estadoEmPalavras(p)}</span>
                 </span>
                 {item && erro && (
                   <button
@@ -297,44 +298,35 @@ function BlocoPendencias({
 interface PropsMargens {
   catalogo: Catalogo | undefined;
   calculo: Carrinho | undefined;
-  /** Sem alerta aberto, o bloco ocupa a linha inteira e responde à pergunta da tela no topo. */
-  semAlerta: boolean;
 }
 
-/** A resposta da tela quando nenhum item está abaixo do alvo: dita no topo do bloco das margens. */
+/** A resposta da tela quando nenhum item está abaixo do alvo, no bloco "O que fazer agora". */
 function NenhumAlerta() {
   return (
     <div className="margens__achado">
       <p className="achado achado--linha">Nenhum item com a margem abaixo do alvo.</p>
       <p className="texto-suave">
-        Uma nota de compra que baixar a margem gera um alerta aqui. <Link para="/notas">Importar uma nota</Link>
+        Quando uma nota de compra baixar a margem de um item, o alerta aparece aqui, com o preço que a recupera.{' '}
+        <Link para="/notas">Importar uma nota</Link>
       </p>
     </div>
   );
 }
 
-function BlocoMargens({ catalogo, calculo, semAlerta }: PropsMargens) {
-  const classe = semAlerta ? 'painel__margens painel__margens--inteira' : 'painel__margens';
+const TITULO_MARGENS = 'Margem de cada item contra o alvo';
+
+function BlocoMargens({ catalogo, calculo }: PropsMargens) {
+  const classe = 'painel__margens';
   if (catalogo === undefined || calculo === undefined) {
     return (
-      <Bloco titulo="Margem de cada item contra o alvo" className={classe}>
-        {semAlerta && <NenhumAlerta />}
+      <Bloco titulo={TITULO_MARGENS} className={classe}>
         <Carregando linhas={5} />
       </Bloco>
     );
   }
   const escala = escalaDeMargens(calculo.itens.flatMap((i) => [i.margemPct ?? null]).concat(catalogo.itens.map((i) => i.margemAlvoPct)));
   return (
-    <Bloco
-      titulo="Margem de cada item contra o alvo"
-      className={classe}
-      extra={
-        <span className="bloco__meta">
-          {NOME_REGIME[calculo.regime]}, a cada {inteiro(catalogo.loteReferencia)} unidades
-        </span>
-      }
-    >
-      {semAlerta && <NenhumAlerta />}
+    <Bloco titulo={TITULO_MARGENS} className={classe} extra={<span className="bloco__meta">No {NOME_REGIME[calculo.regime]}</span>}>
       <table className="tabela tabela--margens">
         <thead>
           <tr>
@@ -379,7 +371,7 @@ function PainelSemItens({ catalogo }: { catalogo: Catalogo }) {
   const { empresa } = catalogo;
   return (
     <div className="grade">
-      <Bloco titulo="Margem de cada item contra o alvo" className="painel__margens painel__margens--inteira">
+      <Bloco titulo={TITULO_MARGENS} className="painel__margens">
         <div className="margens__achado">
           <p className="achado achado--linha">Nenhum item no catálogo ainda.</p>
           <p className="texto-suave">
@@ -406,6 +398,78 @@ function PainelSemItens({ catalogo }: { catalogo: Catalogo }) {
       </Bloco>
       <BlocoNota catalogo={catalogo} />
     </div>
+  );
+}
+
+interface PropsResumo {
+  catalogo: Catalogo | undefined;
+  calculo: Carrinho | undefined;
+}
+
+/**
+ * A faixa de números do topo (ADR 0021): quatro valores que a API já entrega, cada um com a frase que o explica. Os
+ * números saem do mesmo cálculo da tabela das margens e do mesmo catálogo do bloco da nota (um fato, uma variável).
+ */
+function ResumoDoPainel({ catalogo, calculo }: PropsResumo) {
+  const idTitulo = useId();
+  const pronto = catalogo !== undefined && calculo !== undefined;
+  let abaixo = 0;
+  let menor: { descricao: string; valor: number; margem: NonNullable<typeof calculo>['itens'][number]['margemPct'] } | null = null;
+  let aCorrigir = 0;
+  if (pronto) {
+    for (const item of catalogo.itens) {
+      const linha = calculo.itens.find((c) => c.id === item.id);
+      const margem = linha?.margemPct ?? null;
+      if (abaixoDoAlvo(margem, item.margemAlvoPct)) {
+        abaixo += 1;
+      }
+      if (margem !== null) {
+        const valor = Number(margem);
+        if (menor === null || valor < menor.valor) {
+          menor = { descricao: item.descricao, valor, margem };
+        }
+      }
+    }
+    aCorrigir = calculo.itens.filter(precisaCorrigirClassificacao).length;
+  }
+  const nota = catalogo ? ultimaNota(catalogo) : null;
+  const total = catalogo?.itens.length ?? 0;
+  const carregando = <span className="resumo__carregando" aria-hidden="true" />;
+
+  return (
+    <section className="resumo" aria-labelledby={idTitulo} aria-busy={!pronto}>
+      <h2 id={idTitulo} className="so-leitor">
+        Resumo
+      </h2>
+      <dl className="resumo__faixa">
+        <div className="resumo__celula">
+          <dt>Abaixo do alvo</dt>
+          <dd className={`num resumo__valor${abaixo > 0 ? ' negativo' : ''}`}>{pronto ? inteiro(abaixo) : carregando}</dd>
+          <dd className="resumo__nota">
+            {pronto && (abaixo === 0 ? `nenhum dos ${inteiro(total)} itens` : `de ${inteiro(total)} itens do catálogo`)}
+          </dd>
+        </div>
+        <div className="resumo__celula">
+          <dt>Menor margem</dt>
+          <dd className="num resumo__valor">{pronto ? (menor === null ? '—' : porcentagem(menor.margem)) : carregando}</dd>
+          <dd className="resumo__nota">{pronto && (menor === null ? 'nenhum item calculado' : menor.descricao)}</dd>
+        </div>
+        <div className="resumo__celula">
+          <dt>Cadastro a corrigir</dt>
+          <dd className="num resumo__valor">{pronto ? inteiro(aCorrigir) : carregando}</dd>
+          <dd className="resumo__nota">
+            {pronto && (aCorrigir === 0 ? 'tudo certo' : aCorrigir === 1 ? 'item fica fora das contas' : 'itens ficam fora das contas')}
+          </dd>
+        </div>
+        <div className="resumo__celula">
+          <dt>Última nota de compra</dt>
+          <dd className="num resumo__valor">{catalogo === undefined ? carregando : nota === null ? '—' : dataDoDocumento(nota.data)}</dd>
+          <dd className="resumo__nota">
+            {catalogo !== undefined && (nota === null ? 'nenhuma ainda' : `nota ${nota.numero ?? 'sem número'}`)}
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -443,9 +507,6 @@ export function Painel() {
     alertas.recarregar();
   };
 
-  // Sem alerta aberto, o cartão do alerta ficaria com uma frase e um vão do tamanho da tabela ao lado
-  // (panel-void na demonstração compartilhada, ADR 0014): a frase vai para o topo das margens.
-  const semAlerta = alertas.erro === undefined && alertas.dados?.alertas.length === 0;
   const empresa = catalogo.dados?.empresa;
   const subtitulo = [empresa?.razaoSocial, calculo.dados?.avisoSimulacao].filter(Boolean).join(' · ');
 
@@ -472,29 +533,26 @@ export function Painel() {
   return (
     <Pagina titulo="Painel" {...(subtitulo ? { subtitulo } : {})} {...acao}>
       <SugestoesPendentes />
+      <ResumoDoPainel catalogo={catalogo.dados} calculo={calculo.dados} />
       <div className="grade">
-        {!semAlerta && (
-          <BlocoAlerta
-            alertas={alertas.dados?.alertas}
-            erro={alertas.erro}
-            aoTentar={alertas.recarregar}
-            aoAplicado={recarregarTudo}
-            aoExplicar={setExplicacao}
-          />
-        )}
+        <BlocoAlerta
+          alertas={alertas.dados?.alertas}
+          erro={alertas.erro}
+          aoTentar={alertas.recarregar}
+          aoAplicado={recarregarTudo}
+          aoExplicar={setExplicacao}
+        />
+        <div className="painel__coluna">
+          <BlocoNota catalogo={catalogo.dados} />
+          <BlocoPendencias catalogo={catalogo.dados} calculo={calculo.dados} aoCorrigir={setCorrecao} />
+        </div>
         {calculo.erro !== undefined ? (
-          <Bloco
-            titulo="Margem de cada item contra o alvo"
-            className={semAlerta ? 'painel__margens painel__margens--inteira' : 'painel__margens'}
-          >
-            {semAlerta && <NenhumAlerta />}
+          <Bloco titulo={TITULO_MARGENS} className="painel__margens">
             <FalhaNoBloco erro={calculo.erro} aoTentar={calculo.recarregar} />
           </Bloco>
         ) : (
-          <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} semAlerta={semAlerta} />
+          <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} />
         )}
-        <BlocoNota catalogo={catalogo.dados} />
-        <BlocoPendencias catalogo={catalogo.dados} calculo={calculo.dados} aoCorrigir={setCorrecao} />
         <Bloco titulo="Premissas da simulação" className="painel__premissas">
           {calculo.dados === undefined ? <Carregando /> : <ListaDePremissas premissas={calculo.dados.premissas} compacta />}
         </Bloco>

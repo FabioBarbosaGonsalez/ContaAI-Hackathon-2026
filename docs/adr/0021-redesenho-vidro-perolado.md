@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 2; as próximas etapas entram como revisões)
+- Status: aceito (etapas 0 a 3; as próximas etapas entram como revisões)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -68,12 +68,32 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   como nome do link para o leitor de tela), para a marca, a demonstração e Entrar caberem numa linha.
 - Os tokens `--barra-*` (a barra preta) saem; entram `--largura-lateral` e a coluna de 1180 px.
 
+## Etapa 3: o Painel
+
+- **A faixa de números no topo** (região "Resumo"): quantos itens estão abaixo do alvo, a menor margem (com o item),
+  quantos itens têm o cadastro a corrigir e a data da última nota de compra. Só contagens e valores que a API já
+  entrega, tirados do mesmo cálculo da tabela das margens e do mesmo catálogo do bloco da nota. Sem gráfico pequeno
+  (sparkline): a API não tem histórico, e nenhuma série foi inventada.
+- **"O que fazer agora"** substitui "Margem abaixo do alvo" e vem sempre: com alerta, a frase, os números e "Aplicar";
+  sem alerta, a frase "Nenhum item com a margem abaixo do alvo" e o caminho para importar a próxima nota. Ao lado, a
+  última nota e o cadastro a corrigir, empilhados. Depois, as margens e as premissas, na linha inteira.
+- **A cópia sem termos internos:** "Margem a cada 100 unidades" saiu do alerta e das margens (a margem em % não depende
+  do lote); "classificação recusada pelo motor" virou "Nenhum item com o cadastro fiscal a corrigir"; o código do erro
+  (VSN-047) saiu da linha do Painel (continua no diálogo de correção). Os estados em `pedidos.ts` (`estadoEmPalavras`),
+  usados em todas as telas, trocam "o motor" por "a calculadora oficial" e dizem "A NCM não combina com a classificação
+  tributária".
+- **Ainda com termo interno:** as premissas vêm prontas da API ("calculado no motor RR sobre o custo"). Mudar esse
+  texto é mudar o backend, fora deste plano; fica anotado no C5.
+
 ## Fora deste ADR (próximas etapas do plano)
 
 - A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 3: `npm test` (822), `lint` e `typecheck` verdes; as seis telas do app conferidas em 1440 e 390 px, sem
+  rolagem horizontal.
 
 - Etapa 2: `npm test` (821), `lint` e `typecheck` verdes; Painel, Clientes, Início, Entrar e Termos conferidos em
   1440 e 390 px, sem rolagem horizontal.

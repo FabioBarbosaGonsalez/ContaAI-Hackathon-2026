@@ -135,7 +135,7 @@ export const NOME_REGIME: Record<Regime, string> = {
 export function estadoEmPalavras(item: Pick<ItemCalculado, 'estado' | 'erros' | 'motivoEstado'>): string {
   const codigos = item.erros.map((e) => e.codigo);
   if (codigos.includes('REG-011') || codigos.includes('VSN-047')) {
-    return 'NCM não combina com a classificação';
+    return 'A NCM não combina com a classificação tributária';
   }
   switch (item.estado) {
     case 'CALCULADO':
@@ -143,11 +143,11 @@ export function estadoEmPalavras(item: Pick<ItemCalculado, 'estado' | 'erros' | 
     case 'CALCULO_SIMULADO':
       return 'Calculado com as premissas';
     case 'NAO_CALCULADO':
-      return item.motivoEstado ?? 'O motor não calculou este item';
+      return item.motivoEstado ?? 'A calculadora oficial não calculou este item';
     case 'NAO_IMPLEMENTADO':
-      return 'O motor ainda não calcula este caso';
+      return 'A calculadora oficial ainda não calcula este caso';
     case 'FALHA_TECNICA':
-      return 'O motor falhou neste item';
+      return 'A calculadora oficial falhou neste item';
     case 'INCONSISTENCIA_ENTRADA':
       return item.erros[0]?.titulo ?? 'Dados do item não conferem';
   }

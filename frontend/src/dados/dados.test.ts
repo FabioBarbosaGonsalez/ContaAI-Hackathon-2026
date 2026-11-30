@@ -182,7 +182,7 @@ describe('estado em palavras do ofício', () => {
   it('REG-011 e VSN-047 dizem a mesma coisa para quem vende', () => {
     for (const codigo of ['REG-011', 'VSN-047']) {
       const item = { estado: 'INCONSISTENCIA_ENTRADA' as const, erros: [erro(codigo)], motivoEstado: null };
-      expect(estadoEmPalavras(item)).toBe('NCM não combina com a classificação');
+      expect(estadoEmPalavras(item)).toBe('A NCM não combina com a classificação tributária');
       expect(precisaCorrigirClassificacao(item)).toBe(true);
     }
   });

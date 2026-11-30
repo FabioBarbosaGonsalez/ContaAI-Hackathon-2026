@@ -110,21 +110,111 @@ h3 {
   font-weight: var(--peso-medio);
 }
 
+/* Painel (ADR 0021, etapa 3): "O que fazer agora" (7 colunas) com a nota e o cadastro empilhados ao lado (5); depois
+   as margens e as premissas, na linha inteira. */
 .painel__alerta {
-  grid-column: span 6;
+  grid-column: span 7;
+}
+
+.painel__coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco);
+  grid-column: span 5;
+  min-width: 0;
+}
+
+.painel__coluna > .bloco {
+  flex: 1 1 auto;
 }
 
 .painel__metade {
   grid-column: span 6;
 }
 
+.painel__premissas,
 .painel__margens {
-  grid-column: span 6;
+  grid-column: 1 / -1;
 }
 
-.painel__premissas,
-.painel__margens--inteira {
-  grid-column: 1 / -1;
+/* A faixa de números do topo: um painel de vidro dividido por fios de 1px, quatro valores com a frase de cada um. */
+.resumo {
+  margin-bottom: var(--espaco);
+}
+
+.resumo__faixa {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
+}
+
+.resumo__celula {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 20px var(--respiro);
+}
+
+.resumo__celula + .resumo__celula {
+  border-left: 1px solid var(--regua);
+}
+
+.resumo dt {
+  color: var(--texto-suave);
+  font-weight: var(--peso-medio);
+}
+
+.resumo dd {
+  margin: 0;
+}
+
+.resumo__valor {
+  min-height: var(--altura-kpi);
+  font-size: var(--tamanho-kpi);
+  line-height: var(--altura-kpi);
+  font-weight: var(--peso-medio);
+  letter-spacing: -0.02em;
+}
+
+.resumo__nota {
+  overflow: hidden;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.resumo__carregando {
+  display: inline-block;
+  width: 64px;
+  height: 28px;
+  border-radius: var(--raio-pilula);
+  background: var(--elevado);
+  vertical-align: middle;
+}
+
+@media (max-width: 1023px) {
+  .resumo__faixa {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .resumo__celula:nth-child(3) {
+    border-left: 0;
+  }
+
+  .resumo__celula:nth-child(n + 3) {
+    border-top: 1px solid var(--regua);
+  }
 }
 
 .margens__achado {
@@ -385,7 +475,8 @@ h3 {
 }
 
 .tabela__estado {
-  max-width: 200px;
+  min-width: 168px;
+  max-width: 220px;
 }
 
 .tabela__corrigir {
@@ -1197,6 +1288,7 @@ h3 {
   }
 
   .painel__alerta,
+  .painel__coluna,
   .painel__margens,
   .regime__regua,
   .regime__caixa,
@@ -1605,5 +1697,18 @@ h3 {
 @media (max-width: 640px) {
   .sugestoes__acoes button {
     min-height: 44px;
+  }
+}
+
+/* Celular: os números da faixa menores, para a data caber na meia coluna. */
+@media (max-width: 640px) {
+  .resumo__celula {
+    padding: 16px;
+  }
+
+  .resumo__valor {
+    min-height: 30px;
+    font-size: 24px;
+    line-height: 30px;
   }
 }
