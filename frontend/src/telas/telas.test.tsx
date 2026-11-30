@@ -13,7 +13,7 @@ import carrinhoHibrido from '../teste/fixtures/carrinho-simples_hibrido.json';
 import carrinhoTradicional from '../teste/fixtures/carrinho-simples_tradicional.json';
 import explicarCerveja from '../teste/fixtures/explicar-cerveja.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { achadoDoCatalogo, impactoDaLinha } from './Catalogo.tsx';
+import { achadoDoCatalogo, comparacaoDoCatalogo, fraseDaComparacao, impactoDaLinha } from './Catalogo.tsx';
 import { lerPreco } from './Dialogos.tsx';
 
 beforeAll(() => {
@@ -217,16 +217,96 @@ describe('Painel', () => {
 });
 
 describe('Catálogo', () => {
-  it('troca de regime refaz o cálculo nos motores e muda o achado', async () => {
+  it('os dois regimes são calculados nos motores; a troca só escolhe a tabela e muda o achado', async () => {
     const sessao = await montar('/catalogo', api(SAUDE_REAL));
     await screen.findByText(/No Simples tradicional, arroz polido não parboilizado, pacote 5 kg é o que mais carrega/u);
+    const regimesPedidos = () =>
+      Promise.all(
+        sessao.pedidos.filter((p) => p.url.endsWith('/carrinho/calcular')).map(async (p) => (await corpoDe(p)).regime),
+      );
+    await waitFor(async () => {
+      expect(await regimesPedidos()).toEqual(['simples_tradicional', 'simples_hibrido']);
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Simples híbrido' }));
     await screen.findByText(/No Simples híbrido, chocolate não recheado, barra 90 g é o que mais carrega/u);
     expect(screen.getByText(/Com redução de alíquota: arroz polido não parboilizado, pacote 5 kg \(100,00%\)/u)).toBeDefined();
+    // A troca não pede o cálculo de novo.
+    expect(await regimesPedidos()).toEqual(['simples_tradicional', 'simples_hibrido']);
+  });
+
+  it('UX-P2: tradicional × híbrido lado a lado, com a diferença em frase e o crédito do cliente empresa', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const bloco = await screen.findByRole('region', { name: 'Tradicional × híbrido' });
+    await within(bloco).findByText(
+      'No híbrido, o cliente paga R$ 126,99 a mais pelos 4 itens (100 unidades de cada), porque o CBS e o IBS vão ' +
+        'destacados na nota. Se o cliente for empresa, ele usa R$ 126,99 de crédito no híbrido, contra R$ 49,52 no ' +
+        'tradicional; o consumidor final não usa crédito.',
+    );
+    const linha = (rotulo: string) => {
+      const tr = within(bloco).getByText(rotulo).closest('tr');
+      if (!tr) {
+        throw new Error(`sem a linha ${rotulo}`);
+      }
+      return within(tr)
+        .getAllByRole('cell')
+        .map((c) => c.textContent);
+    };
+    expect(linha('Preço ao cliente')).toEqual(['R$ 4.217,00', 'R$ 4.343,99']);
+    expect(linha('Crédito do cliente empresa')).toEqual(['R$ 49,52', 'R$ 126,99']);
+    expect(linha('Itens com a margem abaixo do alvo')).toEqual(['1', '0']);
+    // A carne não foi calculada em nenhum dos dois: fica fora, dito na nota.
+    expect(within(bloco).getByText(/Fora da comparação.+carne bovina desossada, resfriada \(kg\)\./u)).toBeDefined();
+    expect(within(bloco).getByRole('link', { name: 'Regime' }).getAttribute('href')).toBe('/regime');
+  });
+
+  it('UX-P2: o preço ao cliente diz se traz o CBS e o IBS destacados', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const linhaDe = (nome: string) => screen.getByText(nome, { selector: '.tabela__nome' }).closest('tr');
+    await screen.findByText(/No Simples tradicional/u);
+    const cerveja = linhaDe('Cerveja de malte, lata 350 ml');
+    expect(cerveja && within(cerveja).getByText('CBS e IBS dentro')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Simples híbrido' }));
+    await screen.findByText(/No Simples híbrido/u);
+    const cervejaHibrido = linhaDe('Cerveja de malte, lata 350 ml');
+    expect(cervejaHibrido && within(cervejaHibrido).getByText('com CBS e IBS da nota')).toBeDefined();
+    // A carne, sem cálculo, não ganha a dica.
+    const carne = linhaDe('Carne bovina desossada, resfriada (kg)');
+    expect(carne && within(carne).queryByText(/CBS e IBS (dentro|da nota)/u)).toBeNull();
+  });
+
+  it('UX-P2: antes de 2027 não há comparação, e só o regime escolhido é calculado', async () => {
+    const operacao = { ...catalogo.cenario.operacao, data: '2026-10-01' };
+    const de2026 = { ...catalogo, cenario: { ...catalogo.cenario, operacao } };
+    const sessao = await montar(
+      '/catalogo',
+      api(SAUDE_REAL, (pedido) => (new URL(pedido.url).pathname === '/catalogo' ? json(de2026) : undefined)),
+    );
+    await screen.findByText(/No Simples tradicional/u);
+    expect(screen.queryByRole('region', { name: 'Tradicional × híbrido' })).toBeNull();
     const regimes = await Promise.all(
       sessao.pedidos.filter((p) => p.url.endsWith('/carrinho/calcular')).map(async (p) => (await corpoDe(p)).regime),
     );
-    expect(regimes).toEqual(['simples_tradicional', 'simples_hibrido']);
+    expect(regimes).toEqual(['simples_tradicional']);
+  });
+
+  it('UX-P2: a comparação só soma o item calculado nos dois regimes, e a frase cuida do singular e do empate', () => {
+    // A cerveja sem cálculo só no híbrido: sai das duas somas, para não comparar catálogos diferentes.
+    const semCerveja = {
+      ...carrinhoHibrido,
+      itens: carrinhoHibrido.itens.map((i) =>
+        i.id === 'cerveja-lata' ? { ...i, estado: 'INCONSISTENCIA_ENTRADA' } : i,
+      ),
+    };
+    const c = comparacaoDoCatalogo(catalogo as never, carrinhoTradicional as never, semCerveja as never);
+    expect(c.itens).toBe(3);
+    expect(c.fora).toEqual(['Cerveja de malte, lata 350 ml', 'Carne bovina desossada, resfriada (kg)']);
+    expect(c.tradicional.precoCliente).toBe(383800);
+    expect(c.tradicional.abaixoDoAlvo).toBe(0);
+    const um = { itens: 1, fora: [], tradicional: { precoCliente: 500, creditoCliente: 6, abaixoDoAlvo: 0 } };
+    expect(fraseDaComparacao({ ...um, hibrido: um.tradicional }, 100)).toBe(
+      'O cliente paga o mesmo nos dois regimes pelo item (100 unidades de cada). Se o cliente for empresa, ele usa ' +
+        'R$ 0,06 de crédito no híbrido, contra R$ 0,06 no tradicional; o consumidor final não usa crédito.',
+    );
   });
 
   it('cada linha diz o impacto em palavras antes dos números: a redução do arroz no híbrido', async () => {
@@ -359,6 +439,25 @@ describe('Catálogo', () => {
     );
     const alerta = await screen.findByRole('alert');
     expect(within(alerta).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    // A falha do regime da tabela não se repete na comparação (UX-P2).
+    expect(screen.queryByRole('region', { name: 'Tradicional × híbrido' })).toBeNull();
+  });
+
+  it('UX-P2: se só o outro regime falha, a falha fica na comparação e a tabela segue', async () => {
+    const falha = { type: '/problemas/motor-indisponivel', title: 'Motor oficial indisponível', status: 503, detail: 'x' };
+    await montar(
+      '/catalogo',
+      api(SAUDE_REAL, (pedido, corpo) =>
+        pedido.url.endsWith('/carrinho/calcular') && (corpo as { regime: string }).regime === 'simples_hibrido'
+          ? json(falha, 503)
+          : undefined,
+      ),
+    );
+    const bloco = await screen.findByRole('region', { name: 'Tradicional × híbrido' });
+    const alerta = await within(bloco).findByRole('alert');
+    expect(within(alerta).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('table', { name: /^Catálogo no Simples tradicional/u })).toBeDefined();
   });
 });
 

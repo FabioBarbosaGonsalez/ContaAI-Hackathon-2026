@@ -1,9 +1,10 @@
 // Catálogo e impacto (inventário §2): "quanto de CBS/IBS cada item carrega e quanto sobra?".
 //
-// A tabela é o catálogo calculado num regime, um lote de referência por item. A troca de regime refaz o
-// cálculo nos motores; nenhum número é refeito na tela. As ações de cada linha: explicar, alterar o preço
-// e, na linha que precisa, corrigir a classificação. Desde a C3b2: cadastrar o item e, em cada linha, alterar e
-// arquivar (CadastroDoItem.tsx).
+// A tabela é o catálogo calculado num regime, um lote de referência por item. Os dois regimes são calculados nos
+// motores, e o bloco "Tradicional × híbrido" (UX-P2) os põe lado a lado, com somas dos valores que a tabela mostra;
+// nenhuma alíquota é refeita na tela. A troca de regime só escolhe a tabela. As ações de cada linha: explicar,
+// alterar o preço e, na linha que precisa, corrigir a classificação. Desde a C3b2: cadastrar o item e, em cada
+// linha, alterar e arquivar (CadastroDoItem.tsx).
 //
 // As sugestões do contador (3c-a, decisão F): o contador sugere o preço ou a classificação na linha do item (no lugar
 // de "Preço" e de "Corrigir", que gravariam direto); as pendentes aparecem logo abaixo da linha do item, e o dono e o
@@ -14,6 +15,7 @@ import { catalogoVazio, useCalculo, useCatalogo, useGravacao } from '../dados/em
 import { inteiro, ncm, noMeioDaFrase, porcentagem, reais, TRACO } from '../dados/formatar.ts';
 import {
   abaixoDoAlvo,
+  antesDaComparacao,
   calculado,
   estadoEmPalavras,
   NOME_REGIME,
@@ -96,6 +98,139 @@ export function itensSemReducao(catalogo: Pick<DadosCatalogo, 'itens'>, calculo:
   );
 }
 
+/**
+ * Os dois regimes lado a lado (UX-P2), só com os itens calculados nos dois: somar um item que só um dos regimes
+ * calculou compararia catálogos diferentes. Os valores são somas, em centavos, dos que a tabela mostra; o crédito
+ * do cliente empresa é o CBS e IBS da linha, a mesma regra do contrato da tela Regime (LC 214/2025, art. 47, §9º, II,
+ * no tradicional; o destacado na nota, no híbrido).
+ */
+export interface LadoDaComparacao {
+  precoCliente: number;
+  creditoCliente: number;
+  abaixoDoAlvo: number;
+}
+
+export interface ComparacaoDoCatalogo {
+  itens: number;
+  /** Os itens que um dos regimes não calculou, fora das somas. */
+  fora: string[];
+  tradicional: LadoDaComparacao;
+  hibrido: LadoDaComparacao;
+}
+
+export function comparacaoDoCatalogo(
+  catalogo: Pick<DadosCatalogo, 'itens'>,
+  tradicional: Carrinho,
+  hibrido: Carrinho,
+): ComparacaoDoCatalogo {
+  const lado = (): LadoDaComparacao => ({ precoCliente: 0, creditoCliente: 0, abaixoDoAlvo: 0 });
+  const resultado: ComparacaoDoCatalogo = { itens: 0, fora: [], tradicional: lado(), hibrido: lado() };
+  for (const item of catalogo.itens) {
+    const t = tradicional.itens.find((l) => l.id === item.id);
+    const h = hibrido.itens.find((l) => l.id === item.id);
+    if (t === undefined || h === undefined || !calculado(t) || !calculado(h)) {
+      resultado.fora.push(item.descricao);
+      continue;
+    }
+    resultado.itens += 1;
+    for (const [soma, linha] of [
+      [resultado.tradicional, t],
+      [resultado.hibrido, h],
+    ] as const) {
+      soma.precoCliente += centavos(linha.precoCliente);
+      soma.creditoCliente += cargaDaLinha(linha) ?? 0;
+      soma.abaixoDoAlvo += abaixoDoAlvo(linha.margemPct ?? null, item.margemAlvoPct) ? 1 : 0;
+    }
+  }
+  return resultado;
+}
+
+/** O veredito em frase: quanto o cliente paga a mais no híbrido e quanto de crédito leva, se for empresa. */
+export function fraseDaComparacao(c: ComparacaoDoCatalogo, lote: number): string {
+  const diferenca = c.hibrido.precoCliente - c.tradicional.precoCliente;
+  const quantos = c.itens === 1 ? 'pelo item' : `pelos ${inteiro(c.itens)} itens`;
+  const itens = `${quantos} (${inteiro(lote)} unidades de cada)`;
+  const preco =
+    diferenca > 0
+      ? `No híbrido, o cliente paga ${reais(diferenca / 100)} a mais ${itens}, ` +
+        'porque o CBS e o IBS vão destacados na nota.'
+      : `O cliente paga o mesmo nos dois regimes ${itens}.`;
+  const creditoHibrido = reais(c.hibrido.creditoCliente / 100);
+  const creditoTradicional = reais(c.tradicional.creditoCliente / 100);
+  return (
+    `${preco} Se o cliente for empresa, ele usa ${creditoHibrido} de crédito no híbrido, ` +
+    `contra ${creditoTradicional} no tradicional; o consumidor final não usa crédito.`
+  );
+}
+
+function Comparacao({
+  catalogo,
+  tradicional,
+  hibrido,
+}: {
+  catalogo: DadosCatalogo;
+  tradicional: Carrinho;
+  hibrido: Carrinho;
+}) {
+  const c = comparacaoDoCatalogo(catalogo, tradicional, hibrido);
+  if (c.itens === 0) {
+    return <p className="texto-suave">Nenhum item foi calculado nos dois regimes: não há o que comparar.</p>;
+  }
+  const linhas: { rotulo: string; sub?: string; valor: (l: LadoDaComparacao) => string }[] = [
+    { rotulo: 'Preço ao cliente', valor: (l) => reais(l.precoCliente / 100) },
+    {
+      rotulo: 'Crédito do cliente empresa',
+      sub: 'O CBS e o IBS que ele desconta do que paga',
+      valor: (l) => reais(l.creditoCliente / 100),
+    },
+    { rotulo: 'Itens com a margem abaixo do alvo', valor: (l) => inteiro(l.abaixoDoAlvo) },
+  ];
+  return (
+    <>
+      <p className="comparacao__frase">{fraseDaComparacao(c, catalogo.loteReferencia)}</p>
+      <div className="tabela__moldura">
+        <table className="tabela comparacao__tabela">
+          <caption className="so-leitor">Simples tradicional e Simples híbrido, nos mesmos itens</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="so-leitor">Valor</span>
+              </th>
+              <th scope="col" className="num">
+                {NOME_REGIME.simples_tradicional}
+              </th>
+              <th scope="col" className="num">
+                {NOME_REGIME.simples_hibrido}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => (
+              <tr key={l.rotulo}>
+                <th scope="row" className="tabela__item">
+                  <span className="tabela__nome">{l.rotulo}</span>
+                  {l.sub !== undefined && <span className="tabela__sub tabela__sub--texto">{l.sub}</span>}
+                </th>
+                <td className="num">{l.valor(c.tradicional)}</td>
+                <td className="num">{l.valor(c.hibrido)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="texto-suave comparacao__nota">
+        No tradicional, o CBS e o IBS estão dentro do preço, pagos no DAS; no híbrido, o preço ao cliente inclui o CBS e
+        o IBS destacados na nota.
+        {c.fora.length > 0 &&
+          ` Fora da comparação, por não ter sido calculado nos dois regimes: ${c.fora
+            .map(noMeioDaFrase)
+            .join(', ')}.`}{' '}
+        A venda a um cliente empresa, com o caixa de cada regime, está em <Link para="/regime">Regime</Link>.
+      </p>
+    </>
+  );
+}
+
 /** O impacto do item em palavras, antes dos números (ADR 0021, etapa 4): a margem contra o alvo e a redução. */
 export interface Impacto {
   frase: string;
@@ -161,9 +296,12 @@ interface PropsLinha {
   aoSugerir: ((tipo: TipoDaSugestao) => void) | null;
   /** Calculado sem a redução da classificação, pela premissa ainda não validada (C8). */
   semReducao: boolean;
+  /** O regime da tabela: diz se o preço ao cliente traz o CBS e o IBS destacados (UX-P2). */
+  regime: Regime;
 }
 
-function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir, semReducao }: PropsLinha) {
+function Linha(props: PropsLinha) {
+  const { item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir, semReducao, regime } = props;
   const margem = linha?.margemPct ?? null;
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
@@ -218,6 +356,11 @@ function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir,
       </td>
       <td data-rotulo="Preço ao cliente" className="num dinheiro">
         {reais(linha?.precoCliente)}
+        {ok && (
+          <span className="tabela__sub tabela__sub--texto">
+            {regime === 'simples_hibrido' ? 'com CBS e IBS da nota' : 'CBS e IBS dentro'}
+          </span>
+        )}
       </td>
       <td data-rotulo="Margem" className={`num${quebra ? ' negativo' : ''}`}>
         {porcentagem(margem)}
@@ -342,6 +485,7 @@ function Tabela(props: {
                       : null
                   }
                   semReducao={semReducaoNoDas(calculo.regime, item, linha)}
+                  regime={calculo.regime}
                 />
                 {pendentes.length > 0 && (
                   <tr className="tabela__sugestoes">
@@ -394,7 +538,19 @@ export function Catalogo() {
   const catalogo = useCatalogo();
   const [escolhido, setEscolhido] = useState<Regime | null>(null);
   const regime = escolhido ?? catalogo.dados?.empresa.regimeAtual ?? null;
-  const calculo = useCalculo(catalogo.dados, regime);
+  // Os dois regimes são calculados juntos para a comparação (UX-P2); a tabela mostra o escolhido. Antes de 2027 não há
+  // lado tradicional para comparar, e só o regime escolhido é calculado.
+  const comparavel = catalogo.dados !== undefined && !antesDaComparacao(catalogo.dados);
+  const calculoTradicional = useCalculo(
+    catalogo.dados,
+    comparavel || regime === 'simples_tradicional' ? 'simples_tradicional' : null,
+  );
+  const calculoHibrido = useCalculo(
+    catalogo.dados,
+    comparavel || regime === 'simples_hibrido' ? 'simples_hibrido' : null,
+  );
+  const calculo = regime === 'simples_hibrido' ? calculoHibrido : calculoTradicional;
+  const outroCalculo = regime === 'simples_hibrido' ? calculoTradicional : calculoHibrido;
   const gravacao = useGravacao();
   const [explicacao, setExplicacao] = useState<PedidoDeExplicacao | null>(null);
   const [preco, setPreco] = useState<ItemCatalogo | null>(null);
@@ -508,6 +664,22 @@ export function Catalogo() {
         <p className="conta__salvo catalogo__salvo" role="status">
           {salvo}
         </p>
+      )}
+      {/* A falha do regime da tabela já aparece na tabela: a comparação some, para a falha não ser dita duas vezes. */}
+      {catalogo.dados && comparavel && !vazio && calculo.erro === undefined && (
+        <Bloco titulo="Tradicional × híbrido" className="catalogo__comparacao">
+          {outroCalculo.erro !== undefined ? (
+            <FalhaNoBloco erro={outroCalculo.erro} aoTentar={outroCalculo.recarregar} />
+          ) : calculoTradicional.dados === undefined || calculoHibrido.dados === undefined ? (
+            <Carregando linhas={3} />
+          ) : (
+            <Comparacao
+              catalogo={catalogo.dados}
+              tradicional={calculoTradicional.dados}
+              hibrido={calculoHibrido.dados}
+            />
+          )}
+        </Bloco>
       )}
       <Bloco
         titulo="CBS e IBS por item"

@@ -700,6 +700,36 @@ h3 {
   margin-top: var(--espaco);
 }
 
+/* Tradicional × híbrido (UX-P2): o veredito em frase, os dois regimes lado a lado e a nota do imposto destacado. */
+
+.catalogo__comparacao {
+  margin-bottom: var(--espaco);
+}
+
+.comparacao__frase {
+  max-width: 72ch;
+  margin-bottom: var(--espaco);
+  font-weight: var(--peso-medio);
+}
+
+.comparacao__tabela {
+  max-width: 640px;
+}
+
+.comparacao__nota {
+  max-width: 72ch;
+  margin-top: var(--espaco);
+}
+
+.comparacao__nota a {
+  color: var(--texto);
+}
+
+/* A dica do preço ao cliente quebra a linha: sem isso, a coluna alarga e a tabela do catálogo rola no desktop. */
+.tabela--catalogo td.num .tabela__sub--texto {
+  white-space: normal;
+}
+
 .catalogo__motivo {
   margin-bottom: var(--espaco);
 }
