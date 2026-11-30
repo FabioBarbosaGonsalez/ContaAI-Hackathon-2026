@@ -41,6 +41,25 @@ function mensagemDeErroAoCriar(erro: unknown): string {
   return erro.message;
 }
 
+/** Cria o espaço próprio (POST /espacos). Usado na barra e no aviso de quem tenta gravar na demonstração. */
+export function useCriarEspaco() {
+  const sessao = useSessao();
+  const [criando, setCriando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const criar = async () => {
+    setCriando(true);
+    setErro(null);
+    try {
+      await criarEspaco(sessao.api, sessao.espaco);
+    } catch (e) {
+      setErro(mensagemDeErroAoCriar(e));
+    } finally {
+      setCriando(false);
+    }
+  };
+  return { criar, criando, erro };
+}
+
 interface PropsStatus {
   /** Na folha do menu, a descrição do espaço aparece (na barra, fica só para leitor de tela), e o menu da conta
    *  aparece aberto. */
@@ -56,20 +75,7 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
   const conta = useConta();
   const agora = useAgora();
   const idDescricao = useId();
-  const [criando, setCriando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  const criar = async () => {
-    setCriando(true);
-    setErro(null);
-    try {
-      await criarEspaco(sessao.api, sessao.espaco);
-    } catch (e) {
-      setErro(mensagemDeErroAoCriar(e));
-    } finally {
-      setCriando(false);
-    }
-  };
+  const { criar, criando, erro } = useCriarEspaco();
 
   const sair = () => {
     sessao.espaco.esquecer();

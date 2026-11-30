@@ -7,6 +7,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import type { components } from '../api/esquema.gen.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
 import type { Conta } from '../sessao/conta.ts';
@@ -434,13 +435,18 @@ describe('os cartões das ações (etapa 7)', () => {
     });
   });
 
-  it('na demonstração sem espaço nem token, o botão fica desligado e diz por quê', async () => {
-    await montar('/catalogo', null);
+  it('na demonstração sem espaço nem token, o botão diz por quê e, no clique, oferece o espaço (C6)', async () => {
+    const { pedidos } = await montar('/catalogo', null);
     await abrirChat();
     await perguntar('Quero 20% de margem no chocolate');
     const botao = await painel().findByRole('button', { name: 'Aplicar R$ 5,67' });
-    expect((botao as HTMLButtonElement).disabled).toBe(true);
-    expect(painel().getAllByText('Para gravar, crie seu espaço no alto da tela.').length).toBeGreaterThan(0);
+    expect((botao as HTMLButtonElement).disabled).toBe(false);
+    expect(painel().getAllByText(MOTIVO_DA_DEMONSTRACAO).length).toBeGreaterThan(0);
+    fireEvent.click(botao);
+    const aviso = await painel().findByRole('alert');
+    expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
+    expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeTruthy();
+    expect(pedidos.filter((p) => p.rota.endsWith('/preco'))).toHaveLength(0);
   });
 
   it('corrigir a classificação grava a escolhida', async () => {

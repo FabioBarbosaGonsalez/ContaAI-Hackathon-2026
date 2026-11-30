@@ -11,7 +11,7 @@ import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
 import type { Candidata, Catalogo, ErroMotor, ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Carregando, FalhaNoBloco } from './comum.tsx';
+import { AvisoDeGravar, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Campo } from './formulario.tsx';
 
 export function useDialogo(aberto: boolean) {
@@ -113,6 +113,7 @@ interface PropsCorrigir {
 export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: PropsCorrigir) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const nome = useId();
   const [falha, setFalha] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
@@ -123,11 +124,15 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
 
   const fechar = () => {
     setFalha(null);
+    barreira.limpar();
     aoFechar();
   };
 
   const gravar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
+    if (barreira.barrar()) {
+      return;
+    }
     const escolhida = new FormData(evento.currentTarget).get(nome);
     if (!item || typeof escolhida !== 'string') {
       setFalha('Escolha uma das classificações.');
@@ -182,12 +187,12 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
               {falha}
             </p>
           )}
-          {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+          <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
             </button>
-            <button type="submit" className="botao-principal" disabled={!gravacao.pode || gravando || candidatas.length === 0}>
+            <button type="submit" className="botao-principal" disabled={gravando || candidatas.length === 0}>
               Gravar a classificação
             </button>
           </div>
@@ -215,6 +220,7 @@ export function lerPreco(texto: string): string | null {
 export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const cnpj = useCnpjDaTela();
   // O erro do campo fica no campo (como nos formulários da conta, ADR 0021, etapa 6); a falha da API, no quadro.
   const [erroDoCampo, setErroDoCampo] = useState<string | null>(null);
@@ -224,11 +230,15 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const fechar = () => {
     setFalha(null);
     setErroDoCampo(null);
+    barreira.limpar();
     aoFechar();
   };
 
   const gravar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
+    if (barreira.barrar()) {
+      return;
+    }
     const texto = new FormData(evento.currentTarget).get('preco');
     const valor = typeof texto === 'string' ? lerPreco(texto) : null;
     if (!item || valor === null) {
@@ -281,12 +291,12 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
               {falha}
             </p>
           )}
-          {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+          <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
             </button>
-            <button type="submit" className="botao-principal" disabled={!gravacao.pode || gravando}>
+            <button type="submit" className="botao-principal" disabled={gravando}>
               Gravar o preço
             </button>
           </div>

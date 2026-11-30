@@ -533,7 +533,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
                 className="campo__arquivo"
                 aria-describedby={idAjuda}
                 aria-invalid={recusa !== null}
-                disabled={!gravacao.pode || enviando}
+                disabled={enviando}
                 onChange={escolher}
               />
               <p id={idAjuda} className="campo__ajuda">

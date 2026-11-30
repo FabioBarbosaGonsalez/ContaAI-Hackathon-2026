@@ -122,16 +122,24 @@ function motivoDe(botao: HTMLElement): string | null | undefined {
 // Achado 1: o papel na gravação
 
 describe('o papel na gravação (só o dono e o membro mudam os dados da empresa)', () => {
-  it('o contador vê o cadastro do item desligado, com o motivo', async () => {
+  it('o contador vê o cadastro do item com o motivo, e o clique diz por quê sem abrir o formulário (C6)', async () => {
     await montar('/catalogo', contaCom('contador'));
     const botao = await principal().findByRole('button', { name: 'Cadastrar o primeiro item' });
-    expect(botao).toHaveProperty('disabled', true);
+    expect(botao).toHaveProperty('disabled', false);
     expect(motivoDe(botao)).toBe(MOTIVO_DO_CONTADOR);
+    fireEvent.click(botao);
+    const aviso = (await principal().findAllByRole('alert')).find((a) => a.textContent === MOTIVO_DO_CONTADOR);
+    if (aviso === undefined) {
+      throw new Error('o aviso do contador não apareceu');
+    }
+    // O contador não cria espaço: o caminho dele é sugerir.
+    expect(within(aviso).queryByRole('button', { name: 'Criar meu espaço' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Cadastrar item' })).toBeNull();
   });
 
-  // O botão "Alterar" só abre o diálogo (ver o item), como na demonstração sem espaço: o envio dentro dele é que fica
-  // desligado, com o motivo. "Preço" vira "Sugerir preço" (3c-a): o contador sugere, não grava.
-  it('o contador abre o item, mas o envio fica desligado, sugere no lugar do preço, e nada vai à API', async () => {
+  // O botão "Alterar" só abre o diálogo (ver o item), como na demonstração sem espaço: o envio dentro dele é que é
+  // barrado, com o motivo em destaque (C6). "Preço" vira "Sugerir preço" (3c-a): o contador sugere, não grava.
+  it('o contador abre o item, mas o envio é barrado, sugere no lugar do preço, e nada vai à API', async () => {
     const { pedidos } = await montar('/catalogo', contaCom('contador'), { catalogo: catalogoComItens });
     const linha = (await principal().findByText('Arroz tipo 1, pacote 5 kg')).closest('tr') as HTMLElement;
 
@@ -144,19 +152,25 @@ describe('o papel na gravação (só o dono e o membro mudam os dados da empresa
     fireEvent.click(within(linha).getByRole('button', { name: 'Alterar' }));
     const item = within(screen.getByRole('dialog', { name: 'Alterar o item' }));
     expect(item.getAllByText(MOTIVO_DO_CONTADOR).length).toBeGreaterThan(0);
-    expect(item.getByRole('button', { name: 'Salvar o item' })).toHaveProperty('disabled', true);
-    expect(item.getByRole('button', { name: 'Arquivar o item…' })).toHaveProperty('disabled', true);
+    fireEvent.click(item.getByRole('button', { name: 'Salvar o item' }));
+    expect((await item.findAllByRole('alert')).some((a) => a.textContent === MOTIVO_DO_CONTADOR)).toBe(true);
+    fireEvent.click(item.getByRole('button', { name: 'Arquivar o item…' }));
+    // O arquivamento não chega a pedir a confirmação.
+    expect(item.queryByRole('button', { name: /^Arquivar Arroz/u })).toBeNull();
 
     const gravacoes = pedidos.filter((p) => !p.rota.startsWith('GET ') && p.rota !== 'POST /carrinho/calcular');
     expect(gravacoes).toEqual([]);
   });
 
-  it('o contador não importa nota', async () => {
+  it('o contador não importa nota: escolhe o arquivo, e o clique diz por quê (C6)', async () => {
     const { pedidos } = await montar('/notas', contaCom('contador'));
     const botao = await principal().findByRole('button', { name: 'Importar nota' });
-    expect(botao).toHaveProperty('disabled', true);
     expect(motivoDe(botao)).toBe(MOTIVO_DO_CONTADOR);
-    expect(principal().getByLabelText('Arquivo XML da NF-e')).toHaveProperty('disabled', true);
+    const campo = principal().getByLabelText('Arquivo XML da NF-e');
+    expect(campo).toHaveProperty('disabled', false);
+    fireEvent.change(campo, { target: { files: [new File(['<NFe/>'], 'nfe.xml', { type: 'text/xml' })] } });
+    fireEvent.click(botao);
+    expect((await principal().findByRole('alert')).textContent).toBe(MOTIVO_DO_CONTADOR);
     expect(deRota(pedidos, 'POST /nfe/importar')).toHaveLength(0);
   });
 

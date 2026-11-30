@@ -47,7 +47,7 @@ export const NOME_DO_PAPEL: Record<Papel, string> = {
   contador: 'Contador (só sugere)',
 };
 
-/** Por que o botão fica desligado para o contador (decisão D3 da 3c-B: ele só sugere). */
+/** Por que o contador não grava (decisão D3 da 3c-B: ele só sugere). O botão diz isso no clique (C6). */
 export const MOTIVO_DO_CONTADOR = 'O contador só sugere: quem muda os dados da empresa é o dono ou um membro.';
 
 /** Para um papel fora da lista: a frase do backend (RECUSA_EDICAO, app/api/dependencias.py). */
@@ -239,13 +239,17 @@ export function importarNota(api: ClienteApi, arquivo: File): Promise<Resposta<R
   );
 }
 
-export type Gravacao = { pode: true } | { pode: false; motivo: string };
+/** `espaco`: o motivo é estar na demonstração compartilhada, e criar o espaço próprio libera a gravação. */
+/** Na demonstração compartilhada: ela é de todos, e gravar pede o espaço próprio (ADR 0010). */
+export const MOTIVO_DA_DEMONSTRACAO = 'Na demonstração compartilhada só dá para ver. Para gravar, crie seu espaço.';
+
+export type Gravacao = { pode: true } | { pode: false; motivo: string; espaco?: true };
 
 /**
  * A tela grava (preço, classificação, alerta aplicado, nota importada) só no modo real:
  * - na conta, na empresa dela: só os papéis de PAPEIS_QUE_EDITAM (o dono e o membro; o contador só sugere);
  * - na demonstração, no espaço próprio ou com o token da demo (ADR 0010 e ADR 0011).
- * Fora disso, o botão fica desligado e diz por quê (app-screens §8.1).
+ * Fora disso, o botão continua ativo e, no clique, diz por quê em destaque (C6; BotaoGravar e AvisoDeGravar).
  */
 export function useGravacao(): Gravacao {
   const modo = useModo();
@@ -270,5 +274,5 @@ export function useGravacao(): Gravacao {
   if (espaco.tipo === 'ativo' || temToken) {
     return { pode: true };
   }
-  return { pode: false, motivo: 'Para gravar, crie seu espaço no alto da tela.' };
+  return { pode: false, motivo: MOTIVO_DA_DEMONSTRACAO, espaco: true };
 }

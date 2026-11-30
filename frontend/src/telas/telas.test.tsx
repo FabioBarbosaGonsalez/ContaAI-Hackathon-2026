@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import alertas from '../teste/fixtures/alertas.json';
 import buscaCarne from '../teste/fixtures/busca-carne.json';
@@ -97,12 +98,29 @@ describe('Painel', () => {
     expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
   });
 
-  it('sem espaço nem token, o Aplicar fica desligado e diz por quê', async () => {
-    await montar('/painel', api(SAUDE_REAL));
-    const botao = await screen.findByRole('button', { name: 'Aplicar R$ 3,97' });
-    expect((botao as HTMLButtonElement).disabled).toBe(true);
+  it('sem espaço nem token, o Aplicar fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
+    const aplicados: string[] = [];
+    await montar(
+      '/painel',
+      api(SAUDE_REAL, (pedido) => {
+        if (pedido.method === 'POST') {
+          aplicados.push(new URL(pedido.url).pathname);
+        }
+        return undefined;
+      }),
+    );
+    const botao = await screen.findByRole<HTMLButtonElement>('button', { name: 'Aplicar R$ 3,97' });
+    expect(botao.disabled).toBe(false);
     expect(botao.getAttribute('aria-describedby')).not.toBeNull();
-    expect(screen.getByText('Para gravar, crie seu espaço no alto da tela.')).toBeDefined();
+    // Antes do clique, o motivo discreto; nenhum aviso em destaque.
+    expect(screen.getByText(MOTIVO_DA_DEMONSTRACAO)).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.click(botao);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
+    expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeDefined();
+    expect(aplicados.filter((c) => c.endsWith('/aplicar'))).toEqual([]);
   });
 
   it('no modo mock, a tela diz que é só leitura', async () => {
