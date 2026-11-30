@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 3; as próximas etapas entram como revisões)
+- Status: aceito (etapas 0 a 4; as próximas etapas entram como revisões)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -85,12 +85,42 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
 - **Ainda com termo interno:** as premissas vêm prontas da API ("calculado no motor RR sobre o custo"). Mudar esse
   texto é mudar o backend, fora deste plano; fica anotado no C5.
 
+## Etapa 4: o Catálogo e as Notas
+
+- **Linhas de vidro** (`.tabela--linhas`): no Catálogo e nas duas tabelas das Notas, cada item é uma faixa clara e
+  arredondada (o vidro forte) dentro do bloco, separada da próxima por um vão no lugar da régua. No celular, cada item
+  vira um cartão. Sem desfoque, a faixa e o bloco têm a mesma cor sólida, e o fio de cima e de baixo separa as linhas.
+  O contraste é o já medido no `tokens.test.ts` (o vidro forte sobre o ponto mais escuro do fundo).
+- **O impacto em palavras antes dos números:** a coluna "Estado" do Catálogo vira "Situação" (`impactoDaLinha`):
+  "Margem abaixo do alvo" (na cor negativa), "Margem no alvo" ou "Margem acima do alvo", e embaixo a redução
+  ("Alíquota reduzida em 60,00%", "Alíquota zerada (redução de 100%)"). O item que não foi calculado continua com o
+  motivo em palavras e o "Corrigir". A palavra "Calculado", repetida em toda linha, saiu. A classificação ganhou o nome
+  ao lado do código ("classificação 000001"). No recibo da nota, o alerta diz "Com o custo novo, a margem fica em …
+  (o alvo é …). Preço de hoje: …; o que volta ao alvo: …" (o preço sugerido é o preço-alvo com o custo novo, pelo
+  contrato).
+- **Estados vazios com o próximo passo:** o Catálogo vazio explica o que a tabela vai mostrar e oferece os dois
+  caminhos ("Cadastrar o primeiro item" e "Importar uma nota"); a lista de notas vazia diz onde importar a primeira e o
+  que acontece.
+- **Importar a nota em três passos:** escolher a nota (o XML que o fornecedor envia ou deixa baixar), importar e
+  conferir o recibo, com uma frase do que a nota faz. As classes são `importar__*` (o `.passos` já existe em
+  `conta.css`, que é carregado junto).
+- **A cópia sem termos internos:** "grupo IBSCBS" virou "a CBS e o IBS destacados" no recibo; o aviso para o leitor de
+  tela ao importar não fala mais em "motores"; a explicação lateral diz "Memória de cálculo oficial" e "A calculadora
+  oficial não devolveu a memória"; a correção da classificação diz "A calculadora oficial recusou".
+- **Ainda com termo interno:** o chat (`AcoesDoChat.tsx`) diz "O motor recusou a classificação" (etapa 6), e as
+  premissas e o motivo das linhas sem par vêm prontos da API ("motor RR", "grupo IBSCBS", "tpAmb 2"), fora deste
+  plano. "Casar" e "sem par" ficaram: são palavras comuns e o Painel (etapa 3) usa as mesmas.
+
 ## Fora deste ADR (próximas etapas do plano)
 
 - A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 4: `npm test` (825), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Catálogo e Notas (com o
+  recibo aberto) conferidos em 1440 e 390 px na demonstração, sem rolagem horizontal e sem erro no console além do
+  `GET /conta` 401 de quem não entrou.
 
 - Etapa 3: `npm test` (822), `lint` e `typecheck` verdes; as seis telas do app conferidas em 1440 e 390 px, sem
   rolagem horizontal.

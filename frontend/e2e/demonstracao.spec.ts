@@ -33,7 +33,7 @@ test('o Catálogo calcula pelos motores e explica um item', async ({ page }) => 
   const explicacao = page.getByRole('dialog');
   await expect(explicacao).toBeVisible();
   // Todo número tem a memória de cálculo do motor e a lei a um clique (plano v2.0, definição de pronto).
-  await expect(explicacao.getByText('Memória de cálculo do motor')).toBeVisible();
+  await expect(explicacao.getByText('Memória de cálculo oficial')).toBeVisible();
   await expect(explicacao.getByText('Por que paga isso')).toBeVisible();
   await expect(explicacao).toContainText('Não é parecer fiscal');
   semErros();

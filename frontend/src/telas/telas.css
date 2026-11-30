@@ -389,6 +389,22 @@ h3 {
   color: var(--texto);
 }
 
+.vazio__titulo {
+  font-weight: var(--peso-medio);
+}
+
+/* O próximo passo do estado vazio: o botão principal e, ao lado, o outro caminho. */
+.vazio__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--espaco);
+}
+
+.vazio__acoes a.botao-secundario {
+  text-decoration: none;
+}
+
 /* Tabelas: réguas e alinhamento, sem listras nem faixa no cabeçalho (app-screens §7). */
 
 /* position: relative prende os textos só para leitor de tela (.so-leitor, absolutos) dentro da rolagem: sem isso, o
@@ -849,15 +865,60 @@ h3 {
   grid-column: 1 / -1;
 }
 
-.envio {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+/* Importar a nota em três passos (ADR 0021, etapa 4): escolher o XML, importar e conferir o recibo. Lado a lado em
+   tela larga; um embaixo do outro abaixo de 1024 px. */
+.importar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--espaco) var(--respiro);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.envio .campo {
-  flex: 1 1 360px;
+.importar__passo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.importar__numero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--acao);
+  color: var(--acao-texto);
+  font-size: var(--tamanho-pequeno);
+  font-weight: var(--peso-medio);
+}
+
+.importar__corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.importar__corpo .campo {
+  align-self: stretch;
+}
+
+.importar__titulo {
+  font-weight: var(--peso-medio);
+  line-height: 28px;
+}
+
+@media (max-width: 1023px) {
+  .importar {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .regime__empate {
@@ -1710,5 +1771,91 @@ h3 {
     min-height: 30px;
     font-size: 24px;
     line-height: 30px;
+  }
+}
+
+/* Linhas de vidro (ADR 0021, etapa 4): no Catálogo e nas Notas, cada item é uma faixa clara e arredondada dentro do
+   bloco, separada da próxima por um vão em vez de uma régua. O texto fica sobre o vidro forte, mais claro que o bloco:
+   o contraste é o medido no tokens.test.ts (vidro forte sobre o ponto mais escuro do fundo). Sem desfoque, a faixa e o
+   bloco têm a mesma cor sólida, e o fio de cima e de baixo separa as linhas. */
+.tabela--linhas {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  margin-block: -6px;
+}
+
+.tabela--linhas thead th {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.tabela--linhas tbody th,
+.tabela--linhas tbody td,
+.tabela--linhas tbody tr + tr th,
+.tabela--linhas tbody tr + tr td {
+  border-top: 1px solid var(--regua);
+  border-bottom: 1px solid var(--regua);
+  background: var(--vidro-forte);
+}
+
+.tabela--linhas :is(thead, tbody, tfoot) :is(th, td):first-child {
+  padding-left: 16px;
+}
+
+.tabela--linhas :is(thead, tbody, tfoot) :is(th, td):last-child {
+  padding-right: 16px;
+}
+
+.tabela--linhas tbody :is(th, td):first-child {
+  border-left: 1px solid var(--regua);
+  border-radius: var(--raio-controle) 0 0 var(--raio-controle);
+}
+
+.tabela--linhas tbody :is(th, td):last-child {
+  border-right: 1px solid var(--regua);
+  border-radius: 0 var(--raio-controle) var(--raio-controle) 0;
+}
+
+/* A sugestão do contador é uma faixa só, logo abaixo da do item. */
+.tabela--linhas tbody .tabela__sugestoes td {
+  padding-top: 10px;
+  border-radius: var(--raio-controle);
+}
+
+.tabela__impacto {
+  display: block;
+  font-weight: var(--peso-medio);
+}
+
+@media (max-width: 640px) {
+  .tabela--linhas {
+    margin-block: 0;
+  }
+
+  .tabela--linhas tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tabela--linhas tbody tr,
+  .tabela--linhas tbody tr + tr {
+    padding: 12px 14px;
+    border: 1px solid var(--regua);
+    border-radius: var(--raio-controle);
+    background: var(--vidro-forte);
+  }
+
+  .tabela--linhas :is(thead, tbody, tfoot) :is(th, td),
+  .tabela--linhas :is(thead, tbody, tfoot) :is(th, td):is(:first-child, :last-child),
+  .tabela--linhas tbody tr + tr :is(th, td) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .tabela--linhas tfoot tr {
+    padding: 12px 14px 0;
   }
 }

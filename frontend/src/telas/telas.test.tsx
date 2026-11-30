@@ -12,7 +12,7 @@ import carrinhoHibrido from '../teste/fixtures/carrinho-simples_hibrido.json';
 import carrinhoTradicional from '../teste/fixtures/carrinho-simples_tradicional.json';
 import explicarCerveja from '../teste/fixtures/explicar-cerveja.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { achadoDoCatalogo } from './Catalogo.tsx';
+import { achadoDoCatalogo, impactoDaLinha } from './Catalogo.tsx';
 import { lerPreco } from './Dialogos.tsx';
 
 beforeAll(() => {
@@ -205,6 +205,16 @@ describe('Catálogo', () => {
     expect(regimes).toEqual(['simples_tradicional', 'simples_hibrido']);
   });
 
+  it('cada linha diz o impacto em palavras antes dos números: a redução do arroz no híbrido', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    await screen.findByText(/No Simples tradicional/u);
+    fireEvent.click(screen.getByRole('button', { name: 'Simples híbrido' }));
+    await screen.findByText(/No Simples híbrido/u);
+    const arroz = screen.getByText('Arroz polido não parboilizado, pacote 5 kg', { selector: '.tabela__nome' }).closest('tr');
+    expect(arroz && within(arroz).getByText('Alíquota zerada (redução de 100%)')).toBeDefined();
+    expect(screen.getByRole('columnheader', { name: 'Situação' })).toBeDefined();
+  });
+
   it('a carne mostra o erro em palavras e o Corrigir na própria linha', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
     const linha = (await screen.findByText('Carne bovina desossada, resfriada (kg)')).closest('tr');
@@ -223,7 +233,7 @@ describe('Catálogo', () => {
     }
     fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
     const lateral = await screen.findByRole('dialog', { name: 'Cerveja de malte, lata 350 ml' });
-    await within(lateral).findByRole('heading', { name: 'Memória de cálculo do motor' });
+    await within(lateral).findByRole('heading', { name: 'Memória de cálculo oficial' });
     expect(within(lateral).getByText(explicarCerveja.aviso)).toBeDefined();
     fireEvent.click(within(lateral).getByRole('button', { name: 'Fechar' }));
     expect(lateral.hasAttribute('open')).toBe(false);
@@ -290,6 +300,30 @@ describe('regras puras', () => {
     expect(lerPreco('0')).toBeNull();
     expect(lerPreco('-1')).toBeNull();
     expect(lerPreco('1e3')).toBeNull();
+  });
+
+  it('o impacto da linha: a margem contra o alvo, a redução e o item que não foi calculado', () => {
+    const base = { estado: 'CALCULADO' as const, erros: [], motivoEstado: null, reducaoPct: null };
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '11.19' })).toEqual({
+      frase: 'Margem abaixo do alvo',
+      negativo: true,
+      detalhe: null,
+    });
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '15', reducaoPct: '60' })).toEqual({
+      frase: 'Margem no alvo',
+      negativo: false,
+      detalhe: 'Alíquota reduzida em 60,00%',
+    });
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '21.76' }).frase).toBe('Margem acima do alvo');
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: null, reducaoPct: '100' }).detalhe).toBe(
+      'Alíquota zerada (redução de 100%)',
+    );
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, estado: 'FALHA_TECNICA', margemPct: null })).toEqual({
+      frase: 'A calculadora oficial falhou neste item',
+      negativo: true,
+      detalhe: null,
+    });
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, undefined).frase).toBe('—');
   });
 
   it('o achado soma CBS e IBS como a tela os mostra', () => {

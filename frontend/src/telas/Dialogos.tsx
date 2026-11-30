@@ -155,7 +155,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       {pedido && item && (
         <form className="dialogo__corpo" onSubmit={(e) => void gravar(e)}>
           <p>
-            {item.descricao}, NCM <span className="num">{formatarNcm(item.ncm)}</span>. O motor recusou a
+            {item.descricao}, NCM <span className="num">{formatarNcm(item.ncm)}</span>. A calculadora oficial recusou a
             classificação <span className="num">{item.cClassTrib}</span> ({pedido.erro.codigo}: {pedido.erro.titulo}).
           </p>
           <p className="texto-suave">
