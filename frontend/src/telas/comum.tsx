@@ -2,7 +2,7 @@
 //
 // Todo texto vindo da API é exibido como texto do React, nunca como HTML (docs/seguranca.md).
 
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { ErroApi } from '../api/problema.ts';
 import { DESCRICAO_ESPACO, useCriarEspaco } from '../shell/StatusSessao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
@@ -59,12 +59,32 @@ export function DetalhesTecnicos({ children, resumo = 'Detalhes técnicos' }: { 
   );
 }
 
-/** Carregando: o lugar final, com barras cinza do tamanho do dado, sem brilho nem mudança de layout. */
+/** Quanto o carregamento espera antes de ser anunciado: o que chega antes disso não vira anúncio (UX-P10). */
+export const ESPERA_DO_ANUNCIO_MS = 500;
+export const TEXTO_CARREGANDO = 'Carregando…';
+
+/**
+ * Carregando: o lugar final, com barras cinza do tamanho do dado, sem brilho nem mudança de layout.
+ *
+ * O leitor de tela ouve "Carregando…" (UX-P10): a região `role="status"` (aria-live polite) nasce vazia e só ganha o
+ * texto depois de montada, porque uma região viva que já nasce com o texto nem sempre é lida. O texto espera
+ * ESPERA_DO_ANUNCIO_MS: o dado que chega antes não é anunciado. As barras são só desenho (aria-hidden).
+ */
 export function Carregando({ linhas = 3 }: { linhas?: number }) {
+  const [anunciar, setAnunciar] = useState(false);
+  useEffect(() => {
+    const relogio = setTimeout(() => {
+      setAnunciar(true);
+    }, ESPERA_DO_ANUNCIO_MS);
+    return () => {
+      clearTimeout(relogio);
+    };
+  }, []);
   return (
-    <div className="carregando" aria-busy="true" aria-label="Carregando">
+    <div className="carregando" role="status" aria-busy="true">
+      <span className="so-leitor">{anunciar ? TEXTO_CARREGANDO : ''}</span>
       {Array.from({ length: linhas }, (_, i) => (
-        <span key={i} className="carregando__barra" />
+        <span key={i} className="carregando__barra" aria-hidden="true" />
       ))}
     </div>
   );

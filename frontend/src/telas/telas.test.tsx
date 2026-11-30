@@ -21,7 +21,13 @@ import {
   impactoDaLinha,
   porUnidade,
 } from './Catalogo.tsx';
-import { premissaAValidar, resumoDasPremissas } from './comum.tsx';
+import {
+  Carregando,
+  ESPERA_DO_ANUNCIO_MS,
+  premissaAValidar,
+  resumoDasPremissas,
+  TEXTO_CARREGANDO,
+} from './comum.tsx';
 import { lerPreco } from './Dialogos.tsx';
 import { PRIMEIROS_PASSOS } from './Painel.tsx';
 
@@ -624,6 +630,25 @@ describe('barreira de erro', () => {
     await screen.findByRole('heading', { level: 1, name: 'Não foi possível mostrar esta tela' });
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeDefined();
     expect(screen.getByRole('contentinfo')).toBeDefined();
+  });
+});
+
+describe('o carregamento anunciado (UX-P10)', () => {
+  it('a região de status nasce vazia e diz "Carregando…" depois da espera; as barras são só desenho', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Carregando linhas={2} />);
+      const status = screen.getByRole('status');
+      expect(status.getAttribute('aria-busy')).toBe('true');
+      expect(status.textContent).toBe('');
+      act(() => {
+        vi.advanceTimersByTime(ESPERA_DO_ANUNCIO_MS);
+      });
+      expect(status.textContent).toBe(TEXTO_CARREGANDO);
+      expect(status.querySelectorAll('.carregando__barra[aria-hidden="true"]')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

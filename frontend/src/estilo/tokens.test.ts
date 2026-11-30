@@ -125,6 +125,30 @@ describe('texto de botão e de selo: 4,5:1 (WCAG 2.2, 1.4.3)', () => {
   });
 });
 
+/**
+ * UX-P10: o texto secundário e o dos controles desligados, medidos também sobre os fundos coloridos em que aparecem
+ * (dentro dos avisos e selos, no trilho do seletor e no botão secundário sob o ponteiro), e o texto desligado sobre
+ * todo fundo. A WCAG não exige contraste de controle desligado (1.4.3, "inactive user interface component"), mas a
+ * tela o mantém legível.
+ */
+describe('texto secundário e desligado nos fundos coloridos: 4,5:1 (WCAG 2.2, 1.4.3)', () => {
+  const coloridos = [
+    '--acao-secundaria',
+    '--controle',
+    '--selo-positivo-fundo',
+    '--selo-negativo-fundo',
+    '--selo-atencao-fundo',
+    '--selo-neutro-fundo',
+  ];
+  const pares: [string, string][] = [
+    ...coloridos.map((f): [string, string] => ['--texto-suave', f]),
+    ...[...coloridos, ...TODOS_OS_FUNDOS].map((f): [string, string] => ['--desligado-texto', f]),
+  ];
+  it.each(pares)('%s sobre %s', (frente, fundo) => {
+    expect(contraste(cor(frente), corDoFundo(fundo))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('gráfico, foco, borda de campo e força da senha: 3:1 (WCAG 2.2, 1.4.11 e 2.4.13)', () => {
   const frentes = [
     '--grafico-destaque',
