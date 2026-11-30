@@ -126,6 +126,5 @@ if ($provedor -eq 'claude') {
 } else {
     Write-Host 'Chat: roteiro da demonstração, sem IA. Para usar a IA: .\iniciar.ps1 -ConfigurarIA'
 }
-Write-Host "Token da demonstração (a tela pede para usar o chat sem conta): $(Ler-Variavel $linhas 'CONTAAI_TOKEN_DEMO')"
 Write-Host 'Para parar: docker compose -f deploy/compose.yml --env-file deploy/.env stop'
 Start-Process $origem

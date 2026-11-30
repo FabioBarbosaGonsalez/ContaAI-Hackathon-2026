@@ -9,7 +9,7 @@ from pydantic import SecretStr
 from app.api import middlewares
 from app.config import Configuracao, configuracao
 from app.main import app
-from app.seguranca import LimitadorPorIp, token_confere
+from app.seguranca import LimitadorPorIp, pessoa_do_ip, token_confere
 
 cliente = TestClient(app)
 PERGUNTA = {"mensagens": [{"papel": "usuario", "texto": "oi"}]}
@@ -49,11 +49,27 @@ def configurar():
     app.dependency_overrides.clear()
 
 
-def test_chat_exige_token_quando_configurado(configurar) -> None:
+def test_o_chat_nao_pede_o_token_e_a_demonstracao_sim(configurar) -> None:
+    """2026-11-30: todo visitante usa o chat (a cota por pessoa e os tetos do dia protegem o crédito). O token segue
+    nas rotas que mudam a demonstração compartilhada (test_espacos.py, no modo real)."""
     configurar(token_demo=SecretStr("demo-123"))
-    assert cliente.post("/chat", json=PERGUNTA).status_code == 401
-    assert cliente.post("/chat", json=PERGUNTA, headers={"X-ContaAI-Token": "outro"}).status_code == 401
-    assert cliente.post("/chat", json=PERGUNTA, headers={"X-ContaAI-Token": "demo-123"}).status_code == 200
+    assert cliente.post("/chat", json=PERGUNTA).status_code == 200
+    assert cliente.post("/chat", json=PERGUNTA, headers={"X-ContaAI-Token": "outro"}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("ip", "pessoa"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),
+        ("desconhecido", "desconhecido"),
+    ],
+)
+def test_a_pessoa_e_o_ip_e_no_ipv6_o_bloco_64(ip: str, pessoa: str) -> None:
+    assert pessoa_do_ip(ip) == pessoa
 
 
 def test_chat_responde_429_depois_do_limite(monkeypatch: pytest.MonkeyPatch) -> None:

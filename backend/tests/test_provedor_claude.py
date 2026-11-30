@@ -9,6 +9,7 @@ import logging
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -16,9 +17,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agente.cota import AVISO_IA_FALHOU, AVISO_SEM_ACEITE, AVISO_SEM_COTA, AVISO_SEM_CREDITO, dia_de_brasilia
+from app.agente.custo import PRECOS, microdolares
 from app.agente.provedor import ProvedorFalhou
 from app.agente.provedores.claude import MODELO_PADRAO, NAO_EXECUTADA, VERSAO_DA_API, Claude, SemCredito
-from app.agente.tipos import ChamadaFerramenta, DefinicaoFerramenta, Mensagem, Pedido, ResultadoFerramenta
+from app.agente.tipos import (
+    ChamadaFerramenta,
+    DefinicaoFerramenta,
+    Mensagem,
+    Pedido,
+    RespostaModelo,
+    ResultadoFerramenta,
+)
 from app.api import dependencias
 from app.api.problemas import MENSAGEM_IA_NAO_CONFIGURADA
 from app.api.rotas import agente as rotas_agente
@@ -201,6 +210,20 @@ def test_a_configuracao_muda_o_modelo_o_esforco_os_fallbacks_e_o_cache() -> None
         (401, {"type": "error", "error": {"type": "authentication_error", "message": "x"}}, False, "chave"),
         (529, {"type": "error", "error": {"type": "overloaded_error", "message": "x"}}, False, "indisponível"),
         (400, {"type": "error", "error": {"type": "invalid_request_error", "message": CHAVE}}, False, "recusou"),
+        # O crédito pré-pago esgotado, como relatado na issue 618 do SDK da Anthropic (ver o docstring do adaptador).
+        (
+            400,
+            {
+                "type": "error",
+                "error": {
+                    "type": "invalid_request_error",
+                    "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & "
+                    "Billing to upgrade or purchase credits.",
+                },
+            },
+            True,
+            "crédito",
+        ),
         (500, "não é JSON", False, "indisponível"),
     ],
 )
@@ -366,6 +389,140 @@ def test_o_grupo_sem_cota_nao_gasta_o_teto_do_dia(ia) -> None:
         assert tuple(c.execute("SELECT sum(perguntas), count(*) FROM uso_do_chat_total").fetchone()) == (3, 1)
 
 
+def _ip(ip: str, **kw: Any) -> TestClient:
+    """Um visitante sem conta, vindo de um IP."""
+    return TestClient(app, client=(ip, 50000), **kw)
+
+
+def _cfg(**mudar: Any) -> None:
+    cfg = app.dependency_overrides[configuracao]().model_copy(update=mudar)
+    app.dependency_overrides[configuracao] = lambda: cfg
+
+
+def test_sem_conta_cada_pessoa_tem_a_sua_cota_do_dia(ia) -> None:
+    """2026-11-30: o chat da demonstração não pede o token; cada IP tem a sua cota, dentro da cota somada."""
+    api, relogio = ia
+    _cfg(cota_chat_demo_por_dia=10, cota_chat_por_pessoa_por_dia=2)
+    ana = _ip("203.0.113.7")
+    vistas = [_chat(ana) for _ in range(3)]
+    assert [(v["provedor"], v["perguntasRestantes"]) for v in vistas] == [("claude", 1), ("claude", 0), ("roteiro", 0)]
+    assert vistas[2]["avisoIa"] == AVISO_SEM_COTA
+    # O espaço de avaliação é da mesma pessoa: criar um espaço não dá cota nova.
+    espaco = ana.post("/espacos").json()["id"]
+    assert _chat(_ip("203.0.113.7", headers={"X-ContaAI-Espaco": espaco}))["provedor"] == "roteiro"
+    assert _chat(_ip("203.0.113.8"))["provedor"] == "claude"  # outra pessoa tem a cota dela
+    # No IPv6, o bloco /64 é uma pessoa só: trocar de endereço dentro dele não dá cota nova.
+    assert [_chat(_ip(f"2001:db8:1:2::{n}"))["provedor"] for n in (1, 2, 3)] == ["claude", "claude", "roteiro"]
+    assert _chat(_ip("2001:db8:1:3::1"))["provedor"] == "claude"
+    assert api.chamadas == 6
+    # A recusa por pessoa não gasta a cota somada nem o teto do dia.
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        assert c.execute("SELECT perguntas FROM uso_do_chat_demo").fetchone()[0] == 6
+        assert c.execute("SELECT perguntas FROM uso_do_chat_total").fetchone()[0] == 6
+    # A meia-noite de Brasília devolve a cota da pessoa.
+    relogio.agora = INICIO.replace(hour=3, minute=1) + timedelta(days=1)
+    assert _chat(ana)["provedor"] == "claude"
+
+
+def test_a_cota_da_pessoa_vale_dentro_da_cota_somada_e_nao_vale_para_a_conta(ia) -> None:
+    api, relogio = ia  # a demonstração soma 2 por dia; a conta tem 3
+    _cfg(cota_chat_por_pessoa_por_dia=5)
+    assert [_chat(_ip(f"203.0.113.{n}"))["provedor"] for n in (1, 2, 3)] == ["claude", "claude", "roteiro"]
+    # A recusa da cota somada devolve a pergunta da pessoa: a 203.0.113.3 não perdeu nada.
+    _cfg(cota_chat_demo_por_dia=3)
+    assert _chat(_ip("203.0.113.3"))["perguntasRestantes"] == 0  # a cota somada, e não a da pessoa (4)
+    # A conta não tem cota por IP: a da conta vale, mesmo saindo do mesmo IP.
+    _cfg(cota_chat_por_pessoa_por_dia=1)
+    ana = com_ia(relogio)
+    assert [_chat(ana)["provedor"] for _ in range(3)] == ["claude"] * 3
+    assert api.chamadas == 6
+
+
+def test_cota_zero_por_pessoa_desliga_a_ia_sem_conta(ia) -> None:
+    api, relogio = ia
+    _cfg(cota_chat_por_pessoa_por_dia=0)
+    assert _chat(_ip("203.0.113.7"))["avisoIa"] == AVISO_SEM_COTA
+    assert _chat(com_ia(relogio))["provedor"] == "claude"
+    assert api.chamadas == 1
+
+
+def test_a_ia_que_falha_devolve_a_pergunta_da_pessoa(ia) -> None:
+    api, _ = ia
+    _cfg(cota_chat_demo_por_dia=10, cota_chat_por_pessoa_por_dia=1)
+    api.resposta = lambda: httpx.Response(
+        529, json={"type": "error", "error": {"type": "overloaded_error", "message": "x"}}
+    )
+    ana = _ip("203.0.113.7")
+    assert _chat(ana)["avisoIa"] == AVISO_IA_FALHOU
+    api.resposta = lambda: httpx.Response(200, json=_texto("Voltei."))
+    assert _chat(ana)["provedor"] == "claude"
+
+
+# -- o gasto do dia, em dólares ---------------------------------------------------------------------------
+
+
+def test_o_custo_de_cada_resposta_sai_dos_tokens_e_do_preco_do_modelo() -> None:
+    uso = RespostaModelo(tokens_entrada=1000, tokens_saida=500, tokens_cache_escrita=2000, tokens_cache_leitura=10_000)
+    # Sonnet 5.5: 1000 × 2 + 2000 × 2,50 + 10000 × 0,10 + 500 × 10 = 13000 microdólares (US$ 0,013).
+    assert microdolares(uso, "claude-sonnet-5-5") == 13_000
+    # Opus 5.5 custa o dobro do Sonnet 5.5 em tudo; Haiku 5.5: 1000 × 0,10 + 2000 × 0,125 + 10000 × 0,01 + 500 × 0,5.
+    assert microdolares(uso, "claude-opus-5-5") == 26_000
+    assert microdolares(uso, "claude-haiku-5-5") == 700
+    # Um modelo fora da tabela conta pelo maior preço: nunca abaixo do real.
+    # 1000 × 10 + 2000 × 12,50 + 10000 × 1 + 500 × 50.
+    assert microdolares(uso, "claude-modelo-novo") == 70_000 > max(microdolares(uso, m) for m in PRECOS)
+    assert microdolares(RespostaModelo(texto="roteiro"), "claude-sonnet-5-5") == 0
+    assert microdolares(RespostaModelo(tokens_saida=1), "claude-haiku-5-5") == 1  # arredonda para cima
+
+
+def test_o_gasto_do_dia_em_dolares_segura_o_credito(ia, caplog: pytest.LogCaptureFixture) -> None:
+    """Cada resposta falsa custa 100 × 2 + 20 × 10 = 400 microdólares no Sonnet 5.5."""
+    api, relogio = ia
+    _cfg(cota_chat_orcamento_dia_usd=Decimal("0.0005"))
+    cota = rotas_agente.cota_do_chat(configuracao())
+    ana = com_ia(relogio)
+    with caplog.at_level(logging.INFO, logger="contaai.agente"):
+        primeira = _chat(ana)
+    assert primeira["provedor"] == "claude" and cota.gasto_do_dia(relogio()) == 400
+    assert "custo US$ 0.0004 em 1 respostas" in caplog.text and "testclient" not in caplog.text
+    assert _chat(_ip("203.0.113.7"))["provedor"] == "claude"  # começou abaixo do teto: vai até o fim
+    assert cota.gasto_do_dia(relogio()) == 800
+    vistas = [_chat(ana), _chat(_ip("203.0.113.8"))]
+    assert [v["avisoIa"] for v in vistas] == [AVISO_SEM_COTA, AVISO_SEM_COTA] and api.chamadas == 2
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        assert c.execute("SELECT perguntas FROM uso_do_chat_total").fetchone()[0] == 2  # as recusas não contam
+    relogio.agora = INICIO.replace(hour=3, minute=1) + timedelta(days=1)  # o dia novo zera o gasto
+    assert _chat(com_ia(relogio, "bia@exemplo.com.br"))["provedor"] == "claude"
+
+
+def test_a_ia_que_falha_no_meio_devolve_a_pergunta_mas_o_gasto_fica(ia) -> None:
+    api, relogio = ia
+    respostas = iter(
+        [
+            httpx.Response(200, json=_ferramenta()),
+            httpx.Response(529, json={"type": "error", "error": {"type": "overloaded_error", "message": "x"}}),
+        ]
+    )
+    api.resposta = lambda: next(respostas)
+    assert _chat(com_ia(relogio))["avisoIa"] == AVISO_IA_FALHOU
+    with dependencias.contas(configuracao()).banco.transacao() as c:
+        # A pergunta voltou; os tokens da primeira rodada, que veio, ficam no gasto.
+        assert tuple(c.execute("SELECT perguntas, microdolares FROM uso_do_chat_total").fetchone()) == (0, 400)
+
+
+def test_a_resposta_recusada_tambem_entra_no_gasto(ia) -> None:
+    api, relogio = ia
+    api.resposta = lambda: httpx.Response(200, json=_texto("") | {"stop_reason": "refusal", "content": []})
+    assert _chat(com_ia(relogio))["avisoIa"] == AVISO_IA_FALHOU
+    assert rotas_agente.cota_do_chat(configuracao()).gasto_do_dia(relogio()) == 400
+
+
+def test_orcamento_zero_desliga_a_ia(ia) -> None:
+    api, relogio = ia
+    _cfg(cota_chat_orcamento_dia_usd=Decimal("0"))
+    assert _chat(com_ia(relogio))["avisoIa"] == AVISO_SEM_COTA and api.chamadas == 0
+
+
 def test_a_ia_que_falha_devolve_a_pergunta_ao_teto_do_dia(ia) -> None:
     api, relogio = ia
     api.resposta = lambda: httpx.Response(
@@ -463,7 +620,8 @@ def test_sem_o_aceite_nada_vai_a_ia(ia) -> None:
     assert r.status_code == 422
 
 
-def test_a_conta_nao_precisa_do_token_da_demonstracao(motores_falsos, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_o_chat_nao_precisa_do_token_da_demonstracao(motores_falsos, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nem com a conta, nem sem ela, nem no espaço (2026-11-30). O token segue para mudar a demonstração."""
     from pydantic import SecretStr
 
     relogio = Relogio()
@@ -477,9 +635,10 @@ def test_a_conta_nao_precisa_do_token_da_demonstracao(motores_falsos, monkeypatc
     ana = com_conta(relogio)
     assert ana.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}).status_code == 200
     anonimo = TestClient(app)
-    assert anonimo.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}).status_code == 401
+    assert anonimo.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}).status_code == 200
     espaco = anonimo.post("/espacos").json()["id"]
     r = ana.post(
         "/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}, headers={"X-ContaAI-Espaco": espaco}
     )
-    assert r.status_code == 401  # no espaço vale a regra da demonstração
+    assert r.status_code == 200  # no espaço vale a regra da demonstração, que também não pede o token
+    assert anonimo.post("/demo/restaurar").status_code == 401

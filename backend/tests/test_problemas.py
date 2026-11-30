@@ -67,9 +67,10 @@ def test_http_exception_da_rota_mantem_a_mensagem() -> None:
 
 
 def test_token_errado_e_501_do_modo_mock() -> None:
-    app.dependency_overrides[configuracao] = lambda: Configuracao(token_demo=SecretStr("t"))
+    # O chat não pede o token (2026-11-30); restaurar a demonstração compartilhada, sim.
+    app.dependency_overrides[configuracao] = lambda: Configuracao(modo="real", token_demo=SecretStr("t"))
     try:
-        c = problema(cliente.post("/chat", json={"mensagens": [{"papel": "usuario", "texto": "oi"}]}), 401)
+        c = problema(cliente.post("/demo/restaurar", headers={"X-ContaAI-Token": "errado"}), 401)
         assert c["title"] == "Unauthorized" and c["detail"] == "Token da demo ausente ou inválido."
     finally:
         app.dependency_overrides.clear()

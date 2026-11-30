@@ -4,7 +4,8 @@ do fornecedor (ADR 0006).
 Fontes (lidas em 2026-11-28; a referência da skill claude-api é de 2026-11-03):
 - formato do pedido e da resposta, tool use: platform.claude.com/docs (Messages API, tool use; exemplos em cURL);
 - erros: platform.claude.com/docs/en/api/errors (402 billing_error; 429 rate_limit_error com
-  `error.details.error_code = "enforced_spend_limit_reached"` no teto de gasto; 529 overloaded_error);
+  `error.details.error_code = "enforced_spend_limit_reached"` no teto mensal do nível de uso; 400 no teto de gasto que
+  a conta define; 529 overloaded_error; relida em 2026-11-30);
 - raciocínio preservado do Claude Opus 5.5: os blocos de raciocínio voltam como vieram, e o `system`, as `tools` e as
   mensagens anteriores não podem mudar dentro da conversa (senão a API recusa com 400 nas contas novas). Por isso:
   * a resposta do modelo é guardada inteira em `extras["conteudo"]` e devolvida sem mudança na rodada seguinte;
@@ -16,14 +17,23 @@ Fontes (lidas em 2026-11-28; a referência da skill claude-api é de 2026-11-03)
   As instruções mudam com o contexto de cada pergunta, então ficam no cache só dentro da mesma pergunta. Ler do cache
   custa 5% da entrada no Sonnet 5.5 e no Opus 5.5 (página de preços); gravar, 1,25 vez. A economia não foi medida.
 
-O que a documentação NÃO diz e fica marcado como não verificado: o erro exato de quando o crédito pré-pago acaba.
-Tratamos como "sem crédito" o 402 (billing_error) e o 429 com `enforced_spend_limit_reached`; os dois tiram o Claude
-do ar por um tempo e o chat responde pelo roteiro (app/agente/cota.py).
+O crédito pré-pago esgotado (relido em 2026-11-30): a página de erros não o cita. Numa issue do SDK da Anthropic
+(github.com/anthropics/anthropic-sdk-typescript/issues/618), quem chama a API por HTTP relatou em 2026-09-17 um 400
+`invalid_request_error` com a mensagem "Your credit balance is too low to access the Anthropic API...", e um
+colaborador do repositório disse em 2026-04-27 que a API passou a devolver um erro de cobrança próprio (o 402). Nenhuma
+das duas fontes é a documentação: tratamos os dois. A página de erros diz ainda que o teto de gasto que a própria conta
+define (organização ou workspace) devolve um 400, sem dizer a mensagem: esse cai em ProvedorFalhou, e o roteiro
+responde do mesmo jeito, só sem a pausa.
+
+Tratamos como "sem crédito" o 402 (billing_error), o 429 com `enforced_spend_limit_reached` (o teto mensal do nível
+de uso) e o 400 com "credit balance is too low" na mensagem; os três tiram o Claude do ar por um tempo e o chat
+responde pelo roteiro (app/agente/cota.py).
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -40,6 +50,8 @@ MODELO_PADRAO = "claude-sonnet-5-5"
 CACHE = {"type": "ephemeral"}  # 5 minutos (o padrão da API)
 BETA_FALLBACK = "server-side-fallback-2026-07-01"
 NAO_EXECUTADA = {"erro": "Chamada não executada: o limite de chamadas por mensagem foi atingido."}
+# O 400 do crédito pré-pago esgotado (ver o docstring): o trecho da mensagem, em minúsculas.
+TEXTO_SEM_CREDITO = "credit balance is too low"
 
 
 class SemCredito(ProvedorFalhou):
@@ -116,7 +128,11 @@ def _falha(r: httpx.Response) -> ProvedorFalhou:
     except ValueError:
         erro = {}
     codigo = (erro.get("details") or {}).get("error_code")
-    if r.status_code == 402 or (r.status_code == 429 and codigo == "enforced_spend_limit_reached"):
+    if (
+        r.status_code == 402
+        or (r.status_code == 429 and codigo == "enforced_spend_limit_reached")
+        or (r.status_code == 400 and TEXTO_SEM_CREDITO in str(erro.get("message") or "").lower())
+    ):
         return SemCredito("O crédito da IA acabou.")
     if r.status_code in (401, 403):
         return ProvedorFalhou("A chave da IA foi recusada. Avise quem administra o ContaAI.")
@@ -130,8 +146,17 @@ def _falha(r: httpx.Response) -> ProvedorFalhou:
 def _resposta(dados: dict[str, Any]) -> RespostaModelo:
     conteudo = dados["content"]
     parada = dados.get("stop_reason")
+    uso = dados.get("usage") or {}
+    # Os tokens de uma resposta recusada ou cortada também são cobrados: vão junto da falha (app/agente/custo.py).
+    gasto = RespostaModelo(
+        tokens_entrada=uso.get("input_tokens"),
+        tokens_saida=uso.get("output_tokens"),
+        tokens_cache_escrita=uso.get("cache_creation_input_tokens"),
+        tokens_cache_leitura=uso.get("cache_read_input_tokens"),
+        extras={"modelo": dados.get("model")},
+    )
     if parada == "refusal":
-        raise ProvedorFalhou("A IA não respondeu a esta pergunta. Reformule ou use as telas do ContaAI.")
+        raise ProvedorFalhou("A IA não respondeu a esta pergunta. Reformule ou use as telas do ContaAI.", gasto=gasto)
     texto = "".join(b.get("text", "") for b in conteudo if b.get("type") == "text")
     chamadas = tuple(
         ChamadaFerramenta(id=b["id"], nome=b["name"], argumentos=dict(b.get("input") or {}))
@@ -139,13 +164,13 @@ def _resposta(dados: dict[str, Any]) -> RespostaModelo:
         if b.get("type") == "tool_use"
     )
     if parada == "max_tokens" and not chamadas and not texto.strip():
-        raise ProvedorFalhou("A resposta da IA passou do limite de tamanho. Tente uma pergunta mais curta.")
-    uso = dados.get("usage") or {}
-    return RespostaModelo(
+        raise ProvedorFalhou(
+            "A resposta da IA passou do limite de tamanho. Tente uma pergunta mais curta.", gasto=gasto
+        )
+    return replace(
+        gasto,
         texto=texto,
         chamadas=chamadas,
-        tokens_entrada=uso.get("input_tokens"),
-        tokens_saida=uso.get("output_tokens"),
         extras={"conteudo": conteudo, "modelo": dados.get("model"), "parada": parada},
     )
 

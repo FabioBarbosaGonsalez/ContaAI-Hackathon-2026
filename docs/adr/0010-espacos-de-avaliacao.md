@@ -38,7 +38,7 @@ Decisões do usuário em 2026-11-25 (todas as recomendações aceitas):
 - **Token:**
   - no próprio espaço, importar, aplicar e restaurar não pedem o token;
   - na demonstração compartilhada, nada mudou;
-  - **o `/chat` continua exigindo o token mesmo dentro do espaço**, porque esse token protege o crédito do provedor de IA, não o estado.
+  - **o `/chat` continua exigindo o token mesmo dentro do espaço**, porque esse token protege o crédito do provedor de IA, não o estado. **Revisto em 2026-11-30:** o `/chat` não pede mais o token, nem no espaço; a cota por pessoa e o gasto do dia protegem o crédito ([ADR 0019](0019-contador-seletor-e-chat.md)).
 - **`POST /demo/restaurar` com o header** restaura só aquele espaço, pela cópia do modelo, sem chamar os motores se o modelo já estiver montado.
 - **`GET /espacos/atual`** devolve a validade do espaço do header, para a tela mostrar quanto tempo falta.
 - **Modo mock:** `POST /espacos` e `GET /espacos/atual` respondem 501, como as outras rotas que mudam o estado.

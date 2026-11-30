@@ -7826,25 +7826,9 @@
           "agente"
         ],
         "summary": "Chat",
-        "description": "Agente com tool use (E2). As ações voltam como propostas: nada é aplicado sem o clique do usuário.\n\nO token vale também dentro de um espaço de avaliação: ele protege o crédito do provedor de IA, não o\nestado. Com a conta (sem o header do espaço), o token não é pedido: a sessão e a cota protegem. Com X-ContaAI-Espaco, as ferramentas leem os alertas daquele espaço (ADR 0010).\n\nCom a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta, ou a da demonstração somada) e no\nteto do dia de todos juntos. Sem cota, sem crédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por\nquê.",
+        "description": "Agente com tool use (E2). As ações voltam como propostas: nada é aplicado sem o clique do usuário.\n\nO chat não pede o token da demonstração (2026-11-30): todo visitante usa a IA da instalação. Com X-ContaAI-Espaco,\nas ferramentas leem os alertas daquele espaço (ADR 0010).\n\nCom a IA real (3c-B, ADR 0019): cada pergunta conta na cota do dia (a da conta; sem conta, a da pessoa, pelo IP, e a\nda demonstração somada), no teto de perguntas do dia de todos juntos e no gasto do dia em dólares. Sem cota, sem\ncrédito ou com a IA fora do ar, o roteiro responde, e `avisoIa` diz por quê.",
         "operationId": "chat_chat_post",
         "parameters": [
-          {
-            "name": "X-ContaAI-Token",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Contaai-Token"
-            }
-          },
           {
             "name": "X-ContaAI-Espaco",
             "in": "header",
@@ -7927,16 +7911,6 @@
                     }
                   ],
                   "title": "Response 503 Chat Chat Post"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Token da demo ausente ou errado (header X-ContaAI-Token).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
                 }
               }
             }

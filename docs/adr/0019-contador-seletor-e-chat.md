@@ -40,7 +40,7 @@ cota (plano v2.1). O mapa achou:
 | 2 | O Gemini sai da reserva: a reserva é o roteiro. |
 | 3 | O modelo padrão é o Claude Sonnet 5.5. |
 | 4 | Os fallbacks do servidor ficam desligados por padrão; o cache do prompt fica ligado. |
-| 6 | Com a conta, o chat não pede o token da demonstração (a sessão e a cota protegem). |
+| 6 | Com a conta, o chat não pede o token da demonstração (a sessão e a cota protegem). Desde 2026-11-30, nem sem conta (revisão no fim). |
 
 ## Conferido antes do código (2026-11-28)
 
@@ -121,7 +121,8 @@ empresas do cliente.
     caracteres) vão à IA, começando numa do usuário; antes, até 50 mensagens de 4.000 iam inteiras a cada rodada.
 - **Troca para o roteiro**, com `avisoIa` na resposta: sem cota, sem crédito (a IA sai do ar no processo por 1 h) ou
   com a IA fora do ar. O provedor mal configurado continua 503.
-- **Token da demonstração:** só sem conta (demonstração e espaço). No deploy é obrigatório (S1).
+- **Token da demonstração:** só sem conta (demonstração e espaço). No deploy é obrigatório (S1). **Revisto em
+  2026-11-30:** o chat não pede mais o token (revisão no fim deste ADR).
 - **`CONTAAI_LLM_MAX_TOKENS`** passou de 1024 para 4096: nos modelos 5.5 o raciocínio conta nesse teto.
 
 **Termos e privacidade.** Termos na versão 2026-11-28: cadastrar só a empresa que se representa, membros, contador e
@@ -273,3 +274,59 @@ mutações pegas. Backend com 856 testes (os golden com os motores). Lint, `tsc 
 `contrato:checar`, `npm audit`, ruff, format e mypy ok. Portão da skill: `inspect.mjs --app` 0 FAIL e 0 WARN,
 `lint.mjs --app` 0 FAIL; a crítica em `.taste-skill/app/critica-3cb.md`.
 
+
+## Revisão de 2026-11-30 (a chave do time para todo visitante, a cota por pessoa e o gasto em dólares)
+
+**O pedido do usuário:** a chave da API do time é o padrão para todo mundo que abre o site do time, com um limite de
+perguntas por pessoa e por dia na demonstração; o visitante não digita token; acabou o crédito (US$ 1,29), o chat
+responde só pelo roteiro; e os limites saem de uma conta feita com esse crédito.
+
+**Decisões do usuário (2026-11-30):**
+- "Todo mundo" é quem abre o site do time: a chave fica só no `deploy/.env` do servidor. O repositório é público, e
+  pôr a chave nele, no `iniciar.ps1`/`iniciar.sh` ou mandá-la a quem clona daria a chave a qualquer um, sem limite
+  (a cota só vale dentro do servidor). Quem clona usa o roteiro ou a própria chave, como antes.
+- O chat não pede mais o token da demonstração, nem sem conta, nem no espaço. Isso decide a pendência P5. O token
+  continua nas rotas que mudam a demonstração compartilhada (S1).
+
+**Como ficou:**
+- **A cota por pessoa** (`CONTAAI_COTA_CHAT_POR_PESSOA_POR_DIA`, 3): sem conta, cada pessoa tem a sua cota do dia,
+  dentro da cota somada da demonstração e dos espaços. A pessoa é o IP da conexão (no deploy, o uvicorn já o trocou pelo
+  do `X-Forwarded-For` do nosso proxy); no IPv6, o bloco /64, porque um provedor costuma dar um bloco inteiro a cada
+  cliente e o aparelho troca de endereço dentro dele (`app.seguranca.pessoa_do_ip`). A contagem fica só na memória do
+  processo, com o IP trocado por um resumo BLAKE2b com chave aleatória que muda a cada dia: nada vai ao disco. Criar um
+  espaço não dá cota nova (o espaço é da mesma pessoa). A recusa de qualquer teto devolve a pergunta aos outros.
+- **O gasto do dia em dólares** (`CONTAAI_COTA_CHAT_ORCAMENTO_DIA_USD`, 0.40; migração 0006 do contas.db, coluna
+  `microdolares` na linha do dia): o custo de cada pergunta são os tokens que a resposta da IA informa (entrada, cache
+  gravado, cache lido e saída), pelo preço do modelo (`app/agente/custo.py`). Conta também as rodadas de uma pergunta
+  que falhou no meio e a resposta recusada ou cortada (vão junto da falha, em `ProvedorFalhou.gasto`): os tokens foram
+  cobrados. A pergunta que começa abaixo do teto vai até o fim, e o teto pode passar pelo custo de uma pergunta.
+- **O crédito pré-pago esgotado:** a página de erros não o cita. Numa issue do SDK da Anthropic, quem chama por HTTP
+  relatou um 400 `invalid_request_error` com "Your credit balance is too low" (2026-09-17), e um colaborador do
+  repositório disse que a API passou a responder com um erro de cobrança próprio (o 402, já tratado). O adaptador
+  trata os dois como "sem crédito" (o roteiro responde, e a IA sai do ar no processo por uma hora). A página de erros
+  diz ainda que o teto de gasto que a própria conta define devolve um 400, sem dizer a mensagem: esse cai na falha
+  comum, e o roteiro responde do mesmo jeito.
+- **O log** grava o custo de cada pergunta (`chat: custo US$ 0.0312 em 2 respostas da IA`), sem o IP e sem a conversa:
+  é a medida do custo por pergunta que faltava (P10), sem gastar a mais.
+- **A tela:** o campo do token do chat saiu (era o único lugar da tela que pedia o token). Com isso, a sessão do token
+  da tela ficou sem entrada; tirá-la (18 arquivos, a maioria testes) ficou na pendência C4. Na demonstração, a tela
+  grava pelo espaço de avaliação, como já indicava.
+- **A Privacidade** diz que, sem conta, a cota do dia é contada pelo IP, só na memória, com o resumo que muda a cada
+  dia.
+
+**A conta dos limites para US$ 1,29** (detalhe em `deploy/LEIA-ME.md`, "A IA com a chave do time"): uma pergunta comum
+no Sonnet 5.5 custa de US$ 0,015 a 0,05 (estimativa, não medida: 2 a 3 rodadas, uns 6 mil caracteres de instruções e
+ferramentas medidos no código, e os resultados dos motores); o crédito dá de 25 a 85 delas. O teto do dia é o crédito
+dividido pelos dias em que a demonstração precisa da IA: com 3 dias, US$ 0,40 (de 8 a 26 perguntas por dia). 3 por
+pessoa deixa cada avaliador testar três das quatro perguntas de exemplo. O Haiku 5.5 custaria 20 vezes menos por token;
+a qualidade com ele não foi medida, e a troca é decisão do time.
+
+**Riscos aceitos** (também em `docs/seguranca.md`):
+- quem divide o IP (o Wi-Fi do evento, uma empresa) divide a cota da pessoa; quem cria uma conta ganha a cota dela;
+- quem tem muitos IPs ganha mais perguntas, mas não passa da cota somada, do teto do dia nem do gasto do dia;
+- reiniciar a API zera a contagem por pessoa (os tetos somados e o gasto ficam no banco);
+- o preço de ler do cache no Haiku 5.5 (10% da entrada) é a regra geral da skill claude-api, não conferida na página de
+  preços; um modelo fora da tabela conta pelo maior preço da tabela, acima do real.
+
+**Custo:** nenhuma chamada paga. Os testes usam o Claude falso (`httpx.MockTransport`); as medidas de tamanho foram
+feitas no código, sem a API.

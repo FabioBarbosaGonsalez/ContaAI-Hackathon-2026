@@ -1,4 +1,5 @@
-"""Proteção da demo pública (E2-08, ADR 0006): limite de requisições por IP e token do chat.
+"""Proteção da demo pública (E2-08, ADR 0006): limite de requisições por IP, a pessoa da cota do chat e o token da
+demonstração.
 
 Sem dependência nova: janela deslizante de 60 s em memória, por processo. A tabela de IPs tem
 tamanho máximo (os mais antigos saem), para que muitos IPs diferentes não esgotem a memória.
@@ -11,6 +12,7 @@ ainda protege o crédito de IA.
 
 from __future__ import annotations
 
+import ipaddress
 import secrets
 import time
 from collections import OrderedDict, deque
@@ -50,8 +52,27 @@ class LimitadorPorIp:
         return True, 0
 
 
+def pessoa_do_ip(ip: str) -> str:
+    """Quem pergunta, para a cota do chat sem conta (app/agente/cota.py).
+
+    No IPv4, o endereço. No IPv6, o bloco /64: um provedor costuma dar a cada cliente um bloco inteiro (no mínimo um
+    /64), e cada aparelho pode trocar de endereço dentro dele à vontade; contar por endereço daria uma cota nova a cada
+    troca. O IPv4 escrito como IPv6 (::ffff:a.b.c.d) vale como o IPv4. O que não for um IP (o "desconhecido" de uma
+    conexão sem endereço) vale como está: todos esses dividem uma cota só."""
+    try:
+        endereco = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if isinstance(endereco, ipaddress.IPv6Address):
+        if endereco.ipv4_mapped is not None:
+            return str(endereco.ipv4_mapped)
+        return str(ipaddress.IPv6Network((endereco, 64), strict=False))
+    return str(endereco)
+
+
 def token_confere(esperado: SecretStr | None, recebido: str | None) -> bool:
-    """Sem token configurado, o chat é aberto (desenvolvimento). Comparação em tempo constante."""
+    """Sem token configurado, a demonstração compartilhada fica aberta (desenvolvimento). Comparação em tempo
+    constante."""
     if esperado is None:
         return True
     if not recebido:

@@ -127,12 +127,6 @@
 }
 
 .chat__falha,
-.chat__token {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .chat__campo {
   display: flex;
   flex-direction: column;

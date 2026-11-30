@@ -1126,6 +1126,12 @@ backend não mudou.
 
 **Saída:** URL pública estável; os testes de ponta a ponta passam nela; o checklist da seção 21 está completo.
 
+**A IA da demonstração (decisão do usuário, 2026-11-30):** no servidor do time, a chave do Claude do time é o padrão
+para todo visitante, e o chat não pede o token (a P5 decidida). O crédito (US$ 1,29) fica com 3 perguntas por pessoa
+por dia (o IP, só na memória) e o teto do dia em dólares, medido pelos tokens de cada resposta (US$ 0,40, para 3 dias).
+Acabou o crédito, o roteiro responde sozinho. Detalhe e conta em [deploy/LEIA-ME.md](../deploy/LEIA-ME.md) e na
+revisão de 2026-11-30 do [ADR 0019](adr/0019-contador-seletor-e-chat.md).
+
 ### As partes (mapa validado em 2026-11-28)
 
 | # | Parte | O que entra |

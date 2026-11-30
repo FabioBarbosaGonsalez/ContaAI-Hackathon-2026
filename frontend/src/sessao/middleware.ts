@@ -28,7 +28,7 @@ async function tipoDoProblema(resposta: Response): Promise<unknown> {
  *     demonstração), o pedido sai com `credentials: 'omit'`, e a API responde como a quem não tem conta;
  *   - na conta, nem o id do espaço nem o token da demo vão: para a API, o espaço do header vence o cookie.
  * - 404 /problemas/espaco-inexistente numa requisição com espaço: o espaço venceu ou sumiu.
- * - 401 numa requisição que levou token: o token está errado, e a tela volta a pedi-lo.
+ * - 401 numa requisição que levou token: o token está errado e é apagado.
  * - 401 numa requisição que levou o cookie, sem token e fora das rotas de entrada: a sessão da conta acabou.
  */
 export function middlewareDaSessao(espaco: SessaoEspaco, token: SessaoToken, conta: SessaoConta): Middleware {

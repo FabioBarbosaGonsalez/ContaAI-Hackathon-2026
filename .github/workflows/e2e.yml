@@ -33,9 +33,8 @@ jobs:
     env:
       # Só para o CI: a pilha é descartada no fim do job. Não é segredo de nenhum ambiente.
       CONTAAI_CHAVE_TOTP: so-para-o-ci-de-ponta-a-ponta-nao-e-segredo
-      # O deploy exige o token da demonstração (S1); o teste do chat o digita quando a tela pede.
+      # O deploy exige o token da demonstração (S1). Nenhum teste o digita: o chat não o pede (2026-11-30).
       CONTAAI_TOKEN_DEMO: so-para-o-ci-de-ponta-a-ponta-nao-e-segredo
-      CONTAAI_E2E_TOKEN: so-para-o-ci-de-ponta-a-ponta-nao-e-segredo
     steps:
       - uses: actions/checkout@v7
       - name: Subir a pilha do deploy

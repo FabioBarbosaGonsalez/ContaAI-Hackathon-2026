@@ -73,7 +73,6 @@ NFE: Respostas = {
 
 CHAT: Respostas = {
     **MOTOR,
-    **TOKEN,
     429: {"description": "Limite de mensagens por minuto atingido (header Retry-After)."},
     503: {
         "model": ProblemaMotor | Problema,

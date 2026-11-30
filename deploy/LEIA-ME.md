@@ -19,7 +19,7 @@ Os dois motores, a API e o proxy (Caddy, com a tela) numa máquina só, com Dock
    - Liberar as portas 80 e 443 (TCP) na rede da máquina e no firewall do sistema.
    - Não fazer upgrade para conta paga.
 2. **O nome.** Um subdomínio grátis no DuckDNS (por exemplo, `contaai-demo.duckdns.org`) apontando para o IP público da máquina.
-3. **Os segredos,** só no `deploy/.env` do servidor: a chave que cifra o segredo do segundo fator (`CONTAAI_CHAVE_TOTP`, obrigatória; guardar uma cópia fora do servidor), o token da demonstração (`CONTAAI_TOKEN_DEMO`, também obrigatório: sem ele, o deploy não sobe) e, se o chat for usar a IA real, a chave do Claude.
+3. **Os segredos,** só no `deploy/.env` do servidor: a chave que cifra o segredo do segundo fator (`CONTAAI_CHAVE_TOTP`, obrigatória; guardar uma cópia fora do servidor), o token da demonstração (`CONTAAI_TOKEN_DEMO`, também obrigatório: sem ele, o deploy não sobe) e a chave do Claude do time (`CONTAAI_LLM_PROVEDOR=claude` e `CONTAAI_LLM_CHAVE`), que é o padrão no servidor do time (seção "A IA com a chave do time").
 
 **Não verificado:** os nomes das telas e das opções no painel da Oracle (este passo a passo não os cita), se o IP público da máquina grátis muda ao reiniciar e o build dos motores em ARM64 (`docker buildx`) até o fim numa máquina ARM.
 
@@ -44,12 +44,41 @@ Depois de subir, rodar os testes de ponta a ponta contra o domínio (de qualquer
 
 ```sh
 cd frontend && npm ci && npx playwright install chromium
-CONTAAI_E2E_URL=https://<domínio> CONTAAI_E2E_TOKEN=<token da demonstração> npm run e2e
+CONTAAI_E2E_URL=https://<domínio> npm run e2e
 ```
 
 A primeira subida demora: os motores são compilados pelo Maven (no computador do time, de 5 a 10 minutos; numa máquina ARM, **não medido**). Com o domínio apontando para a máquina e as portas abertas, o Caddy pede o certificado ao Let's Encrypt sozinho.
 
 **Conferir:** `https://<domínio>/` abre a tela; `https://<domínio>/api/saude` mostra os dois motores com `"ok": true`; `https://<domínio>/api/docs` dá 404.
+
+## A IA com a chave do time
+
+No servidor do time, o chat usa a chave da API do Claude do time para todo visitante, sem token e sem cadastro. A chave fica só no `deploy/.env` do servidor: nunca no git (o repositório é público), no `iniciar.ps1`/`iniciar.sh` nem numa mensagem. Quem clona o repositório e roda na própria máquina não recebe a chave do time: usa o roteiro (sem IA) ou a própria chave.
+
+O que segura o crédito (`app/agente/cota.py`), por dia de Brasília:
+
+| Teto | Variável | Valor |
+|---|---|---|
+| Cada pessoa sem conta (o IP; no IPv6, o bloco /64) | `CONTAAI_COTA_CHAT_POR_PESSOA_POR_DIA` | 3 perguntas |
+| Todos os visitantes sem conta juntos | `CONTAAI_COTA_CHAT_DEMO_POR_DIA` | 10 perguntas |
+| Cada conta | `CONTAAI_COTA_CHAT_POR_DIA` | 10 perguntas |
+| Todo mundo junto | `CONTAAI_COTA_CHAT_TOTAL_POR_DIA` | 50 perguntas |
+| Todo mundo junto, em dólares | `CONTAAI_COTA_CHAT_ORCAMENTO_DIA_USD` | US$ 0,40 |
+| Cada IP, por minuto | `CONTAAI_LIMITE_CHAT_POR_MINUTO` | 10 pedidos |
+
+O teto que segura o crédito é o em dólares. O custo de cada pergunta é medido pelos tokens que a resposta da IA informa, pelo preço da página da Anthropic (`app/agente/custo.py`), e varia muito de uma pergunta para outra: contar perguntas não basta. O log da API grava o custo de cada pergunta, sem dado pessoal (`chat: custo US$ ...`), que é a medida real do P10.
+
+**A conta para o crédito de US$ 1,29** (2026-11-30):
+- **Custo por pergunta (estimativa, não medida):** no Sonnet 5.5 (US$ 2 por milhão de tokens de entrada e US$ 10 de saída), de US$ 0,015 a 0,05 numa pergunta comum, de 2 a 3 rodadas com uns 6 mil caracteres de instruções e ferramentas (medidos no código) e os resultados dos motores. O pior caso, 6 rodadas com o teto de 4.096 tokens de saída em cada uma, passa de US$ 0,25.
+- **O crédito dá** de 25 a 85 perguntas comuns no Sonnet 5.5.
+- **O teto em dólares do dia** é o crédito dividido pelos dias em que a demonstração precisa da IA: 1 dia, 1.20; **3 dias, 0.40 (o padrão)**; 5 dias, 0.25. Com 0.40, cabem de 8 a 26 perguntas comuns por dia, e o crédito dura pelo menos 3 dias, mesmo com o teto cheio todo dia.
+- **3 por pessoa** deixa cada avaliador testar três das quatro perguntas de exemplo, e pelo menos 3 pessoas por dia antes de chegar ao teto da demonstração (10).
+- **Para esticar o crédito:** `CONTAAI_LLM_MODELO=claude-haiku-5-5` custa 20 vezes menos por token (US$ 0,10 e US$ 0,50) e daria centenas de perguntas; a qualidade das respostas com ele **não foi medida**. Decisão do time.
+
+Quando o crédito acaba, a API da Anthropic recusa os pedidos e o chat responde pelo roteiro, sozinho, com o aviso "A IA está fora do ar agora", e tenta a IA de novo uma hora depois. Antes de pôr a chave no servidor:
+- conferir no Console da Anthropic que a recarga automática de crédito está **desligada** (se a conta tiver essa opção), para que acabar o crédito não vire cobrança no cartão;
+- se quiser uma trava a mais, definir um teto de gasto na organização ou no workspace da chave (a [página de erros](https://platform.claude.com/docs/en/api/errors) diz que a API responde 400 ao chegar nele; o chat responde pelo roteiro nesse caso também);
+- não usar a mesma chave em outra máquina: a pilha local com a chave gasta o mesmo crédito, e as cotas de cada instalação não se somam.
 
 ## Testar na máquina de desenvolvimento
 

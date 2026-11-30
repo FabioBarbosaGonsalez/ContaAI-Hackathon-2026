@@ -121,7 +121,7 @@ Valores do cenário de demonstração (simulação de março de 2027, premissas 
   - quem respondeu (`provedor`: "roteiro, sem IA" ou o provedor de IA). Com uma IA externa, a tela diz que a conversa vai ao provedor (ADR 0006).
 - **Estados:**
   - `verificacao: resposta_segura`: o verificador trocou uma resposta com número fora das ferramentas; a tela mostra a resposta segura, sem alarme;
-  - 401: o chat exige o token da demo, que a pessoa digita num campo e fica só na memória da aba;
+  - 401: só na conta (a sessão acabou). Desde 2026-11-30 o chat não pede o token da demo, e o campo do token saiu;
   - 429: espera, com o tempo de `Retry-After`.
 - **No celular:** o chat abre em tela cheia, sobre a tela de onde veio, e volta para ela ao fechar.
 

@@ -101,13 +101,14 @@ def test_no_proprio_espaco_mudar_o_estado_dispensa_o_token(demo) -> None:
     assert cliente.post("/demo/restaurar").status_code == 401
 
 
-def test_chat_continua_exigindo_o_token_dentro_do_espaco(demo) -> None:
-    """O token do chat protege o crédito do provedor de IA, não o estado."""
+def test_o_chat_no_espaco_nao_pede_o_token(demo) -> None:
+    """O chat não pede o token (2026-11-30): a cota por pessoa e os tetos do dia protegem o crédito."""
     e = criar()
     configurar(token_demo=SecretStr("segredo-de-teste"))
-    assert cliente.post("/chat", json=PERGUNTA, headers={ESPACO: e.id}).status_code == 401
-    ok = cliente.post("/chat", json=PERGUNTA, headers={ESPACO: e.id, "X-ContaAI-Token": "segredo-de-teste"})
+    ok = cliente.post("/chat", json=PERGUNTA, headers={ESPACO: e.id})
     assert ok.status_code == 200, ok.text
+    assert cliente.post("/demo/restaurar", headers={ESPACO: e.id}).status_code == 200  # o espaço, sem token
+    assert cliente.post("/demo/restaurar").status_code == 401  # a demonstração compartilhada continua com ele
 
 
 def test_restaurar_o_espaco_volta_as_sementes_sem_chamar_os_motores(demo) -> None:

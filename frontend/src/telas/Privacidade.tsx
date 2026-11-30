@@ -179,10 +179,12 @@ export function Privacidade() {
             <>
               <p>
                 O banco de dados da conta não guarda o endereço IP. O limite de pedidos por IP fica só na memória do
-                servidor e some quando ele reinicia. O log técnico da API registra, de cada pedido, só o tipo, a rota sem
-                os dados dela (por exemplo, <code>/empresas/{'{cnpj}'}</code>, nunca o CNPJ), o resultado e quanto tempo
-                levou: sem o IP e sem dado pessoal. Um erro inesperado entra no log só com o tipo e o lugar do código
-                onde aconteceu, sem a mensagem.
+                servidor e some quando ele reinicia. Sem conta, a cota de perguntas do dia à IA também é contada pelo
+                IP, só na memória do servidor e com o IP trocado por um resumo com uma chave que muda a cada dia; a
+                contagem some na virada do dia ou quando o servidor reinicia. O log técnico da API registra, de cada
+                pedido, só o tipo, a rota sem os dados dela (por exemplo, <code>/empresas/{'{cnpj}'}</code>, nunca o
+                CNPJ), o resultado e quanto tempo levou: sem o IP e sem dado pessoal. Um erro inesperado entra no log só
+                com o tipo e o lugar do código onde aconteceu, sem a mensagem.
               </p>
               <p>
                 O servidor que recebe os pedidos antes da API (o proxy, que faz o HTTPS) não grava log de acesso. Os logs
