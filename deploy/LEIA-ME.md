@@ -11,6 +11,17 @@ Os dois motores, a API e o proxy (Caddy, com a tela) numa máquina só, com Dock
 | `.env.example` | As variáveis do deploy (copiar para `deploy/.env`, que fica fora do git) |
 | `backup.sh` | Cópia consistente dos bancos, sem parar a API |
 
+## Onde está no ar
+
+Desde 2026-11-30, em **https://contaai-demo.westus2.cloudapp.azure.com**: uma VM **Standard_B2s** (2 vCPU, 4 GB, x86, Ubuntu 24.04) na **Microsoft Azure**, região West US 2, pela assinatura Azure for Students (crédito, sem cartão). A Oracle Cloud ficou de fora porque o cadastro pedia CNPJ. O nome é o rótulo DNS grátis do IP público (estático), no lugar do DuckDNS.
+
+O que foi preciso na Azure, além do passo a passo abaixo:
+- **Cota:** a assinatura de estudante veio sem cota para as famílias B-series v2 em East US. A `Standard_B2s` (família BS) tinha cota em West US 2, mas só aparece com a **rede acelerada desligada**.
+- **Portas:** no NSG da placa de rede, 22, 80 e 443 de entrada. A imagem Ubuntu da Azure não tem firewall local bloqueando.
+- **Swap de 4 GB** e o Docker instalados pelos dados personalizados (cloud-init) no primeiro boot.
+- **Desligamento automático desligado.**
+- **SSH:** redes que bloqueiam a porta 22 na saída (como o Wi-Fi da PUC-Campinas) não chegam na VM; use outra rede ou um `Port 2222` a mais no `sshd` e no NSG.
+
 ## Antes: o que precisa de uma pessoa
 
 1. **A máquina.** A recomendada é a Oracle Cloud Always Free, com Ampere A1 (ARM). Ela pede cartão de crédito para verificação, e o cadastro é da pessoa dona da conta.

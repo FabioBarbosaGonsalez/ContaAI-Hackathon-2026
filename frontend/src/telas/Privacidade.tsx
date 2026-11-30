@@ -22,7 +22,7 @@
 //
 // E6 (ADR 0020): os logs do servidor, as cópias de segurança e o provedor de hospedagem (operador, art. 5º, VII),
 // pendências que o ADR 0016 deixou para o deploy. As regras vêm de REGRAS_DO_DEPLOY (conferidas com deploy/ em
-// legal.test.ts). O nome do provedor fica para quando o endereço público estiver no ar (PENDENCIAS.md, U5).
+// legal.test.ts). O provedor é a Microsoft Azure, região West US 2 (PENDENCIAS.md, U5, feito em 2026-11-30).
 
 import { CHAVE_ARMAZENAMENTO_ESPACO } from '../sessao/espaco.ts';
 import { Link } from '../shell/navegacao.tsx';
@@ -217,8 +217,8 @@ export function Privacidade() {
                 feitas e quanto tempo levou, sem o texto.
               </p>
               <p>
-                O servidor do ContaAI fica num provedor de nuvem, que guarda os dados em nome do ContaAI e só para isso
-                (operador, LGPD, art. 5º, VII). O nome do provedor entra aqui quando o endereço público estiver no ar.
+                O servidor do ContaAI fica na Microsoft Azure, nos Estados Unidos, que guarda os dados em nome do ContaAI e
+                só para isso (operador, LGPD, art. 5º, VII).
               </p>
               <p>Fora isso, com ninguém.</p>
             </>

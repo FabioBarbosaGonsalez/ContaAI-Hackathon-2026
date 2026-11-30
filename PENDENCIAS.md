@@ -4,7 +4,7 @@ Esta é a **lista única e completa** do que falta. Quem clonar o repositório e
 
 - Atualizado em: 2026-11-30
 - Onde está o detalhe: [plano v2.1](docs/plano-v2.1.md) (a ordem e as decisões), [ADRs](docs/adr/) (o porquê), [segurança](docs/seguranca.md) (riscos aceitos), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) (como subir).
-- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b, E6d, E6e e E6f feitas; falta o que depende do time (seções 1 e 2).
+- Etapas: E0 a E5 e as contas (C1 a C3) estão feitas. Falta a **E6 (entrega)**, em partes: E6-0, E6a, E6b, E6d, E6e e E6f feitas; falta o que depende do time (seção 1). A URL pública está no ar desde 2026-11-30: https://contaai-demo.westus2.cloudapp.azure.com.
 
 ## 1. Depende de uma pessoa do time
 
@@ -12,10 +12,10 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 | # | O que | Por que depende de uma pessoa | Onde está o detalhe |
 |---|---|---|---|
-| P1 | **Criar a conta na Oracle Cloud (Always Free) e a máquina** Ampere A1, dentro do grátis (no máximo 2 OCPU e 12 GB; sugestão: 1 OCPU e 6 GB), na região certa (não muda depois), e abrir as portas 80 e 443. Não fazer upgrade para conta paga. | O cadastro pede cartão de crédito (virtual, pré-pago e débito com senha são recusados, pela FAQ da Oracle, lida só pelo resumo da busca) e o CPF da pessoa dona da conta. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md), [plano v2.1, E6-0](docs/plano-v2.1.md) |
-| P2 | **Criar o subdomínio grátis no DuckDNS** (ex.: `contaai-demo.duckdns.org`) apontando para o IP da máquina. | Pede uma conta no DuckDNS (a forma de cadastro **não foi verificada**). | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
-| P3 | **Preencher os segredos em `deploy/.env` no servidor:** `CONTAAI_CHAVE_TOTP` (obrigatória; guardar uma cópia fora do servidor, porque sem ela ninguém entra com o código do aplicativo), `CONTAAI_TOKEN_DEMO` (também obrigatório: sem ele, o deploy não sobe) e a chave do Claude do time, que é o padrão no servidor: `CONTAAI_LLM_PROVEDOR=claude` e `CONTAAI_LLM_CHAVE` (crédito de US$ 1,29 em 2026-11-30). Antes, conferir no Console da Anthropic que a recarga automática de crédito está desligada (se a conta tiver essa opção). Guardar uma cópia fora do servidor. | Segredos nunca entram no git nem passam por uma IA. | [deploy/.env.example](deploy/.env.example), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) ("A IA com a chave do time") |
-| P4 | **Subir no servidor** (`docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build`) e agendar o backup diário no `crontab`. | Acesso à máquina. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
+| P1 | ~~**Criar a conta e a máquina**~~ **feito** (2026-11-30): a Oracle Cloud pedia CNPJ no cadastro e ficou de fora; a máquina é uma VM **Standard_B2s** (2 vCPU, 4 GB, x86) na **Microsoft Azure**, região West US 2, pela assinatura Azure for Students (crédito, sem cartão). Swap de 4 GB, IP público estático, portas 22, 80 e 443 no NSG, sem desligamento automático. | Pedia uma conta na nuvem. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
+| P2 | ~~**Criar o subdomínio grátis no DuckDNS**~~ **feito de outro jeito** (2026-11-30): o nome é o rótulo DNS grátis do IP público da Azure, `contaai-demo.westus2.cloudapp.azure.com`. O DuckDNS não foi preciso. | Acesso à conta na Azure. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
+| P3 | **Preencher os segredos em `deploy/.env` no servidor.** Parte feita em 2026-11-30: `CONTAAI_CHAVE_TOTP` e `CONTAAI_TOKEN_DEMO` gerados no servidor da Azure, com cópia fora dele; o chat está com `CONTAAI_LLM_PROVEDOR=roteiro`. **Falta a chave do time.** O pedido completo: `CONTAAI_CHAVE_TOTP` (obrigatória; guardar uma cópia fora do servidor, porque sem ela ninguém entra com o código do aplicativo), `CONTAAI_TOKEN_DEMO` (também obrigatório: sem ele, o deploy não sobe) e a chave do Claude do time, que é o padrão no servidor: `CONTAAI_LLM_PROVEDOR=claude` e `CONTAAI_LLM_CHAVE` (crédito de US$ 1,29 em 2026-11-30). Antes, conferir no Console da Anthropic que a recarga automática de crédito está desligada (se a conta tiver essa opção). Guardar uma cópia fora do servidor. | Segredos nunca entram no git nem passam por uma IA. | [deploy/.env.example](deploy/.env.example), [deploy/LEIA-ME.md](deploy/LEIA-ME.md) ("A IA com a chave do time") |
+| P4 | ~~**Subir no servidor e agendar o backup**~~ **feito** (2026-11-30): os quatro containers de pé (a primeira build levou cerca de 4 minutos na B2s) e o `deploy/backup.sh` no `crontab`, às 3h. | Acesso à máquina. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
 | P5 | ~~**Decidir se a banca recebe o token da demonstração.**~~ **Decidido** (2026-11-30): o chat não pede o token a ninguém; a chave do time vale para todo visitante, com 3 perguntas por pessoa por dia e o teto do dia em dólares. | Decisão do usuário. | [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md), revisão de 2026-11-30 |
 | P6 | **O contato do controlador e do encarregado na Privacidade.** A LGPD (art. 9º, III e IV, e art. 41, § 1º) pede esse contato; a página mostra só "Equipe ContaAI", por decisão do usuário. Nome e e-mail dos integrantes nunca entram no repositório: é preciso um contato que não seja pessoal. | Decisão do usuário. | [ADR 0016](docs/adr/0016-telas-de-entrada.md) |
 | P7 | **Mandar a mensagem aos contadores** e registrar as respostas, literais, em `docs/validacao.md` (citação no pitch só com autorização). | Contato pessoal do time. | [docs/validacao.md](docs/validacao.md) |
@@ -27,11 +27,11 @@ Nada aqui pode ser feito por uma IA: pede conta, cartão, decisão ou a voz de a
 
 | # | O que | Onde |
 |---|---|---|
-| U1 | Teste rápido na URL pública: a tela abre, `/api/saude` com os dois motores `ok`, `/api/docs` com 404, o certificado do Let's Encrypt válido. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
-| U2 | Rodar os testes de ponta a ponta contra a URL pública: `cd frontend && CONTAAI_E2E_URL=https://<domínio> npm run e2e`. | [ADR 0020](docs/adr/0020-deploy.md) |
-| U3 | Pôr a URL pública no README e marcar o item "URL pública" do checklist da seção 21. | [README.md](README.md) |
-| U4 | Conferir se o IP público da máquina grátis muda ao reiniciar (se mudar, o DuckDNS precisa ser atualizado). | **Não verificado** |
-| U5 | Dizer na Privacidade qual é o provedor de hospedagem (operador, LGPD art. 5º, VII), quando ele for escolhido de vez. | [ADR 0016](docs/adr/0016-telas-de-entrada.md) |
+| U1 | ~~Teste rápido na URL pública~~ **feito** (2026-11-30): `/api/saude` com o modo `real`, os dois motores `ok` nas versões fixadas (RR 1.7.2 e SN 1.0.2, `coerente: true`), `chatComIa: false`; `/api/docs` com 404. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
+| U2 | ~~Rodar os testes de ponta a ponta contra a URL pública~~ **feito** (2026-11-30, antes do #48): os 12 testes do Playwright passaram em https://contaai-demo.westus2.cloudapp.azure.com (1,4 min), inclusive a conta com o segundo fator, a nota que gera o alerta no espaço, o chat e os cabeçalhos de segurança (CSP e HSTS). | [ADR 0020](docs/adr/0020-deploy.md) |
+| U3 | ~~Pôr a URL pública no README e marcar o checklist~~ **feito** (2026-11-30): https://contaai-demo.westus2.cloudapp.azure.com. | [README.md](README.md) |
+| U4 | ~~Conferir se o IP público muda ao reiniciar~~ **resolvido** (2026-11-30): o IP público da Azure é estático (SKU Standard), não muda ao reiniciar nem ao desligar a VM. | [deploy/LEIA-ME.md](deploy/LEIA-ME.md) |
+| U5 | ~~Dizer na Privacidade qual é o provedor de hospedagem~~ **feito** (2026-11-30): Microsoft Azure, região West US 2 (Estados Unidos). | [Privacidade](frontend/src/telas/Privacidade.tsx) |
 
 ## 3. Código e documentação ainda por fazer (uma IA pode fazer)
 

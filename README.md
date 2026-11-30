@@ -4,6 +4,8 @@ Copiloto de preço e margem para a pequena empresa na reforma tributária (Hacka
 
 O dono de uma ME ou EPP do Simples conversa com o copiloto sobre o que vende. O ContaAI mostra quanto de CBS, IBS e IS incide em cada item, que preço mantém a margem, se vale ir para o Simples híbrido para vender a empresas e o que mudou quando chega uma nota de compra. **Toda conta vem das calculadoras oficiais da Receita Federal; a IA só interpreta e explica.**
 
+**Demonstração pública:** https://contaai-demo.westus2.cloudapp.azure.com
+
 > Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.
 
 ## Como rodar
@@ -204,7 +206,7 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 
 As etapas E0 a E5 e as contas (C1 a C3) estão feitas: os motores oficiais em containers, o núcleo de cálculo, o agente (com o Claude e a troca para o roteiro), a decisão de regime, a NF-e com os alertas, as contas com segundo fator, a empresa própria, o contador, o seletor e o chat na tela. O detalhe de cada etapa está no [plano v2.1](docs/plano-v2.1.md) e nos ADRs.
 
-A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Falta subir numa máquina pública, o que depende de uma conta e de decisões do time.
+A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Está no ar em https://contaai-demo.westus2.cloudapp.azure.com, numa VM da Microsoft Azure (West US 2).
 
 **O que falta, item por item, está em [PENDENCIAS.md](PENDENCIAS.md).**
 
