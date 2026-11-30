@@ -46,7 +46,15 @@ import { useSessao } from '../sessao/contexto.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DA_EMPRESA } from '../shell/rotas.ts';
-import { Bloco, BotaoGravar, Carregando, escalaDeMargens, FalhaNoBloco, ListaDePremissas, MargemContraAlvo } from './comum.tsx';
+import {
+  Bloco,
+  BotaoGravar,
+  Carregando,
+  ComoCalculamos,
+  escalaDeMargens,
+  FalhaNoBloco,
+  MargemContraAlvo,
+} from './comum.tsx';
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
 import './empresa.css';
@@ -554,7 +562,7 @@ export function Painel() {
           <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} />
         )}
         <Bloco titulo="Premissas da simulação" className="painel__premissas">
-          {calculo.dados === undefined ? <Carregando /> : <ListaDePremissas premissas={calculo.dados.premissas} compacta />}
+          {calculo.dados === undefined ? <Carregando /> : <ComoCalculamos premissas={calculo.dados.premissas} />}
         </Bloco>
       </div>
       {catalogo.dados && (

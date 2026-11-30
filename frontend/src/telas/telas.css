@@ -695,6 +695,33 @@ h3 {
   padding-block: 8px;
 }
 
+/* As premissas recolhidas em "Como calculamos" (UX-P8): fechado, o título e o resumo de uma linha. */
+.como-calculamos > summary {
+  cursor: pointer;
+}
+
+.como-calculamos__titulo {
+  margin-right: 12px;
+  font-weight: var(--peso-medio);
+}
+
+.como-calculamos__resumo {
+  color: var(--texto-suave);
+}
+
+.como-calculamos__resumo .selo-premissa {
+  margin-top: 0;
+}
+
+.como-calculamos__corpo {
+  margin-top: 12px;
+}
+
+.premissas__selo {
+  margin-top: 0;
+  margin-left: 8px;
+}
+
 .premissas__detalhe summary {
   width: max-content;
   color: var(--texto-suave);

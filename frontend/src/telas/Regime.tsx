@@ -29,7 +29,7 @@ import {
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
-import { Bloco, Carregando, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import { Bloco, Carregando, ComoCalculamos, FalhaNoBloco } from './comum.tsx';
 import './telas.css';
 
 type ItemComparado = Comparacao['itens'][number];
@@ -475,17 +475,18 @@ function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
         <Empate c={c} />
       </Bloco>
       <Bloco titulo="Premissas da comparação" className="regime__premissas">
-        <ListaDePremissas premissas={c.premissas} compacta />
-        {/* As simplificações e a hipótese do empate valem para ler os números, mas não precisam estar abertas: o
-            nome e o valor das premissas ficam à vista (P6 a P8), e o resto abre com um clique. */}
-        <details className="simplificacoes__detalhe">
-          <summary>Simplificações do cálculo</summary>
-          <ul className="simplificacoes">
-            {[...c.simplificacoes, ...(c.empateTradicional ? [c.empateTradicional.hipotese] : [])].map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </details>
+        {/* UX-P8: as premissas, as simplificações e a hipótese do empate ficam em "Como calculamos", fechado, com o
+            resumo de uma linha e as premissas a validar à vista. As simplificações continuam num segundo clique. */}
+        <ComoCalculamos premissas={c.premissas}>
+          <details className="simplificacoes__detalhe">
+            <summary>Simplificações do cálculo</summary>
+            <ul className="simplificacoes">
+              {[...c.simplificacoes, ...(c.empateTradicional ? [c.empateTradicional.hipotese] : [])].map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          </details>
+        </ComoCalculamos>
       </Bloco>
     </>
   );

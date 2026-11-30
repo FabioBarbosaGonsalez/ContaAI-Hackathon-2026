@@ -7,7 +7,7 @@ import { ErroApi } from '../api/problema.ts';
 import { DESCRICAO_ESPACO, useCriarEspaco } from '../shell/StatusSessao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
 import { porcentagem } from '../dados/formatar.ts';
-import type { Premissa } from '../dados/pedidos.ts';
+import { PREMISSA_REDUCAO_NO_DAS, type Premissa } from '../dados/pedidos.ts';
 
 interface PropsBloco {
   titulo: string;
@@ -70,8 +70,88 @@ export function Carregando({ linhas = 3 }: { linhas?: number }) {
   );
 }
 
-/** As premissas de todo resultado simulado, sempre visíveis junto dele (P6, P7, P8). */
-export function ListaDePremissas({ premissas, compacta = false }: { premissas: readonly Premissa[]; compacta?: boolean }) {
+/**
+ * As premissas a validar (UX-P8): as que são hipótese e não vêm da lei, e mudam o resultado. A API não marca isso;
+ * o critério é pelo nome que o backend dá (app/cenarios/premissas.py): a redução dentro do DAS (a mesma do selo da
+ * C8), a margem sem o restante do DAS e as alíquotas que o usuário informa ("não são alíquotas oficiais"): as
+ * nominais (também as do crédito das compras, na nota), a do Imposto Seletivo e as efetivas do Simples. Ficam fora as
+ * que citam a lei, as de referência da calculadora (antes de 2027), a do Imposto Seletivo na revenda (conferida: sem
+ * efeito) e as simplificações do produto (o ICMS, o crédito sem valor informado).
+ */
+const NOMES_A_VALIDAR: ReadonlySet<string> = new Set([
+  PREMISSA_REDUCAO_NO_DAS,
+  'Margem',
+  'Alíquota do Imposto Seletivo',
+]);
+const PREFIXOS_A_VALIDAR = ['Alíquotas nominais de ', 'Alíquotas efetivas do Simples'] as const;
+
+export function premissaAValidar(premissa: Pick<Premissa, 'nome'>): boolean {
+  return NOMES_A_VALIDAR.has(premissa.nome) || PREFIXOS_A_VALIDAR.some((p) => premissa.nome.startsWith(p));
+}
+
+const LISTA_EM_FRASE = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' });
+
+/** O resumo de uma linha de "Como calculamos": quantas premissas e, quando há, quais estão a validar. */
+export function resumoDasPremissas(premissas: readonly Pick<Premissa, 'nome'>[]): {
+  total: string;
+  aValidar: string | null;
+  nomes: string | null;
+} {
+  const total = premissas.length === 1 ? '1 premissa' : `${String(premissas.length)} premissas`;
+  const nomes = premissas.filter(premissaAValidar).map((p) => p.nome);
+  if (nomes.length === 0) {
+    return { total: `${total}, nenhuma a validar.`, aValidar: null, nomes: null };
+  }
+  return {
+    total: `${total};`,
+    aValidar: `${String(nomes.length)} a validar:`,
+    nomes: `${LISTA_EM_FRASE.format(nomes)}.`,
+  };
+}
+
+/**
+ * As premissas do Painel, do Catálogo e do Regime, recolhidas em "Como calculamos" (UX-P8): abertas, ocupavam metade
+ * da tela. Fechado, o resumo de uma linha fica à vista, com os nomes das premissas a validar; aberto, elas vêm
+ * primeiro e com o selo. O aviso de simulação continua no topo de cada tela (P6). `children` entra no fim, aberto junto
+ * (no Regime, as simplificações do cálculo).
+ */
+export function ComoCalculamos({ premissas, children }: { premissas: readonly Premissa[]; children?: ReactNode }) {
+  if (premissas.length === 0 && children === undefined) {
+    return <ListaDePremissas premissas={premissas} />;
+  }
+  const resumo = resumoDasPremissas(premissas);
+  const ordenadas = [...premissas.filter(premissaAValidar), ...premissas.filter((p) => !premissaAValidar(p))];
+  return (
+    <details className="como-calculamos">
+      <summary>
+        <span className="como-calculamos__titulo">Como calculamos</span>
+        <span className="como-calculamos__resumo">
+          {resumo.total}
+          {resumo.aValidar !== null && (
+            <>
+              {' '}
+              <span className="selo-premissa">{resumo.aValidar}</span> <span>{resumo.nomes}</span>
+            </>
+          )}
+        </span>
+      </summary>
+      <div className="como-calculamos__corpo">
+        {premissas.length > 0 && <ListaDePremissas premissas={ordenadas} compacta comSelo />}
+        {children}
+      </div>
+    </details>
+  );
+}
+
+interface PropsListaDePremissas {
+  premissas: readonly Premissa[];
+  compacta?: boolean;
+  /** As premissas a validar com o selo (UX-P8). */
+  comSelo?: boolean;
+}
+
+/** As premissas de todo resultado simulado, junto dele (P6, P7, P8). */
+export function ListaDePremissas({ premissas, compacta = false, comSelo = false }: PropsListaDePremissas) {
   if (premissas.length === 0) {
     return <p className="texto-suave">Sem premissas: o resultado não é simulado.</p>;
   }
@@ -79,7 +159,10 @@ export function ListaDePremissas({ premissas, compacta = false }: { premissas: r
     <dl className={compacta ? 'premissas premissas--compacta' : 'premissas'}>
       {premissas.map((p) => (
         <div key={p.nome} className="premissas__linha">
-          <dt>{p.nome}</dt>
+          <dt>
+            <span>{p.nome}</span>
+            {comSelo && premissaAValidar(p) && <span className="selo-premissa premissas__selo">A validar</span>}
+          </dt>
           <dd>
             <span className="premissas__valor">{p.valor}</span>
             {compacta ? (

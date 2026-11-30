@@ -21,6 +21,7 @@ import {
   impactoDaLinha,
   porUnidade,
 } from './Catalogo.tsx';
+import { premissaAValidar, resumoDasPremissas } from './comum.tsx';
 import { lerPreco } from './Dialogos.tsx';
 
 beforeAll(() => {
@@ -436,6 +437,56 @@ describe('Catálogo', () => {
     expect(porUnidade('379.00', '100')).toBe(3.79);
     expect(porUnidade(null, '100')).toBeNull();
     expect(porUnidade('4.40', '0')).toBeNull();
+  });
+
+  it('as premissas em "Como calculamos", fechado; as a validar no resumo e primeiro na lista (UX-P8)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const bloco = await screen.findByRole('region', { name: 'Premissas do cálculo' });
+    const detalhe = (await within(bloco).findByText('Como calculamos')).closest('details');
+    expect(detalhe?.open).toBe(false);
+    const resumo = detalhe?.querySelector('summary')?.textContent;
+    expect(resumo).toBe(
+      'Como calculamos7 premissas; 4 a validar: Alíquotas nominais de 2027, Alíquota do Imposto Seletivo, Alíquotas ' +
+        'efetivas do Simples (anexo I, atividade 01) e Redução de alíquota dentro do DAS.',
+    );
+    // Aberto, as a validar vêm primeiro, com o selo; as outras depois, na ordem da API.
+    const nomes = Array.from(detalhe?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent);
+    expect(nomes).toEqual([
+      'Alíquotas nominais de 2027A validar',
+      'Alíquota do Imposto SeletivoA validar',
+      'Alíquotas efetivas do Simples (anexo I, atividade 01)A validar',
+      'Redução de alíquota dentro do DASA validar',
+      'Crédito das compras no Simples tradicional',
+      'Crédito das compras sem valor informado',
+      'ICMS',
+    ]);
+  });
+
+  it('premissaAValidar: as hipóteses que mudam o resultado, pelo nome do backend', () => {
+    const aValidar = [
+      'Redução de alíquota dentro do DAS',
+      'Margem',
+      'Alíquota do Imposto Seletivo',
+      'Alíquotas nominais de 2027',
+      'Alíquotas nominais de 2027 (crédito das compras)',
+      'Alíquotas efetivas do Simples (anexo I, atividade 01)',
+    ];
+    const semDestaque = [
+      'Alíquotas de 2026',
+      'Alíquota do Imposto Seletivo na revenda',
+      'Crédito das compras no Simples tradicional',
+      'Crédito das compras sem valor informado',
+      'Carga atual informada',
+      'ICMS',
+    ];
+    expect(aValidar.filter((nome) => !premissaAValidar({ nome }))).toEqual([]);
+    expect(semDestaque.filter((nome) => premissaAValidar({ nome }))).toEqual([]);
+    expect(resumoDasPremissas([{ nome: 'ICMS' }]).total).toBe('1 premissa, nenhuma a validar.');
+    expect(resumoDasPremissas([{ nome: 'ICMS' }, { nome: 'Margem' }])).toEqual({
+      total: '2 premissas;',
+      aValidar: '1 a validar:',
+      nomes: 'Margem.',
+    });
   });
 
   it('explicar abre a lateral com a lei, a memória do motor e as premissas', async () => {

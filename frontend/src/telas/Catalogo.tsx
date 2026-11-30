@@ -41,9 +41,9 @@ import {
   AvisoDeGravar,
   Bloco,
   Carregando,
+  ComoCalculamos,
   Dica,
   FalhaNoBloco,
-  ListaDePremissas,
   useBarreiraDeGravar,
 } from './comum.tsx';
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
@@ -812,7 +812,7 @@ export function Catalogo() {
       </Bloco>
       {!vazio && (
         <Bloco titulo="Premissas do cálculo" className="catalogo__premissas">
-          {calculo.dados === undefined ? <Carregando /> : <ListaDePremissas premissas={calculo.dados.premissas} compacta />}
+          {calculo.dados === undefined ? <Carregando /> : <ComoCalculamos premissas={calculo.dados.premissas} />}
         </Bloco>
       )}
       <CadastrarItem
