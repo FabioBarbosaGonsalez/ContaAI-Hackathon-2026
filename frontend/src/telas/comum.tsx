@@ -2,7 +2,7 @@
 //
 // Todo texto vindo da API é exibido como texto do React, nunca como HTML (docs/seguranca.md).
 
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ErroApi } from '../api/problema.ts';
 import { DESCRICAO_ESPACO, useCriarEspaco } from '../shell/StatusSessao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
@@ -253,5 +253,42 @@ export function BotaoGravar({ gravacao, ocupado = false, principal = false, onCl
       </button>
       <AvisoDeGravar gravacao={gravacao} tentou={tentou} id={idMotivo} />
     </div>
+  );
+}
+
+/**
+ * A dica de um termo (UX-P7), no padrão do "toggletip": o "?" ao lado do termo abre uma frase curta, lida pelo leitor
+ * de tela quando aparece (role="status"). Fecha com outro clique, com Esc ou quando o foco sai. Não usa `title`, que
+ * não abre no toque nem no teclado.
+ */
+export function Dica({ termo, children }: { termo: string; children: ReactNode }) {
+  const [aberta, setAberta] = useState(false);
+  const id = useId();
+  return (
+    <span className="dica">
+      <button
+        type="button"
+        className="dica__botao"
+        aria-label={`O que é ${termo}?`}
+        aria-expanded={aberta}
+        aria-controls={id}
+        onClick={() => {
+          setAberta((a) => !a);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setAberta(false);
+          }
+        }}
+        onBlur={() => {
+          setAberta(false);
+        }}
+      >
+        ?
+      </button>
+      <span id={id} role="status" className="dica__texto" hidden={!aberta}>
+        {aberta ? children : null}
+      </span>
+    </span>
   );
 }

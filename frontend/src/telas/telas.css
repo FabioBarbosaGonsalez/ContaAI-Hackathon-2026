@@ -552,6 +552,66 @@ h3 {
   margin-left: 16px;
 }
 
+/* A dica de um termo no cabeçalho (UX-P7): o "?" ao lado do nome, e a frase num cartão logo abaixo. */
+.dica {
+  position: relative;
+  display: inline-block;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+.dica__botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  font-family: var(--fonte);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dica__botao:hover,
+.dica__botao[aria-expanded='true'] {
+  border-color: var(--texto-suave);
+  color: var(--texto);
+}
+
+.dica__texto {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: 260px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutuante);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: var(--tamanho-pequeno);
+  font-weight: var(--peso-normal);
+  line-height: var(--altura-pequeno);
+  text-align: left;
+  white-space: normal;
+}
+
+.dica__texto[hidden] {
+  display: none;
+}
+
+/* Os itens fora das contas, no total (UX-P7): o nome de cada um leva à linha dele. */
+.tabela__fora .botao-texto {
+  font-size: inherit;
+}
+
 /* As ações da linha do Catálogo (UX-P6), uma embaixo da outra: os nomes dizem o que fazem e ficaram mais longos. */
 .tabela__acoes--empilhadas > * {
   display: flex;
@@ -1546,6 +1606,11 @@ h3 {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  /* O cabeçalho some no celular; a dica não fica como um foco invisível. */
+  :is(.tabela--catalogo, .tabela--lista) thead .dica {
+    display: none;
   }
 
   :is(.tabela--catalogo, .tabela--lista),

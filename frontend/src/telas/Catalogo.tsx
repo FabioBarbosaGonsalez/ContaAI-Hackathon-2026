@@ -13,7 +13,7 @@
 
 import { Fragment, useId, useState } from 'react';
 import { catalogoVazio, useCalculo, useCatalogo, useGravacao } from '../dados/empresa.ts';
-import { inteiro, ncm, noMeioDaFrase, porcentagem, reais, TRACO } from '../dados/formatar.ts';
+import { inteiro, ncm, noMeioDaFrase, porcentagem, reais, reaisPorUnidade, TRACO } from '../dados/formatar.ts';
 import {
   abaixoDoAlvo,
   antesDaComparacao,
@@ -37,7 +37,15 @@ import {
 } from '../dados/sugestoes.ts';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
-import { AvisoDeGravar, Bloco, Carregando, FalhaNoBloco, ListaDePremissas, useBarreiraDeGravar } from './comum.tsx';
+import {
+  AvisoDeGravar,
+  Bloco,
+  Carregando,
+  Dica,
+  FalhaNoBloco,
+  ListaDePremissas,
+  useBarreiraDeGravar,
+} from './comum.tsx';
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
 import { AlterarPreco, CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
@@ -57,6 +65,51 @@ export function cargaDaLinha(linha: Pick<ItemCalculado, 'tributos'>): number | n
   const { cbs, ibs } = linha.tributos;
   return cbs === null && ibs === null ? null : centavos(cbs) + centavos(ibs);
 }
+
+/**
+ * O valor de uma linha por unidade (UX-P7): o total do lote dividido pela quantidade do lote, sem arredondar de novo
+ * (com o lote de 100 e o total em centavos, cabe nas 4 casas de `reaisPorUnidade`). É só a conta da tela para ler o
+ * mesmo valor por unidade, como o preço de venda; nenhum tributo é refeito.
+ */
+export function porUnidade(total: string | null | undefined, quantidade: string): number | null {
+  const q = Number(quantidade);
+  if (total === null || total === undefined || total === '' || !Number.isFinite(q) || q <= 0) {
+    return null;
+  }
+  const t = Number(total);
+  return Number.isFinite(t) ? t / q : null;
+}
+
+/** Os itens do catálogo que ficaram fora do total (UX-P7): sem linha no cálculo, ou com a linha não calculada. */
+export function itensForaDasContas(catalogo: DadosCatalogo, calculo: Carrinho): ItemCatalogo[] {
+  return catalogo.itens.filter((item) => {
+    const linha = calculo.itens.find((c) => c.id === item.id);
+    return linha === undefined || !calculado(linha);
+  });
+}
+
+/**
+ * As dicas dos cabeçalhos (UX-P7). As frases seguem a conta do backend (app/precificacao/carrinho.py): o preço ao
+ * cliente é o preço de venda no tradicional e o preço mais a CBS e o IBS no híbrido; a margem é o que sobra do preço de
+ * venda depois do custo (e, no tradicional, da CBS e do IBS), sobre o preço ao cliente.
+ */
+export const DICAS_DO_CATALOGO = {
+  cbs:
+    'A CBS é o tributo federal da reforma tributária. No Simples tradicional, ela fica dentro do DAS; no híbrido, vem ' +
+    'destacada na nota. O valor é o da calculadora oficial.',
+  ibs:
+    'O IBS é o tributo dos estados e municípios na reforma tributária. Como a CBS, fica dentro do DAS no Simples ' +
+    'tradicional e vem destacado na nota no híbrido.',
+  reducao:
+    'Quanto a classificação do item reduz a alíquota cheia da CBS e do IBS. 100% quer dizer alíquota zero.',
+  precoCliente:
+    'O que o cliente paga. No Simples tradicional, é o preço de venda, com a CBS e o IBS dentro. No híbrido, é o ' +
+    'preço de venda mais a CBS e o IBS da nota.',
+  margem:
+    'O que sobra do preço de venda depois do custo e, no tradicional, da CBS e do IBS, em porcentagem do preço ao ' +
+    'cliente. O restante do DAS (IRPJ, CSLL, CPP etc.) não entra: depois dele, a margem é menor. Embaixo, o alvo ' +
+    'do item.',
+} as const;
 
 /**
  * O achado da tela: o item que mais carrega CBS e IBS, e os itens com redução aplicada. Se o que mais carrega foi
@@ -300,17 +353,31 @@ interface PropsLinha {
   semReducao: boolean;
   /** O regime da tabela: diz se o preço ao cliente traz o CBS e o IBS destacados (UX-P2). */
   regime: Regime;
+  /** O id do cabeçalho da linha: o total leva até ela quando o item ficou fora das contas (UX-P7). */
+  idDaLinha: string;
+}
+
+/** O valor do lote por unidade, embaixo do total (UX-P7): o preço de venda é por unidade, e o imposto também se lê. */
+function ValorPorUnidade(props: { total: string | null | undefined; quantidade: string; unidade: string }) {
+  const { total, quantidade, unidade } = props;
+  const valor = porUnidade(total, quantidade);
+  return valor === null ? null : (
+    <span className="tabela__sub num">
+      {reaisPorUnidade(valor)} por {unidade}
+    </span>
+  );
 }
 
 function Linha(props: PropsLinha) {
-  const { item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir, semReducao, regime } = props;
+  const { item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir, semReducao, regime, idDaLinha } =
+    props;
   const margem = linha?.margemPct ?? null;
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
   const impacto = impactoDaLinha(item, linha);
   return (
     <tr className={ok ? undefined : 'tabela__linha--pendente'}>
-      <th scope="row" className="tabela__item">
+      <th scope="row" className="tabela__item" id={idDaLinha} tabIndex={-1}>
         <span className="tabela__nome">{item.descricao}</span>
         <span className="tabela__sub">
           NCM <span className="num">{ncm(item.ncm)}</span> · classificação <span className="num">{item.cClassTrib}</span>
@@ -330,9 +397,11 @@ function Linha(props: PropsLinha) {
       </td>
       <td data-rotulo="CBS" className="num">
         {reais(linha?.tributos.cbs)}
+        {ok && <ValorPorUnidade total={linha.tributos.cbs} quantidade={linha.quantidade} unidade={item.unidade} />}
       </td>
       <td data-rotulo="IBS" className="num">
         {reais(linha?.tributos.ibs)}
+        {ok && <ValorPorUnidade total={linha.tributos.ibs} quantidade={linha.quantidade} unidade={item.unidade} />}
       </td>
       <td data-rotulo="Redução" className="num">
         {porcentagem(linha?.reducaoPct)}
@@ -343,6 +412,7 @@ function Linha(props: PropsLinha) {
       </td>
       <td data-rotulo="Preço ao cliente" className="num dinheiro">
         {reais(linha?.precoCliente)}
+        {ok && <ValorPorUnidade total={linha.precoCliente} quantidade={linha.quantidade} unidade={item.unidade} />}
         {ok && (
           <span className="tabela__sub tabela__sub--texto">
             {regime === 'simples_hibrido' ? 'com CBS e IBS da nota' : 'CBS e IBS dentro'}
@@ -426,6 +496,9 @@ function Tabela(props: {
 }) {
   const { catalogo, calculo, papel } = props;
   const { totais } = calculo;
+  const prefixo = useId();
+  const idDaLinha = (item: ItemCatalogo) => `${prefixo}-${item.id}`;
+  const fora = itensForaDasContas(catalogo, calculo);
   return (
     <div className="tabela__moldura">
       <table className="tabela tabela--catalogo tabela--linhas">
@@ -437,22 +510,22 @@ function Tabela(props: {
             <th scope="col">Item</th>
             <th scope="col">Situação</th>
             <th scope="col" className="num">
-              CBS
+              CBS <Dica termo="CBS">{DICAS_DO_CATALOGO.cbs}</Dica>
             </th>
             <th scope="col" className="num">
-              IBS
+              IBS <Dica termo="IBS">{DICAS_DO_CATALOGO.ibs}</Dica>
             </th>
             <th scope="col" className="num">
-              Redução
+              Redução <Dica termo="a redução">{DICAS_DO_CATALOGO.reducao}</Dica>
             </th>
             <th scope="col" className="num">
               Preço de venda
             </th>
             <th scope="col" className="num">
-              Preço ao cliente
+              Preço ao cliente <Dica termo="o preço ao cliente">{DICAS_DO_CATALOGO.precoCliente}</Dica>
             </th>
             <th scope="col" className="num">
-              Margem
+              Margem <Dica termo="a margem">{DICAS_DO_CATALOGO.margem}</Dica>
             </th>
             <th scope="col">
               <span className="so-leitor">Ações</span>
@@ -494,6 +567,7 @@ function Tabela(props: {
                   }
                   semReducao={semReducaoNoDas(calculo.regime, item, linha)}
                   regime={calculo.regime}
+                  idDaLinha={idDaLinha(item)}
                 />
                 {pendentes.length > 0 && (
                   <tr className="tabela__sugestoes">
@@ -520,6 +594,31 @@ function Tabela(props: {
                 <span className="num">{inteiro(totais.itensCalculados)}</span> de{' '}
                 <span className="num">{inteiro(totais.itensCalculados + totais.itensComErro)}</span> itens
               </span>
+              {/* UX-P7: o total diz quais itens ficaram fora e leva até a linha de cada um. */}
+              {fora.length > 0 && (
+                <span className="tabela__sub tabela__fora">
+                  Fora das contas:{' '}
+                  {fora.map((item, i) => (
+                    <Fragment key={item.id}>
+                      {i > 0 && ', '}
+                      <button
+                        type="button"
+                        className="botao-texto"
+                        onClick={() => {
+                          const alvo = document.getElementById(idDaLinha(item));
+                          alvo?.focus();
+                          // O jsdom dos testes não tem scrollIntoView.
+                          if (alvo !== null && 'scrollIntoView' in alvo) {
+                            alvo.scrollIntoView({ block: 'center' });
+                          }
+                        }}
+                      >
+                        {item.descricao}
+                      </button>
+                    </Fragment>
+                  ))}
+                </span>
+              )}
             </th>
             <td />
             <td data-rotulo="CBS" className="num">

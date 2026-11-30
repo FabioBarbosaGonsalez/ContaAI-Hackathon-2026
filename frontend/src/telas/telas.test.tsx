@@ -13,7 +13,14 @@ import carrinhoHibrido from '../teste/fixtures/carrinho-simples_hibrido.json';
 import carrinhoTradicional from '../teste/fixtures/carrinho-simples_tradicional.json';
 import explicarCerveja from '../teste/fixtures/explicar-cerveja.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { achadoDoCatalogo, comparacaoDoCatalogo, fraseDaComparacao, impactoDaLinha } from './Catalogo.tsx';
+import {
+  achadoDoCatalogo,
+  comparacaoDoCatalogo,
+  DICAS_DO_CATALOGO,
+  fraseDaComparacao,
+  impactoDaLinha,
+  porUnidade,
+} from './Catalogo.tsx';
 import { lerPreco } from './Dialogos.tsx';
 
 beforeAll(() => {
@@ -360,7 +367,9 @@ describe('Catálogo', () => {
 
   it('a carne mostra o erro em palavras e o Corrigir na própria linha', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const linha = (await screen.findByText('Carne bovina desossada, resfriada (kg)')).closest('tr');
+    // O nome também está no total, em "Fora das contas" (UX-P7): a linha se acha pelo nome na célula do item.
+    const nome = await screen.findByText('Carne bovina desossada, resfriada (kg)', { selector: '.tabela__nome' });
+    const linha = nome.closest('tr');
     expect(linha).not.toBeNull();
     if (linha) {
       expect(within(linha).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
@@ -379,6 +388,54 @@ describe('Catálogo', () => {
     }
     const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
     expect(acoes).toEqual(['Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
+  });
+
+  it('os cabeçalhos têm a dica do termo, que abre no clique e fecha com Esc (UX-P7)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const botao = await screen.findByRole('button', { name: 'O que é CBS?' });
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(DICAS_DO_CATALOGO.cbs)).toBeNull();
+    fireEvent.click(botao);
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    const dica = document.getElementById(botao.getAttribute('aria-controls') ?? '');
+    expect(dica?.getAttribute('role')).toBe('status');
+    expect(dica?.textContent).toBe(DICAS_DO_CATALOGO.cbs);
+    fireEvent.keyDown(botao, { key: 'Escape' });
+    expect(screen.queryByText(DICAS_DO_CATALOGO.cbs)).toBeNull();
+    for (const termo of ['IBS', 'a redução', 'o preço ao cliente', 'a margem']) {
+      expect(screen.getByRole('button', { name: `O que é ${termo}?` })).toBeDefined();
+    }
+  });
+
+  it('a CBS, o IBS e o preço ao cliente também por unidade, como o preço de venda (UX-P7)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    if (!linha) {
+      throw new Error('sem linha');
+    }
+    // A cerveja no tradicional: CBS R$ 4,40, IBS R$ 0,05 e preço ao cliente R$ 379,00, a cada 100 unidades.
+    expect(within(linha).getByText('R$ 0,044 por UN')).toBeDefined();
+    expect(within(linha).getByText('R$ 0,0005 por UN')).toBeDefined();
+    expect(within(linha).getByText('R$ 3,79 por UN')).toBeDefined();
+  });
+
+  it('o total diz qual item ficou fora das contas e leva até a linha dele (UX-P7)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const total = (await screen.findByText('Total dos itens calculados')).closest('tr');
+    if (!total) {
+      throw new Error('sem total');
+    }
+    expect(total.textContent).toContain('Fora das contas:');
+    fireEvent.click(within(total).getByRole('button', { name: 'Carne bovina desossada, resfriada (kg)' }));
+    const nome = screen.getByText('Carne bovina desossada, resfriada (kg)', { selector: '.tabela__nome' });
+    expect(document.activeElement).toBe(nome.closest('th'));
+  });
+
+  it('porUnidade divide o total do lote pela quantidade, sem arredondar', () => {
+    expect(porUnidade('4.40', '100')).toBeCloseTo(0.044, 10);
+    expect(porUnidade('379.00', '100')).toBe(3.79);
+    expect(porUnidade(null, '100')).toBeNull();
+    expect(porUnidade('4.40', '0')).toBeNull();
   });
 
   it('explicar abre a lateral com a lei, a memória do motor e as premissas', async () => {
