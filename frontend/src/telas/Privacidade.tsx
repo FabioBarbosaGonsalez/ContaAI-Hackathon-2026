@@ -217,8 +217,8 @@ export function Privacidade() {
                 feitas e quanto tempo levou, sem o texto.
               </p>
               <p>
-                O servidor do ContaAI fica num provedor de nuvem, que guarda os dados em nome do ContaAI e só para isso
-                (operador, LGPD, art. 5º, VII). O nome do provedor entra aqui quando o endereço público estiver no ar.
+                O servidor do ContaAI fica na Microsoft Azure, nos Estados Unidos, que guarda os dados em nome do ContaAI e
+                só para isso (operador, LGPD, art. 5º, VII).
               </p>
               <p>Fora isso, com ninguém.</p>
             </>
