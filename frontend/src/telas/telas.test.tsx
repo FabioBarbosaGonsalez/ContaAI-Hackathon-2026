@@ -23,6 +23,7 @@ import {
 } from './Catalogo.tsx';
 import { premissaAValidar, resumoDasPremissas } from './comum.tsx';
 import { lerPreco } from './Dialogos.tsx';
+import { PRIMEIROS_PASSOS } from './Painel.tsx';
 
 beforeAll(() => {
   // O jsdom não implementa showModal/close do <dialog>; o comportamento real é conferido no Chrome.
@@ -221,6 +222,37 @@ describe('Painel', () => {
     await waitFor(() => {
       expect(gravados).toEqual([{ cnpj: '36817420000113', cClassTrib: '200003' }]);
     });
+  });
+});
+
+describe('Primeiros passos na demonstração (UX-P9)', () => {
+  it('o Painel lista os passos, marca a página já vista e conta os feitos', async () => {
+    const sessao = await montar('/painel', api(SAUDE_REAL));
+    const passos = await screen.findByRole('region', { name: 'Primeiros passos' });
+    expect(passos.textContent).toContain('0 de 3 feitos');
+    const links = within(passos).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(PRIMEIROS_PASSOS.map((p) => p.caminho));
+    act(() => {
+      sessao.orientacao.marcarVisto('/regime');
+    });
+    expect(passos.textContent).toContain('1 de 3 feitos');
+    const regime = within(passos).getByRole('link', { name: PRIMEIROS_PASSOS[1].titulo }).closest('li');
+    expect(regime?.textContent).toContain('(feito)');
+  });
+
+  it('abrir a página pelo passo conta como visto', async () => {
+    const sessao = await montar('/painel', api(SAUDE_REAL));
+    const passos = await screen.findByRole('region', { name: 'Primeiros passos' });
+    fireEvent.click(within(passos).getByRole('link', { name: PRIMEIROS_PASSOS[0].titulo }));
+    await screen.findByRole('heading', { level: 1, name: 'Catálogo' });
+    expect(sessao.orientacao.obter().vistos.has('/catalogo')).toBe(true);
+  });
+
+  it('"Dispensar" tira os passos do Painel nesta aba', async () => {
+    await montar('/painel', api(SAUDE_REAL));
+    const passos = await screen.findByRole('region', { name: 'Primeiros passos' });
+    fireEvent.click(within(passos).getByRole('button', { name: 'Dispensar' }));
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).toBeNull();
   });
 });
 

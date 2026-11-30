@@ -4,8 +4,8 @@ import { useEffect, useId, useState } from 'react';
 import { ErroApi } from '../api/problema.ts';
 import { carregarSessao, criarEspaco } from '../sessao/acoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { useConta, useEspaco, useModo } from '../sessao/ganchos.ts';
-import { BotaoDemonstracao } from './demonstracao.tsx';
+import { useConta, useEspaco, useModo, useOrientacao } from '../sessao/ganchos.ts';
+import { BotaoDemonstracao, faixaFechavel, TEXTO_DADOS_FICTICIOS } from './demonstracao.tsx';
 import { MenuDaConta } from './MenuDaConta.tsx';
 import { formatarPrazo } from './prazo.ts';
 
@@ -76,6 +76,9 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
   const agora = useAgora();
   const idDescricao = useId();
   const { criar, criando, erro } = useCriarEspaco();
+  const { faixaFechada } = useOrientacao();
+  // Com a faixa da demonstração fechada (UX-P9), a barra diz que os dados são fictícios (P10).
+  const ficticios = faixaFechada && faixaFechavel(conta) ? ` · ${TEXTO_DADOS_FICTICIOS}` : '';
 
   const sair = () => {
     sessao.espaco.esquecer();
@@ -105,6 +108,7 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
       <>
         <span className="status__texto">
           Seu espaço · vence em {formatarPrazo(espaco.espaco.expiraEm - agora)}
+          {ficticios}
         </span>
         <button type="button" className="botao-texto" onClick={sair}>
           Sair do espaço
@@ -116,6 +120,7 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
       <>
         <span className="status__texto">
           {espaco.tipo === 'expirado' ? 'Seu espaço venceu.' : 'Demonstração compartilhada'}
+          {ficticios}
         </span>
         <button
           type="button"

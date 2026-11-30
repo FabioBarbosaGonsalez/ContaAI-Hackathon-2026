@@ -719,3 +719,12 @@
     white-space: nowrap;
   }
 }
+
+/* A faixa da demonstração (UX-P9): a frase que separa o espaço de teste da conta, e o fechar, no fim da linha. */
+.aviso-demo__escolha {
+  color: var(--texto-suave);
+}
+
+.aviso-demo__fechar {
+  margin-left: auto;
+}

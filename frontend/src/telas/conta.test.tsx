@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
 import { carregarSessao } from '../sessao/acoes.ts';
+import { TEXTO_DEMONSTRACAO, TEXTO_ESPACO_OU_CONTA } from '../shell/demonstracao.tsx';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import { ROTAS, ROTAS_PUBLICAS, ROTA_DA_CONTA, ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { CONTA_DE_TESTE, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
@@ -231,6 +232,25 @@ describe('os caminhos até a conta', () => {
     cleanup();
     await montar('/painel', { saude: SAUDE_MOCK });
     expect(faixa().queryByRole('link', { name: 'Criar conta' })).toBeNull();
+  });
+
+  it('UX-P9: a faixa separa o espaço da conta e fecha; fechada, a barra diz que os dados são fictícios', async () => {
+    await montar('/painel');
+    const faixa = screen.getByText(TEXTO_DEMONSTRACAO).closest('.aviso-demo');
+    if (!(faixa instanceof HTMLElement)) {
+      throw new Error('A faixa da demonstração não apareceu.');
+    }
+    expect(within(faixa).getByText(TEXTO_ESPACO_OU_CONTA)).toBeDefined();
+    expect(barra().queryByText(/dados fictícios/u)).toBeNull();
+    fireEvent.click(within(faixa).getByRole('button', { name: 'Fechar aviso' }));
+    expect(screen.queryByText(TEXTO_DEMONSTRACAO)).toBeNull();
+    expect(barra().getByText('Demonstração compartilhada · dados fictícios')).toBeDefined();
+  });
+
+  it('UX-P9: a faixa da sessão encerrada e a da demonstração de quem tem conta não fecham', async () => {
+    await montar('/painel', { conta: CONTA_DE_TESTE, naDemo: true });
+    expect(screen.getByText(TEXTO_DEMONSTRACAO)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Fechar aviso' })).toBeNull();
   });
 
   it('sessão encerrada: a faixa oferece entrar de novo, e "Entendi" dispensa o aviso', async () => {

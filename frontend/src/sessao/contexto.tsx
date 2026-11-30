@@ -9,6 +9,7 @@ import type { GuardaDoConvite } from './convite.ts';
 import type { SessaoEspaco } from './espaco.ts';
 import type { AvisoDeMudanca } from './mudancas.ts';
 import type { SessaoModo } from './modo.ts';
+import type { SessaoOrientacao } from './orientacao.ts';
 import type { SessaoToken } from './token.ts';
 
 export interface Sessao {
@@ -23,6 +24,8 @@ export interface Sessao {
   conversa: SessaoConversa;
   /** Os dados da empresa mudaram fora da página (o chat gravou): a página pede de novo (3c-b). */
   mudancas: AvisoDeMudanca;
+  /** A faixa da demonstração fechada e os primeiros passos do Painel (UX-P9), só na memória desta aba. */
+  orientacao: SessaoOrientacao;
 }
 
 const ContextoSessao = createContext<Sessao | null>(null);

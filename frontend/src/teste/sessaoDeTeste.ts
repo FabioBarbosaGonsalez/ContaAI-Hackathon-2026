@@ -9,6 +9,7 @@ import { SessaoEspaco } from '../sessao/espaco.ts';
 import { middlewareDaSessao } from '../sessao/middleware.ts';
 import { AvisoDeMudanca } from '../sessao/mudancas.ts';
 import { SessaoModo } from '../sessao/modo.ts';
+import { SessaoOrientacao } from '../sessao/orientacao.ts';
 import { SessaoToken } from '../sessao/token.ts';
 import { VERSAO_TERMOS } from '../telas/legal.ts';
 
@@ -73,6 +74,7 @@ export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request
     convite: new GuardaDoConvite(),
     conversa: new SessaoConversa(),
     mudancas: new AvisoDeMudanca(),
+    orientacao: new SessaoOrientacao(),
     pedidos,
   };
 }
