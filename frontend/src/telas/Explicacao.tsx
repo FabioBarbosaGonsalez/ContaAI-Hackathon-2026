@@ -7,7 +7,14 @@ import { useEffect, useRef } from 'react';
 import { chamar } from '../api/cliente.ts';
 import { useCnpjDaTela, useOrigemDosDados } from '../dados/empresa.ts';
 import { porcentagem } from '../dados/formatar.ts';
-import { estadoEmPalavras, NOME_REGIME, type Explicacao as DadosExplicacao, type Regime } from '../dados/pedidos.ts';
+import {
+  calculado,
+  estadoEmPalavras,
+  NOME_REGIME,
+  PREMISSA_REDUCAO_NO_DAS,
+  type Explicacao as DadosExplicacao,
+  type Regime,
+} from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Carregando, DetalhesTecnicos, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
@@ -29,11 +36,24 @@ export interface PedidoDeExplicacao {
 
 function Conteudo({ dados }: { dados: DadosExplicacao }) {
   const memoria = Object.entries(dados.memoria ?? {});
+  // A premissa que muda a leitura do resultado sobe para o topo (C8) e sai da lista, para não aparecer duas vezes.
+  const aValidar = calculado(dados) ? dados.premissas.find((p) => p.nome === PREMISSA_REDUCAO_NO_DAS) : undefined;
   return (
     <>
       <p className="lateral__estado">
         {NOME_REGIME[dados.regime]} · {estadoEmPalavras({ ...dados, motivoEstado: null })}
       </p>
+
+      {aValidar && (
+        <section className="lateral__secao lateral__a-validar" aria-label="Premissa a validar">
+          <span className="selo-premissa">Premissa a validar</span>
+          <p>
+            <strong>Sem a redução da classificação.</strong> No {NOME_REGIME[dados.regime]}, a conta aplica a este item as
+            alíquotas efetivas do anexo do Simples, sem a redução de alíquota que a classificação dá no regime regular.
+          </p>
+          <p>{aValidar.fonte}</p>
+        </section>
+      )}
 
       <section className="lateral__secao" aria-label="Por que paga isso">
         <h3>Por que paga isso</h3>
@@ -90,7 +110,7 @@ function Conteudo({ dados }: { dados: DadosExplicacao }) {
 
       <section className="lateral__secao" aria-label="Premissas">
         <h3>Premissas</h3>
-        <ListaDePremissas premissas={dados.premissas} />
+        <ListaDePremissas premissas={dados.premissas.filter((p) => p !== aValidar)} />
       </section>
 
       <p className="lateral__aviso">{dados.aviso}</p>

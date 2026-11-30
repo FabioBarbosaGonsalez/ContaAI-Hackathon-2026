@@ -523,6 +523,30 @@ h3 {
   margin-top: 6px;
 }
 
+/* O que o cálculo supõe e ninguém validou ainda (C8): o selo de atenção, na linha do item e no topo do Explicar. */
+.selo-premissa {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--selo-atencao-borda);
+  border-radius: var(--raio-pilula);
+  background: var(--selo-atencao-fundo);
+  color: var(--selo-atencao-tinta);
+  font-size: var(--tamanho-pequeno);
+  font-weight: var(--peso-medio);
+}
+
+.lateral__a-validar {
+  padding: 12px;
+  border: 1px solid var(--selo-atencao-borda);
+  border-radius: var(--raio-controle);
+}
+
+.lateral__a-validar .selo-premissa {
+  margin-top: 0;
+}
+
 .tabela__acoes {
   white-space: nowrap;
   text-align: right;
