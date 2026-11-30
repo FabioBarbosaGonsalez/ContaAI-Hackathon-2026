@@ -53,7 +53,9 @@ A primeira subida demora: os motores são compilados pelo Maven (no computador d
 
 ## Testar na máquina de desenvolvimento
 
-Com o `deploy/.env` copiado do exemplo e só a `CONTAAI_CHAVE_TOTP` preenchida:
+O mais simples é o script da raiz, que cria o `deploy/.env` com os segredos e o HTTP local e sobe tudo: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1` no Windows, `sh iniciar.sh` no Linux e no macOS ([README](../README.md#o-jeito-mais-fácil-um-comando)).
+
+À mão, com o `deploy/.env` copiado do exemplo e a `CONTAAI_CHAVE_TOTP` e o `CONTAAI_TOKEN_DEMO` preenchidos:
 
 ```sh
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
