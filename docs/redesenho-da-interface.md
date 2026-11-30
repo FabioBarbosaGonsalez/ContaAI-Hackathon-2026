@@ -53,6 +53,9 @@ Data: 2026-11-30. Estado: **executado** (as etapas 0 a 8 foram feitas em 2026-11
 
 ## Etapas (um PR por etapa)
 
+As etapas 4 a 8 foram juntadas num PR só, com um commit por etapa, a pedido do usuário (2026-11-30): as branches
+estavam empilhadas, e a etapa 8 conserta coisas das anteriores.
+
 Toda etapa termina com: `npm run lint`, `npm run typecheck`, `npm test`, `npm run seguranca` e
 `npm run contrato:checar` verdes; telas conferidas no navegador (skill `ecc:browser-qa`) em 1440 px e 390 px; PENDENCIAS.md
 atualizado no mesmo PR.
