@@ -10,7 +10,7 @@ import { porcentagem } from '../dados/formatar.ts';
 import { estadoEmPalavras, NOME_REGIME, type Explicacao as DadosExplicacao, type Regime } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Carregando, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import { Carregando, DetalhesTecnicos, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
 
 const NOME_MEMORIA: Record<string, string> = {
   cbs: 'CBS',
@@ -55,12 +55,17 @@ function Conteudo({ dados }: { dados: DadosExplicacao }) {
             </div>
           ))
         )}
-        {dados.erros.map((e) => (
-          <p key={e.codigo}>
-            <span className="num">{e.codigo}</span> {e.titulo}
-            {e.detalhe ? `: ${e.detalhe}` : ''}
-          </p>
-        ))}
+        {dados.erros.length > 0 && (
+          // O código e o título vêm da calculadora oficial (C7): a frase do estado, acima, já diz o que houve.
+          <DetalhesTecnicos resumo="Detalhes técnicos do erro">
+            {dados.erros.map((e) => (
+              <p key={e.codigo}>
+                <span className="num">{e.codigo}</span> {e.titulo}
+                {e.detalhe ? `: ${e.detalhe}` : ''}
+              </p>
+            ))}
+          </DetalhesTecnicos>
+        )}
       </section>
 
       <section className="lateral__secao" aria-label="Memória de cálculo oficial">
@@ -68,14 +73,18 @@ function Conteudo({ dados }: { dados: DadosExplicacao }) {
         {memoria.length === 0 ? (
           <p className="texto-suave">A calculadora oficial não devolveu a memória deste item.</p>
         ) : (
-          <dl className="memoria">
-            {memoria.map(([tributo, texto]) => (
-              <div key={tributo}>
-                <dt>{NOME_MEMORIA[tributo] ?? tributo}</dt>
-                <dd>{texto}</dd>
-              </div>
-            ))}
-          </dl>
+          // O texto da calculadora, como ela o escreve (com termos dela, como "pendente/suspenso"): fica recolhido
+          // para quem confere a conta (C7).
+          <DetalhesTecnicos resumo="Ver a conta da calculadora oficial">
+            <dl className="memoria">
+              {memoria.map(([tributo, texto]) => (
+                <div key={tributo}>
+                  <dt>{NOME_MEMORIA[tributo] ?? tributo}</dt>
+                  <dd>{texto}</dd>
+                </div>
+              ))}
+            </dl>
+          </DetalhesTecnicos>
         )}
       </section>
 

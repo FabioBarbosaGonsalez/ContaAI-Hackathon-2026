@@ -37,7 +37,7 @@ from app.empresa import item_base, operacao_da_empresa
 from app.persistencia.repositorio import AlertaRegistro, EmpresaRegistro, LancamentoCusto, Repositorio, Sessao
 from app.precificacao.lote import LOTE
 
-AVISO_DEMO = "Dados fictícios de demonstração (P10): empresas, CNPJs, preços e custos não são reais."
+AVISO_DEMO = "Dados fictícios de demonstração: empresas, CNPJs, preços e custos não são reais."
 # Empresa da conta (C3-B, ADR 0017): o P10 vale só para a demonstração; aqui os dados são os que a empresa cadastrou.
 AVISO_EMPRESA_PROPRIA = (
     "Dados cadastrados pela sua empresa. Os resultados são simulações com as calculadoras oficiais: não são "

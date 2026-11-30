@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import alertas from '../teste/fixtures/alertas.json';
 import buscaCarne from '../teste/fixtures/busca-carne.json';
@@ -97,12 +98,29 @@ describe('Painel', () => {
     expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
   });
 
-  it('sem espaço nem token, o Aplicar fica desligado e diz por quê', async () => {
-    await montar('/painel', api(SAUDE_REAL));
-    const botao = await screen.findByRole('button', { name: 'Aplicar R$ 3,97' });
-    expect((botao as HTMLButtonElement).disabled).toBe(true);
+  it('sem espaço nem token, o Aplicar fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
+    const aplicados: string[] = [];
+    await montar(
+      '/painel',
+      api(SAUDE_REAL, (pedido) => {
+        if (pedido.method === 'POST') {
+          aplicados.push(new URL(pedido.url).pathname);
+        }
+        return undefined;
+      }),
+    );
+    const botao = await screen.findByRole<HTMLButtonElement>('button', { name: 'Aplicar R$ 3,97' });
+    expect(botao.disabled).toBe(false);
     expect(botao.getAttribute('aria-describedby')).not.toBeNull();
-    expect(screen.getByText('Para gravar, crie seu espaço no alto da tela.')).toBeDefined();
+    // Antes do clique, o motivo discreto; nenhum aviso em destaque.
+    expect(screen.getByText(MOTIVO_DA_DEMONSTRACAO)).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.click(botao);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
+    expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeDefined();
+    expect(aplicados.filter((c) => c.endsWith('/aplicar'))).toEqual([]);
   });
 
   it('no modo mock, a tela diz que é só leitura', async () => {
@@ -184,6 +202,12 @@ describe('Painel', () => {
     const dialogo = await screen.findByRole('dialog', { name: 'Corrigir a classificação' });
     const opcoes = await within(dialogo).findAllByRole('radio');
     expect(opcoes.map((o) => (o as HTMLInputElement).value)).toEqual(['200003', '000001']);
+    // C7: a frase é de quem vende; o código do erro da calculadora fica em "Detalhes técnicos", recolhido.
+    expect(within(dialogo).getByText(/não aceita a classificação 200035 para este produto/u)).toBeDefined();
+    const detalhes = within(dialogo).getByText('Detalhes técnicos').closest('details');
+    expect(detalhes?.open).toBe(false);
+    expect(detalhes?.textContent).toMatch(/REG-011|VSN-047/u);
+    expect(within(dialogo).getByText(/própria para este tipo de produto/u)).toBeDefined();
     fireEvent.click(within(dialogo).getByLabelText(/200003/u));
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar a classificação' }));
     await waitFor(() => {
@@ -234,6 +258,8 @@ describe('Catálogo', () => {
     fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
     const lateral = await screen.findByRole('dialog', { name: 'Cerveja de malte, lata 350 ml' });
     await within(lateral).findByRole('heading', { name: 'Memória de cálculo oficial' });
+    // C7: o texto da calculadora (com os termos dela) fica recolhido para quem confere a conta.
+    expect(within(lateral).getByText('Ver a conta da calculadora oficial').closest('details')?.open).toBe(false);
     expect(within(lateral).getByText(explicarCerveja.aviso)).toBeDefined();
     fireEvent.click(within(lateral).getByRole('button', { name: 'Fechar' }));
     expect(lateral.hasAttribute('open')).toBe(false);

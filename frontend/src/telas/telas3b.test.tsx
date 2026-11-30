@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import { CABECALHO_ESPACO, CABECALHO_TOKEN } from '../api/cliente.ts';
 import { pedidoDeRegime, type Catalogo, type Comparacao, type ReciboNota } from '../dados/pedidos.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
@@ -117,12 +118,29 @@ describe('Notas', () => {
     expect(screen.getByText('Distribuidora Serra Azul EPP (fictícia)')).toBeDefined();
   });
 
-  it('sem espaço nem token, importar fica desligado e diz por quê', async () => {
-    await montar('/notas', api(SAUDE_REAL));
-    const campo = await screen.findByLabelText('Arquivo XML da NF-e');
-    expect((campo as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' }).disabled).toBe(true);
-    expect(screen.getByText('Para gravar, crie seu espaço no alto da tela.')).toBeDefined();
+  it('sem espaço nem token, dá para escolher a nota, e importar diz por quê e oferece o espaço (C6)', async () => {
+    const enviados: string[] = [];
+    await montar(
+      '/notas',
+      api(SAUDE_REAL, (pedido) => {
+        if (pedido.method === 'POST') {
+          enviados.push(new URL(pedido.url).pathname);
+        }
+        return undefined;
+      }),
+    );
+    const campo = await screen.findByLabelText<HTMLInputElement>('Arquivo XML da NF-e');
+    expect(campo.disabled).toBe(false);
+    expect(screen.getByText(MOTIVO_DA_DEMONSTRACAO)).toBeDefined();
+    await escolherArquivo(arquivoXml('nfe-compra-2.xml', '<NFe>conteúdo da nota</NFe>'));
+    const botao = screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' });
+    expect(botao.disabled).toBe(false);
+
+    fireEvent.click(botao);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
+    expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeDefined();
+    expect(enviados).toEqual([]);
   });
 
   it('no modo mock, importar é só leitura', async () => {

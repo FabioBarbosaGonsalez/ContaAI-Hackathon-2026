@@ -134,7 +134,7 @@ async def _bases_hibrido(
         if abs(bases[n] + _tributo_hibrido(lei) - v) > TOLERANCIA_LINHA:
             raise CalculoRecusado(
                 f"A base do item {itens[n].id} no híbrido não fechou o preço da venda em "
-                f"{2 + MAX_CONFIRMACOES} avaliações do motor RR."
+                f"{2 + MAX_CONFIRMACOES} avaliações da calculadora oficial do regime regular."
             )
     return bases, final, calculos
 
@@ -187,7 +187,7 @@ def _premissas_da_comparacao(req: RegimeCompararRequisicao, pelo_motor: list[Ite
             nome="Opção pelo Simples híbrido",
             valor="semestral: em setembro, para janeiro a junho, e em março, para julho a dezembro; irretratável no "
             "semestre",
-            fonte="LC 123/2006, art. 13, §10, na redação da LC 227/2026, e Portal do Simples Nacional (ADR 0003).",
+            fonte="LC 123/2006, art. 13, §10, na redação da LC 227/2026, e Portal do Simples Nacional.",
         ),
     ]
     if any(i.impostoSeletivo for i in req.itens):
@@ -197,7 +197,8 @@ def _premissas_da_comparacao(req: RegimeCompararRequisicao, pelo_motor: list[Ite
                 valor="o IS entra no preço do híbrido, mas não no débito nem no crédito",
                 fonte="LC 214/2025, art. 410: o IS incide uma única vez, 'sendo vedado qualquer tipo de "
                 "aproveitamento de crédito do imposto com operações anteriores ou geração de créditos para operações "
-                "posteriores'. Na revenda (CST 200 do IS, ex.: 200007) o motor RR devolve IS zero.",
+                "posteriores'. Na revenda, em que não há nova incidência, a calculadora oficial do regime regular devolve o "
+                "Imposto Seletivo zerado.",
             )
         )
     icms = lista.pop()  # o ICMS fica por último, como nas outras rotas
@@ -218,13 +219,13 @@ def _simplificacoes(req: RegimeCompararRequisicao) -> list[str]:
 
 
 SIMPLIFICACOES = [
-    "O restante do DAS (IRPJ, CSLL, CPP etc.) é tratado como igual nos dois regimes; só a parcela de CBS/IBS muda "
-    "(plano, 11.2).",
+    "O restante do DAS (IRPJ, CSLL, CPP etc.) é tratado como igual nos dois regimes; só a parcela de CBS/IBS muda.",
     "Mesmo preço total ao cliente nos dois regimes: no híbrido, a base de cada linha é o valor que somado à CBS/IBS "
     "(e ao IS) dá esse preço. O arredondamento pode deixar alguns centavos de diferença.",
     "A diferença de caixa compara os tributos ao mesmo preço: tributo no DAS − (débito − crédito das compras).",
-    "Crédito das compras das unidades vendidas: o crédito por unidade informado (grupo IBSCBS da NF-e) ou, sem ele, "
-    "o motor RR sobre o custo. Supõe os débitos da compra pagos pelo fornecedor (LC 214/2025, art. 47, caput).",
+    "Crédito das compras das unidades vendidas: o crédito por unidade da nota de compra ou, sem ele, o calculado "
+    "pela calculadora oficial do regime regular sobre o custo. Supõe os débitos da compra pagos pelo fornecedor (LC 214/2025, "
+    "art. 47, caput).",
     "No Simples tradicional o crédito das compras não é aproveitado (LC 214/2025, art. 47, §9º, I).",
     "ICMS fora das contas.",
 ]
@@ -232,8 +233,8 @@ SIMPLIFICACOES = [
 
 HIPOTESE_EMPATE = (
     "Concorrente do regime regular que vende os mesmos itens pelo mesmo preço total: o custo líquido do cliente "
-    "nele é o do lado híbrido. O preço de empate de cada linha sai do ajuste afim no motor SN, arredondado ao "
-    "centavo para baixo; o custo líquido resultante pode diferir em centavos do custo no concorrente."
+    "nele é o do lado híbrido. O preço de empate de cada linha sai de uma conta linear com a calculadora oficial "
+    "do Simples, arredondado ao centavo para baixo; o custo líquido resultante pode diferir em centavos do custo no concorrente."
 )
 
 

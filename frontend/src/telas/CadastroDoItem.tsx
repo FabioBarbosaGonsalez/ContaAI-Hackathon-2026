@@ -18,12 +18,12 @@ import { chamar } from '../api/cliente.ts';
 import { ErroApi } from '../api/problema.ts';
 import { useEmpresaDaTela, useGravacao } from '../dados/empresa.ts';
 import { cnpj as formatarCnpj, ncm as formatarNcm, porcentagem, reais, reaisPorUnidade } from '../dados/formatar.ts';
-import type { Catalogo, Esquemas, ItemCatalogo } from '../dados/pedidos.ts';
+import { alcanceDaClassificacao, type Catalogo, type Esquemas, type ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
-import { Carregando, FalhaNoBloco } from './comum.tsx';
+import { AvisoDeGravar, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { lerPreco, Molde } from './Dialogos.tsx';
 import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera, type Opcao } from './formulario.tsx';
 import {
@@ -125,7 +125,7 @@ function opcaoDaClassificacao(c: Candidato['classificacoes'][number]): Opcao {
     detalhe: (
       <>
         Redução de <span className="num">{porcentagem(c.reducaoPct)}</span>
-        {c.especificaDoProduto ? ' · específica deste produto' : ' · vale para qualquer produto'}
+        {` · ${alcanceDaClassificacao(c.especificaDoProduto)}`}
       </>
     ),
   };
@@ -152,6 +152,7 @@ interface PropsFormulario {
 function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: PropsFormulario) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const exigirDigito = useExigeDigito();
   const espera = useEspera();
   const data = catalogo.cenario.operacao.data;
@@ -221,7 +222,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    if (enviando || espera.aguardando || !gravacao.pode) {
+    if (enviando || espera.aguardando || barreira.barrar()) {
       return;
     }
     const precoLido = lerPreco(preco);
@@ -504,7 +505,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
           limpar('margem');
         }}
       />
-      {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+      <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
       <p className="so-leitor" role="status">
         {enviando ? 'Cadastrando: a calculadora oficial confere a NCM e a classificação.' : ''}
       </p>
@@ -515,7 +516,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
         <button
           type="submit"
           className="botao-principal"
-          disabled={!gravacao.pode || enviando || espera.aguardando || (origem !== null && semEscolha)}
+          disabled={enviando || espera.aguardando || (origem !== null && semEscolha)}
         >
           {rotuloDoEnvio(enviando, espera.restanteMs, 'Cadastrando…', 'Cadastrar o item')}
         </button>
@@ -601,6 +602,7 @@ interface PropsArquivar {
 function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const [confirmando, setConfirmando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const [clientes, setClientes] = useState<{ cnpj: string; nome: string }[] | null>(null);
@@ -632,6 +634,8 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
         Arquivar não tem volta. Para vender o item de novo, cadastre-o outra vez: o código do fornecedor fica livre.
       </p>
       <AvisoDeFalha texto={falha} />
+      {/* O motivo discreto já está no formulário acima; aqui, só o aviso depois da tentativa. */}
+      {barreira.tentou && <AvisoDeGravar gravacao={gravacao} tentou />}
       {clientes !== null && (
         <div className="conta__secao">
           {clientes.length > 0 && (
@@ -653,7 +657,7 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
       )}
       {confirmando ? (
         <div className="conta__acoes">
-          <button type="button" className="botao-perigo" disabled={!gravacao.pode || enviando} onClick={() => void arquivar()}>
+          <button type="button" className="botao-perigo" disabled={enviando} onClick={() => void arquivar()}>
             {enviando ? 'Arquivando…' : `Arquivar ${item.descricao}`}
           </button>
           <button
@@ -674,9 +678,10 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
           <button
             type="button"
             className="botao-secundario"
-            disabled={!gravacao.pode}
             onClick={() => {
-              setConfirmando(true);
+              if (!barreira.barrar()) {
+                setConfirmando(true);
+              }
             }}
           >
             Arquivar o item…
@@ -698,6 +703,7 @@ interface PropsFormularioAlterar {
 function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }: PropsFormularioAlterar) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const exigirDigito = useExigeDigito();
   const espera = useEspera();
   const [descricao, setDescricao] = useState(item.descricao);
@@ -722,7 +728,7 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    if (enviando || espera.aguardando || !gravacao.pode) {
+    if (enviando || espera.aguardando || barreira.barrar()) {
       return;
     }
     const margemLida = lerMargem(margem);
@@ -832,7 +838,7 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
             mudar('codigo', e.target.value, setCodigo);
           }}
         />
-        {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+        <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
         <p className="campo__ajuda" role="status">
           {aviso}
         </p>
@@ -840,7 +846,7 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
           <button type="button" className="botao-secundario" onClick={aoFechar}>
             Cancelar
           </button>
-          <button type="submit" className="botao-principal" disabled={!gravacao.pode || enviando || espera.aguardando}>
+          <button type="submit" className="botao-principal" disabled={enviando || espera.aguardando}>
             {rotuloDoEnvio(enviando, espera.restanteMs, 'Salvando…', 'Salvar o item')}
           </button>
         </Acoes>

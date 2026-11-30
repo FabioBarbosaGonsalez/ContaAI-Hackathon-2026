@@ -33,7 +33,7 @@ import {
 } from '../dados/sugestoes.ts';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
-import { Bloco, Carregando, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import { AvisoDeGravar, Bloco, Carregando, FalhaNoBloco, ListaDePremissas, useBarreiraDeGravar } from './comum.tsx';
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
 import { AlterarPreco, CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
@@ -377,6 +377,15 @@ export function Catalogo() {
   const sugestoes = useSugestoes();
   const idMotivo = useId();
 
+  const barreira = useBarreiraDeGravar(gravacao);
+  const abrirCadastro = () => {
+    if (barreira.barrar()) {
+      return;
+    }
+    setSalvo(null);
+    setCadastrando(true);
+  };
+
   const depoisDeGravar = (frase: string) => {
     setSalvo(frase);
     catalogo.recarregar();
@@ -403,12 +412,8 @@ export function Catalogo() {
           <button
             type="button"
             className="botao-principal"
-            disabled={!gravacao.pode}
             aria-describedby={gravacao.pode ? undefined : idMotivo}
-            onClick={() => {
-              setSalvo(null);
-              setCadastrando(true);
-            }}
+            onClick={abrirCadastro}
           >
             Cadastrar o primeiro item
           </button>
@@ -455,18 +460,17 @@ export function Catalogo() {
             <button
               type="button"
               className="botao-principal"
-              disabled={!gravacao.pode}
               aria-describedby={gravacao.pode ? undefined : idMotivo}
-              onClick={() => {
-                setSalvo(null);
-                setCadastrando(true);
-              }}
+              onClick={abrirCadastro}
             >
               Cadastrar item
             </button>
           )}
         </div>
       </div>
+      {catalogo.dados && (
+        <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} className="catalogo__motivo" />
+      )}
       {salvo !== null && (
         <p className="conta__salvo catalogo__salvo" role="status">
           {salvo}
@@ -491,11 +495,6 @@ export function Catalogo() {
             <button type="button" className="botao-texto" onClick={sugestoes.recarregar}>
               Tentar de novo
             </button>
-          </p>
-        )}
-        {!gravacao.pode && catalogo.dados && (
-          <p id={idMotivo} className="gravar__motivo catalogo__motivo">
-            {gravacao.motivo}
           </p>
         )}
       </Bloco>

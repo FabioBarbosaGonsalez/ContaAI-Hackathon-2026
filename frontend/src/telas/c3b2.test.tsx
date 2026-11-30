@@ -6,6 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
 import type { Conta } from '../sessao/conta.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
@@ -265,12 +266,18 @@ describe('cadastrar o item pelo Catálogo', () => {
     expect(link.getAttribute('href')).toBe('/catalogo');
   });
 
-  it('no modo mock, o botão fica desligado e diz por quê', async () => {
+  it('no modo mock, o botão diz por quê e, no clique, avisa em destaque sem abrir o formulário (C6)', async () => {
     await montar('/catalogo', { conta: null, saude: SAUDE_MOCK });
     const botao = await principal().findByRole('button', { name: 'Cadastrar item' });
-    expect(botao).toHaveProperty('disabled', true);
+    expect(botao).toHaveProperty('disabled', false);
     const motivo = document.getElementById(botao.getAttribute('aria-describedby') ?? '');
     expect(motivo?.textContent).toMatch(/só leitura/u);
+    fireEvent.click(botao);
+    const aviso = await principal().findByRole('alert');
+    expect(aviso.textContent).toMatch(/só leitura/u);
+    // No modo mock não há espaço para criar.
+    expect(within(aviso).queryByRole('button', { name: 'Criar meu espaço' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -406,13 +413,16 @@ describe('"Cadastrar este item" na tela de Notas', () => {
     expect(principal().getAllByRole('button', { name: 'Cadastrar este item' })).toHaveLength(3);
   });
 
-  it('no modo mock, o botão da linha fica desligado e diz por quê', async () => {
+  it('no modo mock, o botão da linha diz por quê e, no clique, avisa sem abrir o formulário (C6)', async () => {
     await montar('/notas', { conta: null, saude: SAUDE_MOCK, rotas: { [RECIBO]: () => json(recibo1001) } });
     fireEvent.click(await principal().findByRole('button', { name: 'Ver o recibo da nota 1001' }));
     await principal().findByRole('heading', { name: 'Recibo da nota 1001' });
     const [botao] = principal().getAllByRole('button', { name: 'Cadastrar este item' });
-    expect(botao).toHaveProperty('disabled', true);
+    expect(botao).toHaveProperty('disabled', false);
     expect(principal().getAllByText(/só leitura/u).length).toBeGreaterThan(0);
+    fireEvent.click(botao as HTMLElement);
+    expect((await principal().findByRole('alert')).textContent).toMatch(/só leitura/u);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -428,8 +438,12 @@ describe('a página "Clientes empresa"', () => {
     await within(linha).findByText('Porto Alegre · RS');
     expect(within(linha).getByText(/Biscoito doce.*\(2485 UN\)/u)).toBeTruthy();
     expect(principal().getByRole('link', { name: 'Comparar no Regime' }).getAttribute('href')).toBe('/regime');
-    // Sem o token nem o espaço, a demonstração não grava.
-    expect(principal().getByRole('button', { name: 'Cadastrar cliente' })).toHaveProperty('disabled', true);
+    // Sem o token nem o espaço, a demonstração não grava: o clique diz por quê e oferece o espaço (C6).
+    fireEvent.click(principal().getByRole('button', { name: 'Cadastrar cliente' }));
+    const aviso = await principal().findByRole('alert');
+    expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
+    expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(deRota(pedidos, 'GET /catalogo')[0]?.busca.get('cnpj')).toBe(catalogoDaDemo.empresa.cnpj);
   });
 

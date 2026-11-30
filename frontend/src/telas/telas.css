@@ -321,6 +321,30 @@ h3 {
   line-height: var(--altura-pequeno);
 }
 
+/* Depois de uma tentativa de gravar (C6): o motivo em destaque, com o caminho para liberar. */
+.gravar__aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco) var(--respiro);
+  padding: var(--espaco) var(--respiro);
+  border: 1px solid var(--selo-atencao-borda);
+  border-radius: 10px;
+  background: var(--selo-atencao-fundo);
+  color: var(--selo-atencao-tinta);
+}
+
+.gravar__aviso-texto {
+  flex: 1 1 16rem;
+  font-weight: 600;
+}
+
+.gravar__nota {
+  flex-basis: 100%;
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
 .origem {
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
@@ -587,6 +611,22 @@ h3 {
   cursor: pointer;
 }
 
+/* Os códigos e textos das calculadoras, recolhidos (C7). */
+.detalhes-tecnicos summary {
+  width: max-content;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  cursor: pointer;
+}
+
+.detalhes-tecnicos__corpo {
+  margin-top: 6px;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
 /* Carregando e falha */
 
 .carregando {
@@ -637,7 +677,7 @@ h3 {
 }
 
 .catalogo__motivo {
-  margin-top: 4px;
+  margin-bottom: var(--espaco);
 }
 
 .tabela__linha--pendente .tabela__nome {

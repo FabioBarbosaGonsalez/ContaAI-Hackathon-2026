@@ -8,10 +8,10 @@ import { chamar } from '../api/cliente.ts';
 import { ErroApi } from '../api/problema.ts';
 import { useCnpjDaTela, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
-import type { Candidata, Catalogo, ErroMotor, ItemCatalogo } from '../dados/pedidos.ts';
+import { alcanceDaClassificacao, recusaEmPalavras, type Candidata, type Catalogo, type ErroMotor, type ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Carregando, FalhaNoBloco } from './comum.tsx';
+import { AvisoDeGravar, Carregando, DetalhesTecnicos, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Campo } from './formulario.tsx';
 
 export function useDialogo(aberto: boolean) {
@@ -82,7 +82,7 @@ export function OpcaoCandidata({ c, nome, atual, marcada = false }: PropsOpcaoCa
         </span>
         <span className="candidata__meta">
           Redução de <span className="num">{porcentagem(c.reducaoPct)}</span>
-          {c.especificaDoProduto ? ' · específica deste produto' : ' · vale para qualquer produto'}
+          {` · ${alcanceDaClassificacao(c.especificaDoProduto)}`}
           {atual ? ' · a classificação atual' : ''}
         </span>
       </label>
@@ -113,6 +113,7 @@ interface PropsCorrigir {
 export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: PropsCorrigir) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const nome = useId();
   const [falha, setFalha] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
@@ -123,11 +124,15 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
 
   const fechar = () => {
     setFalha(null);
+    barreira.limpar();
     aoFechar();
   };
 
   const gravar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
+    if (barreira.barrar()) {
+      return;
+    }
     const escolhida = new FormData(evento.currentTarget).get(nome);
     if (!item || typeof escolhida !== 'string') {
       setFalha('Escolha uma das classificações.');
@@ -156,13 +161,17 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       {pedido && item && (
         <form className="dialogo__corpo" onSubmit={(e) => void gravar(e)}>
           <p>
-            {item.descricao}, NCM <span className="num">{formatarNcm(item.ncm)}</span>. A calculadora oficial recusou a
-            classificação <span className="num">{item.cClassTrib}</span> ({pedido.erro.codigo}: {pedido.erro.titulo}).
+            {item.descricao}. {recusaEmPalavras(item.cClassTrib)} Escolha uma das opções abaixo.
           </p>
           <p className="texto-suave">
-            As opções são as classificações válidas para esta NCM nos dados abertos da calculadora oficial, na data
-            do cenário. A escolha é sua; confira com o contador.
+            As opções são as classificações que valem para este produto, pela lista oficial da Receita, na data do
+            cenário. A escolha é sua; confira com o contador.
           </p>
+          <DetalhesTecnicos>
+            NCM <span className="num">{formatarNcm(item.ncm)}</span> · classificação{' '}
+            <span className="num">{item.cClassTrib}</span> · erro da calculadora{' '}
+            <span className="num">{pedido.erro.codigo}</span>: {pedido.erro.titulo}
+          </DetalhesTecnicos>
           {busca.erro !== undefined ? (
             <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} />
           ) : busca.dados === undefined ? (
@@ -182,12 +191,12 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
               {falha}
             </p>
           )}
-          {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+          <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
             </button>
-            <button type="submit" className="botao-principal" disabled={!gravacao.pode || gravando || candidatas.length === 0}>
+            <button type="submit" className="botao-principal" disabled={gravando || candidatas.length === 0}>
               Gravar a classificação
             </button>
           </div>
@@ -215,6 +224,7 @@ export function lerPreco(texto: string): string | null {
 export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const cnpj = useCnpjDaTela();
   // O erro do campo fica no campo (como nos formulários da conta, ADR 0021, etapa 6); a falha da API, no quadro.
   const [erroDoCampo, setErroDoCampo] = useState<string | null>(null);
@@ -224,11 +234,15 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const fechar = () => {
     setFalha(null);
     setErroDoCampo(null);
+    barreira.limpar();
     aoFechar();
   };
 
   const gravar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
+    if (barreira.barrar()) {
+      return;
+    }
     const texto = new FormData(evento.currentTarget).get('preco');
     const valor = typeof texto === 'string' ? lerPreco(texto) : null;
     if (!item || valor === null) {
@@ -281,12 +295,12 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
               {falha}
             </p>
           )}
-          {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+          <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
             </button>
-            <button type="submit" className="botao-principal" disabled={!gravacao.pode || gravando}>
+            <button type="submit" className="botao-principal" disabled={gravando}>
               Gravar o preço
             </button>
           </div>

@@ -23,7 +23,7 @@ import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { CamposDoLocal } from './camposDaEmpresa.tsx';
-import { Bloco, Carregando, FalhaNoBloco } from './comum.tsx';
+import { AvisoDeGravar, Bloco, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Molde } from './Dialogos.tsx';
 import { AvisoDeFalha, Campo, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpjDeTerceiro, FRASE_DA_QUANTIDADE, lerQuantidade } from './regrasDoCatalogo.ts';
@@ -138,6 +138,7 @@ interface PropsFormulario {
 function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsFormulario) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const exigirDigito = useEmpresaDaTela().tipo === 'conta';
   const espera = useEspera();
   const idCompra = useId();
@@ -167,7 +168,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    if (enviando || espera.aguardando || !gravacao.pode) {
+    if (enviando || espera.aguardando || barreira.barrar()) {
       return;
     }
     const lida = lerCompra(quantidades, catalogo.itens);
@@ -345,7 +346,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
           </p>
         )}
       </fieldset>
-      {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+      <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
       <p className="campo__ajuda" role="status">
         {enviando ? 'Salvando: a calculadora oficial confere o município.' : aviso}
       </p>
@@ -353,7 +354,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
         <button type="button" className="botao-secundario" onClick={aoFechar}>
           Cancelar
         </button>
-        <button type="submit" className="botao-principal" disabled={!gravacao.pode || enviando || espera.aguardando}>
+        <button type="submit" className="botao-principal" disabled={enviando || espera.aguardando}>
           {rotuloDoEnvio(enviando, espera.restanteMs, 'Salvando…', cliente === null ? 'Cadastrar o cliente' : 'Salvar o cliente')}
         </button>
       </div>
@@ -364,6 +365,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
 function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: ClienteB2B; empresa: string; aoFechar: () => void; aoExcluido: () => void }) {
   const { api } = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const [falha, setFalha] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -388,12 +390,21 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
         {cliente.nome} sai de vez: o ContaAI não guarda histórico de clientes. A comparação do Regime deixa de mostrar a
         venda a ele.
       </p>
-      {!gravacao.pode && <p className="gravar__motivo">{gravacao.motivo}</p>}
+      <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
       <div className="dialogo__acoes">
         <button type="button" className="botao-secundario" onClick={aoFechar}>
           Cancelar
         </button>
-        <button type="button" className="botao-perigo" disabled={!gravacao.pode || enviando} onClick={() => void excluir()}>
+        <button
+          type="button"
+          className="botao-perigo"
+          disabled={enviando}
+          onClick={() => {
+            if (!barreira.barrar()) {
+              void excluir();
+            }
+          }}
+        >
           {enviando ? 'Excluindo…' : `Excluir ${cliente.nome}`}
         </button>
       </div>
@@ -482,6 +493,7 @@ function Tabela({
 export function Clientes() {
   const catalogo = useCatalogo();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const idMotivo = useId();
   const [editando, setEditando] = useState<ClienteB2B | 'novo' | null>(null);
   const [excluindo, setExcluindo] = useState<ClienteB2B | null>(null);
@@ -552,9 +564,12 @@ export function Clientes() {
             <button
               type="button"
               className="botao-principal"
-              disabled={motivo !== null}
+              disabled={semItens}
               aria-describedby={motivo === null ? undefined : idMotivo}
               onClick={() => {
+                if (barreira.barrar()) {
+                  return;
+                }
                 setSalvo(null);
                 setEditando('novo');
               }}
@@ -565,9 +580,12 @@ export function Clientes() {
         }
       >
         {corpo}
-        {dados && motivo !== null && (
+        {dados && !gravacao.pode && (
+          <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} className="catalogo__motivo" />
+        )}
+        {dados && gravacao.pode && semItens && (
           <p id={idMotivo} className="gravar__motivo catalogo__motivo">
-            {motivo}
+            {FRASE_SEM_ITENS}
           </p>
         )}
       </Bloco>

@@ -46,7 +46,7 @@ from app.regime.comparar import comparar_regimes
 
 log = logging.getLogger("contaai.agente")
 
-SEM_ESTADO = "Os alertas de margem só existem no modo real, com o estado da empresa (ADR 0008)."
+SEM_ESTADO = "Os alertas de margem só existem no modo real, com o estado da empresa."
 MAX_ALERTAS = 10
 SEM_CONTEXTO = (
     "Sem contexto da operação (data, UF, município, regime e itens confirmados) não há o que calcular. "

@@ -28,6 +28,7 @@ from typing import Any
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.classificacao.candidatos import AVISO_CANDIDATOS  # noqa: E402
 from app.contrato import (  # noqa: E402
     AVISO_LEGAL,
     Alerta,
@@ -61,6 +62,7 @@ from app.contrato import (  # noqa: E402
     Tributos,
 )
 from app.dados_demo import PASTA_DEMO, ItemCatalogo, carregar_cliente_b2b, carregar_distribuidora  # noqa: E402
+from app.empresa import FONTE_ALIQUOTAS_DEMO, FONTE_DAS_DEMO  # noqa: E402
 from app.motores.conversao import LeituraItem, ler_resposta, versoes  # noqa: E402
 from app.motores.requisicoes import AliquotasPremissa, DasPremissa, Linha, operacao_rr, operacao_sn  # noqa: E402
 from app.precificacao.lote import LOTE  # noqa: E402
@@ -283,7 +285,7 @@ def premissas(regime: Regime, com_is: bool = True) -> list[Premissa]:
         ]
     lista += [
         Premissa(
-            nome="Crédito das compras sem grupo IBSCBS na nota",
+            nome="Crédito das compras que a nota não informa",
             valor="calculado no motor RR sobre o custo",
             fonte="Hipótese de fornecedor no regime regular (plano, E3).",
         ),
@@ -456,14 +458,14 @@ def operacao_demo() -> dict[str, Any]:
             ibsEstadual=CEN.aliquotasNominais.ibsEstadual,
             ibsMunicipal=CEN.aliquotasNominais.ibsMunicipal,
             impostoSeletivoAdValorem=CEN.impostoSeletivoAdValorem.valor,
-            fonte="Cenário de demonstração (data/demo): entradas do exemplo oficial da calculadora RR",
+            fonte=FONTE_ALIQUOTAS_DEMO,
         ),
         "premissasDas": PremissasDas(
             anexo=CEN.premissasDas.anexo,
             cAtivSN=EMP.simples.cAtivSN,
             pCBSSN=CEN.premissasDas.pCBSSN,
             pIBSSN=CEN.premissasDas.pIBSSN,
-            fonte="Cenário de demonstração (data/demo): valores de exemplo do esquema do motor SN",
+            fonte=FONTE_DAS_DEMO,
         ),
     }
 
@@ -786,7 +788,7 @@ def busca_ncm(motores: Motores) -> dict[str, BuscaNcmResposta]:
                     ],
                 )
             ],
-            aviso="Candidatos para o usuário confirmar. A classificação fiscal é decisão do usuário ou do contador (P3).",
+            aviso=AVISO_CANDIDATOS,
         )
     return saida
 

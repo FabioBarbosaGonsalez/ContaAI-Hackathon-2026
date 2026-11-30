@@ -3,8 +3,8 @@
 // - O backend monta as ações a partir dos resultados das ferramentas, nunca do texto da IA. Nada é aplicado sem o
 //   clique (P3): cada cartão tem o seu botão, e o que ele grava é o que o cartão mostra.
 // - Aplicar o preço e corrigir a classificação gravam no catálogo como a tela grava (POST /catalogo/{id}/preco e
-//   /classificacao). Quem pode é quem grava (useGravacao): na demonstração sem espaço, o botão fica desligado e diz por
-//   quê.
+//   /classificacao). Quem pode é quem grava (useGravacao): na demonstração sem espaço, o clique não grava e diz por quê,
+//   com o botão de criar o espaço (C6).
 // - O contador só sugere (decisão C): no lugar de aplicar e de corrigir, "Sugerir ao dono" abre a sugestão (POST
 //   /sugestoes) com o valor da proposta e um motivo escrito com os números dela, que ele confere antes de enviar.
 // - Confirmar a classificação de um produto novo (decisão D): "Cadastrar no catálogo" abre o formulário do item (C3b)
@@ -16,11 +16,11 @@ import { chamar } from '../api/cliente.ts';
 import type { components } from '../api/esquema.gen.ts';
 import { useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
-import type { Catalogo, ItemCatalogo } from '../dados/pedidos.ts';
+import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatalogo } from '../dados/pedidos.ts';
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoItem.tsx';
-import { BotaoGravar } from './comum.tsx';
+import { AvisoDeGravar, BotaoGravar, DetalhesTecnicos, useBarreiraDeGravar } from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
 import { falhaDe } from './formulario.tsx';
 import { Sugerir, type PedidoDeSugestao } from './Sugestoes.tsx';
@@ -41,9 +41,9 @@ export function motivoDoPreco(acao: AplicarPreco): string {
   );
 }
 
-/** O motivo da sugestão de classificação, a partir do erro do motor. */
-export function motivoDaClassificacao(acao: CorrigirClassificacao): string {
-  return `A calculadora oficial recusou a classificação atual (${acao.erro.codigo}: ${acao.erro.titulo}).`;
+/** O motivo da sugestão de classificação, em palavras: o erro da calculadora fica nos detalhes técnicos do cartão. */
+export function motivoDaClassificacao(cClassTribAtual: string): string {
+  return recusaEmPalavras(cClassTribAtual);
 }
 
 function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -162,6 +162,7 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
 function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirClassificacao; item: ItemCatalogo; catalogo: Catalogo; aoSugerir: (p: PedidoDeSugestao) => void }) {
   const sessao = useSessao();
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const papel = usePapelNasSugestoes();
   const nome = useId();
   const idMotivo = useId();
@@ -175,6 +176,9 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
   };
 
   const gravar = async (formulario: HTMLFormElement) => {
+    if (barreira.barrar()) {
+      return;
+    }
     const cClassTrib = escolhida(formulario);
     if (cClassTrib === null) {
       setFalha('Escolha uma das classificações.');
@@ -200,10 +204,12 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
 
   return (
     <Cartao titulo={`Classificação · ${item.descricao}`}>
-      <p>
-        NCM <span className="num">{formatarNcm(acao.ncm)}</span>. A calculadora oficial recusou a classificação{' '}
-        <span className="num">{item.cClassTrib}</span> ({acao.erro.codigo}: {acao.erro.titulo}).
-      </p>
+      <p>{recusaEmPalavras(item.cClassTrib)} Escolha uma das opções abaixo.</p>
+      <DetalhesTecnicos>
+        NCM <span className="num">{formatarNcm(acao.ncm)}</span> · classificação{' '}
+        <span className="num">{item.cClassTrib}</span> · erro da calculadora <span className="num">{acao.erro.codigo}</span>
+        : {acao.erro.titulo}
+      </DetalhesTecnicos>
       {feito !== null ? (
         <Feito texto={feito} />
       ) : (
@@ -214,7 +220,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
             const formulario = e.currentTarget;
             if (papel === 'sugere') {
               const cClassTrib = escolhida(formulario);
-              const motivo = motivoDaClassificacao(acao);
+              const motivo = motivoDaClassificacao(item.cClassTrib);
               aoSugerir({ item, tipo: 'classificacao', doChat: cClassTrib === null ? { motivo } : { cClassTrib, motivo } });
             } else {
               void gravar(formulario);
@@ -239,16 +245,12 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
               <button
                 type="submit"
                 className="botao-secundario"
-                disabled={!gravacao.pode || gravando}
+                disabled={gravando}
                 aria-describedby={gravacao.pode ? undefined : idMotivo}
               >
                 {gravando ? 'Gravando…' : 'Gravar a classificação'}
               </button>
-              {!gravacao.pode && (
-                <p id={idMotivo} className="gravar__motivo">
-                  {gravacao.motivo}
-                </p>
-              )}
+              <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} />
             </div>
           )}
         </form>
@@ -262,6 +264,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
 
 function CartaoDaConfirmacao({ acao, aoCadastrar }: { acao: ConfirmarClassificacao; aoCadastrar: (item: ItemDoChat) => void }) {
   const gravacao = useGravacao();
+  const barreira = useBarreiraDeGravar(gravacao);
   const papel = usePapelNasSugestoes();
   const nome = useId();
   const idMotivo = useId();
@@ -277,6 +280,9 @@ function CartaoDaConfirmacao({ acao, aoCadastrar }: { acao: ConfirmarClassificac
         className="chat__acao__formulario"
         onSubmit={(e) => {
           e.preventDefault();
+          if (barreira.barrar()) {
+            return;
+          }
           const valor = new FormData(e.currentTarget).get(nome);
           const [ncm, cClassTrib] = typeof valor === 'string' ? valor.split('|') : [];
           if (ncm === undefined || cClassTrib === undefined) {
@@ -312,16 +318,11 @@ function CartaoDaConfirmacao({ acao, aoCadastrar }: { acao: ConfirmarClassificac
             <button
               type="submit"
               className="botao-secundario"
-              disabled={!gravacao.pode}
               aria-describedby={gravacao.pode ? undefined : idMotivo}
             >
               Cadastrar no catálogo…
             </button>
-            {!gravacao.pode && (
-              <p id={idMotivo} className="gravar__motivo">
-                {gravacao.motivo}
-              </p>
-            )}
+            <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} />
           </div>
         )}
       </form>
@@ -349,7 +350,7 @@ function OpcaoDoNovo({ valor, nome, c, desligada }: PropsOpcaoDoNovo) {
         </span>
         <span className="candidata__meta">
           Redução de <span className="num">{porcentagem(c.reducaoPct)}</span>
-          {c.especificaDoProduto ? ' · específica deste produto' : ' · vale para qualquer produto'}
+          {` · ${alcanceDaClassificacao(c.especificaDoProduto)}`}
         </span>
       </label>
     </div>
