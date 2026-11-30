@@ -519,10 +519,6 @@ h3 {
   max-width: 220px;
 }
 
-.tabela__corrigir {
-  margin-top: 6px;
-}
-
 /* O que o cálculo supõe e ninguém validou ainda (C8): o selo de atenção, na linha do item e no topo do Explicar. */
 .selo-premissa {
   display: inline-block;
@@ -554,6 +550,78 @@ h3 {
 
 .tabela__acoes > * + * {
   margin-left: 16px;
+}
+
+/* A dica de um termo no cabeçalho (UX-P7): o "?" ao lado do nome, e a frase num cartão logo abaixo. */
+.dica {
+  position: relative;
+  display: inline-block;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+.dica__botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  font-family: var(--fonte);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dica__botao:hover,
+.dica__botao[aria-expanded='true'] {
+  border-color: var(--texto-suave);
+  color: var(--texto);
+}
+
+.dica__texto {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: 260px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flutuante);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: var(--tamanho-pequeno);
+  font-weight: var(--peso-normal);
+  line-height: var(--altura-pequeno);
+  text-align: left;
+  white-space: normal;
+}
+
+.dica__texto[hidden] {
+  display: none;
+}
+
+/* Os itens fora das contas, no total (UX-P7): o nome de cada um leva à linha dele. */
+.tabela__fora .botao-texto {
+  font-size: inherit;
+}
+
+/* As ações da linha do Catálogo (UX-P6), uma embaixo da outra: os nomes dizem o que fazem e ficaram mais longos. */
+.tabela__acoes--empilhadas > * {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+}
+
+.tabela__acoes--empilhadas > * + * {
+  margin-top: 4px;
+  margin-left: auto;
 }
 
 .tabela--catalogo .tabela__item {
@@ -625,6 +693,33 @@ h3 {
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding-block: 8px;
+}
+
+/* As premissas recolhidas em "Como calculamos" (UX-P8): fechado, o título e o resumo de uma linha. */
+.como-calculamos > summary {
+  cursor: pointer;
+}
+
+.como-calculamos__titulo {
+  margin-right: 12px;
+  font-weight: var(--peso-medio);
+}
+
+.como-calculamos__resumo {
+  color: var(--texto-suave);
+}
+
+.como-calculamos__resumo .selo-premissa {
+  margin-top: 0;
+}
+
+.como-calculamos__corpo {
+  margin-top: 12px;
+}
+
+.premissas__selo {
+  margin-top: 0;
+  margin-left: 8px;
 }
 
 .premissas__detalhe summary {
@@ -1540,6 +1635,11 @@ h3 {
     clip-path: inset(50%);
   }
 
+  /* O cabeçalho some no celular; a dica não fica como um foco invisível. */
+  :is(.tabela--catalogo, .tabela--lista) thead .dica {
+    display: none;
+  }
+
   :is(.tabela--catalogo, .tabela--lista),
   :is(.tabela--catalogo, .tabela--lista) tbody,
   :is(.tabela--catalogo, .tabela--lista) tfoot,
@@ -1600,6 +1700,11 @@ h3 {
 
   .tabela__acoes {
     text-align: left;
+  }
+
+  .tabela__acoes--empilhadas > *,
+  .tabela__acoes--empilhadas > * + * {
+    margin-left: 0;
   }
 
   .tabela__acoes .botao-texto,
@@ -2002,4 +2107,64 @@ h3 {
 /* Uma célula curta que não quebra (a situação da empresa no Contador). */
 .tabela__sem-quebra {
   white-space: nowrap;
+}
+
+/* Os primeiros passos do Painel na demonstração (UX-P9): três passos lado a lado, com a marca do que já foi visto. */
+.painel__passos {
+  margin-bottom: var(--espaco);
+}
+
+.passos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--respiro);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passos__item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.passos__marca {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  color: var(--positivo);
+  font-size: var(--tamanho-pequeno);
+}
+
+.passos__item--feito .passos__marca {
+  border-color: var(--positivo);
+}
+
+.passos__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.passos__texto a {
+  color: var(--texto);
+  font-weight: var(--peso-medio);
+}
+
+.passos__detalhe {
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+@media (max-width: 1023px) {
+  .passos {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

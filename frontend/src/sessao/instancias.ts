@@ -10,6 +10,7 @@ import { CHAVE_ARMAZENAMENTO_ESPACO, SessaoEspaco } from './espaco.ts';
 import { middlewareDaSessao } from './middleware.ts';
 import { AvisoDeMudanca } from './mudancas.ts';
 import { SessaoModo } from './modo.ts';
+import { SessaoOrientacao } from './orientacao.ts';
 import { SessaoToken } from './token.ts';
 
 export const sessaoEspaco = new SessaoEspaco();
@@ -30,6 +31,8 @@ export const api: ClienteApi = criarCliente();
 export const sessaoConversa = new SessaoConversa();
 // O chat gravou: a página embaixo do painel pede os dados de novo (sessao/mudancas.ts).
 export const avisoDeMudanca = new AvisoDeMudanca();
+// A faixa da demonstração fechada e os primeiros passos do Painel (UX-P9): só na memória desta aba.
+export const sessaoOrientacao = new SessaoOrientacao();
 
 // O link do convite (/convite#código): o código é lido ao abrir a página e quando só o fragmento muda (o link colado
 // numa aba que já estava no convite), e sai do endereço na hora (sessao/convite.ts). A página do convite acompanha o

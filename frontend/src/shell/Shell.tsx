@@ -18,9 +18,10 @@
 //   lateral (telas/Chat.tsx). Ele fica fora da chave do conteúdo: navegar não o fecha nem apaga o rascunho, e numa
 //   página sem chat ele fecha.
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './shell.css';
 import { useEmpresaDaTela } from '../dados/empresa.ts';
+import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useContasLigadas } from '../sessao/ganchos.ts';
 import { BarreiraDeErro } from './BarreiraDeErro.tsx';
 import { AvisoDemonstracao, BotaoDemonstracao, BotaoMinhaConta } from './demonstracao.tsx';
@@ -214,6 +215,11 @@ function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
 
 export function Shell() {
   const caminho = useCaminho();
+  const sessao = useSessao();
+  // A página aberta conta como vista nos primeiros passos do Painel (UX-P9), só na memória desta aba.
+  useEffect(() => {
+    sessao.orientacao.marcarVisto(caminho);
+  }, [sessao, caminho]);
   const empresa = useEmpresaDaTela();
   const conta = useConta();
   // Só na conta: quem está vendo a demonstração vê dados fictícios, que os pedidos buscam sem o cookie.

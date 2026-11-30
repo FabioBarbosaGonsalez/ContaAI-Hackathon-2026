@@ -6,11 +6,19 @@
 
 import type { MouseEvent } from 'react';
 import { useSessao } from '../sessao/contexto.tsx';
-import { useConta, useContasLigadas, useModo } from '../sessao/ganchos.ts';
+import type { EstadoConta } from '../sessao/conta.ts';
+import { useConta, useContasLigadas, useModo, useOrientacao } from '../sessao/ganchos.ts';
 import { Link } from './navegacao.tsx';
 import { INICIO_DO_APP } from './rotas.ts';
 
 export const TEXTO_DEMONSTRACAO = 'Demonstração: a empresa, as notas e o cliente são fictícios.';
+
+/** O espaço e a conta, lado a lado na faixa (UX-P9). */
+export const TEXTO_ESPACO_OU_CONTA =
+  'Para gravar sem cadastro, crie um espaço de teste. Para usar com a sua empresa:';
+
+/** Na barra, com a faixa fechada: os dados continuam fictícios, e a tela diz isso (P10). */
+export const TEXTO_DADOS_FICTICIOS = 'dados fictícios';
 
 interface PropsBotao {
   className?: string;
@@ -54,13 +62,28 @@ export function BotaoMinhaConta({ className, aoEscolher, texto = 'Ir ao Painel' 
   );
 }
 
+/**
+ * Quem pode fechar a faixa (UX-P9): quem está sem conta, que já leu o aviso. A faixa que avisa a sessão encerrada ou
+ * a falha ao conferir a conta não fecha (traz a ação que resolve), e na demonstração de quem tem conta ela leva de
+ * volta à conta.
+ */
+export function faixaFechavel(conta: EstadoConta): boolean {
+  return conta.tipo === 'anonima' || conta.tipo === 'desligada';
+}
+
 /** A faixa sob a barra, nas páginas do app fora da conta. */
 export function AvisoDemonstracao() {
   const sessao = useSessao();
   const modo = useModo();
   const conta = useConta();
   const contasLigadas = useContasLigadas();
+  const { faixaFechada } = useOrientacao();
   if (modo.tipo !== 'pronto' || (conta.tipo === 'conectada' && !conta.naDemo)) {
+    return null;
+  }
+  // Fechada, a barra continua dizendo que os dados são fictícios (StatusSessao, P10).
+  const fechavel = faixaFechavel(conta);
+  if (fechavel && faixaFechada) {
     return null;
   }
 
@@ -94,10 +117,15 @@ export function AvisoDemonstracao() {
   } else if (conta.tipo === 'conectada') {
     complemento = <BotaoMinhaConta className="botao-texto" texto="Voltar à minha conta" />;
   } else if (contasLigadas && conta.tipo === 'anonima') {
+    // UX-P9: "Criar meu espaço" (na barra) e "Criar conta" (aqui) pareciam o mesmo chamado. A frase diz para que
+    // serve cada um: o espaço testa a gravação nos dados fictícios, sem cadastro; a conta é para a empresa de verdade.
     complemento = (
-      <Link para="/criar-conta" className="botao-texto">
-        Criar conta
-      </Link>
+      <span className="aviso-demo__acoes">
+        <span className="aviso-demo__escolha">{TEXTO_ESPACO_OU_CONTA}</span>
+        <Link para="/criar-conta" className="botao-texto">
+          Criar conta
+        </Link>
+      </span>
     );
   }
 
@@ -107,6 +135,17 @@ export function AvisoDemonstracao() {
       <div className="coluna aviso-demo__linha" role="status">
         <p>{texto}</p>
         {complemento}
+        {fechavel && (
+          <button
+            type="button"
+            className="botao-texto aviso-demo__fechar"
+            onClick={() => {
+              sessao.orientacao.fecharFaixa();
+            }}
+          >
+            Fechar aviso
+          </button>
+        )}
       </div>
     </div>
   );

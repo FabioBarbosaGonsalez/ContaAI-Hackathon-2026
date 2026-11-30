@@ -5,6 +5,7 @@ import type { EstadoConta } from './conta.ts';
 import { useSessao } from './contexto.tsx';
 import type { EstadoEspaco } from './espaco.ts';
 import type { EstadoModo } from './modo.ts';
+import type { EstadoOrientacao } from './orientacao.ts';
 
 export function useEspaco(): EstadoEspaco {
   const { espaco } = useSessao();
@@ -40,4 +41,10 @@ export function useTemToken(): boolean {
 export function useCodigoDoConvite(): string | null {
   const { convite } = useSessao();
   return useSyncExternalStore(convite.assinar, convite.obter);
+}
+
+/** A faixa da demonstração fechada, os primeiros passos dispensados e as páginas vistas nesta aba (UX-P9). */
+export function useOrientacao(): EstadoOrientacao {
+  const { orientacao } = useSessao();
+  return useSyncExternalStore(orientacao.assinar, orientacao.obter);
 }

@@ -17,7 +17,7 @@ import notasDaConta from '../teste/fixtures/c3b2-notas.json';
 import carrinhoDaDemo from '../teste/fixtures/carrinho-simples_tradicional.json';
 import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import catalogoDaEmpresaNova from '../teste/fixtures/catalogo-empresa-nova.json';
-import { CONTA_DE_TESTE, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
+import { CONTA_DE_TESTE, NO_CATALOGO, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { VERSAO_TERMOS } from './legal.ts';
 import { FRASE_ACEITE_NOVOS_TERMOS, TITULO_NOVOS_TERMOS } from './NovosTermos.tsx';
 
@@ -138,19 +138,19 @@ describe('o papel na gravação (só o dono e o membro mudam os dados da empresa
   });
 
   // O botão "Alterar" só abre o diálogo (ver o item), como na demonstração sem espaço: o envio dentro dele é que é
-  // barrado, com o motivo em destaque (C6). "Preço" vira "Sugerir preço" (3c-a): o contador sugere, não grava.
+  // barrado, com o motivo em destaque (C6). "Mudar preço" vira "Sugerir preço" (3c-a): o contador sugere, não grava.
   it('o contador abre o item, mas o envio é barrado, sugere no lugar do preço, e nada vai à API', async () => {
     const { pedidos } = await montar('/catalogo', contaCom('contador'), { catalogo: catalogoComItens });
-    const linha = (await principal().findByText('Arroz tipo 1, pacote 5 kg')).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText('Arroz tipo 1, pacote 5 kg', NO_CATALOGO)).closest('tr') as HTMLElement;
 
-    expect(within(linha).queryByRole('button', { name: 'Preço' })).toBeNull();
+    expect(within(linha).queryByRole('button', { name: 'Mudar preço' })).toBeNull();
     fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir preço' }));
     const sugerir = within(screen.getByRole('dialog', { name: 'Sugerir o preço de venda' }));
     expect(sugerir.getByRole('button', { name: 'Enviar a sugestão' })).toHaveProperty('disabled', false);
     fireEvent.click(sugerir.getByRole('button', { name: 'Cancelar' }));
 
-    fireEvent.click(within(linha).getByRole('button', { name: 'Alterar' }));
-    const item = within(screen.getByRole('dialog', { name: 'Alterar o item' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
+    const item = within(screen.getByRole('dialog', { name: 'Editar o cadastro do item' }));
     expect(item.getAllByText(MOTIVO_DO_CONTADOR).length).toBeGreaterThan(0);
     fireEvent.click(item.getByRole('button', { name: 'Salvar o item' }));
     expect((await item.findAllByRole('alert')).some((a) => a.textContent === MOTIVO_DO_CONTADOR)).toBe(true);

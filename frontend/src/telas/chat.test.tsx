@@ -179,6 +179,15 @@ async function perguntar(texto: string) {
   fireEvent.click(p.getByRole('button', { name: 'Perguntar' }));
 }
 
+/** Clica num exemplo da conversa vazia, depois que ele liga (o catálogo carregado). */
+async function clicarNoExemplo(exemplo: string) {
+  const botao = await painel().findByRole<HTMLButtonElement>('button', { name: exemplo });
+  await waitFor(() => {
+    expect(botao.disabled).toBe(false);
+  });
+  fireEvent.click(botao);
+}
+
 interface CorpoDoChat {
   mensagens: { papel: string; texto: string }[];
   contexto?: { cnpj?: string; itens: { id: string }[]; regime: string };
@@ -236,13 +245,31 @@ describe('o painel do chat (etapa 4)', () => {
     expect(p.queryByText(chatContaMargem.resposta)).toBeNull();
   });
 
-  it('fechar guarda o rascunho; o exemplo vai para o campo', async () => {
+  it('fechar guarda o rascunho', async () => {
     await montar('/painel', null);
     let p = await abrirChat();
-    fireEvent.click(await p.findByRole('button', { name: 'Por que a cerveja paga mais?' }));
-    expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Por que a cerveja paga mais?');
+    fireEvent.change(p.getByLabelText('Sua pergunta'), { target: { value: 'Por que a cerveja paga mais?' } });
     fireEvent.click(p.getByRole('button', { name: 'Fechar' }));
     p = await abrirChat();
+    expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Por que a cerveja paga mais?');
+  });
+
+  it('o exemplo pergunta no clique (UX-P5), e o campo volta vazio com a resposta', async () => {
+    const { pedidos } = await montar('/catalogo', null);
+    const p = await abrirChat();
+    await clicarNoExemplo('Quero 20% de margem no chocolate');
+    expect(await p.findByText(chatMargem.resposta)).toBeDefined();
+    const [pedido] = deRota(pedidos, 'POST /chat');
+    const corpo = pedido?.corpo as CorpoDoChat;
+    expect(corpo.mensagens).toEqual([{ papel: 'usuario', texto: 'Quero 20% de margem no chocolate' }]);
+    expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('');
+  });
+
+  it('o exemplo que falha fica no campo para tentar de novo', async () => {
+    await montar('/catalogo', null, { chat: [json(erroIa503, 503)] });
+    const p = await abrirChat();
+    await clicarNoExemplo('Por que a cerveja paga mais?');
+    expect(await p.findByText(FRASE_IA_FORA)).toBeDefined();
     expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Por que a cerveja paga mais?');
   });
 });
@@ -340,7 +367,7 @@ describe('a conversa (etapa 5)', () => {
     await p.findByText(chatMargem.resposta);
     fireEvent.click(p.getByRole('button', { name: 'Nova conversa' }));
     expect(p.queryByText(chatMargem.resposta)).toBeNull();
-    expect(p.getByText('Nenhuma pergunta ainda. Exemplos:')).toBeDefined();
+    expect(p.getByText('Nenhuma pergunta ainda. Clique num exemplo para perguntar:')).toBeDefined();
   });
 });
 

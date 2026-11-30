@@ -47,7 +47,7 @@ O `GET /notas` entrou antes, num PR de backend separado (#19, revisão no ADR 00
   - o **caixa da empresa**, com o tributo de cada regime em duas barras e as contas: débito − crédito das compras = tributo líquido, e a diferença de caixa;
   - a **venda por item**, com a origem do crédito das compras;
   - o **preço de empate** com um concorrente do regime regular;
-  - as **premissas e simplificações**, sempre visíveis. *(Revisto em 2026-11-26, a pedido do usuário, para tirar o excesso de texto: o nome e o valor de cada premissa continuam à vista, e a fonte, as simplificações e a hipótese do empate abrem com um clique. Ver a revisão no fim.)*
+  - as **premissas e simplificações**, sempre visíveis. *(Revisto em 2026-11-26, a pedido do usuário, para tirar o excesso de texto: o nome e o valor de cada premissa continuam à vista, e a fonte, as simplificações e a hipótese do empate abrem com um clique. Revisto de novo em 2026-11-30 (UX-P8): tudo fica em "Como calculamos", fechado, com o resumo e as premissas a validar à vista. Ver as revisões no fim.)*
 - **A tela não diz qual regime escolher** (plano, seção 10). O achado dá o crédito do cliente em cada regime, o custo no caixa e "Isso vale para as premissas abaixo." Um teste falha se o texto da página trouxer "opte", "recomend" ou "escolha o".
 - **Antes de 2027**, a tela explica que a comparação não existe (VSN-015) e não chama a API.
 - **Sem cliente empresa**, a tela diz que não há venda para comparar. Com dois ou mais, aparece um seletor.
@@ -115,3 +115,9 @@ O usuário pediu menos poluição visual em todo o frontend, deixando escrito s�
 **Verificação:** portão `inspect.mjs --app` com 0 FAIL e 0 WARN em 1440, 768 e 390 px no Regime, no Catálogo, no Painel, nas Notas, no Início e no Criar conta. Em 1100 px, o Regime tem um WARN `below-fold`, de tela empilhada.
 
 **Ficou como estava:** as fontes das premissas citam documentos internos (P6, ADR 0003, "plano, E3"). Elas vêm do backend e ficam atrás de "Fonte"; reescrevê-las mexe nos dados da demonstração e nos testes de referência, e fica para decidir.
+
+## Revisão de 2026-11-30: as premissas recolhidas (UX-P8 de [PENDENCIAS.md](../../PENDENCIAS.md))
+
+Abertas, as premissas ocupavam metade da tela (8 no Catálogo e no Painel, 9 no Regime). Agora ficam em "Como calculamos" (`ComoCalculamos`, em `frontend/src/telas/comum.tsx`), um `<details>` fechado dentro do bloco das premissas, no Painel, no Catálogo e no Regime. Fechado, mostra o resumo de uma linha: quantas premissas são e o nome das premissas a validar. Aberto, as premissas a validar vêm primeiro, com o selo "A validar"; no Regime, as simplificações e a hipótese do empate continuam num segundo clique, dentro dele. O aviso de simulação continua no topo de cada tela (P6). O recibo da nota, a explicação e o chat não mudaram.
+
+As premissas a validar (`premissaAValidar`), por decisão do usuário, são as hipóteses que mudam o resultado e não vêm da lei. A API não as marca, e o critério é o nome que o backend dá (`backend/app/cenarios/premissas.py`): a redução dentro do DAS, a margem sem o restante do DAS e as alíquotas informadas pelo usuário (nominais, do Imposto Seletivo e efetivas do Simples). Se o backend mudar um desses nomes, o critério precisa mudar junto; o teste `premissaAValidar` lista os nomes.

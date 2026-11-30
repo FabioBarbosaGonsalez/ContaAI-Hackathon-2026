@@ -555,9 +555,11 @@ describe('Regime', () => {
     expect(total && within(total).getByText('R$ 1.266,84')).toBeDefined();
   });
 
-  it('o nome e o valor das premissas ficam à vista; as simplificações e a hipótese do empate abrem com um clique', async () => {
+  it('as premissas, as simplificações e a hipótese do empate ficam em "Como calculamos", fechado (UX-P8)', async () => {
     await montar('/regime', api(SAUDE_REAL));
     const premissas = await screen.findByRole('region', { name: 'Premissas da comparação' });
+    const comoCalculamos = within(premissas).getByText('Como calculamos').closest('details');
+    expect(comoCalculamos?.open).toBe(false);
     for (const p of comparacao.premissas) {
       expect(within(premissas).getByText(p.nome)).toBeDefined();
       expect(within(premissas).getByText(p.valor)).toBeDefined();

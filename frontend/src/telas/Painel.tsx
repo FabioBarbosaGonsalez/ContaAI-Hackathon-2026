@@ -43,10 +43,19 @@ import {
 } from '../dados/pedidos.ts';
 import { quantasPendentes, sugestoesEmPalavras, usePapelNasSugestoes, useSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
+import { useOrientacao } from '../sessao/ganchos.ts';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
-import { ROTA_DA_EMPRESA } from '../shell/rotas.ts';
-import { Bloco, BotaoGravar, Carregando, escalaDeMargens, FalhaNoBloco, ListaDePremissas, MargemContraAlvo } from './comum.tsx';
+import { ROTA_DA_EMPRESA, type Caminho } from '../shell/rotas.ts';
+import {
+  Bloco,
+  BotaoGravar,
+  Carregando,
+  ComoCalculamos,
+  escalaDeMargens,
+  FalhaNoBloco,
+  MargemContraAlvo,
+} from './comum.tsx';
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
 import './empresa.css';
@@ -492,9 +501,79 @@ export function SugestoesPendentes() {
   );
 }
 
+/**
+ * Os primeiros passos de quem chega à demonstração (UX-P9). Cada passo é uma página do app; ela conta como feita
+ * quando foi aberta nesta aba (sessao/orientacao.ts). O Painel não entra, porque já está aberto.
+ */
+export const PRIMEIROS_PASSOS = [
+  {
+    caminho: '/catalogo',
+    titulo: 'Veja quanto de CBS e IBS cada item carrega',
+    detalhe: 'No Catálogo, “Por que esse valor?” mostra a lei e a conta da calculadora oficial.',
+  },
+  {
+    caminho: '/regime',
+    titulo: 'Compare o Simples tradicional e o híbrido',
+    detalhe: 'No Regime, quanto o cliente paga e o crédito que ele leva em cada um.',
+  },
+  {
+    caminho: '/notas',
+    titulo: 'Importe uma nota de compra de exemplo',
+    detalhe: 'Em Notas, baixe uma nota de exemplo e importe no seu espaço: a margem que cai vira alerta aqui.',
+  },
+] as const satisfies readonly { caminho: Caminho; titulo: string; detalhe: string }[];
+
+function PrimeirosPassos() {
+  const sessao = useSessao();
+  const { passosDispensados, vistos } = useOrientacao();
+  if (passosDispensados) {
+    return null;
+  }
+  const feitos = PRIMEIROS_PASSOS.filter((p) => vistos.has(p.caminho)).length;
+  return (
+    <Bloco
+      titulo="Primeiros passos"
+      className="painel__passos"
+      extra={
+        <span className="bloco__meta">
+          {inteiro(feitos)} de {inteiro(PRIMEIROS_PASSOS.length)} feitos ·{' '}
+          <button
+            type="button"
+            className="botao-texto"
+            onClick={() => {
+              sessao.orientacao.dispensarPassos();
+            }}
+          >
+            Dispensar
+          </button>
+        </span>
+      }
+    >
+      <ol className="passos">
+        {PRIMEIROS_PASSOS.map((p) => {
+          const feito = vistos.has(p.caminho);
+          return (
+            <li key={p.caminho} className={feito ? 'passos__item passos__item--feito' : 'passos__item'}>
+              <span className="passos__marca" aria-hidden="true">
+                {feito ? '✓' : ''}
+              </span>
+              <span className="passos__texto">
+                <Link para={p.caminho}>{p.titulo}</Link>
+                <span className="so-leitor">{feito ? ' (feito)' : ''}</span>
+                <span className="passos__detalhe">{p.detalhe}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </Bloco>
+  );
+}
+
 export function Painel() {
   // Na empresa da conta, o caminho às configurações (C3b). A demonstração não tem configurações.
-  const daConta = useEmpresaDaTela().tipo === 'conta';
+  const tipoDaEmpresa = useEmpresaDaTela().tipo;
+  const daConta = tipoDaEmpresa === 'conta';
   const acao = daConta ? { acao: <Link para={ROTA_DA_EMPRESA.caminho}>{ROTA_DA_EMPRESA.nome}</Link> } : {};
   const catalogo = useCatalogo();
   const calculo = useCalculo(catalogo.dados, catalogo.dados?.empresa.regimeAtual ?? null);
@@ -533,6 +612,7 @@ export function Painel() {
   return (
     <Pagina titulo="Painel" {...(subtitulo ? { subtitulo } : {})} {...acao}>
       <SugestoesPendentes />
+      {tipoDaEmpresa === 'demonstracao' && <PrimeirosPassos />}
       <ResumoDoPainel catalogo={catalogo.dados} calculo={calculo.dados} />
       <div className="grade">
         <BlocoAlerta
@@ -554,7 +634,7 @@ export function Painel() {
           <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} />
         )}
         <Bloco titulo="Premissas da simulação" className="painel__premissas">
-          {calculo.dados === undefined ? <Carregando /> : <ListaDePremissas premissas={calculo.dados.premissas} compacta />}
+          {calculo.dados === undefined ? <Carregando /> : <ComoCalculamos premissas={calculo.dados.premissas} />}
         </Bloco>
       </div>
       {catalogo.dados && (

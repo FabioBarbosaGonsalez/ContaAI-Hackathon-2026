@@ -34,7 +34,7 @@ import carrinhoDaDemo from '../teste/fixtures/carrinho-simples_tradicional.json'
 import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import carteiraMock from '../../../backend/app/mocks/contador-painel.json';
 import notasDaEmpresaNova from '../teste/fixtures/notas-empresa-nova.json';
-import { SAUDE_MOCK, SAUDE_REAL, json } from '../teste/sessaoDeTeste.ts';
+import { NO_CATALOGO, SAUDE_MOCK, SAUDE_REAL, json } from '../teste/sessaoDeTeste.ts';
 import { sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { situacaoDaEmpresa } from './Contador.tsx';
 import { FRASE_SEM_CODIGO } from './Convite.tsx';
@@ -523,7 +523,7 @@ describe('o painel do contador (etapa 8)', () => {
 describe('as sugestões do contador (etapa 9)', () => {
   it('a contadora vê as pendentes na linha do item, esperando o dono ou um membro', async () => {
     await montar('/catalogo', contaContadora as Conta);
-    const linha = (await principal().findByText(ARROZ.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(ARROZ.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     const sugestoes = linha.nextElementSibling as HTMLElement;
     expect(sugestoes.textContent).toContain('Sugestão do contador');
     expect(sugestoes.textContent).toContain(sugestaoClassificacao.motivo);
@@ -533,7 +533,7 @@ describe('as sugestões do contador (etapa 9)', () => {
 
   it('sugerir o preço confere o motivo e o preço, e envia com o CNPJ e o item', async () => {
     const { pedidos } = await montar('/catalogo', contaContadora as Conta);
-    const linha = (await principal().findByText(CHOCOLATE.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(CHOCOLATE.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir preço' }));
     const dialogo = within(screen.getByRole('dialog', { name: 'Sugerir o preço de venda' }));
     fireEvent.click(dialogo.getByRole('button', { name: 'Enviar a sugestão' }));
@@ -560,7 +560,7 @@ describe('as sugestões do contador (etapa 9)', () => {
 
   it('sugerir a classificação oferece só as válidas para a NCM e envia a escolhida', async () => {
     const { pedidos } = await montar('/catalogo', contaContadora as Conta);
-    const linha = (await principal().findByText(ARROZ.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(ARROZ.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir classificação' }));
     const dialogo = within(screen.getByRole('dialog', { name: 'Sugerir a classificação' }));
     const opcoes = await dialogo.findAllByRole('radio');
@@ -584,7 +584,7 @@ describe('as sugestões do contador (etapa 9)', () => {
 
   it('a dona aceita na linha do item: o pedido leva o CNPJ, e o catálogo e as sugestões são pedidos de novo', async () => {
     const { pedidos } = await montar('/catalogo', contaDona as Conta);
-    const linha = (await principal().findByText(CHOCOLATE.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(CHOCOLATE.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     const sugestoes = within(linha.nextElementSibling as HTMLElement);
     expect(sugestoes.getByText(/preço de venda de R\$\s4,49 por UN \(hoje R\$\s4,20\)/u)).toBeDefined();
     const catalogos = deRota(pedidos, 'GET /catalogo').length;
@@ -598,7 +598,7 @@ describe('as sugestões do contador (etapa 9)', () => {
 
   it('a dona recusa: nada muda no item', async () => {
     const { pedidos } = await montar('/catalogo', contaDona as Conta);
-    const linha = (await principal().findByText(ARROZ.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(ARROZ.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     fireEvent.click(within(linha.nextElementSibling as HTMLElement).getByRole('button', { name: 'Recusar' }));
     expect(await principal().findByText('Sugestão recusada: Arroz tipo 1, pacote 5 kg não mudou.')).toBeDefined();
     expect(deRota(pedidos, `POST /sugestoes/${sugestaoClassificacao.id}/recusar`)[0]?.corpo).toEqual({ cnpj: CNPJ });
@@ -608,7 +608,7 @@ describe('as sugestões do contador (etapa 9)', () => {
     await montar('/catalogo', contaDona as Conta, {
       rotas: { [`POST /sugestoes/${sugestaoPreco.id}/aceitar`]: () => json(erroJaDecidida, 409) },
     });
-    const linha = (await principal().findByText(CHOCOLATE.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(CHOCOLATE.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     fireEvent.click(within(linha.nextElementSibling as HTMLElement).getByRole('button', { name: 'Aceitar' }));
     expect(await principal().findByText(erroJaDecidida.detail)).toBeDefined();
   });
@@ -618,7 +618,7 @@ describe('as sugestões do contador (etapa 9)', () => {
     await montar('/catalogo', contaDona as Conta, {
       rotas: { 'GET /sugestoes': () => json({ ...sugestoesPendentes, sugestoes: [perigosa] }) },
     });
-    const linha = (await principal().findByText(CHOCOLATE.descricao)).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText(CHOCOLATE.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
     expect((linha.nextElementSibling as HTMLElement).textContent).toContain('<img src=x onerror=alert(1)>');
     expect(document.querySelector('main img, main b')).toBeNull();
   });

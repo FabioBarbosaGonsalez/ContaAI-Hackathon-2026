@@ -11,6 +11,7 @@ import {
   sessaoConversa,
   sessaoEspaco,
   sessaoModo,
+  sessaoOrientacao,
   sessaoToken,
 } from './sessao/instancias.ts';
 
@@ -33,6 +34,7 @@ createRoot(raiz).render(
         convite: guardaDoConvite,
         conversa: sessaoConversa,
         mudancas: avisoDeMudanca,
+        orientacao: sessaoOrientacao,
       }}
     />
   </StrictMode>,

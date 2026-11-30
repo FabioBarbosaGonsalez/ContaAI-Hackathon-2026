@@ -156,3 +156,10 @@ Feita em 5 etapas, validadas pelo usuário; o detalhe está no [plano v2.1](../p
 
 - **Fica para a C3:** as notas de exemplo são da Serra Azul. Na empresa própria, a API recusa a nota de outro destinatário (422), e falta decidir se a seção some fora da demonstração e do espaço.
 - **Fica com o usuário:** a leitura do QR pela câmera de um aplicativo autenticador de verdade. O balão do gerenciador de senhas foi conferido pelo usuário num Chrome comum (2026-11-27).
+
+## Revisão de 2026-11-30: orientação e entrada (UX-P9 de [PENDENCIAS.md](../../PENDENCIAS.md))
+
+- **A faixa da demonstração fecha.** Quem está sem conta tem "Fechar aviso" no fim da faixa. Fechada, a barra diz "Demonstração compartilhada · dados fictícios" (ou "Seu espaço · vence em … · dados fictícios"): os dados continuam fictícios, e a tela continua dizendo isso (P10). A faixa da sessão encerrada, a da falha ao conferir a conta e a da demonstração de quem tem conta não fecham: trazem a ação que resolve, ou a volta à conta.
+- **O espaço e a conta deixaram de parecer o mesmo chamado.** "Criar meu espaço" (na barra) e "Criar conta" (na faixa) estavam lado a lado sem dizer a diferença. A faixa agora diz "Para gravar sem cadastro, crie um espaço de teste. Para usar com a sua empresa:" antes de "Criar conta". Os nomes dos botões não mudaram.
+- **Primeiros passos no Painel da demonstração.** Três passos, cada um uma página: ver o Catálogo ("Por que esse valor?"), comparar os regimes no Regime e importar uma nota de exemplo em Notas. O passo conta como feito quando a página foi aberta nesta aba. "Dispensar" tira o bloco. Na empresa da conta, o bloco não aparece.
+- **Nada disso fica guardado.** A faixa fechada, os passos dispensados e as páginas vistas ficam só na memória da aba (`frontend/src/sessao/orientacao.ts`); recarregar a página mostra tudo de novo. A Privacidade não muda: nada vai ao `localStorage`, ao `sessionStorage` ou a cookie.

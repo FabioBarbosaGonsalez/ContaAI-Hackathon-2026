@@ -27,9 +27,11 @@ import { AvisoDeGravar, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './
 import { lerPreco, Molde } from './Dialogos.tsx';
 import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera, type Opcao } from './formulario.tsx';
 import {
+  ACAO_MUDAR_PRECO,
   CODIGO_MAXIMO,
   DESCRICAO_MAXIMA,
   FRASE_DA_MARGEM,
+  TITULO_EDITAR_CADASTRO,
   conferirCnpjDeTerceiro,
   conferirTexto,
   lerMargem,
@@ -780,7 +782,8 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
           </Dado>
           <Dado nome="Unidade">{item.unidade}</Dado>
           <Dado nome="Preço de venda">
-            <span className="num">{reais(item.precoVenda)}</span> por {item.unidade}. Muda pelo botão Preço, com o histórico.
+            <span className="num">{reais(item.precoVenda)}</span> por {item.unidade}. Muda pelo botão
+            “{ACAO_MUDAR_PRECO}”, na linha do item, com o histórico.
           </Dado>
         </dl>
         <p className="campo__ajuda">A NCM e a unidade não mudam: um item com outra NCM é outro item.</p>
@@ -866,7 +869,7 @@ interface PropsAlterar {
 
 export function AlterarItem({ item, cnpj, aoFechar, aoAlterado, aoArquivado }: PropsAlterar) {
   return (
-    <Molde aberto={item !== null} titulo="Alterar o item" aoFechar={aoFechar} largo>
+    <Molde aberto={item !== null} titulo={TITULO_EDITAR_CADASTRO} aoFechar={aoFechar} largo>
       {item && (
         <FormularioDeAlteracao
           key={item.id}

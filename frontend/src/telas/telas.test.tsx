@@ -12,9 +12,24 @@ import catalogo from '../teste/fixtures/catalogo.json';
 import carrinhoHibrido from '../teste/fixtures/carrinho-simples_hibrido.json';
 import carrinhoTradicional from '../teste/fixtures/carrinho-simples_tradicional.json';
 import explicarCerveja from '../teste/fixtures/explicar-cerveja.json';
-import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { achadoDoCatalogo, comparacaoDoCatalogo, fraseDaComparacao, impactoDaLinha } from './Catalogo.tsx';
+import { NO_CATALOGO, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
+import {
+  achadoDoCatalogo,
+  comparacaoDoCatalogo,
+  DICAS_DO_CATALOGO,
+  fraseDaComparacao,
+  impactoDaLinha,
+  porUnidade,
+} from './Catalogo.tsx';
+import {
+  Carregando,
+  ESPERA_DO_ANUNCIO_MS,
+  premissaAValidar,
+  resumoDasPremissas,
+  TEXTO_CARREGANDO,
+} from './comum.tsx';
 import { lerPreco } from './Dialogos.tsx';
+import { PRIMEIROS_PASSOS } from './Painel.tsx';
 
 beforeAll(() => {
   // O jsdom não implementa showModal/close do <dialog>; o comportamento real é conferido no Chrome.
@@ -216,6 +231,37 @@ describe('Painel', () => {
   });
 });
 
+describe('Primeiros passos na demonstração (UX-P9)', () => {
+  it('o Painel lista os passos, marca a página já vista e conta os feitos', async () => {
+    const sessao = await montar('/painel', api(SAUDE_REAL));
+    const passos = await screen.findByRole('region', { name: 'Primeiros passos' });
+    expect(passos.textContent).toContain('0 de 3 feitos');
+    const links = within(passos).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(PRIMEIROS_PASSOS.map((p) => p.caminho));
+    act(() => {
+      sessao.orientacao.marcarVisto('/regime');
+    });
+    expect(passos.textContent).toContain('1 de 3 feitos');
+    const regime = within(passos).getByRole('link', { name: PRIMEIROS_PASSOS[1].titulo }).closest('li');
+    expect(regime?.textContent).toContain('(feito)');
+  });
+
+  it('abrir a página pelo passo conta como visto', async () => {
+    const sessao = await montar('/painel', api(SAUDE_REAL));
+    const passos = await screen.findByRole('region', { name: 'Primeiros passos' });
+    fireEvent.click(within(passos).getByRole('link', { name: PRIMEIROS_PASSOS[0].titulo }));
+    await screen.findByRole('heading', { level: 1, name: 'Catálogo' });
+    expect(sessao.orientacao.obter().vistos.has('/catalogo')).toBe(true);
+  });
+
+  it('"Dispensar" tira os passos do Painel nesta aba', async () => {
+    await montar('/painel', api(SAUDE_REAL));
+    const passos = await screen.findByRole('region', { name: 'Primeiros passos' });
+    fireEvent.click(within(passos).getByRole('button', { name: 'Dispensar' }));
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).toBeNull();
+  });
+});
+
 describe('Catálogo', () => {
   it('os dois regimes são calculados nos motores; a troca só escolhe a tabela e muda o achado', async () => {
     const sessao = await montar('/catalogo', api(SAUDE_REAL));
@@ -347,7 +393,7 @@ describe('Catálogo', () => {
     if (!linha || !reducao) {
       throw new Error('sem linha ou sem premissa');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
     const lateral = await screen.findByRole('dialog', { name: 'Arroz polido não parboilizado, pacote 5 kg' });
     const topo = await within(lateral).findByRole('region', { name: 'Premissa a validar' });
     expect(within(topo).getByText(reducao.fonte)).toBeDefined();
@@ -360,21 +406,134 @@ describe('Catálogo', () => {
 
   it('a carne mostra o erro em palavras e o Corrigir na própria linha', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const linha = (await screen.findByText('Carne bovina desossada, resfriada (kg)')).closest('tr');
+    // O nome também está no total, em "Fora das contas" (UX-P7): a linha se acha pelo nome na célula do item.
+    const nome = await screen.findByText('Carne bovina desossada, resfriada (kg)', { selector: '.tabela__nome' });
+    const linha = nome.closest('tr');
     expect(linha).not.toBeNull();
     if (linha) {
       expect(within(linha).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
-      expect(within(linha).getByRole('button', { name: 'Corrigir' })).toBeDefined();
+      // UX-P6: o Corrigir é a ação principal da linha com erro, a primeira das ações, e as outras dizem o que fazem.
+      const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
+      expect(acoes).toEqual(['Corrigir', 'Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
+      expect(within(linha).getByRole('button', { name: 'Corrigir' }).className).toBe('botao-secundario');
     }
+  });
+
+  it('a linha sem erro tem as três ações, sem o Corrigir (UX-P6)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
+    if (!linha) {
+      throw new Error('sem linha');
+    }
+    const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
+    expect(acoes).toEqual(['Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
+  });
+
+  it('os cabeçalhos têm a dica do termo, que abre no clique e fecha com Esc (UX-P7)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const botao = await screen.findByRole('button', { name: 'O que é CBS?' });
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(DICAS_DO_CATALOGO.cbs)).toBeNull();
+    fireEvent.click(botao);
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    const dica = document.getElementById(botao.getAttribute('aria-controls') ?? '');
+    expect(dica?.getAttribute('role')).toBe('status');
+    expect(dica?.textContent).toBe(DICAS_DO_CATALOGO.cbs);
+    fireEvent.keyDown(botao, { key: 'Escape' });
+    expect(screen.queryByText(DICAS_DO_CATALOGO.cbs)).toBeNull();
+    for (const termo of ['IBS', 'a redução', 'o preço ao cliente', 'a margem']) {
+      expect(screen.getByRole('button', { name: `O que é ${termo}?` })).toBeDefined();
+    }
+  });
+
+  it('a CBS, o IBS e o preço ao cliente também por unidade, como o preço de venda (UX-P7)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
+    if (!linha) {
+      throw new Error('sem linha');
+    }
+    // A cerveja no tradicional: CBS R$ 4,40, IBS R$ 0,05 e preço ao cliente R$ 379,00, a cada 100 unidades.
+    expect(within(linha).getByText('R$ 0,044 por UN')).toBeDefined();
+    expect(within(linha).getByText('R$ 0,0005 por UN')).toBeDefined();
+    expect(within(linha).getByText('R$ 3,79 por UN')).toBeDefined();
+  });
+
+  it('o total diz qual item ficou fora das contas e leva até a linha dele (UX-P7)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const total = (await screen.findByText('Total dos itens calculados')).closest('tr');
+    if (!total) {
+      throw new Error('sem total');
+    }
+    expect(total.textContent).toContain('Fora das contas:');
+    fireEvent.click(within(total).getByRole('button', { name: 'Carne bovina desossada, resfriada (kg)' }));
+    const nome = screen.getByText('Carne bovina desossada, resfriada (kg)', { selector: '.tabela__nome' });
+    expect(document.activeElement).toBe(nome.closest('th'));
+  });
+
+  it('porUnidade divide o total do lote pela quantidade, sem arredondar', () => {
+    expect(porUnidade('4.40', '100')).toBeCloseTo(0.044, 10);
+    expect(porUnidade('379.00', '100')).toBe(3.79);
+    expect(porUnidade(null, '100')).toBeNull();
+    expect(porUnidade('4.40', '0')).toBeNull();
+  });
+
+  it('as premissas em "Como calculamos", fechado; as a validar no resumo e primeiro na lista (UX-P8)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const bloco = await screen.findByRole('region', { name: 'Premissas do cálculo' });
+    const detalhe = (await within(bloco).findByText('Como calculamos')).closest('details');
+    expect(detalhe?.open).toBe(false);
+    const resumo = detalhe?.querySelector('summary')?.textContent;
+    expect(resumo).toBe(
+      'Como calculamos7 premissas; 4 a validar: Alíquotas nominais de 2027, Alíquota do Imposto Seletivo, Alíquotas ' +
+        'efetivas do Simples (anexo I, atividade 01) e Redução de alíquota dentro do DAS.',
+    );
+    // Aberto, as a validar vêm primeiro, com o selo; as outras depois, na ordem da API.
+    const nomes = Array.from(detalhe?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent);
+    expect(nomes).toEqual([
+      'Alíquotas nominais de 2027A validar',
+      'Alíquota do Imposto SeletivoA validar',
+      'Alíquotas efetivas do Simples (anexo I, atividade 01)A validar',
+      'Redução de alíquota dentro do DASA validar',
+      'Crédito das compras no Simples tradicional',
+      'Crédito das compras sem valor informado',
+      'ICMS',
+    ]);
+  });
+
+  it('premissaAValidar: as hipóteses que mudam o resultado, pelo nome do backend', () => {
+    const aValidar = [
+      'Redução de alíquota dentro do DAS',
+      'Margem',
+      'Alíquota do Imposto Seletivo',
+      'Alíquotas nominais de 2027',
+      'Alíquotas nominais de 2027 (crédito das compras)',
+      'Alíquotas efetivas do Simples (anexo I, atividade 01)',
+    ];
+    const semDestaque = [
+      'Alíquotas de 2026',
+      'Alíquota do Imposto Seletivo na revenda',
+      'Crédito das compras no Simples tradicional',
+      'Crédito das compras sem valor informado',
+      'Carga atual informada',
+      'ICMS',
+    ];
+    expect(aValidar.filter((nome) => !premissaAValidar({ nome }))).toEqual([]);
+    expect(semDestaque.filter((nome) => premissaAValidar({ nome }))).toEqual([]);
+    expect(resumoDasPremissas([{ nome: 'ICMS' }]).total).toBe('1 premissa, nenhuma a validar.');
+    expect(resumoDasPremissas([{ nome: 'ICMS' }, { nome: 'Margem' }])).toEqual({
+      total: '2 premissas;',
+      aValidar: '1 a validar:',
+      nomes: 'Margem.',
+    });
   });
 
   it('explicar abre a lateral com a lei, a memória do motor e as premissas', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
     const lateral = await screen.findByRole('dialog', { name: 'Cerveja de malte, lata 350 ml' });
     await within(lateral).findByRole('heading', { name: 'Memória de cálculo oficial' });
     // C7: o texto da calculadora (com os termos dela) fica recolhido para quem confere a conta.
@@ -397,11 +556,11 @@ describe('Catálogo', () => {
       }),
       true,
     );
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Mudar preço' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
     fireEvent.change(within(dialogo).getByLabelText('Novo preço por unidade'), { target: { value: '3,99' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar o preço' }));
@@ -412,11 +571,11 @@ describe('Catálogo', () => {
 
   it('o preço inválido acusa o próprio campo, sem chamar a API (ADR 0021, etapa 6)', async () => {
     const sessao = await montar('/catalogo', api(SAUDE_REAL), true);
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Mudar preço' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
     const campo = within(dialogo).getByLabelText('Novo preço por unidade');
     fireEvent.change(campo, { target: { value: '3,999' } });
@@ -471,6 +630,25 @@ describe('barreira de erro', () => {
     await screen.findByRole('heading', { level: 1, name: 'Não foi possível mostrar esta tela' });
     expect(screen.getByRole('navigation', { name: 'Principal' })).toBeDefined();
     expect(screen.getByRole('contentinfo')).toBeDefined();
+  });
+});
+
+describe('o carregamento anunciado (UX-P10)', () => {
+  it('a região de status nasce vazia e diz "Carregando…" depois da espera; as barras são só desenho', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Carregando linhas={2} />);
+      const status = screen.getByRole('status');
+      expect(status.getAttribute('aria-busy')).toBe('true');
+      expect(status.textContent).toBe('');
+      act(() => {
+        vi.advanceTimersByTime(ESPERA_DO_ANUNCIO_MS);
+      });
+      expect(status.textContent).toBe(TEXTO_CARREGANDO);
+      expect(status.querySelectorAll('.carregando__barra[aria-hidden="true"]')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

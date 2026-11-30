@@ -29,7 +29,7 @@ test('o Catálogo calcula pelos motores e explica um item', async ({ page }) => 
   const semErros = escutarErros(page);
   await abrir(page, 'Catálogo');
   await expect(page.getByRole('heading', { name: 'CBS e IBS por item' })).toBeVisible();
-  await page.getByRole('button', { name: 'Explicar' }).first().click();
+  await page.getByRole('button', { name: 'Por que esse valor?' }).first().click();
   const explicacao = page.getByRole('dialog');
   await expect(explicacao).toBeVisible();
   // Todo número tem a memória de cálculo do motor e a lei a um clique (plano v2.0, definição de pronto).
@@ -62,7 +62,7 @@ test('as Notas listam as notas importadas e as de exemplo para baixar', async ({
 test('o painel do contador mostra a carteira', async ({ page }) => {
   const semErros = escutarErros(page);
   await abrir(page, 'Contador');
-  await expect(page.getByRole('heading', { name: 'Carteira' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Carteira', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir o Painel' }).first()).toBeVisible();
   semErros();
 });
