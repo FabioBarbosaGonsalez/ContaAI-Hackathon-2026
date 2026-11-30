@@ -62,7 +62,7 @@ test('as Notas listam as notas importadas e as de exemplo para baixar', async ({
 test('o painel do contador mostra a carteira', async ({ page }) => {
   const semErros = escutarErros(page);
   await abrir(page, 'Contador');
-  await expect(page.getByRole('heading', { name: 'Carteira' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Carteira', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir o Painel' }).first()).toBeVisible();
   semErros();
 });
