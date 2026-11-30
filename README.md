@@ -8,7 +8,24 @@ O dono de uma ME ou EPP do Simples conversa com o copiloto sobre o que vende. O 
 
 ## Como rodar
 
-### Requisitos
+### O jeito mais fácil: um comando
+
+Só precisa do [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou do Docker Engine com o Compose, no Linux) aberto. Na pasta do repositório:
+
+```bash
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
+sh iniciar.sh                                            # Linux e macOS
+```
+
+Na primeira vez, o script cria o `deploy/.env` (fica só na sua máquina, fora do git) com segredos novos, pergunta se você quer usar a IA e sobe os dois motores, a API e a tela. A primeira subida leva de 5 a 10 minutos, porque os motores são compilados. No fim, ele abre **http://localhost:8088** e mostra o token da demonstração, que a tela pede para usar o chat sem conta. É o mesmo deploy de [deploy/LEIA-ME.md](deploy/LEIA-ME.md), em HTTP só na sua máquina, sem nenhuma mudança no código.
+
+**A IA no chat.** Cada pessoa usa a **própria chave da API do Claude** ([console.anthropic.com](https://console.anthropic.com/)): o script pergunta por ela, e cada pergunta gasta crédito dessa chave. A chave do time nunca vai para o repositório. Sem chave (é só apertar Enter), o chat responde pelo roteiro da demonstração, sem IA e sem custo, e todas as contas continuam saindo dos motores oficiais. Para pôr ou trocar a chave depois: `.\iniciar.ps1 -ConfigurarIA` no Windows, `sh iniciar.sh --configurar-ia` no Linux e no macOS.
+
+Para parar: `docker compose -f deploy/compose.yml --env-file deploy/.env stop`. Para subir de novo, o mesmo script (ele mantém o `deploy/.env` e os dados).
+
+> O `docker compose up` na raiz sobe **só os dois motores**, sem a API e sem a tela: ele é para quem vai desenvolver, com os passos abaixo.
+
+### Para desenvolver: requisitos
 
 - Docker com Compose (Docker Desktop no Windows e no macOS, Docker Engine no Linux). Não é preciso instalar Java nem Maven: os motores são compilados dentro dos containers.
 - [uv](https://docs.astral.sh/uv/) para o backend; ele baixa o Python 3.12 se faltar. Também funciona com `pip`.
@@ -114,10 +131,10 @@ No Linux e no macOS, o [Makefile](Makefile) tem atalhos para os mesmos comandos:
 
 ### Deploy
 
-Os motores, a API e o proxy (Caddy, com HTTPS e a tela) numa máquina só, com Docker Compose: [deploy/LEIA-ME.md](deploy/LEIA-ME.md). Para testar na sua máquina:
+Os motores, a API e o proxy (Caddy, com HTTPS e a tela) numa máquina só, com Docker Compose: [deploy/LEIA-ME.md](deploy/LEIA-ME.md). Para testar na sua máquina, o mais simples é o script do começo ([iniciar.ps1](iniciar.ps1) ou [iniciar.sh](iniciar.sh)). À mão:
 
 ```bash
-cp deploy/.env.example deploy/.env     # e preencher CONTAAI_CHAVE_TOTP (o comando para gerar está no arquivo)
+cp deploy/.env.example deploy/.env     # e preencher CONTAAI_CHAVE_TOTP e CONTAAI_TOKEN_DEMO (os comandos estão no arquivo)
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build   # a tela em https://localhost:8443
 ```
 
