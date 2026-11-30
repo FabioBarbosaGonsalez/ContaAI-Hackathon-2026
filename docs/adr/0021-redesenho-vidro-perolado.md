@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 3; as próximas etapas entram como revisões)
+- Status: aceito e concluído (etapas 0 a 8)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -85,12 +85,118 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
 - **Ainda com termo interno:** as premissas vêm prontas da API ("calculado no motor RR sobre o custo"). Mudar esse
   texto é mudar o backend, fora deste plano; fica anotado no C5.
 
+## Etapa 4: o Catálogo e as Notas
+
+- **Linhas de vidro** (`.tabela--linhas`): no Catálogo e nas duas tabelas das Notas, cada item é uma faixa clara e
+  arredondada (o vidro forte) dentro do bloco, separada da próxima por um vão no lugar da régua. No celular, cada item
+  vira um cartão. Sem desfoque, a faixa e o bloco têm a mesma cor sólida, e o fio de cima e de baixo separa as linhas.
+  O contraste é o já medido no `tokens.test.ts` (o vidro forte sobre o ponto mais escuro do fundo).
+- **O impacto em palavras antes dos números:** a coluna "Estado" do Catálogo vira "Situação" (`impactoDaLinha`):
+  "Margem abaixo do alvo" (na cor negativa), "Margem no alvo" ou "Margem acima do alvo", e embaixo a redução
+  ("Alíquota reduzida em 60,00%", "Alíquota zerada (redução de 100%)"). O item que não foi calculado continua com o
+  motivo em palavras e o "Corrigir". A palavra "Calculado", repetida em toda linha, saiu. A classificação ganhou o nome
+  ao lado do código ("classificação 000001"). No recibo da nota, o alerta diz "Com o custo novo, a margem fica em …
+  (o alvo é …). Preço de hoje: …; o que volta ao alvo: …" (o preço sugerido é o preço-alvo com o custo novo, pelo
+  contrato).
+- **Estados vazios com o próximo passo:** o Catálogo vazio explica o que a tabela vai mostrar e oferece os dois
+  caminhos ("Cadastrar o primeiro item" e "Importar uma nota"); a lista de notas vazia diz onde importar a primeira e o
+  que acontece.
+- **Importar a nota em três passos:** escolher a nota (o XML que o fornecedor envia ou deixa baixar), importar e
+  conferir o recibo, com uma frase do que a nota faz. As classes são `importar__*` (o `.passos` já existe em
+  `conta.css`, que é carregado junto).
+- **A cópia sem termos internos:** "grupo IBSCBS" virou "a CBS e o IBS destacados" no recibo; o aviso para o leitor de
+  tela ao importar não fala mais em "motores"; a explicação lateral diz "Memória de cálculo oficial" e "A calculadora
+  oficial não devolveu a memória"; a correção da classificação diz "A calculadora oficial recusou".
+- **Ainda com termo interno:** o chat (`AcoesDoChat.tsx`) diz "O motor recusou a classificação" (etapa 6), e as
+  premissas e o motivo das linhas sem par vêm prontos da API ("motor RR", "grupo IBSCBS", "tpAmb 2"), fora deste
+  plano. "Casar" e "sem par" ficaram: são palavras comuns e o Painel (etapa 3) usa as mesmas.
+
+## Etapa 5: o Regime e o Contador
+
+- **Os dois regimes lado a lado na régua**, que vira o elemento-assinatura do estilo: cada regime num cartão de vidro
+  forte, com o preço ao cliente, a barra em pílula (40 px, cantos redondos, a mesma escala nos dois), o custo líquido
+  do cliente, o crédito que ele leva e, embaixo de um fio, o imposto da empresa no mês ("no DAS" no tradicional,
+  "líquido" no híbrido). No celular, um cartão embaixo do outro. O grupo tem o nome "Tradicional e híbrido lado a
+  lado" para o leitor de tela.
+- **A venda por item continua compacta** (sem as linhas de vidro): com o respiro das faixas, a última coluna saía da
+  largura do cartão em 1440 px.
+- **O Contador como caixa de entrada:** uma faixa de três números no topo (empresas, as que precisam do contador e os
+  alertas abertos, somados da mesma resposta do `GET /contador/painel`), as linhas de vidro e a coluna "Situação" em
+  palavras ("Em dia", "1 alerta aberto", "2 alertas abertos"), com os aplicados embaixo.
+- **A cópia sem termos internos:** "o motor do Simples não calcula a NF-e (VSN-015)" virou "a calculadora oficial do
+  Simples não calcula a nota de venda"; "não fechou no motor do Simples" virou "A calculadora oficial do Simples não
+  fechou o preço de empate".
+- **Ainda com termo interno:** o aviso da carteira vem pronto da API com "(P10)", fora deste plano.
+
+## Etapa 6: o chat, a Conta, a Empresa, os Clientes e a Organização
+
+- **O erro tem uma cara só:** o erro de um campo fica no campo (`.campo__erro`, com `aria-invalid` e o
+  `aria-describedby` apontando para a frase), e a falha de um envio fica num quadro com a borda negativa
+  (`.dialogo__falha`, igual ao `.formulario__falha` da conta). O diálogo "Alterar o preço de venda" passou a usar o
+  `Campo` de `formulario.tsx`: o preço inválido acusa o campo, e não mais a falha do diálogo. Todo campo inválido
+  (`input` e `select` dentro de `.campo`) ganha a borda negativa.
+- **O chat no vidro:** o campo da pergunta é o rodapé do painel, de borda a borda, no vidro forte com desfoque, e
+  fica no pé do painel mesmo com a conversa curta. Os cartões das ações e o aviso da IA são sólidos sobre o vidro,
+  com o fio das linhas de vidro e o canto de 12 px.
+- **O lado do cadastro** (Criar conta e cadastro da empresa) é um painel de vidro, como o bloco. A tabela de Clientes
+  ganha as linhas de vidro.
+- **A cópia sem termos internos:** "os motores" virou "as calculadoras oficiais" no chat, no cadastro e nas
+  configurações da empresa (o aviso ao salvar e a lista do que cada serviço recebe); "O motor recusou a classificação"
+  virou "A calculadora oficial recusou a classificação" nas ações do chat.
+- **Não conferido no navegador:** Conta, Empresa e Organização só abrem com uma conta conectada; ficam cobertas pelos
+  testes de unidade e conferidas na etapa 8.
+
+## Etapa 7: as páginas públicas
+
+- **O Início explica o produto numa frase e leva à demonstração:** o título em serifa uma vez e meia maior que o das
+  telas (o maior do app), a frase do produto em 24 px, o apoio (as calculadoras oficiais e a simulação de 2027) em
+  texto suave e, logo abaixo, "Explorar a demonstração" como o botão principal. "O que a demonstração mostra" sai do
+  painel lateral e vira uma fileira de quatro cartões de vidro (Painel, Catálogo, Regime e Notas), com o nome da tela
+  em serifa; duas colunas no tablet e uma no celular. A frase de cada tela não mudou.
+- **Entrar e Criar conta:** o formulário passa a ficar num painel de vidro (`.cadastro__principal--vidro`), ao lado
+  do painel de ajuda que já era de vidro. O modificador não vale para as telas do app que também usam
+  `.cadastro__principal`.
+- **Termos e Privacidade:** o texto fica num painel de vidro, a superfície de leitura; o índice continua solto à
+  esquerda.
+
+## Etapa 8: o fechamento
+
+- **O e2e contra a pilha local** (`CONTAAI_E2E_URL=http://localhost:8088`, com o contêiner `web` refeito a partir da
+  branch): 11 de 12 passam. O que falha procura "Distribuidora Serra Azul EPP (fictícia)", e o banco da pilha local
+  foi criado antes da correção D2 (ainda diz "ME"): é o estado da máquina, não o código. Numa cópia temporária do
+  teste com o nome "ME", os seis testes da demonstração passam. A linha que procurava "NCM não combina com a
+  classificação (VSN-047)" estava desatualizada desde a etapa 3 e passou a procurar o texto atual.
+- **Acessibilidade:** o axe (WCAG 2.0 A e AA, 2.1 AA e 2.2 AA) não acusa nada no Início, em Entrar, Criar conta,
+  Termos, Privacidade, Painel, Catálogo, Notas, Clientes e Contador. No Regime, acusava a moldura da venda por item,
+  que rolava de lado sem receber foco: com a barra lateral e a coluna de 1180 px, a tabela não cabia em 8 colunas
+  (753 px de conteúdo para 707 em 1440 px). A venda por item e o empate passam a ocupar a linha inteira, um embaixo
+  do outro, e o texto do empate fica em 720 px. Com `prefers-reduced-transparency: reduce`, o bloco perde o desfoque
+  e fica sólido (`#f8f9fb`); com `prefers-reduced-motion: reduce`, a transição cai a 0,01 ms. Pelo teclado, todo alvo
+  do Catálogo recebe o contorno de 2 px. O contraste segue medido no `tokens.test.ts`.
+- **Documentos:** o README cita o redesenho; os comentários de `publicas.css` e `conta.css` deixam a coluna de
+  1152 px e o `achromatic-ledger`; o plano passa a "executado". As críticas antigas da skill (`.taste-skill/app/critica-*.md`)
+  são registros do estilo de antes e ficam como estão.
+
 ## Fora deste ADR (próximas etapas do plano)
 
-- A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
+- Os textos que a API manda prontos com termos internos ("motor RR", "grupo IBSCBS", "tpAmb 2", "(P10)"): mudar é
+  mudar o backend.
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 7: `npm test` (828), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Início, Entrar, Criar conta,
+  Termos e Privacidade conferidos em 1440 e 390 px, sem rolagem horizontal.
+
+- Etapa 6: `npm test` (828), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; o chat, o diálogo do preço e
+  Clientes conferidos em 1440 e 390 px na demonstração, sem rolagem horizontal.
+
+- Etapa 5: `npm test` (827), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Regime e Contador conferidos em
+  1440 e 390 px na demonstração, sem rolagem horizontal e sem erro no console além do `GET /conta` 401.
+
+- Etapa 4: `npm test` (825), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Catálogo e Notas (com o
+  recibo aberto) conferidos em 1440 e 390 px na demonstração, sem rolagem horizontal e sem erro no console além do
+  `GET /conta` 401 de quem não entrou.
 
 - Etapa 3: `npm test` (822), `lint` e `typecheck` verdes; as seis telas do app conferidas em 1440 e 390 px, sem
   rolagem horizontal.

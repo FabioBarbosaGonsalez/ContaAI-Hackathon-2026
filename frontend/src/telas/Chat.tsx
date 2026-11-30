@@ -69,7 +69,7 @@ export const FRASE_IA_FORA =
   'A IA está fora do ar agora. Tente de novo em alguns minutos; o Painel, o Catálogo e as outras páginas continuam ' +
   'funcionando.';
 export const FRASE_SEM_CONTEXTO =
-  'Sem o catálogo, o chat só busca classificações e explica erros do motor: ele não calcula.';
+  'Sem o catálogo, o chat só busca classificações e explica erros da calculadora oficial: ele não calcula.';
 
 /** Perguntas do roteiro da demonstração (backend/tests/test_perguntas.py): servem de exemplo na conversa vazia. */
 export const EXEMPLOS_DA_DEMONSTRACAO = [
@@ -343,7 +343,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
       <div className="lateral__topo">
         <div>
           <h2 id="chat-titulo">{TITULO_DO_CHAT}</h2>
-          <p className="texto-suave">Classificação, preço, margem e alertas da empresa. Toda conta vem dos motores oficiais.</p>
+          <p className="texto-suave">Classificação, preço, margem e alertas da empresa. Toda conta vem das calculadoras oficiais.</p>
         </div>
         <div className="chat__comandos">
           {(quantas > 0 || ocupado) && (

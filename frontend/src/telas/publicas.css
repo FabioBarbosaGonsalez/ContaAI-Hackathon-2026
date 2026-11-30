@@ -1,32 +1,39 @@
 /*
  * Páginas públicas (C2, ADR 0016): a página inicial, os termos de uso e a privacidade.
  *
- * Mesmo estilo das telas (achromatic-ledger): cromo sem cor, borda de 1px, sem sombra. Grade de 12 colunas na
- * coluna de 1152px, com o vão de 12px (85px por coluna):
- *   Início: texto (7) + o que a demonstração mostra (5) = (7 × 85 + 6 × 12) + 12 + (5 × 85 + 4 × 12)
- *           = 667 + 12 + 473 = 1152.
- *   Termos e privacidade: índice (3) + texto (9) = (3 × 85 + 2 × 12) + 12 + (9 × 85 + 8 × 12)
- *           = 279 + 12 + 861 = 1152.
- * Abaixo de 900px, as colunas empilham.
+ * Mesmo estilo das telas (vidro perolado, ADR 0021): os painéis de vidro, a serifa nos títulos e o cromo sem cor.
+ * O Início é uma coluna só (a frase do produto e, embaixo, os quatro cartões das telas); Termos e Privacidade usam a
+ * grade de 12 colunas, com o índice (3) e o texto (9) num painel de vidro. Abaixo de 900px, as colunas empilham.
  */
 
 /* Início */
 
 .inicio {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--espaco);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--respiro) * 2);
 }
 
+/* O começo da página (ADR 0021, etapa 7): a frase do produto, o apoio e o caminho para a demonstração. */
 .inicio__texto {
-  grid-column: span 7;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 600px;
+  max-width: 720px;
   font-size: var(--tamanho-secao);
   line-height: var(--altura-secao);
+}
+
+.inicio__lide {
+  font-size: 24px;
+  line-height: 34px;
+}
+
+.inicio__apoio {
+  color: var(--texto-suave);
+  font-size: var(--tamanho-corpo);
+  line-height: var(--altura-corpo);
+  max-width: 62ch;
 }
 
 .inicio__acoes {
@@ -45,28 +52,44 @@
   line-height: var(--altura-corpo);
 }
 
+/* O que a demonstração mostra: uma fileira de cartões de vidro, um por tela. */
 .inicio__telas {
-  grid-column: span 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco);
+}
+
+.inicio__telas h2 {
+  font-size: var(--tamanho-secao);
+  line-height: var(--altura-secao);
 }
 
 .inicio__lista {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espaco);
   margin: 0;
 }
 
 .inicio__item {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: var(--espaco);
-  padding-block: 10px;
-}
-
-.inicio__item + .inicio__item {
-  border-top: 1px solid var(--regua);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 .inicio__item dt {
+  font-family: var(--fonte-titulo);
+  font-size: var(--tamanho-secao);
+  line-height: var(--altura-secao);
   font-weight: var(--peso-medio);
 }
 
@@ -77,14 +100,39 @@
 
 .inicio__telas > p {
   color: var(--texto-suave);
+  max-width: 72ch;
 }
 
-/* O h1 da página inicial: o maior título do app, ainda dentro dos 32px das telas (app-screens §13). */
+@media (max-width: 1023px) {
+  .inicio__lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .inicio__lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inicio__lide {
+    font-size: var(--tamanho-secao);
+    line-height: var(--altura-secao);
+  }
+}
+
+/* O h1 da página inicial: o maior título do app, em serifa, uma vez e meia o das telas. */
 .conteudo:has(.inicio) .pagina__cabecalho h1 {
-  max-width: 600px;
-  font-size: var(--tamanho-kpi);
-  line-height: var(--altura-kpi);
+  max-width: 720px;
+  font-size: calc(var(--tamanho-titulo) * 1.5);
+  line-height: calc(var(--altura-titulo) * 1.4);
   letter-spacing: -0.02em;
+}
+
+@media (max-width: 640px) {
+  .conteudo:has(.inicio) .pagina__cabecalho h1 {
+    font-size: var(--tamanho-titulo);
+    line-height: var(--altura-titulo);
+  }
 }
 
 /* Termos e privacidade */
@@ -130,12 +178,42 @@
   color: var(--texto);
 }
 
+/* O texto legal num painel de vidro, a superfície de leitura (ADR 0021, etapa 7). */
 .legal__corpo {
   grid-column: span 9;
   display: flex;
   flex-direction: column;
   gap: var(--respiro);
   min-width: 0;
+  padding: calc(var(--respiro) * 1.5);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
+}
+
+/* Entrar e Criar conta: o formulário num painel de vidro, ao lado do painel de ajuda. */
+.cadastro__principal--vidro {
+  padding: var(--respiro);
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
+}
+
+@media (max-width: 640px) {
+  .legal__corpo,
+  .cadastro__principal--vidro {
+    padding: 16px;
+  }
 }
 
 .legal__texto {
@@ -262,10 +340,5 @@
     justify-content: center;
     width: 100%;
     min-height: 44px;
-  }
-
-  .inicio__item {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
 }

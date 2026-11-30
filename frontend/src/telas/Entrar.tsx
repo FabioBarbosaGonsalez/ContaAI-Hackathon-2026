@@ -344,7 +344,7 @@ export function Entrar() {
           recuperação novo ou os 10 códigos da ativação ainda vão aparecer. */}
       <PortaDaConta exige="visitante" fluxoAberto={passo.tipo !== 'credenciais'}>
         <div className="cadastro entrada">
-          <div className="cadastro__principal">
+          <div className="cadastro__principal cadastro__principal--vidro">
             {passo.tipo === 'credenciais' && (
               <Credenciais
                 emailInicial={passo.email}

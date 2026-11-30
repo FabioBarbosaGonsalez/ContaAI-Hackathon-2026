@@ -1,6 +1,7 @@
 # Plano: redesenho da interface do ContaAI
 
-Data: 2026-11-30. Estado: **aprovado** (o usuário pediu a execução em 2026-11-30). As decisões e o andamento estão no
+Data: 2026-11-30. Estado: **executado** (as etapas 0 a 8 foram feitas em 2026-11-30, uma branch por etapa). A seção
+"Situação de hoje" descreve a tela de antes do redesenho. As decisões e o andamento estão no
 [ADR 0021](adr/0021-redesenho-vidro-perolado.md) e no [PENDENCIAS.md](../PENDENCIAS.md) (item C5).
 
 ## Objetivo
@@ -51,6 +52,9 @@ Data: 2026-11-30. Estado: **aprovado** (o usuário pediu a execução em 2026-11
    o número". Se a resposta for outra, reordeno.
 
 ## Etapas (um PR por etapa)
+
+As etapas 4 a 8 foram juntadas num PR só, com um commit por etapa, a pedido do usuário (2026-11-30): as branches
+estavam empilhadas, e a etapa 8 conserta coisas das anteriores.
 
 Toda etapa termina com: `npm run lint`, `npm run typecheck`, `npm test`, `npm run seguranca` e
 `npm run contrato:checar` verdes; telas conferidas no navegador (skill `ecc:browser-qa`) em 1440 px e 390 px; PENDENCIAS.md

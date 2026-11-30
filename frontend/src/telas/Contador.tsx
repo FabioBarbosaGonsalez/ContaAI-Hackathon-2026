@@ -11,7 +11,7 @@
 //   empresa, e ver as dos clientes (Shell.tsx não mostra a primeira vez aqui).
 // - Nomes, CNPJs e organizações vêm da API e vão como texto (o React escapa).
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { chamar } from '../api/cliente.ts';
 import { CNPJ_DEMONSTRACAO, NOME_DO_PAPEL, useOrigemDosDados } from '../dados/empresa.ts';
 import { cnpj, dataDoDocumento, inteiro, noMeioDaFrase, porcentagem } from '../dados/formatar.ts';
@@ -39,6 +39,46 @@ export function fraseDoAlerta(linha: Linha): string {
   return `A margem de ${noMeioDaFrase(a.descricaoItem)} caiu de ${porcentagem(a.margemAntesPct)} para ${porcentagem(
     a.margemDepoisPct,
   )}.`;
+}
+
+/** A situação da empresa em palavras, antes do número (ADR 0021, etapa 5): quantos alertas esperam pelo contador. */
+export function situacaoDaEmpresa(linha: Pick<Linha, 'alertasAbertos'>): string {
+  const n = linha.alertasAbertos;
+  if (n === 0) {
+    return 'Em dia';
+  }
+  return n === 1 ? '1 alerta aberto' : `${inteiro(n)} alertas abertos`;
+}
+
+/** A faixa do topo da caixa de entrada: as empresas, as que precisam do contador e os alertas abertos. */
+function ResumoDaCarteira({ empresas }: { empresas: Linha[] }) {
+  const idTitulo = useId();
+  const comAlerta = empresas.filter((e) => e.alertasAbertos > 0).length;
+  const abertos = empresas.reduce((soma, e) => soma + e.alertasAbertos, 0);
+  return (
+    <section className="resumo" aria-labelledby={idTitulo}>
+      <h2 id={idTitulo} className="so-leitor">
+        Resumo da carteira
+      </h2>
+      <dl className="resumo__faixa resumo__faixa--tres">
+        <div className="resumo__celula">
+          <dt>Empresas</dt>
+          <dd className="num resumo__valor">{inteiro(empresas.length)}</dd>
+          <dd className="resumo__nota">na carteira</dd>
+        </div>
+        <div className="resumo__celula">
+          <dt>Precisam de você</dt>
+          <dd className={`num resumo__valor${comAlerta > 0 ? ' negativo' : ''}`}>{inteiro(comAlerta)}</dd>
+          <dd className="resumo__nota">{comAlerta === 0 ? 'todas em dia' : 'com alerta de margem aberto'}</dd>
+        </div>
+        <div className="resumo__celula">
+          <dt>Alertas abertos</dt>
+          <dd className="num resumo__valor">{inteiro(abertos)}</dd>
+          <dd className="resumo__nota">somando as empresas</dd>
+        </div>
+      </dl>
+    </section>
+  );
 }
 
 /**
@@ -100,7 +140,7 @@ export function Contador() {
   } else if (carteira.dados.empresas.length === 0) {
     corpo = (
       <div className="vazio">
-        <p>Nenhuma empresa na carteira ainda.</p>
+        <p className="vazio__titulo">Nenhuma empresa na carteira ainda.</p>
         <p className="texto-suave">
           A empresa de um cliente aparece aqui quando o dono dela convida você como contador, em Pessoas da organização,
           e você aceita o convite.
@@ -110,15 +150,13 @@ export function Contador() {
   } else {
     corpo = (
       <div className="tabela__moldura">
-        <table className="tabela tabela--lista">
+        <table className="tabela tabela--lista tabela--linhas">
           <caption className="so-leitor">Empresas da carteira, a que tem mais alertas abertos primeiro</caption>
           <thead>
             <tr>
               <th scope="col">Empresa</th>
               {conta !== null && <th scope="col">Organização</th>}
-              <th scope="col" className="num">
-                Alertas abertos
-              </th>
+              <th scope="col">Situação</th>
               <th scope="col">Alerta mais recente</th>
               <th scope="col">Última nota</th>
               <th scope="col">
@@ -147,9 +185,14 @@ export function Contador() {
                       )}
                     </td>
                   )}
-                  <td data-rotulo="Alertas abertos" className={`num${linha.alertasAbertos > 0 ? ' negativo' : ''}`}>
-                    {inteiro(linha.alertasAbertos)}
-                    <span className="tabela__sub num">{inteiro(linha.alertasAplicados)} aplicados</span>
+                  <td data-rotulo="Situação" className="tabela__sem-quebra">
+                    <span className={`tabela__impacto${linha.alertasAbertos > 0 ? ' negativo' : ''}`}>
+                      {situacaoDaEmpresa(linha)}
+                    </span>
+                    <span className="tabela__sub">
+                      <span className="num">{inteiro(linha.alertasAplicados)}</span>{' '}
+                      {linha.alertasAplicados === 1 ? 'aplicado' : 'aplicados'}
+                    </span>
                   </td>
                   <td data-rotulo="Alerta mais recente">{fraseDoAlerta(linha)}</td>
                   <td data-rotulo="Última nota" className="num">
@@ -183,6 +226,9 @@ export function Contador() {
   return (
     <Pagina titulo="Contador" {...(carteira.dados ? { subtitulo: carteira.dados.aviso } : {})}>
       <AvisoDeFalha texto={erro} />
+      {carteira.dados !== undefined && carteira.dados.empresas.length > 0 && (
+        <ResumoDaCarteira empresas={carteira.dados.empresas} />
+      )}
       <Bloco
         titulo="Carteira"
         extra={

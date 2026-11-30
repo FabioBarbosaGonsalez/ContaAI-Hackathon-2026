@@ -147,6 +147,8 @@ describe('cadastrar o item pelo Catálogo', () => {
   it('o catálogo vazio da conta oferece o cadastro; enviar sem nada acusa os campos e não chama a API', async () => {
     const { pedidos } = await montar('/catalogo');
     await principal().findByText('Nenhum item no catálogo ainda.');
+    // O outro caminho do estado vazio: importar uma nota, cujos itens viram cadastro (ADR 0021, etapa 4).
+    expect(principal().getByRole('link', { name: 'Importar uma nota' }).getAttribute('href')).toBe('/notas');
     fireEvent.click(principal().getByRole('button', { name: 'Cadastrar o primeiro item' }));
     const d = dialogo('Cadastrar item');
     fireEvent.click(d.getByRole('button', { name: 'Cadastrar o item' }));

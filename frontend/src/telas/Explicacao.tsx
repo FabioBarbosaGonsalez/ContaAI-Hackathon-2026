@@ -63,10 +63,10 @@ function Conteudo({ dados }: { dados: DadosExplicacao }) {
         ))}
       </section>
 
-      <section className="lateral__secao" aria-label="Memória de cálculo do motor">
-        <h3>Memória de cálculo do motor</h3>
+      <section className="lateral__secao" aria-label="Memória de cálculo oficial">
+        <h3>Memória de cálculo oficial</h3>
         {memoria.length === 0 ? (
-          <p className="texto-suave">O motor não devolveu memória para este item.</p>
+          <p className="texto-suave">A calculadora oficial não devolveu a memória deste item.</p>
         ) : (
           <dl className="memoria">
             {memoria.map(([tributo, texto]) => (

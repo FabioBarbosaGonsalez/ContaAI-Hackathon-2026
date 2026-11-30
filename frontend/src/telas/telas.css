@@ -389,6 +389,22 @@ h3 {
   color: var(--texto);
 }
 
+.vazio__titulo {
+  font-weight: var(--peso-medio);
+}
+
+/* O próximo passo do estado vazio: o botão principal e, ao lado, o outro caminho. */
+.vazio__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--espaco);
+}
+
+.vazio__acoes a.botao-secundario {
+  text-decoration: none;
+}
+
 /* Tabelas: réguas e alinhamento, sem listras nem faixa no cabeçalho (app-screens §7). */
 
 /* position: relative prende os textos só para leitor de tela (.so-leitor, absolutos) dentro da rolagem: sem isso, o
@@ -701,8 +717,18 @@ h3 {
   gap: var(--espaco);
 }
 
+/* A falha de um envio, no diálogo ou no bloco: o mesmo quadro dos formulários da conta (.formulario__falha), para o
+   erro ter uma cara só no app (ADR 0021, etapa 6). O erro de um campo fica no campo (.campo__erro). */
 .dialogo__falha {
+  padding: 12px 16px;
+  border: 1px solid var(--negativo);
+  border-radius: var(--raio-controle);
   color: var(--negativo);
+}
+
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'] {
+  border-color: var(--negativo);
 }
 
 .candidatas {
@@ -849,23 +875,67 @@ h3 {
   grid-column: 1 / -1;
 }
 
-.envio {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+/* Importar a nota em três passos (ADR 0021, etapa 4): escolher o XML, importar e conferir o recibo. Lado a lado em
+   tela larga; um embaixo do outro abaixo de 1024 px. */
+.importar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--espaco) var(--respiro);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.envio .campo {
-  flex: 1 1 360px;
+.importar__passo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.importar__numero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--acao);
+  color: var(--acao-texto);
+  font-size: var(--tamanho-pequeno);
+  font-weight: var(--peso-medio);
+}
+
+.importar__corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.importar__corpo .campo {
+  align-self: stretch;
+}
+
+.importar__titulo {
+  font-weight: var(--peso-medio);
+  line-height: 28px;
+}
+
+@media (max-width: 1023px) {
+  .importar {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .regime__empate {
   align-self: start;
 }
 
-/* Em tela larga, o nome do item cabe numa linha (com a origem do crédito no cabeçalho, quando é uma só): a tabela
-   da venda fica da altura do cartão do empate, ao lado. */
+/* Em tela larga, o nome do item cabe numa linha (com a origem do crédito no cabeçalho, quando é uma só). */
 @media (min-width: 1200px) {
   .regime__itens .tabela__nome {
     white-space: nowrap;
@@ -993,25 +1063,22 @@ h3 {
   grid-column: span 5;
 }
 
-.regime__itens {
-  grid-column: span 8;
+/* A venda por item e o empate, um em cada linha, em qualquer largura (ADR 0021, etapa 8): com a barra lateral e a
+   coluna de 1180 px, a tabela não cabe em 8 colunas (753 px de conteúdo para 707 em 1440 px) e rolava de lado. */
+.regime__itens,
+.regime__empate {
+  grid-column: 1 / -1;
 }
 
-.regime__empate {
-  grid-column: span 4;
+/* Na linha inteira, o texto e as contas do empate ficam numa medida de leitura. */
+.regime__empate > :not(.bloco__cabecalho) {
+  max-width: 720px;
 }
 
 .regime__premissas {
   grid-column: 1 / -1;
 }
 
-/* Entre 1024 e 1199px, o nome quebra e o empate fica estreito: os dois descem, um em cada linha. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .regime__itens,
-  .regime__empate {
-    grid-column: 1 / -1;
-  }
-}
 
 .regime__premissas .premissas--compacta {
   display: grid;
@@ -1042,26 +1109,30 @@ h3 {
   color: var(--texto);
 }
 
-/* A régua do crédito (inventário §3): duas barras na mesma escala, o custo líquido do cliente em tinta e o
- * crédito que ele leva no matiz do gráfico, o dado principal desta tela. */
+/* A régua do crédito (inventário §3), o elemento-assinatura do estilo (ADR 0021, etapa 5): os dois regimes lado a
+ * lado, cada um num cartão de vidro forte, com a barra em pílula na mesma escala (o custo líquido do cliente em tinta
+ * e o crédito que ele leva no matiz do gráfico), os valores e o imposto da empresa. No celular, um embaixo do outro. */
 
 .regua {
-  display: flex;
-  flex-direction: column;
-  gap: var(--respiro);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco);
 }
 
-/* O cartão da venda acompanha a altura do caixa, ao lado: as duas barras se espalham na altura que sobra, em vez
-   de deixar um vão no fim do cartão. */
+/* O cartão da venda acompanha a altura do caixa, ao lado: os dois lados esticam até o fim do cartão. */
 .regime__regua .regua {
   flex: 1 1 auto;
-  justify-content: space-evenly;
 }
 
 .regua__lado {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--regua);
+  border-radius: var(--raio-controle);
+  background: var(--vidro-forte);
 }
 
 .regua__topo {
@@ -1079,7 +1150,9 @@ h3 {
 .regua__barra {
   display: block;
   width: 100%;
-  height: 28px;
+  height: 40px;
+  border-radius: var(--raio-pilula);
+  overflow: hidden;
 }
 
 .regua__trilho {
@@ -1096,16 +1169,22 @@ h3 {
 
 .regua__valores {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px var(--respiro);
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
 }
 
 .regua__valores > div {
   display: flex;
+  justify-content: space-between;
   gap: 8px;
   align-items: baseline;
+}
+
+.regua__valores > .regua__tributo {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--regua);
 }
 
 .regua__valores dt {
@@ -1114,6 +1193,7 @@ h3 {
 
 .regua__valores dd {
   margin: 0;
+  white-space: nowrap;
 }
 
 .regua__marca {
@@ -1711,4 +1791,121 @@ h3 {
     font-size: 24px;
     line-height: 30px;
   }
+}
+
+/* Linhas de vidro (ADR 0021, etapa 4): no Catálogo e nas Notas, cada item é uma faixa clara e arredondada dentro do
+   bloco, separada da próxima por um vão em vez de uma régua. O texto fica sobre o vidro forte, mais claro que o bloco:
+   o contraste é o medido no tokens.test.ts (vidro forte sobre o ponto mais escuro do fundo). Sem desfoque, a faixa e o
+   bloco têm a mesma cor sólida, e o fio de cima e de baixo separa as linhas. */
+.tabela--linhas {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  margin-block: -6px;
+}
+
+.tabela--linhas thead th {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.tabela--linhas tbody th,
+.tabela--linhas tbody td,
+.tabela--linhas tbody tr + tr th,
+.tabela--linhas tbody tr + tr td {
+  border-top: 1px solid var(--regua);
+  border-bottom: 1px solid var(--regua);
+  background: var(--vidro-forte);
+}
+
+.tabela--linhas :is(thead, tbody, tfoot) :is(th, td):first-child {
+  padding-left: 16px;
+}
+
+.tabela--linhas :is(thead, tbody, tfoot) :is(th, td):last-child {
+  padding-right: 16px;
+}
+
+.tabela--linhas tbody :is(th, td):first-child {
+  border-left: 1px solid var(--regua);
+  border-radius: var(--raio-controle) 0 0 var(--raio-controle);
+}
+
+.tabela--linhas tbody :is(th, td):last-child {
+  border-right: 1px solid var(--regua);
+  border-radius: 0 var(--raio-controle) var(--raio-controle) 0;
+}
+
+/* A sugestão do contador é uma faixa só, logo abaixo da do item. */
+.tabela--linhas tbody .tabela__sugestoes td {
+  padding-top: 10px;
+  border-radius: var(--raio-controle);
+}
+
+.tabela__impacto {
+  display: block;
+  font-weight: var(--peso-medio);
+}
+
+@media (max-width: 640px) {
+  .tabela--linhas {
+    margin-block: 0;
+  }
+
+  .tabela--linhas tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tabela--linhas tbody tr,
+  .tabela--linhas tbody tr + tr {
+    padding: 12px 14px;
+    border: 1px solid var(--regua);
+    border-radius: var(--raio-controle);
+    background: var(--vidro-forte);
+  }
+
+  .tabela--linhas :is(thead, tbody, tfoot) :is(th, td),
+  .tabela--linhas :is(thead, tbody, tfoot) :is(th, td):is(:first-child, :last-child),
+  .tabela--linhas tbody tr + tr :is(th, td) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .tabela--linhas tfoot tr {
+    padding: 12px 14px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .regua {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A faixa de três números (a carteira do Contador, ADR 0021, etapa 5): três colunas em qualquer largura. */
+.resumo__faixa--tres,
+.resumo__faixa.resumo__faixa--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.resumo__faixa--tres .resumo__celula:nth-child(n) {
+  border-top: 0;
+}
+
+.resumo__faixa--tres .resumo__celula + .resumo__celula {
+  border-left: 1px solid var(--regua);
+}
+
+@media (max-width: 640px) {
+  .resumo__faixa--tres .resumo__celula {
+    padding: 16px 12px;
+  }
+}
+
+/* Uma célula curta que não quebra (a situação da empresa no Contador). */
+.tabela__sem-quebra {
+  white-space: nowrap;
 }

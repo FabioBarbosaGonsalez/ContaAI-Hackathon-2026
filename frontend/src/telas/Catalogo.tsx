@@ -11,7 +11,7 @@
 
 import { Fragment, useId, useState } from 'react';
 import { catalogoVazio, useCalculo, useCatalogo, useGravacao } from '../dados/empresa.ts';
-import { inteiro, ncm, noMeioDaFrase, porcentagem, reais } from '../dados/formatar.ts';
+import { inteiro, ncm, noMeioDaFrase, porcentagem, reais, TRACO } from '../dados/formatar.ts';
 import {
   abaixoDoAlvo,
   calculado,
@@ -31,6 +31,7 @@ import {
   type PapelNasSugestoes,
   type Sugestoes,
 } from '../dados/sugestoes.ts';
+import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { Bloco, Carregando, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
@@ -76,6 +77,40 @@ export function achadoDoCatalogo(calculo: Carrinho, lote: number): string | null
   return frases.join(' ');
 }
 
+/** O impacto do item em palavras, antes dos números (ADR 0021, etapa 4): a margem contra o alvo e a redução. */
+export interface Impacto {
+  frase: string;
+  negativo: boolean;
+  detalhe: string | null;
+}
+
+export function impactoDaLinha(
+  item: Pick<ItemCatalogo, 'margemAlvoPct'>,
+  linha: Pick<ItemCalculado, 'estado' | 'erros' | 'motivoEstado' | 'margemPct' | 'reducaoPct'> | undefined,
+): Impacto {
+  if (linha === undefined) {
+    return { frase: TRACO, negativo: false, detalhe: null };
+  }
+  if (!calculado(linha)) {
+    return { frase: estadoEmPalavras(linha), negativo: true, detalhe: null };
+  }
+  const reducao = linha.reducaoPct === null || linha.reducaoPct === undefined ? 0 : Number(linha.reducaoPct);
+  const detalhe =
+    reducao >= 100
+      ? 'Alíquota zerada (redução de 100%)'
+      : reducao > 0
+        ? `Alíquota reduzida em ${porcentagem(reducao)}`
+        : null;
+  if (linha.margemPct === null || linha.margemPct === undefined) {
+    return { frase: 'Margem não calculada', negativo: false, detalhe };
+  }
+  if (abaixoDoAlvo(linha.margemPct, item.margemAlvoPct)) {
+    return { frase: 'Margem abaixo do alvo', negativo: true, detalhe };
+  }
+  const acima = Number(linha.margemPct) > Number(item.margemAlvoPct);
+  return { frase: acima ? 'Margem acima do alvo' : 'Margem no alvo', negativo: false, detalhe };
+}
+
 function Seletor({ regime, aoTrocar }: { regime: Regime; aoTrocar: (r: Regime) => void }) {
   return (
     <div className="segmentado" role="group" aria-label="Regime do cálculo">
@@ -111,16 +146,18 @@ function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir,
   const margem = linha?.margemPct ?? null;
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
+  const impacto = impactoDaLinha(item, linha);
   return (
     <tr className={ok ? undefined : 'tabela__linha--pendente'}>
       <th scope="row" className="tabela__item">
         <span className="tabela__nome">{item.descricao}</span>
         <span className="tabela__sub">
-          NCM <span className="num">{ncm(item.ncm)}</span> · <span className="num">{item.cClassTrib}</span>
+          NCM <span className="num">{ncm(item.ncm)}</span> · classificação <span className="num">{item.cClassTrib}</span>
         </span>
       </th>
-      <td data-rotulo="Estado" className="tabela__estado">
-        <span className={ok ? undefined : 'negativo'}>{linha ? estadoEmPalavras(linha) : '—'}</span>
+      <td data-rotulo="Situação" className="tabela__estado">
+        <span className={`tabela__impacto${impacto.negativo ? ' negativo' : ''}`}>{impacto.frase}</span>
+        {impacto.detalhe !== null && <span className="tabela__sub">{impacto.detalhe}</span>}
         {aoCorrigir && (
           <button
             type="button"
@@ -211,14 +248,14 @@ function Tabela(props: {
   const { totais } = calculo;
   return (
     <div className="tabela__moldura">
-      <table className="tabela tabela--catalogo">
+      <table className="tabela tabela--catalogo tabela--linhas">
         <caption className="so-leitor">
           Catálogo no {NOME_REGIME[calculo.regime]}, a cada {inteiro(catalogo.loteReferencia)} unidades
         </caption>
         <thead>
           <tr>
             <th scope="col">Item</th>
-            <th scope="col">Estado</th>
+            <th scope="col">Situação</th>
             <th scope="col" className="num">
               CBS
             </th>
@@ -356,12 +393,13 @@ export function Catalogo() {
   } else if (vazio && catalogo.dados) {
     corpo = (
       <div className="vazio">
-        <p>Nenhum item no catálogo ainda.</p>
+        <p className="vazio__titulo">Nenhum item no catálogo ainda.</p>
         <p className="texto-suave">
-          A tabela mostra a CBS e o IBS de cada item, a cada {inteiro(catalogo.dados.loteReferencia)} unidades, quando o
-          catálogo tiver itens. Um item também se cadastra a partir de uma nota importada, com o custo dela.
+          Com os itens cadastrados, esta tabela mostra quanto de CBS e IBS cada um carrega, a cada{' '}
+          {inteiro(catalogo.dados.loteReferencia)} unidades, e quanto sobra de margem. Para começar, cadastre o primeiro
+          item aqui ou importe uma nota de compra: os itens dela viram cadastro com o custo da nota.
         </p>
-        <p>
+        <p className="vazio__acoes">
           <button
             type="button"
             className="botao-principal"
@@ -374,6 +412,9 @@ export function Catalogo() {
           >
             Cadastrar o primeiro item
           </button>
+          <Link para="/notas" className="botao-secundario">
+            Importar uma nota
+          </Link>
         </p>
       </div>
     );

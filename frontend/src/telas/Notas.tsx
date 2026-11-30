@@ -170,10 +170,15 @@ function AlertaDoRecibo({ alerta, aberto, aoAplicado }: { alerta: Alerta; aberto
       <div className="recibo__alerta-texto">
         <span>{alerta.descricaoItem}</span>
         <span className="texto-suave">
-          margem <span className="num negativo">{porcentagem(alerta.margemDepoisPct)}</span>, alvo{' '}
-          <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>; hoje{' '}
-          <span className="num">{reais(alerta.precoAtual)}</span>, sugerido{' '}
-          <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>
+          Com o custo novo, a margem fica em <span className="num negativo">{porcentagem(alerta.margemDepoisPct)}</span>{' '}
+          (o alvo é <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>). Preço de hoje:{' '}
+          <span className="num">{reais(alerta.precoAtual)}</span>
+          {alerta.precoSugerido !== null && (
+            <>
+              ; o que volta ao alvo: <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>
+            </>
+          )}
+          .
         </span>
       </div>
       {acao}
@@ -189,7 +194,7 @@ function AlertaDoRecibo({ alerta, aberto, aoAplicado }: { alerta: Alerta; aberto
 function TabelaCasados({ recibo, catalogo }: { recibo: ReciboNota; catalogo: Catalogo | undefined }) {
   return (
     <div className="tabela__moldura">
-      <table className="tabela tabela--lista">
+      <table className="tabela tabela--lista tabela--linhas">
         <caption className="so-leitor">Itens da nota {recibo.nota.numero} que casaram com o catálogo</caption>
         <thead>
           <tr>
@@ -379,8 +384,8 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
           <dt>Crédito das compras</dt>
           <dd>
             {nota.temGrupoIbsCbs
-              ? 'Lido do grupo IBSCBS da nota.'
-              : 'A nota não traz o grupo IBSCBS: o crédito foi estimado sobre o custo.'}
+              ? 'Lido da própria nota, que traz a CBS e o IBS destacados.'
+              : 'A nota não traz a CBS e o IBS destacados: o crédito foi estimado sobre o custo.'}
           </dd>
         </div>
         {nota.homologacao && (
@@ -508,41 +513,72 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
 
   return (
     <Bloco titulo="Importar nota de compra" className="notas__envio">
-      <div className="envio">
-        <div className="campo">
-          <label htmlFor={idCampo}>Arquivo XML da NF-e</label>
-          <input
-            ref={refCampo}
-            id={idCampo}
-            type="file"
-            accept={ACEITA_NOTA}
-            className="campo__arquivo"
-            aria-describedby={idAjuda}
-            aria-invalid={recusa !== null}
-            disabled={!gravacao.pode || enviando}
-            onChange={escolher}
-          />
-          <p id={idAjuda} className="campo__ajuda">
-            XML da NF-e de compra (modelo 55), até 1 MB.
-          </p>
-        </div>
-        <BotaoGravar
-          gravacao={gravacao}
-          principal
-          ocupado={enviando || arquivo === null}
-          idMotivo={idMotivo}
-          onClick={() => void enviar()}
-        >
-          {enviando ? 'Importando…' : 'Importar nota'}
-        </BotaoGravar>
-      </div>
+      <p className="texto-suave importar__intro">
+        Cada nota de compra atualiza o custo dos itens que você já tem no catálogo e mostra se alguma margem caiu.
+      </p>
+      <ol className="importar">
+        <li className="importar__passo">
+          <span className="importar__numero" aria-hidden="true">
+            1
+          </span>
+          <div className="importar__corpo">
+            <span className="importar__titulo">Escolha a nota</span>
+            <div className="campo">
+              <label htmlFor={idCampo}>Arquivo XML da NF-e</label>
+              <input
+                ref={refCampo}
+                id={idCampo}
+                type="file"
+                accept={ACEITA_NOTA}
+                className="campo__arquivo"
+                aria-describedby={idAjuda}
+                aria-invalid={recusa !== null}
+                disabled={!gravacao.pode || enviando}
+                onChange={escolher}
+              />
+              <p id={idAjuda} className="campo__ajuda">
+                O arquivo .xml da NF-e de compra (modelo 55), o que o fornecedor envia (ou deixa baixar) com a nota. Até 1 MB.
+              </p>
+            </div>
+          </div>
+        </li>
+        <li className="importar__passo">
+          <span className="importar__numero" aria-hidden="true">
+            2
+          </span>
+          <div className="importar__corpo">
+            <span className="importar__titulo">Importe</span>
+            <BotaoGravar
+              gravacao={gravacao}
+              principal
+              ocupado={enviando || arquivo === null}
+              idMotivo={idMotivo}
+              onClick={() => void enviar()}
+            >
+              {enviando ? 'Importando…' : 'Importar nota'}
+            </BotaoGravar>
+          </div>
+        </li>
+        <li className="importar__passo">
+          <span className="importar__numero" aria-hidden="true">
+            3
+          </span>
+          <div className="importar__corpo">
+            <span className="importar__titulo">Confira o recibo</span>
+            <span className="texto-suave">
+              O custo que mudou, a margem que caiu abaixo do alvo (com o preço que a devolve) e os itens que ainda não
+              estão no catálogo.
+            </span>
+          </div>
+        </li>
+      </ol>
       {recusa !== null && (
         <p className="dialogo__falha" role="alert">
           {recusa}
         </p>
       )}
       <p className="so-leitor" role="status">
-        {enviando ? 'Importando a nota: os motores calculam o crédito e a margem.' : ''}
+        {enviando ? 'Importando a nota: calculando o crédito e a margem de cada item.' : ''}
       </p>
       {falha !== null && (
         <p className="dialogo__falha" role="alert">
@@ -639,11 +675,19 @@ function Importadas({ notas, erro, aoTentar, aberta, aoAbrir }: PropsImportadas)
   } else if (notas === undefined) {
     corpo = <Carregando linhas={3} />;
   } else if (notas.length === 0) {
-    corpo = <p className="texto-suave">Nenhuma nota importada ainda.</p>;
+    corpo = (
+      <div className="vazio">
+        <p className="vazio__titulo">Nenhuma nota importada ainda.</p>
+        <p className="texto-suave">
+          Importe a primeira nota de compra no bloco acima: o custo dos itens que casarem com o catálogo entra sozinho, e
+          ela passa a aparecer aqui, com o recibo guardado.
+        </p>
+      </div>
+    );
   } else {
     corpo = (
       <div className="tabela__moldura">
-        <table className="tabela tabela--lista">
+        <table className="tabela tabela--lista tabela--linhas">
           <caption className="so-leitor">Notas de compra importadas, da emissão mais recente para a mais antiga</caption>
           <thead>
             <tr>

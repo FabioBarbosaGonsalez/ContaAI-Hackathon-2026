@@ -12,6 +12,7 @@ import type { Candidata, Catalogo, ErroMotor, ItemCatalogo } from '../dados/pedi
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Carregando, FalhaNoBloco } from './comum.tsx';
+import { Campo } from './formulario.tsx';
 
 export function useDialogo(aberto: boolean) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -155,7 +156,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       {pedido && item && (
         <form className="dialogo__corpo" onSubmit={(e) => void gravar(e)}>
           <p>
-            {item.descricao}, NCM <span className="num">{formatarNcm(item.ncm)}</span>. O motor recusou a
+            {item.descricao}, NCM <span className="num">{formatarNcm(item.ncm)}</span>. A calculadora oficial recusou a
             classificação <span className="num">{item.cClassTrib}</span> ({pedido.erro.codigo}: {pedido.erro.titulo}).
           </p>
           <p className="texto-suave">
@@ -215,13 +216,14 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const { api } = useSessao();
   const gravacao = useGravacao();
   const cnpj = useCnpjDaTela();
-  const idCampo = useId();
-  const idAjuda = useId();
+  // O erro do campo fica no campo (como nos formulários da conta, ADR 0021, etapa 6); a falha da API, no quadro.
+  const [erroDoCampo, setErroDoCampo] = useState<string | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
 
   const fechar = () => {
     setFalha(null);
+    setErroDoCampo(null);
     aoFechar();
   };
 
@@ -230,9 +232,10 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
     const texto = new FormData(evento.currentTarget).get('preco');
     const valor = typeof texto === 'string' ? lerPreco(texto) : null;
     if (!item || valor === null) {
-      setFalha('Informe o preço em reais, com até 2 casas (ex.: 3,99).');
+      setErroDoCampo('Informe o preço em reais, com até 2 casas (ex.: 3,99).');
       return;
     }
+    setErroDoCampo(null);
     if (cnpj === null) {
       return; // sem empresa na tela, o diálogo nem abre (o catálogo não carrega)
     }
@@ -262,22 +265,17 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
             {item.descricao}. Preço atual <span className="num dinheiro">{reais(item.precoVenda)}</span> por{' '}
             {item.unidade}.
           </p>
-          <div className="campo">
-            <label htmlFor={idCampo}>Novo preço por unidade</label>
-            <input
-              id={idCampo}
-              name="preco"
-              className="num"
-              inputMode="decimal"
-              autoComplete="off"
-              defaultValue={item.precoVenda.replace('.', ',')}
-              aria-describedby={idAjuda}
-              required
-            />
-            <p id={idAjuda} className="campo__ajuda">
-              Em reais, com até 2 casas.
-            </p>
-          </div>
+          <Campo
+            rotulo="Novo preço por unidade"
+            ajuda="Em reais, com até 2 casas."
+            erro={erroDoCampo}
+            name="preco"
+            className="num"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={item.precoVenda.replace('.', ',')}
+            required
+          />
           {falha !== null && (
             <p className="dialogo__falha" role="alert">
               {falha}

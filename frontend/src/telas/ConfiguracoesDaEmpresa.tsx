@@ -297,7 +297,7 @@ function FormularioDosDados({ empresa, atividades, cnpj, aoSalvar }: PropsGravac
           </button>
         </p>
         <p className="campo__ajuda" role="status">
-          {enviando ? 'Salvando: os motores conferem o município e a atividade.' : aviso}
+          {enviando ? 'Salvando: as calculadoras oficiais conferem o município e a atividade.' : aviso}
         </p>
       </form>
     </section>
@@ -609,7 +609,7 @@ function OQueMuda() {
         <Item nome="O que já foi gravado">
           As notas, os custos e os alertas ficam como foram calculados na hora em que entraram.
         </Item>
-        <Item nome="Os motores">Recebem a UF, o município e a atividade. Nunca o CNPJ nem a razão social.</Item>
+        <Item nome="As calculadoras oficiais">Recebem a UF, o município e a atividade. Nunca o CNPJ nem a razão social.</Item>
       </dl>
     </aside>
   );

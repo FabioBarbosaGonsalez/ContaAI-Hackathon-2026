@@ -218,7 +218,7 @@ function Formulario({ atividades }: { atividades: EstadoRecurso<Atividades> }) {
           </button>
         </p>
         <p className="so-leitor" role="status">
-          {enviando ? 'Cadastrando: os motores conferem o município e a atividade.' : ''}
+          {enviando ? 'Cadastrando: as calculadoras oficiais conferem o município e a atividade.' : ''}
         </p>
       </form>
     </section>
@@ -259,7 +259,7 @@ function OQueFazComOsDados({ dataDoCenario }: { dataDoCenario: string | undefine
           </dd>
         </div>
         <div className="lado__item">
-          <dt>Os motores</dt>
+          <dt>As calculadoras oficiais</dt>
           <dd>Recebem os itens, a data, a UF, o município e a atividade. Nunca o CNPJ nem a razão social.</dd>
         </div>
       </dl>

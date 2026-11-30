@@ -36,6 +36,7 @@ import carteiraMock from '../../../backend/app/mocks/contador-painel.json';
 import notasDaEmpresaNova from '../teste/fixtures/notas-empresa-nova.json';
 import { SAUDE_MOCK, SAUDE_REAL, json } from '../teste/sessaoDeTeste.ts';
 import { sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
+import { situacaoDaEmpresa } from './Contador.tsx';
 import { FRASE_SEM_CODIGO } from './Convite.tsx';
 import { TITULO_NOVOS_TERMOS } from './NovosTermos.tsx';
 import { FRASE_DO_MOTIVO } from './Sugestoes.tsx';
@@ -462,6 +463,20 @@ describe('o painel do contador (etapa 8)', () => {
     fireEvent.click(within(serraAzul).getByRole('button', { name: 'Abrir o Painel' }));
     expect(location.pathname).toBe('/painel');
     expect(deRota(pedidos, 'GET /contador/painel')[0]?.comCookie).toBe(false);
+  });
+
+  it('a caixa de entrada: a faixa do topo soma a carteira, e cada linha diz a situação em palavras', async () => {
+    await montar('/contador', null, { modo: 'mock' });
+    const resumo = await principal().findByRole('region', { name: 'Resumo da carteira' });
+    const comAlerta = carteiraMock.empresas.filter((e) => e.alertasAbertos > 0).length;
+    const abertos = carteiraMock.empresas.reduce((soma, e) => soma + e.alertasAbertos, 0);
+    const celula = (rotulo: string) => within(resumo).getByText(rotulo).closest('div') as HTMLElement;
+    expect(within(celula('Empresas')).getByText(String(carteiraMock.empresas.length))).toBeDefined();
+    expect(within(celula('Precisam de você')).getByText(String(comAlerta))).toBeDefined();
+    expect(within(celula('Alertas abertos')).getByText(String(abertos))).toBeDefined();
+    expect(situacaoDaEmpresa({ alertasAbertos: 0 })).toBe('Em dia');
+    expect(situacaoDaEmpresa({ alertasAbertos: 1 })).toBe('1 alerta aberto');
+    expect(situacaoDaEmpresa({ alertasAbertos: 3 })).toBe('3 alertas abertos');
   });
 
   it('na própria organização, sem empresa, a contadora vê a carteira dos clientes (não a primeira vez)', async () => {

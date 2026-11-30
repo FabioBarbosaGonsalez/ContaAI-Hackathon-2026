@@ -415,7 +415,7 @@ function Tabela({
 }) {
   return (
     <div className="tabela__moldura">
-      <table className="tabela tabela--lista">
+      <table className="tabela tabela--lista tabela--linhas">
         <caption className="so-leitor">Clientes empresa e a compra mensal de cada um</caption>
         <thead>
           <tr>

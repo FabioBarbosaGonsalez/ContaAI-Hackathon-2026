@@ -39,7 +39,8 @@
   gap: 8px;
   padding: 16px;
   border: 1px solid var(--borda-campo);
-  border-radius: var(--raio-cartao);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
 }
 
 .chat__aviso-ia h3 {
@@ -88,7 +89,7 @@
 .chat__mensagem--pessoa {
   padding: 12px 16px;
   border-bottom: 0;
-  border-radius: var(--raio-cartao);
+  border-radius: var(--raio-controle);
   background: var(--elevado);
 }
 
@@ -140,9 +141,14 @@
 .lateral.chat .chat__campo {
   position: sticky;
   bottom: calc(-1 * var(--respiro));
+  margin-top: auto;
+  margin-inline: calc(-1 * var(--respiro));
   margin-bottom: calc(-1 * var(--respiro));
+  padding-inline: var(--respiro);
   padding-bottom: var(--respiro);
-  background: var(--superficie);
+  background: var(--vidro-forte);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 /* Os cartões das ações (telas/AcoesDoChat.tsx). */
@@ -153,13 +159,14 @@
   gap: 8px;
 }
 
+/* O cartão da ação: sólido sobre a lateral de vidro, com o fio das linhas de vidro (ADR 0021, etapa 6). */
 .chat__acao {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-cartao);
+  border: 1px solid var(--regua);
+  border-radius: var(--raio-controle);
   background: var(--superficie);
 }
 

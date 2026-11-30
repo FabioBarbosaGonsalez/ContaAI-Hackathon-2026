@@ -206,7 +206,7 @@ describe('Notas', () => {
           'abaixo do alvo de 15,00%. Os outros 2 itens ficaram com o mesmo custo.',
       ),
     ).toBeDefined();
-    expect(within(recibo).getByText('Lido do grupo IBSCBS da nota.')).toBeDefined();
+    expect(within(recibo).getByText('Lido da própria nota, que traz a CBS e o IBS destacados.')).toBeDefined();
     expect(within(recibo).getByText('Nota de homologação, sem valor fiscal.')).toBeDefined();
     // O crédito por unidade aparece com as 4 casas que a API manda.
     const cerveja = within(recibo).getByText('Cerveja de malte, lata 350 ml', { selector: '.tabela__nome' }).closest('tr');
@@ -273,7 +273,7 @@ describe('Notas', () => {
     );
   });
 
-  it('itens sem par viram pergunta, com o motivo da API, e a nota sem o grupo IBSCBS diz de onde veio o crédito', async () => {
+  it('itens sem par viram pergunta, com o motivo da API, e a nota sem a CBS e o IBS destacados diz de onde veio o crédito', async () => {
     await montar(
       '/notas',
       api(SAUDE_REAL, (p) => (p.method === 'POST' && new URL(p.url).pathname === '/nfe/importar' ? json(reciboSemPar) : undefined)),
@@ -286,7 +286,7 @@ describe('Notas', () => {
     expect(semPar && within(semPar).getByText('Refrigerante de cola, garrafa 2 L')).toBeDefined();
     expect(semPar && within(semPar).getByText('Código do produto deste fornecedor sem cadastro no catálogo.')).toBeDefined();
     expect(semPar && within(semPar).getByText('NCM da nota diferente da do cadastro (19053100): confira a classificação.')).toBeDefined();
-    expect(within(recibo).getByText('A nota não traz o grupo IBSCBS: o crédito foi estimado sobre o custo.')).toBeDefined();
+    expect(within(recibo).getByText('A nota não traz a CBS e o IBS destacados: o crédito foi estimado sobre o custo.')).toBeDefined();
     expect(within(recibo).getByText('estimado')).toBeDefined();
     // As premissas do crédito calculado ficam junto do resultado (P6).
     expect(within(recibo).getByText('Crédito da compra sem grupo IBSCBS na nota')).toBeDefined();
@@ -345,6 +345,24 @@ describe('Notas', () => {
       api(SAUDE_REAL, (p) => (new URL(p.url).pathname === '/notas' ? json({ ...notas, notas: [] }) : undefined)),
     );
     expect(await screen.findByText('Nenhuma nota importada ainda.')).toBeDefined();
+    expect(screen.getByText(/Importe a primeira nota de compra no bloco acima/u)).toBeDefined();
+  });
+
+  it('a importação vem em três passos: escolher a nota, importar e conferir o recibo', async () => {
+    await montar('/notas', api(SAUDE_REAL));
+    const envio = await screen.findByRole('region', { name: 'Importar nota de compra' });
+    const lista = envio.querySelector('ol.importar');
+    if (!(lista instanceof HTMLElement)) {
+      throw new Error('sem a lista dos passos');
+    }
+    const passos = within(lista).getAllByRole('listitem');
+    expect(passos.map((p) => p.querySelector('.importar__titulo')?.textContent)).toEqual([
+      'Escolha a nota',
+      'Importe',
+      'Confira o recibo',
+    ]);
+    expect(within(passos[0] as HTMLElement).getByLabelText('Arquivo XML da NF-e')).toBeDefined();
+    expect(within(passos[1] as HTMLElement).getByRole('button', { name: 'Importar nota' })).toBeDefined();
   });
 });
 
@@ -496,6 +514,15 @@ describe('Regime', () => {
     expect(Math.round((233.63 - 359.42) * 100)).toBe(Math.round(Number(comparacao.diferencaCaixa) * 100));
   });
 
+  it('a régua põe os dois regimes lado a lado, cada um com o imposto da empresa (ADR 0021, etapa 5)', async () => {
+    await montar('/regime', api(SAUDE_REAL));
+    const regua = await screen.findByRole('group', { name: 'Tradicional e híbrido lado a lado' });
+    const tradicional = within(regua).getByText('Imposto da empresa, no DAS').closest('div');
+    const hibrido = within(regua).getByText('Imposto da empresa, líquido').closest('div');
+    expect(tradicional && within(tradicional).getByText('R$ 233,63')).toBeDefined();
+    expect(hibrido && within(hibrido).getByText('R$ 359,42')).toBeDefined();
+  });
+
   it('o empate e a venda por item, com a origem do crédito das compras', async () => {
     await montar('/regime', api(SAUDE_REAL));
     const empate = await screen.findByRole('region', { name: 'Preço de empate no tradicional' });
@@ -537,7 +564,8 @@ describe('Regime', () => {
     );
     const bloco = await screen.findByRole('region', { name: 'Comparação de regimes' });
     expect(bloco.textContent).toContain('A comparação começa em 2027:');
-    expect(bloco.textContent).toContain('(VSN-015)');
+    expect(bloco.textContent).toContain('a calculadora oficial do Simples não calcula a nota de venda');
+    expect(bloco.textContent).not.toContain('VSN-015');
     expect(within(bloco).getByText('10/08/2026')).toBeDefined();
     expect(pedidosA(sessao, 'POST', '/regime/comparar')).toHaveLength(0);
   });

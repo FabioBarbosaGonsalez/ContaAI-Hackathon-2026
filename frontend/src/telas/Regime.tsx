@@ -72,6 +72,9 @@ interface PropsLado {
   credito: string;
   /** O fim da escala, o mesmo nas duas barras: o maior preço total ao cliente. */
   escala: number;
+  /** O imposto do mês da empresa neste regime (ADR 0021, etapa 5: os dois regimes lado a lado). */
+  tributo: string;
+  rotuloTributo: string;
   nota?: string | undefined;
 }
 
@@ -79,7 +82,7 @@ interface PropsLado {
  * Uma barra da régua: o preço total ao cliente, com o custo líquido dele em tinta e o crédito que ele leva no
  * matiz. As duas barras usam a mesma escala, para o comprimento comparar.
  */
-function LadoDaRegua({ nome, precoCliente, custoLiquido, credito, escala, nota }: PropsLado) {
+function LadoDaRegua({ nome, precoCliente, custoLiquido, credito, escala, tributo, rotuloTributo, nota }: PropsLado) {
   const idValores = useId();
   const x = (valor: string) => (escala > 0 ? (Number(valor) / escala) * LARGURA_REGUA : 0);
   const larguraCusto = x(custoLiquido);
@@ -125,6 +128,10 @@ function LadoDaRegua({ nome, precoCliente, custoLiquido, credito, escala, nota }
           </dt>
           <dd className="num regua__valor-credito">{reais(credito)}</dd>
         </div>
+        <div className="regua__tributo">
+          <dt>{rotuloTributo}</dt>
+          <dd className="num">{reais(tributo)}</dd>
+        </div>
       </dl>
       {nota !== undefined && <p className="texto-suave regua__nota">{nota}</p>}
     </div>
@@ -135,13 +142,15 @@ function Regua({ c }: { c: Comparacao }) {
   const escala = Math.max(Number(c.tradicional.precoCliente), Number(c.hibrido.precoCliente));
   const sobra = Number(c.diferencaPrecoCliente);
   return (
-    <div className="regua">
+    <div className="regua" role="group" aria-label="Tradicional e híbrido lado a lado">
       <LadoDaRegua
         nome={NOME_REGIME.simples_tradicional}
         precoCliente={c.tradicional.precoCliente}
         custoLiquido={c.tradicional.custoLiquidoCliente}
         credito={c.tradicional.creditoCliente}
         escala={escala}
+        tributo={c.tradicional.tributo}
+        rotuloTributo="Imposto da empresa, no DAS"
       />
       <LadoDaRegua
         nome={NOME_REGIME.simples_hibrido}
@@ -149,6 +158,8 @@ function Regua({ c }: { c: Comparacao }) {
         custoLiquido={c.hibrido.custoLiquidoCliente}
         credito={c.hibrido.creditoCliente}
         escala={escala}
+        tributo={c.hibrido.tributoLiquido}
+        rotuloTributo="Imposto da empresa, líquido"
         nota={
           sobra !== 0
             ? `${reaisComSinal(c.diferencaPrecoCliente)} de arredondamento.`
@@ -332,7 +343,9 @@ function Empate({ c }: { c: Comparacao }) {
   const e = c.empateTradicional;
   if (!e) {
     return (
-      <p className="texto-suave">O preço de empate não fechou no motor do Simples. A comparação acima vale.</p>
+      <p className="texto-suave">
+        A calculadora oficial do Simples não fechou o preço de empate. A comparação acima continua valendo.
+      </p>
     );
   }
   const desconto = Number(e.descontoNecessario);
@@ -506,8 +519,8 @@ export function Regime() {
     corpo = (
       <Bloco titulo="Comparação de regimes">
         <p>
-          A comparação começa em 2027: antes disso, o motor do Simples não calcula a NF-e (VSN-015). O cenário desta
-          empresa é de{' '}
+          A comparação começa em 2027: antes disso, a calculadora oficial do Simples não calcula a nota de venda. O
+          cenário desta empresa é de{' '}
           <span className="num">{dataDoDocumento(dados.cenario.operacao.data)}</span>.
         </p>
       </Bloco>
