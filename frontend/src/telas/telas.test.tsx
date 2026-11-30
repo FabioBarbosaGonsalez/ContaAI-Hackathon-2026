@@ -239,6 +239,45 @@ describe('Catálogo', () => {
     expect(screen.getByRole('columnheader', { name: 'Situação' })).toBeDefined();
   });
 
+  it('C8: no tradicional, o arroz leva o selo "Premissa a validar"; no híbrido, não', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    await screen.findByText(/a cada 100 unidades, contado sem a redução da classificação \(premissa a validar\)\./u);
+    const linhaDe = (nome: string) => screen.getByText(nome, { selector: '.tabela__nome' }).closest('tr');
+    const arroz = linhaDe('Arroz polido não parboilizado, pacote 5 kg');
+    expect(arroz && within(arroz).getByText('Premissa a validar')).toBeDefined();
+    // A cerveja (CST 000) não tem redução a validar; a carne, com erro, não foi calculada.
+    const cerveja = linhaDe('Cerveja de malte, lata 350 ml');
+    const carne = linhaDe('Carne bovina desossada, resfriada (kg)');
+    expect(cerveja && within(cerveja).queryByText('Premissa a validar')).toBeNull();
+    expect(carne && within(carne).queryByText('Premissa a validar')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Simples híbrido' }));
+    await screen.findByText(/No Simples híbrido/u);
+    expect(screen.queryByText('Premissa a validar')).toBeNull();
+  });
+
+  it('C8: o Explicar do arroz no tradicional abre com a premissa a validar, que sai da lista do fim', async () => {
+    const reducao = carrinhoTradicional.premissas.find((p) => p.nome === 'Redução de alíquota dentro do DAS');
+    const explicarArroz = { ...explicarCerveja, itemId: 'arroz-5kg', premissas: carrinhoTradicional.premissas };
+    await montar(
+      '/catalogo',
+      api(SAUDE_REAL, (pedido) => (pedido.url.includes('/explicar/arroz-5kg') ? json(explicarArroz) : undefined)),
+    );
+    const nome = await screen.findByText('Arroz polido não parboilizado, pacote 5 kg', { selector: '.tabela__nome' });
+    const linha = nome.closest('tr');
+    if (!linha || !reducao) {
+      throw new Error('sem linha ou sem premissa');
+    }
+    fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
+    const lateral = await screen.findByRole('dialog', { name: 'Arroz polido não parboilizado, pacote 5 kg' });
+    const topo = await within(lateral).findByRole('region', { name: 'Premissa a validar' });
+    expect(within(topo).getByText(reducao.fonte)).toBeDefined();
+    // Vem antes de "Por que paga isso" e não se repete nas premissas do fim.
+    const porque = within(lateral).getByRole('region', { name: 'Por que paga isso' });
+    expect(topo.compareDocumentPosition(porque) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const premissas = within(lateral).getByRole('region', { name: 'Premissas' });
+    expect(within(premissas).queryByText('Redução de alíquota dentro do DAS')).toBeNull();
+  });
+
   it('a carne mostra o erro em palavras e o Corrigir na própria linha', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
     const linha = (await screen.findByText('Carne bovina desossada, resfriada (kg)')).closest('tr');

@@ -178,6 +178,22 @@ export function calculado(item: Pick<ItemCalculado, 'estado'>): boolean {
   return item.estado === 'CALCULADO' || item.estado === 'CALCULO_SIMULADO';
 }
 
+/** O nome da premissa que o backend imprime quando um item com tratamento é calculado no Simples tradicional. */
+export const PREMISSA_REDUCAO_NO_DAS = 'Redução de alíquota dentro do DAS';
+
+/**
+ * O item calculado no Simples tradicional sem a redução que a classificação dá no regime regular (C8): a premissa
+ * rotulada do ADR 0003, ainda não validada (o D4, que só a resposta dos contadores resolve). A regra é a mesma que o
+ * backend usa para imprimir a premissa (`backend/app/cenarios/premissas.py`): regime tradicional e CST que não é 000.
+ */
+export function semReducaoNoDas(
+  regime: Regime,
+  item: Pick<ItemCatalogo, 'cst'>,
+  linha: Pick<ItemCalculado, 'estado'> | undefined,
+): boolean {
+  return regime === 'simples_tradicional' && item.cst !== '000' && linha !== undefined && calculado(linha);
+}
+
 /** Margem abaixo do alvo: o único dado que leva a cor negativa na tela. */
 export function abaixoDoAlvo(margemPct: string | null | undefined, alvoPct: string): boolean {
   return margemPct !== null && margemPct !== undefined && Number(margemPct) < Number(alvoPct);

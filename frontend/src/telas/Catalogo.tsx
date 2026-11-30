@@ -18,6 +18,7 @@ import {
   estadoEmPalavras,
   NOME_REGIME,
   precisaCorrigirClassificacao,
+  semReducaoNoDas,
   type Carrinho,
   type Catalogo as DadosCatalogo,
   type ItemCalculado,
@@ -53,8 +54,15 @@ export function cargaDaLinha(linha: Pick<ItemCalculado, 'tributos'>): number | n
   return cbs === null && ibs === null ? null : centavos(cbs) + centavos(ibs);
 }
 
-/** O achado da tela: o item que mais carrega CBS e IBS, e os itens com redução aplicada. */
-export function achadoDoCatalogo(calculo: Carrinho, lote: number): string | null {
+/**
+ * O achado da tela: o item que mais carrega CBS e IBS, e os itens com redução aplicada. Se o que mais carrega foi
+ * contado sem a redução da classificação (`semReducao`, C8), a frase diz que isso é premissa a validar.
+ */
+export function achadoDoCatalogo(
+  calculo: Carrinho,
+  lote: number,
+  semReducao: ReadonlySet<string> = new Set(),
+): string | null {
   const comCarga = calculo.itens
     .filter(calculado)
     .map((linha) => ({ linha, carga: cargaDaLinha(linha) }))
@@ -66,7 +74,9 @@ export function achadoDoCatalogo(calculo: Carrinho, lote: number): string | null
   const frases = [
     `No ${NOME_REGIME[calculo.regime]}, ${noMeioDaFrase(maior.linha.descricao)} é o que mais carrega: ${reais(
       maior.carga / 100,
-    )} de CBS e IBS a cada ${inteiro(lote)} unidades.`,
+    )} de CBS e IBS a cada ${inteiro(lote)} unidades${
+      semReducao.has(maior.linha.id) ? ', contado sem a redução da classificação (premissa a validar)' : ''
+    }.`,
   ];
   const reduzidos = calculo.itens.filter((i) => i.reducaoPct !== null && i.reducaoPct !== undefined && Number(i.reducaoPct) > 0);
   if (reduzidos.length > 0) {
@@ -75,6 +85,15 @@ export function achadoDoCatalogo(calculo: Carrinho, lote: number): string | null
     );
   }
   return frases.join(' ');
+}
+
+/** Os itens do catálogo calculados sem a redução da classificação (C8). */
+export function itensSemReducao(catalogo: Pick<DadosCatalogo, 'itens'>, calculo: Carrinho): Set<string> {
+  return new Set(
+    catalogo.itens
+      .filter((item) => semReducaoNoDas(calculo.regime, item, calculo.itens.find((c) => c.id === item.id)))
+      .map((item) => item.id),
+  );
 }
 
 /** O impacto do item em palavras, antes dos números (ADR 0021, etapa 4): a margem contra o alvo e a redução. */
@@ -140,9 +159,11 @@ interface PropsLinha {
   aoCorrigir: (() => void) | null;
   /** O contador: "Preço" e "Corrigir" viram sugestões (3c-a). */
   aoSugerir: ((tipo: TipoDaSugestao) => void) | null;
+  /** Calculado sem a redução da classificação, pela premissa ainda não validada (C8). */
+  semReducao: boolean;
 }
 
-function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir }: PropsLinha) {
+function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir, semReducao }: PropsLinha) {
   const margem = linha?.margemPct ?? null;
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
@@ -158,6 +179,14 @@ function Linha({ item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir,
       <td data-rotulo="Situação" className="tabela__estado">
         <span className={`tabela__impacto${impacto.negativo ? ' negativo' : ''}`}>{impacto.frase}</span>
         {impacto.detalhe !== null && <span className="tabela__sub">{impacto.detalhe}</span>}
+        {semReducao && (
+          <>
+            <span className="selo-premissa">Premissa a validar</span>
+            <span className="tabela__sub">
+              Contado sem a redução da classificação: confirme com o contador. O porquê está em Explicar.
+            </span>
+          </>
+        )}
         {aoCorrigir && (
           <button
             type="button"
@@ -312,6 +341,7 @@ function Tabela(props: {
                         }
                       : null
                   }
+                  semReducao={semReducaoNoDas(calculo.regime, item, linha)}
                 />
                 {pendentes.length > 0 && (
                   <tr className="tabela__sugestoes">
@@ -391,7 +421,10 @@ export function Catalogo() {
     catalogo.recarregar();
   };
 
-  const achado = calculo.dados && catalogo.dados ? achadoDoCatalogo(calculo.dados, catalogo.dados.loteReferencia) : null;
+  const achado =
+    calculo.dados && catalogo.dados
+      ? achadoDoCatalogo(calculo.dados, catalogo.dados.loteReferencia, itensSemReducao(catalogo.dados, calculo.dados))
+      : null;
   // A empresa nova, sem itens (C3a): não há cálculo, e a frase de simulação é a descrição do cenário.
   const vazio = catalogoVazio(catalogo.dados);
   const subtitulo = calculo.dados?.avisoSimulacao ?? (vazio ? catalogo.dados?.cenario.descricao : undefined);
