@@ -238,8 +238,8 @@
   gap: var(--respiro);
 }
 
-/* Menu da conta (C2b, etapa 9): o e-mail na barra, cortado com reticências, e um painel claro embaixo, alinhado
-   à direita. Sem sombra (o cromo não tem sombra): a borda separa o painel da página. */
+/* Menu da conta (C2b, etapa 9): o e-mail na barra, cortado com reticências, e um painel de vidro embaixo, alinhado
+   à direita, com a sombra de quem flutua (ADR 0021). */
 .menu-conta {
   position: relative;
 }
@@ -266,11 +266,16 @@
   min-width: 220px;
   max-width: min(320px, calc(100vw - 2 * var(--margem-celular)));
   padding: 8px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-cartao);
-  background: var(--superficie);
+  border: 1px solid var(--vidro-borda);
+  border-radius: calc(var(--raio-controle) + 8px);
+  background: var(--vidro-forte);
   color: var(--texto);
   text-align: left;
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-flutuante);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 .menu-conta__painel[hidden] {
@@ -420,10 +425,11 @@
 .botao-secundario {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--altura-controle);
-  padding: 0 14px;
+  padding: 0 18px;
   border: 0;
-  border-radius: var(--raio-controle);
+  border-radius: var(--raio-pilula);
   background: var(--acao-secundaria);
   color: var(--texto);
   font-weight: var(--peso-medio);

@@ -1,8 +1,8 @@
 /*
  * Telas do ContaAI: Painel, Catálogo e a explicação lateral (PR 3a); Notas e Regime (PR 3b).
  *
- * Estilo achromatic-ledger (direction.json): o cromo sem cor; números em tinta; a única cor de dado é a
- * margem que fica abaixo do alvo (--negativo). Separação por borda de 1px, sem sombra em nada parado.
+ * Estilo vidro-perolado (ADR 0021): cada bloco é um painel de vidro fosco sobre o fundo pérola; o cromo sem cor de
+ * marca; números em tinta; a única cor de dado é a margem que fica abaixo do alvo (--negativo).
  *
  * Grade do Painel: 12 colunas na coluna de 1152px com o vão de 12px:
  *   12 × 85 + 11 × 12 = 1020 + 132 = 1152.
@@ -21,15 +21,16 @@
   color: var(--negativo);
 }
 
-/* Botão principal: quase preto, um por tela (app-screens §4.3). */
+/* Botão principal: a pílula em tinta, um por tela (app-screens §4.3). */
 
 .botao-principal {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--altura-controle);
-  padding: 0 16px;
+  padding: 0 20px;
   border: 0;
-  border-radius: var(--raio-controle);
+  border-radius: var(--raio-pilula);
   background: var(--acao);
   color: var(--acao-texto);
   font-weight: var(--peso-medio);
@@ -37,7 +38,7 @@
 }
 
 .botao-principal:hover {
-  background: #333333;
+  background: var(--acao-hover);
 }
 
 .botao-principal:disabled,
@@ -45,7 +46,7 @@
 .botao-perigo:disabled {
   cursor: not-allowed;
   background: var(--acao-secundaria);
-  color: #555555; /* 5,6:1 sobre #e5e5e5: desligado, mas legível (app-screens §8.1) */
+  color: var(--desligado-texto); /* 5,6:1 sobre --acao-secundaria: desligado, mas legível (app-screens §8.1) */
 }
 
 .botao-texto:disabled {
@@ -62,15 +63,21 @@
   align-items: stretch;
 }
 
+/* O bloco é um painel de vidro (base.css, .vidro): as mesmas declarações, aqui para não depender da classe extra. */
 .bloco {
   display: flex;
   flex-direction: column;
   gap: var(--espaco);
   min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--borda);
+  padding: var(--respiro);
+  border: 1px solid var(--vidro-borda);
   border-radius: var(--raio-cartao);
-  background: var(--superficie);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 .bloco + .bloco {
@@ -484,7 +491,7 @@ h3 {
 .carregando__barra {
   display: block;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--raio-pilula);
   background: var(--elevado);
 }
 
@@ -535,18 +542,18 @@ h3 {
 .segmentado {
   display: inline-flex;
   flex: none;
-  padding: 3px;
-  border-radius: var(--raio-controle);
+  padding: 4px;
+  border-radius: var(--raio-pilula);
   background: var(--acao-secundaria);
 }
 
 .segmentado__opcao {
-  min-height: 30px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--raio-pilula);
   background: transparent;
-  color: #555555; /* 5,6:1 sobre o trilho #e5e5e5 */
+  color: var(--desligado-texto); /* 5,6:1 sobre o trilho --acao-secundaria */
   font-weight: var(--peso-medio);
   cursor: pointer;
 }
@@ -554,21 +561,28 @@ h3 {
 .segmentado__opcao[aria-pressed='true'] {
   background: var(--superficie);
   color: var(--texto);
+  box-shadow: 0 1px 3px rgb(20 24 33 / 12%);
 }
 
-/* Diálogos: o que flutua leva sombra; o resto da tela fica parado. */
+/* Diálogos: vidro mais opaco (o texto fica sobre a página desfocada) e a sombra de quem flutua. */
 
 .dialogo,
 .lateral {
-  border: 1px solid var(--borda);
-  background: var(--superficie);
+  border: 1px solid var(--vidro-borda);
+  background: var(--vidro-forte);
   color: var(--texto);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); /* taste-skill-ignore: só o que flutua (diálogo e lateral) */
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-flutuante);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 .dialogo::backdrop,
 .lateral::backdrop {
-  background: rgba(10, 10, 10, 0.32);
+  background: var(--veu);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
 .dialogo {

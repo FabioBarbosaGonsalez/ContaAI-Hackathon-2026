@@ -1,4 +1,4 @@
-/* Estilos de base: aplicam os tokens ao documento. Os componentes das telas entram nos próximos segmentos. */
+/* Estilos de base: aplicam os tokens ao documento (ADR 0021). Os componentes ficam no CSS de cada tela. */
 
 *,
 *::before,
@@ -13,7 +13,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--fundo);
+  background-color: var(--fundo);
   color: var(--texto);
   font-family: var(--fonte);
   font-size: var(--tamanho-corpo);
@@ -21,6 +21,18 @@ body {
   font-weight: var(--peso-normal);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* O gradiente pérola fica preso à janela, atrás de tudo: o vidro desfoca o mesmo fundo em qualquer rolagem. Num
+   elemento fixo, e não em background-attachment: fixed, que trava a rolagem no celular. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--fundo-gradiente);
+  pointer-events: none;
 }
 
 h1,
@@ -30,16 +42,23 @@ p {
   margin: 0;
 }
 
+/* Títulos em serifa, com o eixo óptico da Newsreader acompanhando o tamanho. */
+h1,
+h2 {
+  font-family: var(--fonte-titulo);
+  font-optical-sizing: auto;
+  font-weight: var(--peso-medio);
+  letter-spacing: -0.01em;
+}
+
 h1 {
   font-size: var(--tamanho-titulo);
   line-height: var(--altura-titulo);
-  font-weight: var(--peso-medio);
 }
 
 h2 {
   font-size: var(--tamanho-secao);
   line-height: var(--altura-secao);
-  font-weight: var(--peso-medio);
 }
 
 button,
@@ -50,7 +69,7 @@ textarea {
   color: inherit;
 }
 
-/* Todo número: Geist Mono, algarismos de largura fixa (o estilo põe cada valor como coluna de livro-caixa). */
+/* Todo número: algarismos de largura fixa, para os valores se alinharem em coluna. */
 .num {
   font-family: var(--fonte-numero);
   font-variant-numeric: tabular-nums;
@@ -58,6 +77,19 @@ textarea {
 
 .dinheiro {
   font-weight: var(--peso-dinheiro);
+}
+
+/* Vidro fosco: a superfície translúcida, o fio claro por dentro e o contorno fino por fora. Sem desfoque (o navegador
+   não suporta, ou a pessoa pediu menos transparência), --vidro é a superfície sólida (tokens.css). */
+.vidro {
+  border: 1px solid var(--vidro-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--vidro);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
 }
 
 /* Foco visível só no teclado, em tinta, afastado do contorno do elemento. */
@@ -77,6 +109,14 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Alto contraste do sistema: o vidro vira uma borda comum. */
+@media (forced-colors: active) {
+  .vidro {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -178,7 +178,7 @@
 }
 
 .legal__secao code {
-  font-family: var(--fonte-numero);
+  font-family: var(--fonte-codigo);
   font-size: 0.875em;
   overflow-wrap: anywhere;
 }
@@ -201,7 +201,7 @@
 .aviso-rascunho {
   max-width: 720px;
   padding: 10px 12px;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--selo-atencao-borda);
   border-radius: var(--raio-controle);
   background: var(--selo-atencao-fundo);
   color: var(--selo-atencao-tinta);

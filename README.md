@@ -191,6 +191,7 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 - [ADR 0018](docs/adr/0018-telas-da-empresa-propria.md): as telas da empresa própria, a primeira vez, o cadastro da empresa e a empresa da conta nas telas, C3a; as configurações, a exclusão da empresa e o arquivo dos dados, C3b; o catálogo, o item a partir da nota e os clientes pela tela, C3b2
 - [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md): o contador, os convites, o seletor de organização, as sugestões e o chat com a IA real (cota, consentimento e troca para o roteiro), 3c-B, 3c-a e 3c-b
 - [ADR 0020](docs/adr/0020-deploy.md): o deploy (Caddy, redes, IP real, sem log de acesso, backup), o segredo do TOTP cifrado e os testes de ponta a ponta, E6
+- [ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md): o redesenho da interface (vidro perolado, títulos em serifa e, nas próximas etapas, a barra lateral)
 - [Segurança](docs/seguranca.md): o que o projeto protege, como, e o que está em aberto; para relatar uma vulnerabilidade, [SECURITY.md](SECURITY.md)
 - [Contrato OpenAPI](docs/contrato/openapi.json): o que frontend e agente consomem
 - [Dados de demonstração](data/demo/README.md): distribuidora, carteira do contador, cliente B2B, notas de compra fictícias e sementes do estado

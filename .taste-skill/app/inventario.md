@@ -133,22 +133,21 @@ Valores do cenário de demonstração (simulação de março de 2027, premissas 
 
 ## 3. Estilo, cara e elemento-assinatura (§2.3)
 
-- **Estilo:** `achromatic-ledger` (seed 1986745741), escolhido entre 2 opções.
-  - **Por quê:** é uma ferramenta de dinheiro, aberta a cada nota de compra e revisada pelo contador. A confiança vem de números em tinta, com cor só no dado principal e na margem que quebra.
-  - O `pastel-consumer` codifica categorias e pessoas de um orçamento doméstico, que este produto não tem.
-- **Shell:** sem barra lateral; barra superior de 46-48px sobre coluna centrada de 1088-1208px. Os destinos são poucos: Painel, Catálogo, Regime e Notas, mais Contador na D1.
-- **Cara escolhida: todo número em Geist Mono.** Preços, margens e créditos leem como as colunas de um livro-caixa e da NF-e, que são a linguagem do contador, canal principal do produto. O texto fica em Geist.
-  - O lint e o inspetor vão apontar a fonte mono. É decisão do estilo (permitida em §13 do capítulo) e vai justificada no relatório da E5.
-  - O matiz do gráfico (`#1d5fbf`) fica no dado principal de cada tela (o crédito que o cliente leva; a margem do item em foco). A margem abaixo do alvo usa `--negative`.
-- **Elemento-assinatura: a régua do crédito**, sugerida no plano (seção 12, passo 4).
-  - Duas barras na mesma escala, uma por regime, cada uma com o preço total ao cliente. Em cada barra, o custo líquido do cliente vai em tinta e o crédito que ele leva no matiz.
-  - Ao lado, o caixa da empresa em cada regime.
-  - Mostra numa olhada o argumento de venda (o crédito) e o custo dele (o caixa). Só este produto tem.
+> **Trocado em 2026-11-30** pelo estilo `vidro-perolado`, a pedido do usuário ([ADR 0021](../../docs/adr/0021-redesenho-vidro-perolado.md), [plano](../../docs/redesenho-da-interface.md)). O `achromatic-ledger` (seed 1986745741) fica no histórico do git.
+
+- **Estilo:** `vidro-perolado`, registrado à mão em `direction.json` (não sorteado). Painéis de vidro fosco claro sobre um fundo cinza-pérola, cantos grandes (24 px nos blocos, pílula nos botões), títulos em serifa (Newsreader) e uma faixa de números no topo das telas.
+  - **Por quê:** o dono de ME/EPP, que não é contador, precisa abrir o app e ver o que mudou e o que fazer; o usuário escolheu o visual de um print de referência (só o estilo, sem a marca nem os textos dele).
+- **Shell:** barra lateral com blocos (Painel, Catálogo, Regime, Notas, Clientes, Empresa; Contador e Conta à parte), a partir da etapa 2. No celular, a gaveta (folha do menu).
+- **O que continua do estilo anterior:** o botão principal em tinta; o cromo sem cor de marca; o matiz do gráfico (`#1d5fbf`) no dado principal de cada tela; a margem abaixo do alvo em `--negativo`.
+- **Números:** Geist com algarismos tabulares (a Geist Mono fica só no segredo do autenticador e nos trechos de código).
+- **Vidro com fallback:** sem `backdrop-filter` ou com `prefers-reduced-transparency`, a superfície sólida. O contraste é medido no ponto mais escuro do fundo e no vidro composto sobre ele (`tokens.test.ts`).
+- **Elemento-assinatura:** a faixa de números no topo e **a régua do crédito** do Regime (duas barras na mesma escala, uma por regime; o custo líquido do cliente em tinta e o crédito no matiz; ao lado, o caixa da empresa em cada regime).
 - **Regras do plano que viram regra de tela:**
   - aviso de simulação como frase de estado no título (ex.: "Simulação de 2027 com CBS 8,8% assumida", texto que já vem da API);
   - aviso legal no rodapé, em texto normal;
-  - estados em palavras do ofício ("NCM não combina com a classificação"), nunca selos genéricos;
-  - versões dos motores no rodapé (checklist da seção 21).
+  - estados em palavras do dono do negócio, sem termos internos ("motor", "classificação recusada", "margem a cada 100 unidades");
+  - versões dos motores no rodapé (checklist da seção 21);
+  - nenhum dado inventado: uma série no tempo só entra onde a API a entrega.
 
 ## 4. Notas para a E5
 
