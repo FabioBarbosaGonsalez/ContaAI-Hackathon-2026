@@ -49,7 +49,7 @@ export function Inicio() {
             Para a pequena empresa do Simples: quanto de CBS, IBS e Imposto Seletivo cada item paga, que preço mantém a
             margem e se vale o Simples híbrido para vender a empresas.
           </p>
-          <p>
+          <p className="inicio__apoio">
             As contas vêm das calculadoras oficiais da Receita Federal. De 2027 em diante, as alíquotas são premissas,
             e cada resultado mostra que é simulação.
           </p>
@@ -70,7 +70,7 @@ export function Inicio() {
           <p className="texto-suave">A demonstração não pede cadastro e usa uma distribuidora fictícia.</p>
         </div>
 
-        <section className="bloco inicio__telas" aria-labelledby="inicio-telas">
+        <section className="inicio__telas" aria-labelledby="inicio-telas">
           <h2 id="inicio-telas">O que a demonstração mostra</h2>
           <dl className="inicio__lista">
             {TELAS.map((tela) => (

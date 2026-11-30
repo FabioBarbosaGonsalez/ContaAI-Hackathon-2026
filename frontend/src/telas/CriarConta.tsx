@@ -254,7 +254,7 @@ export function CriarConta() {
           aparecer). */}
       <PortaDaConta exige="visitante" fluxoAberto={passo.tipo !== 'dados'}>
         <div className="cadastro">
-          <div className="cadastro__principal">
+          <div className="cadastro__principal cadastro__principal--vidro">
             <Passos nomes={PASSOS_DO_CADASTRO} atual={atual} />
             {passo.tipo === 'dados' && (
               <DadosDaConta

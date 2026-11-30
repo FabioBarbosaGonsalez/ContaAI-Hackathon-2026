@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 6; as próximas etapas entram como revisões)
+- Status: aceito (etapas 0 a 7; as próximas etapas entram como revisões)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -146,12 +146,28 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
 - **Não conferido no navegador:** Conta, Empresa e Organização só abrem com uma conta conectada; ficam cobertas pelos
   testes de unidade e conferidas na etapa 8.
 
+## Etapa 7: as páginas públicas
+
+- **O Início explica o produto numa frase e leva à demonstração:** o título em serifa uma vez e meia maior que o das
+  telas (o maior do app), a frase do produto em 24 px, o apoio (as calculadoras oficiais e a simulação de 2027) em
+  texto suave e, logo abaixo, "Explorar a demonstração" como o botão principal. "O que a demonstração mostra" sai do
+  painel lateral e vira uma fileira de quatro cartões de vidro (Painel, Catálogo, Regime e Notas), com o nome da tela
+  em serifa; duas colunas no tablet e uma no celular. A frase de cada tela não mudou.
+- **Entrar e Criar conta:** o formulário passa a ficar num painel de vidro (`.cadastro__principal--vidro`), ao lado
+  do painel de ajuda que já era de vidro. O modificador não vale para as telas do app que também usam
+  `.cadastro__principal`.
+- **Termos e Privacidade:** o texto fica num painel de vidro, a superfície de leitura; o índice continua solto à
+  esquerda.
+
 ## Fora deste ADR (próximas etapas do plano)
 
 - A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 7: `npm test` (828), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Início, Entrar, Criar conta,
+  Termos e Privacidade conferidos em 1440 e 390 px, sem rolagem horizontal.
 
 - Etapa 6: `npm test` (828), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; o chat, o diálogo do preço e
   Clientes conferidos em 1440 e 390 px na demonstração, sem rolagem horizontal.
