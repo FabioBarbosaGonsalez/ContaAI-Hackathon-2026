@@ -514,6 +514,15 @@ describe('Regime', () => {
     expect(Math.round((233.63 - 359.42) * 100)).toBe(Math.round(Number(comparacao.diferencaCaixa) * 100));
   });
 
+  it('a régua põe os dois regimes lado a lado, cada um com o imposto da empresa (ADR 0021, etapa 5)', async () => {
+    await montar('/regime', api(SAUDE_REAL));
+    const regua = await screen.findByRole('group', { name: 'Tradicional e híbrido lado a lado' });
+    const tradicional = within(regua).getByText('Imposto da empresa, no DAS').closest('div');
+    const hibrido = within(regua).getByText('Imposto da empresa, líquido').closest('div');
+    expect(tradicional && within(tradicional).getByText('R$ 233,63')).toBeDefined();
+    expect(hibrido && within(hibrido).getByText('R$ 359,42')).toBeDefined();
+  });
+
   it('o empate e a venda por item, com a origem do crédito das compras', async () => {
     await montar('/regime', api(SAUDE_REAL));
     const empate = await screen.findByRole('region', { name: 'Preço de empate no tradicional' });
@@ -555,7 +564,8 @@ describe('Regime', () => {
     );
     const bloco = await screen.findByRole('region', { name: 'Comparação de regimes' });
     expect(bloco.textContent).toContain('A comparação começa em 2027:');
-    expect(bloco.textContent).toContain('(VSN-015)');
+    expect(bloco.textContent).toContain('a calculadora oficial do Simples não calcula a nota de venda');
+    expect(bloco.textContent).not.toContain('VSN-015');
     expect(within(bloco).getByText('10/08/2026')).toBeDefined();
     expect(pedidosA(sessao, 'POST', '/regime/comparar')).toHaveLength(0);
   });

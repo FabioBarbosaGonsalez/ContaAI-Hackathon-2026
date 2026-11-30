@@ -1103,26 +1103,30 @@ h3 {
   color: var(--texto);
 }
 
-/* A régua do crédito (inventário §3): duas barras na mesma escala, o custo líquido do cliente em tinta e o
- * crédito que ele leva no matiz do gráfico, o dado principal desta tela. */
+/* A régua do crédito (inventário §3), o elemento-assinatura do estilo (ADR 0021, etapa 5): os dois regimes lado a
+ * lado, cada um num cartão de vidro forte, com a barra em pílula na mesma escala (o custo líquido do cliente em tinta
+ * e o crédito que ele leva no matiz do gráfico), os valores e o imposto da empresa. No celular, um embaixo do outro. */
 
 .regua {
-  display: flex;
-  flex-direction: column;
-  gap: var(--respiro);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espaco);
 }
 
-/* O cartão da venda acompanha a altura do caixa, ao lado: as duas barras se espalham na altura que sobra, em vez
-   de deixar um vão no fim do cartão. */
+/* O cartão da venda acompanha a altura do caixa, ao lado: os dois lados esticam até o fim do cartão. */
 .regime__regua .regua {
   flex: 1 1 auto;
-  justify-content: space-evenly;
 }
 
 .regua__lado {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--regua);
+  border-radius: var(--raio-controle);
+  background: var(--vidro-forte);
 }
 
 .regua__topo {
@@ -1140,7 +1144,9 @@ h3 {
 .regua__barra {
   display: block;
   width: 100%;
-  height: 28px;
+  height: 40px;
+  border-radius: var(--raio-pilula);
+  overflow: hidden;
 }
 
 .regua__trilho {
@@ -1157,16 +1163,22 @@ h3 {
 
 .regua__valores {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px var(--respiro);
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
 }
 
 .regua__valores > div {
   display: flex;
+  justify-content: space-between;
   gap: 8px;
   align-items: baseline;
+}
+
+.regua__valores > .regua__tributo {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--regua);
 }
 
 .regua__valores dt {
@@ -1175,6 +1187,7 @@ h3 {
 
 .regua__valores dd {
   margin: 0;
+  white-space: nowrap;
 }
 
 .regua__marca {
@@ -1858,4 +1871,35 @@ h3 {
   .tabela--linhas tfoot tr {
     padding: 12px 14px 0;
   }
+}
+
+@media (max-width: 640px) {
+  .regua {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A faixa de três números (a carteira do Contador, ADR 0021, etapa 5): três colunas em qualquer largura. */
+.resumo__faixa--tres,
+.resumo__faixa.resumo__faixa--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.resumo__faixa--tres .resumo__celula:nth-child(n) {
+  border-top: 0;
+}
+
+.resumo__faixa--tres .resumo__celula + .resumo__celula {
+  border-left: 1px solid var(--regua);
+}
+
+@media (max-width: 640px) {
+  .resumo__faixa--tres .resumo__celula {
+    padding: 16px 12px;
+  }
+}
+
+/* Uma célula curta que não quebra (a situação da empresa no Contador). */
+.tabela__sem-quebra {
+  white-space: nowrap;
 }

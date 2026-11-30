@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 4; as próximas etapas entram como revisões)
+- Status: aceito (etapas 0 a 5; as próximas etapas entram como revisões)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -111,12 +111,32 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   premissas e o motivo das linhas sem par vêm prontos da API ("motor RR", "grupo IBSCBS", "tpAmb 2"), fora deste
   plano. "Casar" e "sem par" ficaram: são palavras comuns e o Painel (etapa 3) usa as mesmas.
 
+## Etapa 5: o Regime e o Contador
+
+- **Os dois regimes lado a lado na régua**, que vira o elemento-assinatura do estilo: cada regime num cartão de vidro
+  forte, com o preço ao cliente, a barra em pílula (40 px, cantos redondos, a mesma escala nos dois), o custo líquido
+  do cliente, o crédito que ele leva e, embaixo de um fio, o imposto da empresa no mês ("no DAS" no tradicional,
+  "líquido" no híbrido). No celular, um cartão embaixo do outro. O grupo tem o nome "Tradicional e híbrido lado a
+  lado" para o leitor de tela.
+- **A venda por item continua compacta** (sem as linhas de vidro): com o respiro das faixas, a última coluna saía da
+  largura do cartão em 1440 px.
+- **O Contador como caixa de entrada:** uma faixa de três números no topo (empresas, as que precisam do contador e os
+  alertas abertos, somados da mesma resposta do `GET /contador/painel`), as linhas de vidro e a coluna "Situação" em
+  palavras ("Em dia", "1 alerta aberto", "2 alertas abertos"), com os aplicados embaixo.
+- **A cópia sem termos internos:** "o motor do Simples não calcula a NF-e (VSN-015)" virou "a calculadora oficial do
+  Simples não calcula a nota de venda"; "não fechou no motor do Simples" virou "A calculadora oficial do Simples não
+  fechou o preço de empate".
+- **Ainda com termo interno:** o aviso da carteira vem pronto da API com "(P10)", fora deste plano.
+
 ## Fora deste ADR (próximas etapas do plano)
 
 - A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação
+
+- Etapa 5: `npm test` (827), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Regime e Contador conferidos em
+  1440 e 390 px na demonstração, sem rolagem horizontal e sem erro no console além do `GET /conta` 401.
 
 - Etapa 4: `npm test` (825), `lint`, `typecheck`, `seguranca` e `contrato:checar` verdes; Catálogo e Notas (com o
   recibo aberto) conferidos em 1440 e 390 px na demonstração, sem rolagem horizontal e sem erro no console além do
