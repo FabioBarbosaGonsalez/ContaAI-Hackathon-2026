@@ -1,6 +1,6 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito (etapas 0 a 7; as próximas etapas entram como revisões)
+- Status: aceito e concluído (etapas 0 a 8)
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
@@ -159,9 +159,28 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
 - **Termos e Privacidade:** o texto fica num painel de vidro, a superfície de leitura; o índice continua solto à
   esquerda.
 
+## Etapa 8: o fechamento
+
+- **O e2e contra a pilha local** (`CONTAAI_E2E_URL=http://localhost:8088`, com o contêiner `web` refeito a partir da
+  branch): 11 de 12 passam. O que falha procura "Distribuidora Serra Azul EPP (fictícia)", e o banco da pilha local
+  foi criado antes da correção D2 (ainda diz "ME"): é o estado da máquina, não o código. Numa cópia temporária do
+  teste com o nome "ME", os seis testes da demonstração passam. A linha que procurava "NCM não combina com a
+  classificação (VSN-047)" estava desatualizada desde a etapa 3 e passou a procurar o texto atual.
+- **Acessibilidade:** o axe (WCAG 2.0 A e AA, 2.1 AA e 2.2 AA) não acusa nada no Início, em Entrar, Criar conta,
+  Termos, Privacidade, Painel, Catálogo, Notas, Clientes e Contador. No Regime, acusava a moldura da venda por item,
+  que rolava de lado sem receber foco: com a barra lateral e a coluna de 1180 px, a tabela não cabia em 8 colunas
+  (753 px de conteúdo para 707 em 1440 px). A venda por item e o empate passam a ocupar a linha inteira, um embaixo
+  do outro, e o texto do empate fica em 720 px. Com `prefers-reduced-transparency: reduce`, o bloco perde o desfoque
+  e fica sólido (`#f8f9fb`); com `prefers-reduced-motion: reduce`, a transição cai a 0,01 ms. Pelo teclado, todo alvo
+  do Catálogo recebe o contorno de 2 px. O contraste segue medido no `tokens.test.ts`.
+- **Documentos:** o README cita o redesenho; os comentários de `publicas.css` e `conta.css` deixam a coluna de
+  1152 px e o `achromatic-ledger`; o plano passa a "executado". As críticas antigas da skill (`.taste-skill/app/critica-*.md`)
+  são registros do estilo de antes e ficam como estão.
+
 ## Fora deste ADR (próximas etapas do plano)
 
-- A ordem nova do Painel, com a faixa de números no topo, e a cópia sem termos internos (etapas 3 a 7).
+- Os textos que a API manda prontos com termos internos ("motor RR", "grupo IBSCBS", "tpAmb 2", "(P10)"): mudar é
+  mudar o backend.
 - As séries no tempo (sparklines) do print: só onde a API tiver histórico, sem dado inventado.
 
 ## Verificação

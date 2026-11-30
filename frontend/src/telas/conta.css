@@ -89,7 +89,7 @@
 
 /* Criar conta (etapas 6 e 7): os passos, o formulário, o QR ao lado do texto e os códigos de recuperação. A
    coluna do texto tem 440px, a dos campos; com o QR (228px na versão 8, até 628px no pior e-mail), as duas
-   cabem na coluna de 1152px. */
+   cabem na coluna de 1180px (ADR 0021). */
 /* Grade da página Início (publicas.css): os passos em 7 colunas (667px) e a proteção da conta em 5 (473px). O
    passo do QR cabe nas 7: 228px do QR, 24px de vão e até 415px de texto. Abaixo de 900px, empilham. */
 .cadastro {

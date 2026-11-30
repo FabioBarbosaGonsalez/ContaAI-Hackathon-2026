@@ -935,8 +935,7 @@ h3 {
   align-self: start;
 }
 
-/* Em tela larga, o nome do item cabe numa linha (com a origem do crédito no cabeçalho, quando é uma só): a tabela
-   da venda fica da altura do cartão do empate, ao lado. */
+/* Em tela larga, o nome do item cabe numa linha (com a origem do crédito no cabeçalho, quando é uma só). */
 @media (min-width: 1200px) {
   .regime__itens .tabela__nome {
     white-space: nowrap;
@@ -1064,25 +1063,22 @@ h3 {
   grid-column: span 5;
 }
 
-.regime__itens {
-  grid-column: span 8;
+/* A venda por item e o empate, um em cada linha, em qualquer largura (ADR 0021, etapa 8): com a barra lateral e a
+   coluna de 1180 px, a tabela não cabe em 8 colunas (753 px de conteúdo para 707 em 1440 px) e rolava de lado. */
+.regime__itens,
+.regime__empate {
+  grid-column: 1 / -1;
 }
 
-.regime__empate {
-  grid-column: span 4;
+/* Na linha inteira, o texto e as contas do empate ficam numa medida de leitura. */
+.regime__empate > :not(.bloco__cabecalho) {
+  max-width: 720px;
 }
 
 .regime__premissas {
   grid-column: 1 / -1;
 }
 
-/* Entre 1024 e 1199px, o nome quebra e o empate fica estreito: os dois descem, um em cada linha. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .regime__itens,
-  .regime__empate {
-    grid-column: 1 / -1;
-  }
-}
 
 .regime__premissas .premissas--compacta {
   display: grid;

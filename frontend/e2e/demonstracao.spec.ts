@@ -20,7 +20,7 @@ test('o Painel mostra a margem de cada item e o cadastro a corrigir', async ({ p
   await expect(page.getByText('Distribuidora Serra Azul EPP (fictícia)').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Margem de cada item contra o alvo' })).toBeVisible();
   await expect(page.getByText('Cerveja de malte, lata 350 ml').first()).toBeVisible();
-  await expect(page.getByText('NCM não combina com a classificação (VSN-047)')).toBeVisible();
+  await expect(page.getByText('A NCM não combina com a classificação tributária').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Premissas da simulação' })).toBeVisible();
   semErros();
 });
