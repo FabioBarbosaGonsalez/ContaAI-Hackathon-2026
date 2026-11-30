@@ -288,8 +288,8 @@ describe('alterar e arquivar o item', () => {
   async function abrirArroz(rotas: Rotas = {}) {
     const montado = await montar('/catalogo', { conta: null, token: true, rotas });
     const linha = (await principal().findByText('Arroz polido não parboilizado, pacote 5 kg')).closest('tr') as HTMLElement;
-    fireEvent.click(within(linha).getByRole('button', { name: 'Alterar' }));
-    return { ...montado, d: dialogo('Alterar o item') };
+    fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
+    return { ...montado, d: dialogo('Editar o cadastro do item') };
   }
 
   it('os campos vêm com os valores do item, o fornecedor incluso; sem mudança, nada é enviado', async () => {
@@ -319,8 +319,8 @@ describe('alterar e arquivar o item', () => {
       rotas: { 'POST /catalogo/cerveja-lata/arquivar': () => json(erroItemEmUsoDemo, 409) },
     });
     const linha = (await principal().findByText('Cerveja de malte, lata 350 ml')).closest('tr') as HTMLElement;
-    fireEvent.click(within(linha).getByRole('button', { name: 'Alterar' }));
-    const d = dialogo('Alterar o item');
+    fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
+    const d = dialogo('Editar o cadastro do item');
     expect(d.getByText(/Arquivar não tem volta/u)).toBeTruthy();
     fireEvent.click(d.getByRole('button', { name: 'Arquivar o item…' }));
     expect(deRota(montado.pedidos, 'POST /catalogo/cerveja-lata/arquivar')).toHaveLength(0);

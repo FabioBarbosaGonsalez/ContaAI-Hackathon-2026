@@ -376,16 +376,20 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
         </h3>
         {quantas === 0 && !ocupado ? (
           <div className="chat__vazio">
-            <p className="texto-suave">Nenhuma pergunta ainda. Exemplos:</p>
+            <p className="texto-suave">Nenhuma pergunta ainda. Clique num exemplo para perguntar:</p>
             <ul className="chat__exemplos">
               {exemplos.map((exemplo) => (
                 <li key={exemplo}>
+                  {/* O exemplo pergunta (UX-P5). Ele vai também para o campo: se a pergunta falhar, fica lá
+                      para tentar de novo, como a digitada; com a resposta, o campo volta vazio. */}
                   <button
                     type="button"
                     className="botao-texto"
+                    disabled={!pronto || espera.aguardando}
                     onClick={() => {
                       aoEscrever(exemplo);
-                      refCampo.current?.focus();
+                      refRascunho.current = exemplo;
+                      void perguntar(exemplo);
                     }}
                   >
                     {exemplo}

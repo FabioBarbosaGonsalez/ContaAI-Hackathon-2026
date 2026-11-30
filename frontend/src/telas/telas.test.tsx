@@ -347,7 +347,7 @@ describe('Catálogo', () => {
     if (!linha || !reducao) {
       throw new Error('sem linha ou sem premissa');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
     const lateral = await screen.findByRole('dialog', { name: 'Arroz polido não parboilizado, pacote 5 kg' });
     const topo = await within(lateral).findByRole('region', { name: 'Premissa a validar' });
     expect(within(topo).getByText(reducao.fonte)).toBeDefined();
@@ -364,8 +364,21 @@ describe('Catálogo', () => {
     expect(linha).not.toBeNull();
     if (linha) {
       expect(within(linha).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
-      expect(within(linha).getByRole('button', { name: 'Corrigir' })).toBeDefined();
+      // UX-P6: o Corrigir é a ação principal da linha com erro, a primeira das ações, e as outras dizem o que fazem.
+      const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
+      expect(acoes).toEqual(['Corrigir', 'Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
+      expect(within(linha).getByRole('button', { name: 'Corrigir' }).className).toBe('botao-secundario');
     }
+  });
+
+  it('a linha sem erro tem as três ações, sem o Corrigir (UX-P6)', async () => {
+    await montar('/catalogo', api(SAUDE_REAL));
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    if (!linha) {
+      throw new Error('sem linha');
+    }
+    const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
+    expect(acoes).toEqual(['Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
   });
 
   it('explicar abre a lateral com a lei, a memória do motor e as premissas', async () => {
@@ -374,7 +387,7 @@ describe('Catálogo', () => {
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Explicar' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
     const lateral = await screen.findByRole('dialog', { name: 'Cerveja de malte, lata 350 ml' });
     await within(lateral).findByRole('heading', { name: 'Memória de cálculo oficial' });
     // C7: o texto da calculadora (com os termos dela) fica recolhido para quem confere a conta.
@@ -401,7 +414,7 @@ describe('Catálogo', () => {
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Mudar preço' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
     fireEvent.change(within(dialogo).getByLabelText('Novo preço por unidade'), { target: { value: '3,99' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar o preço' }));
@@ -416,7 +429,7 @@ describe('Catálogo', () => {
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: 'Mudar preço' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
     const campo = within(dialogo).getByLabelText('Novo preço por unidade');
     fireEvent.change(campo, { target: { value: '3,999' } });

@@ -2,13 +2,14 @@
 //
 // A tabela é o catálogo calculado num regime, um lote de referência por item. Os dois regimes são calculados nos
 // motores, e o bloco "Tradicional × híbrido" (UX-P2) os põe lado a lado, com somas dos valores que a tabela mostra;
-// nenhuma alíquota é refeita na tela. A troca de regime só escolhe a tabela. As ações de cada linha: explicar,
-// alterar o preço e, na linha que precisa, corrigir a classificação. Desde a C3b2: cadastrar o item e, em cada
-// linha, alterar e arquivar (CadastroDoItem.tsx).
+// nenhuma alíquota é refeita na tela. A troca de regime só escolhe a tabela. As ações de cada linha: explicar
+// ("Por que esse valor?"), mudar o preço e, na linha que precisa, corrigir a classificação, que ali é a ação
+// principal (UX-P6). Desde a C3b2: cadastrar o item e, em cada linha, editar o cadastro e arquivar
+// (CadastroDoItem.tsx).
 //
 // As sugestões do contador (3c-a, decisão F): o contador sugere o preço ou a classificação na linha do item (no lugar
-// de "Preço" e de "Corrigir", que gravariam direto); as pendentes aparecem logo abaixo da linha do item, e o dono e o
-// membro aceitam ou recusam ali (Sugestoes.tsx).
+// de "Mudar preço" e de "Corrigir", que gravariam direto); as pendentes aparecem logo abaixo da linha do item, e o
+// dono e o membro aceitam ou recusam ali (Sugestoes.tsx).
 
 import { Fragment, useId, useState } from 'react';
 import { catalogoVazio, useCalculo, useCatalogo, useGravacao } from '../dados/empresa.ts';
@@ -40,6 +41,7 @@ import { AvisoDeGravar, Bloco, Carregando, FalhaNoBloco, ListaDePremissas, useBa
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
 import { AlterarPreco, CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
+import { ACAO_EDITAR_CADASTRO, ACAO_EXPLICAR, ACAO_MUDAR_PRECO } from './regrasDoCatalogo.ts';
 import { Sugerir, SugestoesDoItem, type PedidoDeSugestao, type TipoDaSugestao } from './Sugestoes.tsx';
 import './telas.css';
 
@@ -321,24 +323,9 @@ function Linha(props: PropsLinha) {
           <>
             <span className="selo-premissa">Premissa a validar</span>
             <span className="tabela__sub">
-              Contado sem a redução da classificação: confirme com o contador. O porquê está em Explicar.
+              Contado sem a redução da classificação: confirme com o contador. O porquê está em “{ACAO_EXPLICAR}”.
             </span>
           </>
-        )}
-        {aoCorrigir && (
-          <button
-            type="button"
-            className="botao-secundario tabela__corrigir"
-            onClick={
-              aoSugerir
-                ? () => {
-                    aoSugerir('classificacao');
-                  }
-                : aoCorrigir
-            }
-          >
-            {aoSugerir ? 'Sugerir a correção' : 'Corrigir'}
-          </button>
         )}
       </td>
       <td data-rotulo="CBS" className="num">
@@ -366,9 +353,27 @@ function Linha(props: PropsLinha) {
         {porcentagem(margem)}
         <span className="tabela__sub num">alvo {porcentagem(item.margemAlvoPct)}</span>
       </td>
-      <td className="tabela__acoes">
+      {/* UX-P6: na linha com erro, corrigir a classificação é a ação principal da linha: a primeira e a única em
+          pílula (a secundária, porque o botão principal é um por tela). Os nomes dizem o que cada ação faz, e elas
+          ficam uma embaixo da outra. */}
+      <td className="tabela__acoes tabela__acoes--empilhadas">
+        {aoCorrigir && (
+          <button
+            type="button"
+            className="botao-secundario"
+            onClick={
+              aoSugerir
+                ? () => {
+                    aoSugerir('classificacao');
+                  }
+                : aoCorrigir
+            }
+          >
+            {aoSugerir ? 'Sugerir a correção' : 'Corrigir'}
+          </button>
+        )}
         <button type="button" className="botao-texto" onClick={aoExplicar}>
-          Explicar
+          {ACAO_EXPLICAR}
         </button>
         {aoSugerir ? (
           <>
@@ -381,23 +386,26 @@ function Linha(props: PropsLinha) {
             >
               Sugerir preço
             </button>
-            <button
-              type="button"
-              className="botao-texto"
-              onClick={() => {
-                aoSugerir('classificacao');
-              }}
-            >
-              Sugerir classificação
-            </button>
+            {/* Na linha com erro, "Sugerir a correção" já é a sugestão da classificação. */}
+            {!aoCorrigir && (
+              <button
+                type="button"
+                className="botao-texto"
+                onClick={() => {
+                  aoSugerir('classificacao');
+                }}
+              >
+                Sugerir classificação
+              </button>
+            )}
           </>
         ) : (
           <button type="button" className="botao-texto" onClick={aoAlterarPreco}>
-            Preço
+            {ACAO_MUDAR_PRECO}
           </button>
         )}
         <button type="button" className="botao-texto" onClick={aoAlterar}>
-          Alterar
+          {ACAO_EDITAR_CADASTRO}
         </button>
       </td>
     </tr>

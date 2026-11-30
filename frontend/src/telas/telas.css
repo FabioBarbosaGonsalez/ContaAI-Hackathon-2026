@@ -519,10 +519,6 @@ h3 {
   max-width: 220px;
 }
 
-.tabela__corrigir {
-  margin-top: 6px;
-}
-
 /* O que o cálculo supõe e ninguém validou ainda (C8): o selo de atenção, na linha do item e no topo do Explicar. */
 .selo-premissa {
   display: inline-block;
@@ -554,6 +550,18 @@ h3 {
 
 .tabela__acoes > * + * {
   margin-left: 16px;
+}
+
+/* As ações da linha do Catálogo (UX-P6), uma embaixo da outra: os nomes dizem o que fazem e ficaram mais longos. */
+.tabela__acoes--empilhadas > * {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+}
+
+.tabela__acoes--empilhadas > * + * {
+  margin-top: 4px;
+  margin-left: auto;
 }
 
 .tabela--catalogo .tabela__item {
@@ -1600,6 +1608,11 @@ h3 {
 
   .tabela__acoes {
     text-align: left;
+  }
+
+  .tabela__acoes--empilhadas > *,
+  .tabela__acoes--empilhadas > * + * {
+    margin-left: 0;
   }
 
   .tabela__acoes .botao-texto,

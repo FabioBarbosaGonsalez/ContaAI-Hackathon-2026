@@ -21,6 +21,16 @@ export const QUANTIDADE_MAXIMA = 1_000_000_000;
 export const UNIDADES = ['UN', 'KG'] as const;
 export type Unidade = (typeof UNIDADES)[number];
 
+/**
+ * Os nomes das ações da linha do item no Catálogo (UX-P6): dizem o que cada uma faz. O formulário de editar cita o de
+ * mudar o preço, e a linha do item cita o de explicar; por isso ficam num lugar só.
+ */
+export const ACAO_EXPLICAR = 'Por que esse valor?';
+export const ACAO_MUDAR_PRECO = 'Mudar preço';
+export const ACAO_EDITAR_CADASTRO = 'Editar cadastro';
+/** O título do diálogo que "Editar cadastro" abre. */
+export const TITULO_EDITAR_CADASTRO = 'Editar o cadastro do item';
+
 // eslint-disable-next-line no-control-regex -- é justamente o que a regra procura
 const CONTROLE = /[\u0000-\u001f\u007f-\u009f]/u;
 
