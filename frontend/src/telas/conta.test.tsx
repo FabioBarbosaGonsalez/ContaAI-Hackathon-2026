@@ -241,7 +241,8 @@ describe('os caminhos até a conta', () => {
       throw new Error('A faixa da demonstração não apareceu.');
     }
     expect(within(faixa).getByText(TEXTO_ESPACO_OU_CONTA)).toBeDefined();
-    expect(barra().queryByText(/dados fictícios/u)).toBeNull();
+    expect(barra().queryByText('Demonstração compartilhada · dados fictícios')).toBeNull();
+    expect(barra().getByText('Demonstração compartilhada')).toBeDefined();
     fireEvent.click(within(faixa).getByRole('button', { name: 'Fechar aviso' }));
     expect(screen.queryByText(TEXTO_DEMONSTRACAO)).toBeNull();
     expect(barra().getByText('Demonstração compartilhada · dados fictícios')).toBeDefined();

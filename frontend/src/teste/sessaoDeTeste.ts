@@ -78,3 +78,9 @@ export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request
     pedidos,
   };
 }
+
+/**
+ * Acha o nome do item na célula da linha do Catálogo. O nome também aparece no total, em "Fora das contas" (UX-P7),
+ * quando o item não foi calculado: sem o seletor, a busca pelo texto acha dois.
+ */
+export const NO_CATALOGO = { selector: '.tabela__nome' } as const;

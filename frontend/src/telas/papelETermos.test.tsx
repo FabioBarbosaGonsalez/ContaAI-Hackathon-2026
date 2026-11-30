@@ -17,7 +17,7 @@ import notasDaConta from '../teste/fixtures/c3b2-notas.json';
 import carrinhoDaDemo from '../teste/fixtures/carrinho-simples_tradicional.json';
 import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import catalogoDaEmpresaNova from '../teste/fixtures/catalogo-empresa-nova.json';
-import { CONTA_DE_TESTE, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
+import { CONTA_DE_TESTE, NO_CATALOGO, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { VERSAO_TERMOS } from './legal.ts';
 import { FRASE_ACEITE_NOVOS_TERMOS, TITULO_NOVOS_TERMOS } from './NovosTermos.tsx';
 
@@ -141,7 +141,7 @@ describe('o papel na gravação (só o dono e o membro mudam os dados da empresa
   // barrado, com o motivo em destaque (C6). "Mudar preço" vira "Sugerir preço" (3c-a): o contador sugere, não grava.
   it('o contador abre o item, mas o envio é barrado, sugere no lugar do preço, e nada vai à API', async () => {
     const { pedidos } = await montar('/catalogo', contaCom('contador'), { catalogo: catalogoComItens });
-    const linha = (await principal().findByText('Arroz tipo 1, pacote 5 kg')).closest('tr') as HTMLElement;
+    const linha = (await principal().findByText('Arroz tipo 1, pacote 5 kg', NO_CATALOGO)).closest('tr') as HTMLElement;
 
     expect(within(linha).queryByRole('button', { name: 'Mudar preço' })).toBeNull();
     fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir preço' }));

@@ -36,7 +36,7 @@ import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import catalogoDaEmpresaNova from '../teste/fixtures/catalogo-empresa-nova.json';
 import municipiosRs from '../teste/fixtures/referencias-municipios-rs.json';
 import ufs from '../teste/fixtures/referencias-ufs.json';
-import { CONTA_DE_TESTE, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
+import { CONTA_DE_TESTE, NO_CATALOGO, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { FRASE_DO_SELETIVO, FRASE_ITEM_SEM_MUDANCA } from './CadastroDoItem.tsx';
 import { FRASE_CLIENTE_SEM_MUDANCA, FRASE_SEM_ITENS } from './Clientes.tsx';
 
@@ -287,7 +287,8 @@ describe('cadastrar o item pelo Catálogo', () => {
 describe('alterar e arquivar o item', () => {
   async function abrirArroz(rotas: Rotas = {}) {
     const montado = await montar('/catalogo', { conta: null, token: true, rotas });
-    const linha = (await principal().findByText('Arroz polido não parboilizado, pacote 5 kg')).closest('tr') as HTMLElement;
+    const nome = await principal().findByText('Arroz polido não parboilizado, pacote 5 kg', NO_CATALOGO);
+    const linha = nome.closest('tr') as HTMLElement;
     fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
     return { ...montado, d: dialogo('Editar o cadastro do item') };
   }
@@ -318,7 +319,8 @@ describe('alterar e arquivar o item', () => {
       token: true,
       rotas: { 'POST /catalogo/cerveja-lata/arquivar': () => json(erroItemEmUsoDemo, 409) },
     });
-    const linha = (await principal().findByText('Cerveja de malte, lata 350 ml')).closest('tr') as HTMLElement;
+    const nome = await principal().findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO);
+    const linha = nome.closest('tr') as HTMLElement;
     fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
     const d = dialogo('Editar o cadastro do item');
     expect(d.getByText(/Arquivar não tem volta/u)).toBeTruthy();

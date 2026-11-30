@@ -12,7 +12,7 @@ import catalogo from '../teste/fixtures/catalogo.json';
 import carrinhoHibrido from '../teste/fixtures/carrinho-simples_hibrido.json';
 import carrinhoTradicional from '../teste/fixtures/carrinho-simples_tradicional.json';
 import explicarCerveja from '../teste/fixtures/explicar-cerveja.json';
-import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
+import { NO_CATALOGO, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import {
   achadoDoCatalogo,
   comparacaoDoCatalogo,
@@ -421,7 +421,7 @@ describe('Catálogo', () => {
 
   it('a linha sem erro tem as três ações, sem o Corrigir (UX-P6)', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
@@ -448,7 +448,7 @@ describe('Catálogo', () => {
 
   it('a CBS, o IBS e o preço ao cliente também por unidade, como o preço de venda (UX-P7)', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
@@ -529,7 +529,7 @@ describe('Catálogo', () => {
 
   it('explicar abre a lateral com a lei, a memória do motor e as premissas', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
@@ -556,7 +556,7 @@ describe('Catálogo', () => {
       }),
       true,
     );
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
@@ -571,7 +571,7 @@ describe('Catálogo', () => {
 
   it('o preço inválido acusa o próprio campo, sem chamar a API (ADR 0021, etapa 6)', async () => {
     const sessao = await montar('/catalogo', api(SAUDE_REAL), true);
-    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml')).closest('tr');
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
     if (!linha) {
       throw new Error('sem linha');
     }
