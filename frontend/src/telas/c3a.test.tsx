@@ -636,7 +636,7 @@ describe('as sugestões do contador (etapa 9)', () => {
 
   it('na demonstração, nenhuma sugestão é pedida', async () => {
     const { pedidos } = await montar('/catalogo', null);
-    await principal().findByRole('table');
+    await principal().findByRole('table', { name: /^Catálogo no/u });
     expect(rotas(pedidos)).not.toContain('GET /sugestoes');
     expect(principal().queryByRole('button', { name: 'Sugerir preço' })).toBeNull();
   });
