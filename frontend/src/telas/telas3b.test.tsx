@@ -20,7 +20,7 @@ import notas from '../teste/fixtures/notas.json';
 import regimeComparar from '../teste/fixtures/regime-comparar.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import { achadoDoRecibo } from './Notas.tsx';
-import { achadoDoRegime } from './Regime.tsx';
+import { achadoDoRegime, diferencaEmPalavras, PREMISSA_DE_PRECO_DO_REGIME } from './Regime.tsx';
 
 const catalogo = catalogoGravado as Catalogo;
 const comparacao = regimeComparar as Comparacao;
@@ -105,9 +105,9 @@ describe('Notas', () => {
     const linhas = await within(bloco).findAllByRole('row');
     // cabeçalho + 3 notas, da emissão mais recente para a mais antiga
     expect(linhas.slice(1).map((l) => within(l).getByRole('rowheader').textContent)).toEqual([
-      'Nota 1003série 1 · homologação',
-      'Nota 1002série 1 · homologação',
-      'Nota 1001série 1 · homologação',
+      'Nota 1003série 1 · nota de teste',
+      'Nota 1002série 1 · nota de teste',
+      'Nota 1001série 1 · nota de teste',
     ]);
     const nota1002 = linhas[2];
     expect(nota1002 && within(nota1002).getByText('16/03/2027')).toBeDefined();
@@ -140,7 +140,8 @@ describe('Notas', () => {
     const aviso = await screen.findByRole('alert');
     expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
     expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeDefined();
-    expect(enviados).toEqual([]);
+    // Melhoria 3: o clique tenta criar o espaço sozinho; aqui a criação falha, e a nota não é enviada.
+    expect(enviados).toEqual(['/espacos']);
   });
 
   it('no modo mock, importar é só leitura', async () => {
@@ -149,18 +150,20 @@ describe('Notas', () => {
     expect(screen.getByText(/só leitura: nada é gravado/u)).toBeDefined();
   });
 
-  it('oferece as três notas de exemplo para baixar, cada uma com o que ela mostra', async () => {
+  it('oferece as três notas de exemplo para baixar ou testar num clique, cada uma com o que ela mostra', async () => {
     await montar('/notas', api(SAUDE_REAL));
-    const secao = await screen.findByRole('region', { name: 'Notas de exemplo para baixar (fictícias)' });
+    const secao = await screen.findByRole('region', { name: 'Notas de exemplo (fictícias)' });
     const links = within(secao).getAllByRole('link');
     expect(links.map((l) => [l.textContent, l.getAttribute('download')])).toEqual([
-      ['nfe-compra-2.xml', 'nfe-compra-2.xml'],
-      ['nfe-item-sem-par.xml', 'nfe-item-sem-par.xml'],
-      ['nfe-compra-1.xml', 'nfe-compra-1.xml'],
+      ['Baixar o XML', 'nfe-compra-2.xml'],
+      ['Baixar o XML', 'nfe-item-sem-par.xml'],
+      ['Baixar o XML', 'nfe-compra-1.xml'],
     ]);
     for (const link of links) {
-      expect(link.getAttribute('href')?.endsWith(`/data/demo/notas/${link.textContent}`)).toBe(true);
+      expect(link.getAttribute('href')?.endsWith(`/data/demo/notas/${link.getAttribute('download') ?? '-'}`)).toBe(true);
     }
+    // Melhoria 2 do teste da demo: cada nota também se importa num clique.
+    expect(within(secao).getAllByRole('button', { name: 'Testar com esta nota' })).toHaveLength(3);
     // A frase do que a nota mostra é a descrição do link, para o leitor de tela.
     expect(links[0]?.getAttribute('aria-describedby')).not.toBeNull();
     const descricao = document.getElementById(links[0]?.getAttribute('aria-describedby') ?? '');
@@ -171,7 +174,7 @@ describe('Notas', () => {
 
   it('no modo mock, as notas de exemplo também aparecem', async () => {
     await montar('/notas', api(SAUDE_MOCK));
-    const secao = await screen.findByRole('region', { name: 'Notas de exemplo para baixar (fictícias)' });
+    const secao = await screen.findByRole('region', { name: 'Notas de exemplo (fictícias)' });
     expect(within(secao).getAllByRole('link')).toHaveLength(3);
   });
 
@@ -225,7 +228,7 @@ describe('Notas', () => {
       ),
     ).toBeDefined();
     expect(within(recibo).getByText('Lido da própria nota, que traz a CBS e o IBS destacados.')).toBeDefined();
-    expect(within(recibo).getByText('Nota de homologação, sem valor fiscal.')).toBeDefined();
+    expect(within(recibo).getByText('Nota de teste, sem valor fiscal.')).toBeDefined();
     // O crédito por unidade aparece com as 4 casas que a API manda.
     const cerveja = within(recibo).getByText('Cerveja de malte, lata 350 ml', { selector: '.tabela__nome' }).closest('tr');
     expect(cerveja && within(cerveja).getByText('R$ 0,2715')).toBeDefined();
@@ -251,7 +254,7 @@ describe('Notas', () => {
     expect(envio?.headers.has(CABECALHO_TOKEN)).toBe(false);
   });
 
-  it('aplica o preço do alerta pelo recibo e depois diz que já foi aplicado', async () => {
+  it('aplica o preço do alerta pelo recibo e depois diz o preço novo, com Desfazer (B5 e melhoria 4)', async () => {
     let aberto = true;
     const sessao = await montar(
       '/notas',
@@ -272,7 +275,12 @@ describe('Notas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
     const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1002' });
     fireEvent.click(await within(recibo).findByRole('button', { name: 'Aplicar R$ 3,97' }));
-    await within(recibo).findByText('Preço sugerido já aplicado.');
+    const efeito = await within(recibo).findByText(/^Preço aplicado:/u);
+    expect(efeito.textContent).toContain('R$ 3,97');
+    expect(efeito.textContent).toContain('(era R$ 3,79)');
+    // B5: a linha não diz mais "a margem fica em 11,19%… preço de hoje".
+    expect(within(recibo).queryByText(/Preço de hoje/u)).toBeNull();
+    expect(within(recibo).getByRole('button', { name: 'Desfazer' })).toBeDefined();
     const [aplicar] = pedidosA(sessao, 'POST', `/alertas/${reciboNota2.alertas[0]?.id ?? ''}/aplicar`);
     expect(aplicar?.headers.get(CABECALHO_TOKEN)).toBe('token-de-teste');
   });
@@ -478,15 +486,19 @@ describe('Regime', () => {
   it('o achado: o crédito do cliente em cada regime e o custo no caixa, sem dizer qual escolher', async () => {
     await montar('/regime', api(SAUDE_REAL));
     const bloco = await screen.findByRole('region', { name: 'A venda a Mercado Bom Preço Ltda (fictício)' });
+    // Melhoria 1 do teste da demo: o veredito, com o custo para a empresa, o ganho do cliente e quando vale.
     expect(
       within(bloco).getByText(
-        'No híbrido, o cliente leva R$ 1.626,26 de crédito por mês; no tradicional, R$ 233,63. Em troca, a empresa ' +
-          'paga R$ 125,79 a mais de imposto.',
+        'Para vender a Mercado Bom Preço Ltda (fictício), o híbrido custa R$ 125,79 por mês a mais de imposto para ' +
+          'você, e em troca o cliente leva R$ 1.392,63 a mais de crédito por mês. Vale se isso segurar o cliente ou ' +
+          'deixar você subir o preço.',
       ),
     ).toBeDefined();
+    // B2: a tela diz a premissa de preço dela, e que a do Catálogo é outra.
+    expect(within(bloco).getByText(PREMISSA_DE_PRECO_DO_REGIME)).toBeDefined();
     expect(document.body.textContent).not.toMatch(/\bopte\b|recomend|escolha o/iu);
-    // A frase de simulação vem da resposta da API, no subtítulo.
-    expect(screen.getByText(new RegExp(comparacao.avisoSimulacao?.slice(0, 40) ?? '-', 'u'))).toBeDefined();
+    // A frase de simulação vem da resposta da API, junto da régua; o subtítulo fica com a do cenário (B8).
+    expect(within(bloco).getByText(comparacao.avisoSimulacao ?? '-')).toBeDefined();
   });
 
   it('a régua: duas barras na mesma escala, o custo líquido mais o crédito dá o preço ao cliente', async () => {
@@ -519,7 +531,7 @@ describe('Regime', () => {
   it('o caixa: o tributo de cada regime e a diferença por mês', async () => {
     await montar('/regime', api(SAUDE_REAL));
     const caixa = await screen.findByRole('region', { name: 'O caixa da empresa' });
-    await within(caixa).findByText('−R$ 125,79');
+    await within(caixa).findByText('R$ 125,79 a mais de imposto no híbrido');
     // O tributo do mês aparece na barra e na conta de cada regime.
     expect(within(caixa).getAllByText('R$ 233,63')).toHaveLength(2);
     expect(within(caixa).getAllByText('R$ 359,42')).toHaveLength(2);
@@ -654,8 +666,14 @@ describe('a origem do crédito na venda por item', () => {
 describe('achado do regime', () => {
   it('quando o híbrido deixa mais caixa, diz isso, e quando empata, diz que fica igual', () => {
     expect(achadoDoRegime({ ...comparacao, diferencaCaixa: '40.10' })).toContain(
-      'E a empresa fica com R$ 40,10 a mais de caixa.',
+      'o híbrido deixa R$ 40,10 por mês a mais no seu caixa',
     );
-    expect(achadoDoRegime({ ...comparacao, diferencaCaixa: '0.00' })).toContain('O caixa da empresa fica igual.');
+    expect(achadoDoRegime({ ...comparacao, diferencaCaixa: '0.00' })).toContain('o caixa da empresa fica igual');
+  });
+
+  it('a diferença de caixa em palavras, sem o sinal ambíguo (melhoria 1)', () => {
+    expect(diferencaEmPalavras('-125.79')).toBe('R$ 125,79 a mais de imposto no híbrido');
+    expect(diferencaEmPalavras('40.10')).toBe('R$ 40,10 a menos de imposto no híbrido');
+    expect(diferencaEmPalavras('0')).toBe('O mesmo imposto nos dois regimes');
   });
 });

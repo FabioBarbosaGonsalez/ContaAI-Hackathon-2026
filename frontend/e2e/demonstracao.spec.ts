@@ -54,8 +54,9 @@ test('as Notas listam as notas importadas e as de exemplo para baixar', async ({
   await abrir(page, 'Notas');
   await expect(page.getByRole('heading', { name: 'Notas importadas' })).toBeVisible();
   for (const nota of ['nfe-compra-1.xml', 'nfe-compra-2.xml', 'nfe-item-sem-par.xml']) {
-    await expect(page.getByRole('link', { name: nota })).toBeVisible();
+    await expect(page.locator(`a[download="${nota}"]`)).toBeVisible();
   }
+  await expect(page.getByRole('button', { name: 'Testar com esta nota' })).toHaveCount(3);
   semErros();
 });
 

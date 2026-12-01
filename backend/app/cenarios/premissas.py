@@ -44,6 +44,11 @@ def _nomes(itens: Sequence[ItemBase]) -> str:
     return ", ".join(i.descricao for i in itens)
 
 
+def _paga(itens: Sequence[object]) -> str:
+    """O verbo concordando com a lista de itens (B9 do teste da demo: "paga(m)" saía na tela)."""
+    return "paga" if len(itens) == 1 else "pagam"
+
+
 def premissas(
     op: Operacao,
     regime: Regime,
@@ -115,7 +120,7 @@ def premissas(
             lista.append(
                 Premissa(
                     nome="Redução de alíquota dentro do DAS",
-                    valor=f"sem redução: {_nomes(com_tratamento)} paga(m) as alíquotas efetivas do anexo",
+                    valor=f"sem redução: {_nomes(com_tratamento)} {_paga(com_tratamento)} as alíquotas efetivas do anexo",
                     fonte="Premissa da equipe, ainda não validada. A calculadora oficial do Simples aplica as alíquotas "
                     "efetivas informadas, sem a redução que a classificação tributária dá no regime regular. Não "
                     "verificamos na lei se a redução vale dentro do DAS: validar com o contador.",

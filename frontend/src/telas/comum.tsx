@@ -254,17 +254,44 @@ export function escalaDeMargens(valores: readonly (string | null | undefined)[])
 }
 
 /**
+ * O que aconteceu na última tentativa de gravar: nada (false), barrada (true) ou, na demonstração compartilhada, o
+ * espaço criado sozinho ('criando', 'criado' ou o erro da criação).
+ */
+export type Tentativa = boolean | 'criando' | 'criado' | { erro: string };
+
+/**
  * A barreira de quem ainda não pode gravar (C6). O botão de gravar não fica desligado: no clique, a barreira impede
- * o pedido e o aviso aparece em destaque, com o caminho para liberar (criar o espaço, quando for o caso).
+ * o pedido e o aviso aparece em destaque, com o caminho para liberar.
+ *
+ * Na demonstração compartilhada (teste da demo, melhoria 3), a primeira ação de gravar cria o espaço sozinha, em vez
+ * de mandar a pessoa ao botão do topo. Com `depois`, a ação continua assim que o espaço existe (os pedidos levam o
+ * espaço novo: o middleware lê o espaço a cada pedido); sem ele, o aviso diz para clicar de novo.
  * `barrar` devolve true quando impediu; num envio de formulário, ele também cancela o evento.
  */
 export function useBarreiraDeGravar(gravacao: Gravacao) {
-  const [tentou, setTentou] = useState(false);
-  const barrar = (evento?: { preventDefault: () => void }): boolean => {
+  const [tentou, setTentou] = useState<Tentativa>(false);
+  const { criar } = useCriarEspaco();
+  const barrar = (evento?: { preventDefault: () => void }, depois?: () => void): boolean => {
     if (gravacao.pode) {
       return false;
     }
     evento?.preventDefault();
+    if (gravacao.espaco) {
+      if (tentou !== 'criando') {
+        setTentou('criando');
+        void criar().then((erro) => {
+          if (erro !== null) {
+            setTentou({ erro });
+          } else if (depois) {
+            setTentou(false);
+            depois();
+          } else {
+            setTentou('criado');
+          }
+        });
+      }
+      return true;
+    }
     setTentou(true);
     return true;
   };
@@ -283,7 +310,6 @@ function CriarEspacoNoAviso() {
       <button type="button" className="botao-principal" disabled={criando} onClick={() => void criar()}>
         {criando ? 'Criando o espaço…' : 'Criar meu espaço'}
       </button>
-      <p className="gravar__nota">{DESCRICAO_ESPACO}</p>
       {erro !== null && (
         <p className="gravar__nota" role="alert">
           {erro}
@@ -304,14 +330,38 @@ export function AvisoDeGravar({
   className,
 }: {
   gravacao: Gravacao;
-  tentou: boolean;
+  tentou: Tentativa;
   id?: string;
   className?: string;
 }) {
+  const extra = className ? ` ${className}` : '';
+  if (tentou === 'criando') {
+    return (
+      <p id={id} className={`gravar__motivo${extra}`} role="status">
+        Criando o seu espaço de teste…
+      </p>
+    );
+  }
+  if (tentou === 'criado') {
+    return (
+      <p id={id} className={`gravar__aviso gravar__aviso--pronto${extra}`} role="status">
+        Seu espaço está pronto: {DESCRICAO_ESPACO.charAt(0).toLowerCase() + DESCRICAO_ESPACO.slice(1)} Clique de novo
+        para gravar.
+      </p>
+    );
+  }
   if (gravacao.pode) {
     return null;
   }
-  const extra = className ? ` ${className}` : '';
+  if (typeof tentou === 'object') {
+    return (
+      <div id={id} className={`gravar__aviso${extra}`} role="alert">
+        <p className="gravar__aviso-texto">{gravacao.motivo}</p>
+        <p className="gravar__nota">Não foi possível criar o seu espaço de teste sozinho. {tentou.erro}</p>
+        <CriarEspacoNoAviso />
+      </div>
+    );
+  }
   if (!tentou) {
     return (
       <p id={id} className={`gravar__motivo${extra}`}>
@@ -347,7 +397,7 @@ export function BotaoGravar({ gravacao, ocupado = false, principal = false, onCl
         disabled={ocupado}
         aria-describedby={gravacao.pode ? undefined : idMotivo}
         onClick={() => {
-          if (!barrar()) {
+          if (!barrar(undefined, onClick)) {
             onClick();
           }
         }}

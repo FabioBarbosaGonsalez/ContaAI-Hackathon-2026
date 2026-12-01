@@ -567,11 +567,13 @@ export function Clientes() {
               disabled={semItens}
               aria-describedby={motivo === null ? undefined : idMotivo}
               onClick={() => {
-                if (barreira.barrar()) {
-                  return;
+                const abrir = () => {
+                  setSalvo(null);
+                  setEditando('novo');
+                };
+                if (!barreira.barrar(undefined, abrir)) {
+                  abrir();
                 }
-                setSalvo(null);
-                setEditando('novo');
               }}
             >
               Cadastrar cliente

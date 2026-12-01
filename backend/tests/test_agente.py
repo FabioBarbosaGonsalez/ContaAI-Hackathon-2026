@@ -154,7 +154,7 @@ def test_explicacao_cita_memoria_e_fundamentacao(motores_falsos) -> None:
     """E2-04: explicação a partir da memória do motor e da fundamentação dos dados abertos."""
     r = perguntar("Explica o cálculo do arroz", contexto())
     assert r.ferramentasChamadas == ["listar_itens", "explicar_item"]
-    assert "Memória do motor" in r.resposta and "Fundamentação: Art. 03" in r.resposta
+    assert "Memória da calculadora oficial" in r.resposta and "Fundamentação: Art. 03" in r.resposta
     assert 3 <= r.resposta.count(". ") + 1 <= 12
     assert r.verificacao == "aprovada"
 

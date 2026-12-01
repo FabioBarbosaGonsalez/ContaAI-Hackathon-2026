@@ -607,3 +607,19 @@
   margin-top: 8px;
   color: var(--texto-suave);
 }
+
+/* Antes de criar a conta (teste da demo, melhoria 13): o que ela vai pedir. */
+.cadastro__antes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--espaco);
+}
+
+.cadastro__antes p {
+  margin: 0;
+}
+
+.cadastro__antes a {
+  color: inherit;
+}

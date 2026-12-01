@@ -488,7 +488,7 @@ describe('ao lado dos passos', () => {
       `Termina com ${String(REGRAS_DA_CONTA.sessaoOciosaMin)} minutos sem uso ou ${String(REGRAS_DA_CONTA.sessaoTotalH)} horas depois de entrar.`,
     );
     // O mesmo que os termos de uso dizem (Termos.tsx): não há recuperação de senha.
-    expect(frases).toContain('Guardada só como resumo (Argon2id). Não há recuperação de senha.');
+    expect(frases).toContain('Guardada de um jeito que nem nós conseguimos ler. Não há recuperação de senha: guarde-a bem.');
     expect(frases.some((f) => f.startsWith(`${String(REGRAS_DA_CONTA.codigosDeRecuperacao)} códigos`))).toBe(true);
   });
 });

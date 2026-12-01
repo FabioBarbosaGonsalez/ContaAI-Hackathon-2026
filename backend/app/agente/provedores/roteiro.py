@@ -28,7 +28,7 @@ from app.classificacao.indice import normalizar, palavras
 AJUDA = (
     "Sou o copiloto de preço e margem do ContaAI. Posso buscar a NCM e a classificação de um produto para você "
     "confirmar, calcular o impacto da CBS e do IBS nos itens confirmados, achar o preço para uma margem, explicar "
-    "um cálculo ou um erro do motor. Toda conta vem das calculadoras oficiais da Receita Federal."
+    "um cálculo ou um erro da calculadora oficial. Toda conta vem das calculadoras oficiais da Receita Federal."
 )
 SOBRE_ALIQUOTA = (
     "Não apresento alíquota de CBS ou IBS de 2027 como oficial. No ContaAI, as alíquotas de 2027 em diante são "
@@ -193,7 +193,7 @@ def _fluxo_erro(t: _Turno) -> RespostaModelo | str:
         return t.chamar(("explicar_erro", {"codigo": codigo}))
     r = feitos[-1]
     if r.erro:
-        return f"Não achei {codigo} no catálogo de erros dos motores: {_erro(r)}"
+        return f"Não achei {codigo} no catálogo de erros das calculadoras oficiais: {_erro(r)}"
     c = r.conteudo
     return f"{c['codigo']} ({NOME_MOTOR.get(c['motor'], c['motor'])}): {c['titulo']}. {c['descricao']}"
 
@@ -284,10 +284,14 @@ def _fluxo_buscar(t: _Turno) -> RespostaModelo | str:
             continue
         primeiro = c["candidatos"][0]
         outros = len(c["candidatos"]) - 1
-        extra = f", e mais {outros} candidata(s)" if outros else ""
+        if outros == 1:
+            extra = " Achei também outra NCM parecida."
+        elif outros > 1:
+            extra = f" Achei também outras {outros} NCMs parecidas."
+        else:
+            extra = ""
         linhas.append(
-            f"Para “{c['consulta']}”, a NCM mais provável é {primeiro['ncm']} ({primeiro['descricao']}), com "
-            f"{len(primeiro['classificacoes'])} classificação(ões) válida(s) no motor{extra}."
+            f"Para “{c['consulta']}”, a NCM mais provável é {primeiro['ncm']} ({primeiro['descricao']}).{extra}"
         )
     return " ".join(linhas) + " " + CONFIRMAR
 
@@ -305,7 +309,7 @@ def _linha_item(item: dict[str, Any]) -> str:
     nome = item["descricao"]
     if item["erros"]:
         e = item["erros"][0]
-        return f"{nome}: o motor devolveu {e['codigo']} ({e['titulo']}), sem cálculo."
+        return f"{nome}: a calculadora oficial devolveu {e['codigo']} ({e['titulo']}), sem cálculo."
     if item["precoCliente"] is None:
         motivo = item.get("motivoEstado") or "sem cálculo"
         return f"{nome}: estado {item['estado']}, {motivo}."
@@ -366,7 +370,7 @@ def _fluxo_preco(t: _Turno) -> RespostaModelo | str:
     return (
         f"Para {br(c['margemAlvoPct'])}% de margem no item {item['descricao']}, o valor unitário é "
         f"R$ {reais(c['valorUnitario'])} (preço ao cliente R$ {reais(c['precoCliente'])}), com margem obtida de "
-        f"{br(c['margemObtidaPct'])}%, em {c['chamadas']} avaliações do motor ({metodo}). Aplique no cartão se "
+        f"{br(c['margemObtidaPct'])}%, em {c['chamadas']} contas da calculadora oficial ({metodo}). Aplique no cartão se "
         f"quiser.{_fim_simulacao(c)}"
     )
 
@@ -393,14 +397,17 @@ def _fluxo_explicar(t: _Turno) -> RespostaModelo | str:
     if r.erro:
         return f"Não consegui explicar o item: {_erro(r)}"
     c = r.conteudo
-    frases = [f"O item {item['descricao']} foi calculado pelo motor {NOME_MOTOR[c['motor']]}, estado {c['estado']}."]
+    frases = [
+        f"O item {item['descricao']} foi calculado pela calculadora oficial do {NOME_MOTOR[c['motor']]}, "
+        f"estado {c['estado']}."
+    ]
     if c.get("reducaoPct") not in (None, "0.00"):
         frases.append(f"A classificação {item['cClassTrib']} tem redução de {br(c['reducaoPct'])}% na alíquota.")
     for e in c.get("erros", [])[:1]:
-        frases.append(f"O motor devolveu {e['codigo']}: {e['titulo']}.")
+        frases.append(f"A calculadora oficial devolveu {e['codigo']}: {e['titulo']}.")
     memoria = c.get("memoria") or {}
     for chave in list(memoria)[:2]:
-        frases.append(f"Memória do motor ({chave}): {_primeira_frase(memoria[chave])}")
+        frases.append(f"Memória da calculadora oficial ({chave}): {_primeira_frase(memoria[chave])}")
     for f in c.get("fundamentacoes", [])[:1]:
         trecho = _primeira_frase(f["texto"])
         frases.append(f"Fundamentação: {f['textoCurto']}. {trecho}{'' if trecho.endswith(('.', '…')) else '.'}")
@@ -422,7 +429,7 @@ def _fluxo_corrigir(t: _Turno) -> RespostaModelo | str:
         outros = [i for i in r.conteudo["itens"] if i["erros"]]
         if outros:
             return "Nenhum item tem erro de classificação. " + " ".join(_linha_item(i) for i in outros)
-        return "Nenhum item voltou com erro do motor."
+        return "Nenhum item voltou com erro da calculadora oficial."
     if not t.de("explicar_erro"):
         codigos = sorted({e["codigo"] for i in com_erro for e in i["erros"] if e["codigo"] in ("REG-011", "VSN-047")})
         return t.chamar(*(("explicar_erro", {"codigo": c}) for c in codigos))
@@ -439,7 +446,7 @@ def _fluxo_corrigir(t: _Turno) -> RespostaModelo | str:
         e = next(e for e in i["erros"] if e["codigo"] in ("REG-011", "VSN-047"))
         frases.append(f"O item {i['descricao']} voltou com {e['codigo']}: {descricoes.get(e['codigo'], e['titulo'])}")
     frases.append(
-        "Separei no cartão até 3 classificações válidas para a NCM do item, segundo o motor. Escolha uma (ou "
+        "Separei no cartão até 3 classificações válidas para a NCM do item, segundo a calculadora oficial. Escolha uma (ou "
         "confirme com o seu contador) e eu recalculo só esse item."
     )
     return " ".join(frases)

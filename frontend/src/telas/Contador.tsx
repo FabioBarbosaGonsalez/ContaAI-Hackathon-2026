@@ -41,6 +41,19 @@ export function fraseDoAlerta(linha: Linha): string {
   )}.`;
 }
 
+/**
+ * A linha de exemplo da carteira da demonstração (melhoria 7 do teste da demo): ela não abre (os dados dela não estão
+ * nas outras páginas), e a frase diz ali mesmo o que o contador veria ao abri-la.
+ */
+export function fraseDoExemplo(linha: Pick<Linha, 'alertasAbertos'>): string {
+  const n = linha.alertasAbertos;
+  const veria =
+    n === 0
+      ? 'veria o Painel dela, em dia'
+      : `veria ${n === 1 ? 'o alerta' : `os ${inteiro(n)} alertas`} no Painel dela, com o preço que recupera a margem`;
+  return `Empresa de exemplo, sem dados nas outras páginas. Na carteira de um contador, ${veria}. Para ver isso aqui, abra a Distribuidora Serra Azul.`;
+}
+
 /** A situação da empresa em palavras, antes do número (ADR 0021, etapa 5): quantos alertas esperam pelo contador. */
 export function situacaoDaEmpresa(linha: Pick<Linha, 'alertasAbertos'>): string {
   const n = linha.alertasAbertos;
@@ -209,8 +222,8 @@ export function Contador() {
                         {abrindo === empresa.cnpj ? 'Abrindo…' : 'Abrir o Painel'}
                       </button>
                     ) : (
-                      <span className="tabela__sub">
-                        {conta === null ? 'Empresa de exemplo' : 'Uma empresa por organização na tela'}
+                      <span className="tabela__sub tabela__sub--texto">
+                        {conta === null ? fraseDoExemplo(linha) : 'Uma empresa por organização na tela'}
                       </span>
                     )}
                   </td>

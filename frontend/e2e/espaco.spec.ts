@@ -19,7 +19,7 @@ test('a nota de compra no espaço gera o alerta de margem, e aplicar o preço o 
   await page.getByRole('button', { name: 'Importar nota' }).click();
   await expect(page.getByText('Recibo da nota 1002')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/a margem caiu para 11,19%, abaixo do alvo de 15,00%/)).toBeVisible();
-  await expect(page.getByText('Nota de homologação, sem valor fiscal.')).toBeVisible();
+  await expect(page.getByText('Nota de teste, sem valor fiscal.')).toBeVisible();
 
   await page.getByRole('navigation').getByRole('link', { name: 'Painel', exact: true }).click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeHidden();
@@ -27,8 +27,23 @@ test('a nota de compra no espaço gera o alerta de margem, e aplicar o preço o 
   await expect(aplicar).toBeVisible();
   await aplicar.click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeVisible({ timeout: 30_000 });
+  // Melhoria 4: o efeito do preço aplicado, com a margem de agora.
+  await expect(page.getByText(/^Preço aplicado:/)).toBeVisible();
+  await expect(page.getByText(/margem 11,19% → /)).toBeVisible({ timeout: 30_000 });
 
+  // Sair pede confirmação (B6 do teste da demo).
   await page.getByRole('banner').getByRole('button', { name: 'Sair do espaço' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Sair mesmo assim' }).click();
   await expect(page.getByRole('banner').getByText(/Seu espaço · vence em/)).toBeHidden();
+  semErros();
+});
+
+test('"Testar com esta nota" cria o espaço e importa num clique (melhorias 2 e 3)', async ({ page }) => {
+  const semErros = escutarErros(page);
+  await page.goto('/notas');
+  await page.getByRole('button', { name: 'Testar com esta nota' }).first().click();
+  await expect(page.getByRole('banner').getByText(/Seu espaço · vence em/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Recibo da nota 1002')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Aplicar R$ 3,97' })).toBeVisible();
   semErros();
 });

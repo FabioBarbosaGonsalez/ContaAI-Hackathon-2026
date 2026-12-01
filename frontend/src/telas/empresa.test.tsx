@@ -309,13 +309,13 @@ describe('as telas com a empresa nova (C3a)', () => {
   it('as Notas da empresa nova: sem as notas de exemplo da Serra Azul, e a importação liberada', async () => {
     await montar('/notas', { conta: COM_EMPRESA });
     expect(await principal().findByText('Nenhuma nota importada ainda.')).toBeDefined();
-    expect(principal().queryByText(/Notas de exemplo para baixar/u)).toBeNull();
+    expect(principal().queryByText(/Notas de exemplo \(fictícias\)/u)).toBeNull();
     expect(principal().getByLabelText<HTMLInputElement>('Arquivo XML da NF-e').disabled).toBe(false);
   });
 
   it('na demonstração, as notas de exemplo continuam', async () => {
     await montar('/notas', { conta: null });
-    expect(await principal().findByText(/Notas de exemplo para baixar/u)).toBeDefined();
+    expect(await principal().findByText(/Notas de exemplo \(fictícias\)/u)).toBeDefined();
   });
 
   it('importar uma nota na empresa nova: vai com o cookie, e o recibo diz que nenhum item casou', async () => {

@@ -150,7 +150,7 @@ def _casar(s: Sessao, nota: NotaLida) -> tuple[list[_Casado], list[ItemNotaSemPa
     return casados, sem_par
 
 
-MOTIVO_MONOFASICO = "Tributação monofásica (gIBSCBSMono): ainda não suportada."
+MOTIVO_MONOFASICO = "Tributação monofásica: ainda não suportada."
 
 
 def _sem_par(item: ItemLido, causa: CausaSemPar | None, motivo: str | None) -> ItemNotaSemPar:

@@ -52,6 +52,41 @@
   line-height: var(--altura-corpo);
 }
 
+/* Melhoria 8 do teste da demo: o texto e, ao lado, a imagem do Painel. */
+.inicio__topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--respiro) * 2);
+}
+
+.inicio__figura {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.inicio__figura img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra-flutuante);
+}
+
+.inicio__figura figcaption {
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+@media (max-width: 899px) {
+  .inicio__topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* O que a demonstração mostra: uma fileira de cartões de vidro, um por tela. */
 .inicio__telas {
   display: flex;

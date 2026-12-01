@@ -57,6 +57,7 @@ import {
   MargemContraAlvo,
 } from './comum.tsx';
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
+import { EfeitoDoPreco } from './precoAplicado.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
 import './empresa.css';
 import './telas.css';
@@ -68,10 +69,18 @@ function frasePrincipal(a: Alerta): string {
   )} depois ${nota}, de ${dataDoDocumento(a.origem.dataEmissao)}.`;
 }
 
+/** O preço que o "Aplicar" do Painel acabou de lançar (melhoria 4): o efeito na margem e o "Desfazer". */
+interface Aplicado {
+  alerta: Alerta;
+  anterior: string;
+  novo: string;
+  desfeito: boolean;
+}
+
 interface PropsAlerta {
   alerta: Alerta;
   outros: Alerta[];
-  aoAplicado: () => void;
+  aoAplicado: (aplicado: Aplicado) => void;
   aoExplicar: (pedido: PedidoDeExplicacao) => void;
 }
 
@@ -86,8 +95,10 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
     setAplicando(true);
     setFalha(null);
     try {
-      await chamar(api.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: alerta.id } } }));
-      aoAplicado();
+      const { dados } = await chamar(
+        api.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: alerta.id } } }),
+      );
+      aoAplicado({ alerta, anterior: dados.precoAnterior, novo: dados.precoNovo, desfeito: false });
     } catch (erro) {
       setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível aplicar o preço.');
     } finally {
@@ -172,12 +183,80 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
   );
 }
 
+/**
+ * Depois de "Aplicar" (melhoria 4 do teste da demo): o preço lançado, a margem de antes e a de agora contra o alvo,
+ * e "Desfazer", que lança de novo o preço anterior (o alerta continua fechado: a API não reabre alerta).
+ */
+function PrecoAplicado({
+  aplicado,
+  catalogo,
+  aoMudar,
+}: {
+  aplicado: Aplicado;
+  catalogo: Catalogo | undefined;
+  aoMudar: (aplicado: Aplicado) => void;
+}) {
+  const { api } = useSessao();
+  const [desfazendo, setDesfazendo] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const { alerta } = aplicado;
+  const desfazer = async () => {
+    if (catalogo === undefined) {
+      return;
+    }
+    setDesfazendo(true);
+    setFalha(null);
+    try {
+      await chamar(
+        api.POST('/catalogo/{item_id}/preco', {
+          params: { path: { item_id: alerta.itemId } },
+          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: aplicado.anterior },
+        }),
+      );
+      aoMudar({ ...aplicado, desfeito: true });
+    } catch (erro) {
+      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível desfazer.');
+    } finally {
+      setDesfazendo(false);
+    }
+  };
+  return (
+    <div className="painel__aplicado" role="status">
+      {aplicado.desfeito ? (
+        <p>
+          Preço de {noMeioDaFrase(alerta.descricaoItem)} de volta a <span className="num">{reais(aplicado.anterior)}</span>.
+        </p>
+      ) : (
+        <>
+          <p>
+            Preço aplicado: {noMeioDaFrase(alerta.descricaoItem)} a{' '}
+            <span className="num dinheiro">{reais(aplicado.novo)}</span> (era{' '}
+            <span className="num">{reais(aplicado.anterior)}</span>).{' '}
+            <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
+          </p>
+          <button type="button" className="botao-texto" disabled={desfazendo} onClick={() => void desfazer()}>
+            {desfazendo ? 'Desfazendo…' : 'Desfazer'}
+          </button>
+        </>
+      )}
+      {falha !== null && (
+        <p className="dialogo__falha" role="alert">
+          {falha}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function BlocoAlerta(props: {
   alertas: Alerta[] | undefined;
   erro: unknown;
   aoTentar: () => void;
-  aoAplicado: () => void;
+  aoAplicado: (aplicado: Aplicado) => void;
   aoExplicar: (p: PedidoDeExplicacao) => void;
+  aplicado: Aplicado | null;
+  catalogo: Catalogo | undefined;
+  aoMudarAplicado: (aplicado: Aplicado) => void;
 }) {
   const { alertas, erro, aoTentar } = props;
   let corpo;
@@ -200,6 +279,9 @@ function BlocoAlerta(props: {
       className="painel__alerta"
       extra={total > 1 ? <span className="bloco__meta">{inteiro(total)} alertas abertos</span> : undefined}
     >
+      {props.aplicado !== null && (
+        <PrecoAplicado aplicado={props.aplicado} catalogo={props.catalogo} aoMudar={props.aoMudarAplicado} />
+      )}
       {corpo}
     </Bloco>
   );
@@ -307,6 +389,7 @@ function BlocoPendencias({
 interface PropsMargens {
   catalogo: Catalogo | undefined;
   calculo: Carrinho | undefined;
+  aoCorrigir: (p: PedidoDeCorrecao) => void;
 }
 
 /** A resposta da tela quando nenhum item está abaixo do alvo, no bloco "O que fazer agora". */
@@ -324,7 +407,24 @@ function NenhumAlerta() {
 
 const TITULO_MARGENS = 'Margem de cada item contra o alvo';
 
-function BlocoMargens({ catalogo, calculo }: PropsMargens) {
+/** A legenda do gráfico das margens (melhoria 5 do teste da demo): o que é a barra, o traço e a cor. */
+function LegendaDasMargens() {
+  return (
+    <p className="margens__legenda" aria-hidden="true">
+      <span className="margens__chave">
+        <span className="margens__amostra margens__amostra--barra" /> margem atual
+      </span>
+      <span className="margens__chave">
+        <span className="margens__amostra margens__amostra--quebra" /> abaixo do alvo
+      </span>
+      <span className="margens__chave">
+        <span className="margens__amostra margens__amostra--alvo" /> alvo do item
+      </span>
+    </p>
+  );
+}
+
+function BlocoMargens({ catalogo, calculo, aoCorrigir }: PropsMargens) {
   const classe = 'painel__margens';
   if (catalogo === undefined || calculo === undefined) {
     return (
@@ -336,6 +436,7 @@ function BlocoMargens({ catalogo, calculo }: PropsMargens) {
   const escala = escalaDeMargens(calculo.itens.flatMap((i) => [i.margemPct ?? null]).concat(catalogo.itens.map((i) => i.margemAlvoPct)));
   return (
     <Bloco titulo={TITULO_MARGENS} className={classe} extra={<span className="bloco__meta">No {NOME_REGIME[calculo.regime]}</span>}>
+      <LegendaDasMargens />
       <table className="tabela tabela--margens">
         <thead>
           <tr>
@@ -353,6 +454,9 @@ function BlocoMargens({ catalogo, calculo }: PropsMargens) {
             const linha = calculo.itens.find((c) => c.id === item.id);
             const margem = linha?.margemPct ?? null;
             const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
+            const erro = linha?.erros[0];
+            // Melhoria 14: o item fora das contas não ganha o traço solto no gráfico; o "Corrigir" fica na própria linha.
+            const corrigivel = linha !== undefined && erro !== undefined && precisaCorrigirClassificacao(linha);
             return (
               <tr key={item.id}>
                 <th scope="row" className="tabela__item">
@@ -360,7 +464,21 @@ function BlocoMargens({ catalogo, calculo }: PropsMargens) {
                   {linha && margem === null && <span className="tabela__sub">{estadoEmPalavras(linha)}</span>}
                 </th>
                 <td className="tabela__grafico">
-                  <MargemContraAlvo margemPct={margem} alvoPct={item.margemAlvoPct} escalaPct={escala} />
+                  {margem === null ? (
+                    corrigivel && (
+                      <button
+                        type="button"
+                        className="botao-secundario"
+                        onClick={() => {
+                          aoCorrigir({ item, erro });
+                        }}
+                      >
+                        Corrigir
+                      </button>
+                    )
+                  ) : (
+                    <MargemContraAlvo margemPct={margem} alvoPct={item.margemAlvoPct} escalaPct={escala} />
+                  )}
                 </td>
                 <td className="num">
                   <span className={quebra ? 'negativo' : undefined}>{porcentagem(margem)}</span>
@@ -519,7 +637,7 @@ export const PRIMEIROS_PASSOS = [
   {
     caminho: '/notas',
     titulo: 'Importe uma nota de compra de exemplo',
-    detalhe: 'Em Notas, baixe uma nota de exemplo e importe no seu espaço: a margem que cai vira alerta aqui.',
+    detalhe: 'Em Notas, “Testar com esta nota” importa um exemplo num clique: a margem que cai vira alerta aqui.',
   },
 ] as const satisfies readonly { caminho: Caminho; titulo: string; detalhe: string }[];
 
@@ -580,6 +698,7 @@ export function Painel() {
   const alertas = useAlertasAbertos();
   const [correcao, setCorrecao] = useState<PedidoDeCorrecao | null>(null);
   const [explicacao, setExplicacao] = useState<PedidoDeExplicacao | null>(null);
+  const [aplicado, setAplicado] = useState<Aplicado | null>(null);
 
   const recarregarTudo = () => {
     catalogo.recarregar();
@@ -587,7 +706,9 @@ export function Painel() {
   };
 
   const empresa = catalogo.dados?.empresa;
-  const subtitulo = [empresa?.razaoSocial, calculo.dados?.avisoSimulacao].filter(Boolean).join(' · ');
+  // Como no Regime (B8 do teste da demo): o subtítulo não troca de texto quando o cálculo chega. A descrição do cenário
+  // já diz que é simulação; a frase das alíquotas fica nas premissas.
+  const subtitulo = [empresa?.razaoSocial, catalogo.dados?.cenario.descricao].filter(Boolean).join(' · ');
 
   if (catalogo.erro !== undefined && catalogo.dados === undefined) {
     return (
@@ -619,8 +740,17 @@ export function Painel() {
           alertas={alertas.dados?.alertas}
           erro={alertas.erro}
           aoTentar={alertas.recarregar}
-          aoAplicado={recarregarTudo}
+          aoAplicado={(a) => {
+            setAplicado(a);
+            recarregarTudo();
+          }}
           aoExplicar={setExplicacao}
+          aplicado={aplicado}
+          catalogo={catalogo.dados}
+          aoMudarAplicado={(a) => {
+            setAplicado(a);
+            recarregarTudo();
+          }}
         />
         <div className="painel__coluna">
           <BlocoNota catalogo={catalogo.dados} />
@@ -631,10 +761,17 @@ export function Painel() {
             <FalhaNoBloco erro={calculo.erro} aoTentar={calculo.recarregar} />
           </Bloco>
         ) : (
-          <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} />
+          <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} aoCorrigir={setCorrecao} />
         )}
         <Bloco titulo="Premissas da simulação" className="painel__premissas">
-          {calculo.dados === undefined ? <Carregando /> : <ComoCalculamos premissas={calculo.dados.premissas} />}
+          {calculo.dados === undefined ? (
+            <Carregando />
+          ) : (
+            <>
+              {calculo.dados.avisoSimulacao && <p className="texto-suave">{calculo.dados.avisoSimulacao}</p>}
+              <ComoCalculamos premissas={calculo.dados.premissas} />
+            </>
+          )}
         </Bloco>
       </div>
       {catalogo.dados && (

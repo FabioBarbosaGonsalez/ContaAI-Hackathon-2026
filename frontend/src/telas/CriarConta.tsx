@@ -125,6 +125,17 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
   return (
     <section className="passo">
       <TituloDoPasso focar={false}>Seus dados</TituloDoPasso>
+      {/* Melhoria 13 do teste da demo: o que a conta vai pedir, antes de começar. */}
+      <div className="aviso-neutro cadastro__antes">
+        <p>
+          <strong>Antes de começar:</strong> você vai precisar de um aplicativo autenticador no celular. Ele dá o código de {REGRAS_DA_CONTA.digitosDoCodigo} dígitos de
+          cada entrada.
+        </p>
+        <p>
+          Não há e-mail de confirmação nem recuperação de senha: confira o e-mail e guarde a senha e os códigos de
+          recuperação. Para só conhecer o ContaAI, a <Link para="/painel">demonstração</Link> não pede cadastro.
+        </p>
+      </div>
       <form className="formulario" noValidate onSubmit={(e) => void enviar(e)}>
         <AvisoDeFalha texto={falha?.texto ?? null} />
         {falha?.jaTemConta === true && (
@@ -222,7 +233,7 @@ function ComoAContaEProtegida() {
       <dl className="lado__lista">
         <div className="lado__item">
           <dt>Senha</dt>
-          <dd>Guardada só como resumo (Argon2id). Não há recuperação de senha.</dd>
+          <dd>Guardada de um jeito que nem nós conseguimos ler. Não há recuperação de senha: guarde-a bem.</dd>
         </div>
         <div className="lado__item">
           <dt>Segundo fator</dt>

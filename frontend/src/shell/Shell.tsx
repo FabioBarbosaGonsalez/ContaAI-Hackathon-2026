@@ -65,7 +65,15 @@ interface PropsDestinos {
 function Destinos({ atual, aoEscolher, comConta = false }: PropsDestinos) {
   const empresa = useEmpresaDaTela();
   const conta = useConta();
-  const grupos = gruposDaLateral({ empresaDaConta: empresa.tipo === 'conta', conectada: comConta && conta.tipo === 'conectada' });
+  // Melhoria 15 do teste da demo: na conta, o Contador só aparece para quem é contador em alguma organização (o
+  // endereço continua abrindo). Na demonstração, fica, com a carteira de exemplo.
+  const naConta = conta.tipo === 'conectada' && !conta.naDemo;
+  const comContador = !naConta || conta.conta.organizacoes.some((o) => o.papel === 'contador');
+  const grupos = gruposDaLateral({
+    empresaDaConta: empresa.tipo === 'conta',
+    conectada: comConta && conta.tipo === 'conectada',
+    comContador,
+  });
   return (
     <div className="destinos">
       {grupos.map((grupo) => (

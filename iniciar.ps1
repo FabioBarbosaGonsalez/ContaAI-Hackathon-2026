@@ -111,6 +111,9 @@ if ($mudou) {
 # 3. Subir.
 Write-Host ''
 Write-Host 'Subindo os motores, a API e a tela. Na primeira vez leva de 5 a 10 minutos (os motores são compilados).'
+# O commit no rodapé da tela, para conferir a versão que subiu (fica vazio fora de um clone do git).
+$env:CONTAAI_COMMIT = ''
+try { $env:CONTAAI_COMMIT = (git rev-parse --short HEAD 2>$null) } catch {}
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build --wait
 if ($LASTEXITCODE -ne 0) {
     Parar ('Não subiu. Veja a mensagem acima. Se for porta ocupada, troque CONTAAI_PORTA_HTTP e a porta de ' +

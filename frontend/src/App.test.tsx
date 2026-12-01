@@ -208,8 +208,21 @@ describe('estado da sessão na barra', () => {
     expect(document.body.textContent).not.toContain(ID);
     expect(location.href).not.toContain(ID);
 
+    // B6 (teste da demo): sair pede confirmação, e o botão que fica onde estava "Sair do espaço" é o de continuar.
     act(() => {
       fireEvent.click(barra().getByRole('button', { name: 'Sair do espaço' }));
+    });
+    expect(sessao.espaco.obter().tipo).toBe('ativo');
+    expect(barra().getByText('Ao sair, você perde o que fez no espaço.')).toBeDefined();
+    act(() => {
+      fireEvent.click(barra().getByRole('button', { name: 'Continuar no espaço' }));
+    });
+    expect(sessao.espaco.obter().tipo).toBe('ativo');
+    act(() => {
+      fireEvent.click(barra().getByRole('button', { name: 'Sair do espaço' }));
+    });
+    act(() => {
+      fireEvent.click(barra().getByRole('button', { name: 'Sair mesmo assim' }));
     });
     expect(sessao.espaco.obter().tipo).toBe('ausente');
     expect(barra().getByRole('button', { name: 'Criar meu espaço' })).toBeDefined();

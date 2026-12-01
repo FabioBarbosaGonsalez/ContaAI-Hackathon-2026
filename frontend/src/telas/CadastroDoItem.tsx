@@ -637,7 +637,7 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
       </p>
       <AvisoDeFalha texto={falha} />
       {/* O motivo discreto já está no formulário acima; aqui, só o aviso depois da tentativa. */}
-      {barreira.tentou && <AvisoDeGravar gravacao={gravacao} tentou />}
+      {barreira.tentou !== false && <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />}
       {clientes !== null && (
         <div className="conta__secao">
           {clientes.length > 0 && (
@@ -681,8 +681,11 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
             type="button"
             className="botao-secundario"
             onClick={() => {
-              if (!barreira.barrar()) {
+              const confirmar = () => {
                 setConfirmando(true);
+              };
+              if (!barreira.barrar(undefined, confirmar)) {
+                confirmar();
               }
             }}
           >

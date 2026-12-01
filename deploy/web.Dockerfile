@@ -12,6 +12,9 @@ COPY data/demo/notas /srv/data/demo/notas
 COPY docs/contrato/openapi.json /srv/docs/contrato/openapi.json
 COPY backend/app/mocks /srv/backend/app/mocks
 COPY .taste-skill/app/direction.json /srv/.taste-skill/app/direction.json
+# O commit do build, no rodapé (só letras e números; vazio diz "versão sem commit"). Público: vai para o navegador.
+ARG VITE_CONTAAI_COMMIT=""
+ENV VITE_CONTAAI_COMMIT=$VITE_CONTAAI_COMMIT
 RUN npm run build \
  && npm run seguranca \
  && node scripts/cabecalhos-do-proxy.mjs > /srv/cabecalhos.caddy
