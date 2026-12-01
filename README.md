@@ -140,8 +140,6 @@ cp deploy/.env.example deploy/.env     # e preencher CONTAAI_CHAVE_TOTP e CONTAA
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build   # a tela em https://localhost:8443
 ```
 
-O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
-
 ## Arquitetura (resumo)
 
 | Peça | Papel |
@@ -170,7 +168,6 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 ## Documentos
 
 - [Como contribuir](CONTRIBUTING.md): fluxo de branches, PRs e revisão
-- [O que falta fazer](PENDENCIAS.md): a lista única e completa das pendências, inclusive as que dependem de uma pessoa do time
 - [Plano v2.1](docs/plano-v2.1.md): a ordem das etapas (3b, C1, C2, C3 e 3c feitas; a E6, entrega, em partes), com as decisões do usuário
 - [Deploy](deploy/LEIA-ME.md): como subir os motores, a API e o proxy numa máquina, o backup e o plano B
 - [ADR 0001](docs/adr/0001-lado-tradicional-do-simples.md): lado "Simples tradicional" da decisão de regime
@@ -207,8 +204,6 @@ O que ainda falta fazer no projeto está em [PENDENCIAS.md](PENDENCIAS.md).
 As etapas E0 a E5 e as contas (C1 a C3) estão feitas: os motores oficiais em containers, o núcleo de cálculo, o agente (com o Claude e a troca para o roteiro), a decisão de regime, a NF-e com os alertas, as contas com segundo fator, a empresa própria, o contador, o seletor e o chat na tela. O detalhe de cada etapa está no [plano v2.1](docs/plano-v2.1.md) e nos ADRs.
 
 A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Está no ar em https://contaai-demo.westus2.cloudapp.azure.com, numa VM da Microsoft Azure (West US 2).
-
-**O que falta, item por item, está em [PENDENCIAS.md](PENDENCIAS.md).**
 
 ## Créditos e licenças
 

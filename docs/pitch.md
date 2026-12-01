@@ -34,12 +34,12 @@ Os canais do plano v2.0 (seção 20). **São hipóteses: nenhum deles foi valida
 | Direto ao empresário | Grátis para o MEI; plano pago para ME e EPP, com alertas e decisão de regime |
 
 - **Validação:** a mensagem aos contadores está em [validação](validacao.md). **Citar só uma resposta registrada e autorizada.** Sem resposta, dizer que a validação está em andamento.
-- **O MEI** ainda não está no cadastro (as regras do SIMEI na reforma não foram lidas; [PENDENCIAS.md](../PENDENCIAS.md), F9).
+- **O MEI** ainda não está no cadastro (as regras do SIMEI na reforma não foram lidas; lista interna de pendências, F9).
 
 ## 5. Próximos passos (15 s)
 
 - A nota pela foto do DANFE, para quem não recebeu o XML (estudo feito; [plano v2.1](plano-v2.1.md)).
-- Uma entrada resistente a phishing (passkey), o PostgreSQL e o MEI ([PENDENCIAS.md](../PENDENCIAS.md), seção 4).
+- Uma entrada resistente a phishing (passkey), o PostgreSQL e o MEI (lista interna de pendências, seção 4).
 
 ## 6. Fecho (15 s)
 

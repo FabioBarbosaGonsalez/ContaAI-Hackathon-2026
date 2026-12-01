@@ -25,7 +25,7 @@ A frase em negrito precisa ser **dita em voz** (checklist da seção 21 e princ�
 ## Diferenças em relação à seção 19 do plano v2.0
 
 - **A correção ao vivo:** o plano previa o REG-011. Na demonstração de hoje, o item a corrigir é a carne, com o VSN-047 (a NCM não combina com a classificação). O cartão do chat também mostra as classificações válidas antes de confirmar.
-- **A citação do contador:** só entra no vídeo com resposta e autorização registradas em [validação](validacao.md) ([PENDENCIAS.md](../PENDENCIAS.md), P7). Sem isso, a cena do contador fica sem citação.
+- **A citação do contador:** só entra no vídeo com resposta e autorização registradas em [validação](validacao.md) (lista interna de pendências, P7). Sem isso, a cena do contador fica sem citação.
 
 ## Depois de gravar
 
