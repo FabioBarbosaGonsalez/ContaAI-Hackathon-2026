@@ -151,7 +151,7 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
      uso e, das cópias, em até 7 dias. "Sua conta" e "Configurações da empresa" diziam "na hora" e "de vez" e passaram
      a citar o prazo das cópias;
    - **o provedor de hospedagem** como operador (LGPD, art. 5º, VII). O nome entra quando o endereço público estiver no
-     ar ([PENDENCIAS.md](../../PENDENCIAS.md), U5).
+     ar (lista interna de pendências, U5).
    Os números vêm de `REGRAS_DO_DEPLOY` (`frontend/src/telas/legal.ts`), e um teste os confere com
    `deploy/backup.sh` (`MANTER`) e `deploy/compose.yml` (`max-size` e `max-file`).
 2. **O checklist da seção 21** do plano v2.0 está no [plano v2.1](../plano-v2.1.md), com a prova de cada item: quatro

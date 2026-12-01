@@ -2,7 +2,7 @@
 
 ## "O que falta fazer?"
 
-A resposta é o arquivo [PENDENCIAS.md](PENDENCIAS.md), e só ele. Ao receber essa pergunta (ou "o que resta", "próximos passos", "o que está pendente"):
+A resposta é o arquivo `PENDENCIAS.md`, e só ele. Ele fica só na máquina de quem trabalha no projeto (está no `.gitignore`, fora do GitHub); se não existir, diga isso em vez de montar uma lista. Ao receber essa pergunta (ou "o que resta", "próximos passos", "o que está pendente"):
 
 1. Leia `PENDENCIAS.md` inteiro.
 2. Liste **todos** os itens das quatro seções, com o número de cada um (P1, U1, C1, F1...), sem resumir, juntar ou omitir nenhum, e diga quais dependem de uma pessoa (seção 1).
@@ -10,7 +10,7 @@ A resposta é o arquivo [PENDENCIAS.md](PENDENCIAS.md), e só ele. Ao receber es
 
 ## Ao trabalhar no repositório
 
-- Ao resolver um item de `PENDENCIAS.md`, tire-o do arquivo (ou marque-o como feito) **no mesmo PR**. Ao deixar algo para depois, acrescente-o.
+- Ao resolver um item de `PENDENCIAS.md`, tire-o do arquivo local (ou marque-o como feito) junto com o PR. Ao deixar algo para depois, acrescente-o.
 - As regras do projeto estão no fim do [plano v2.1](docs/plano-v2.1.md) ("Como cada etapa é feita"): só ferramentas gratuitas (sinalizar qualquer custo antes), nunca inventar informação (o que não foi verificado fica marcado assim), conferir segurança e vazamento de dados, e varrer o plano, o código e a documentação atrás de inconsistências ao fim de cada etapa.
 - Nome e e-mail de integrantes do time nunca entram no repositório, nos commits, nos PRs nem em serviço externo.
 - Segredos (chaves de API, tokens, o `.env`) nunca entram no git.

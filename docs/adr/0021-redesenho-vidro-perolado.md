@@ -84,7 +84,7 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   tributária".
 - **Ainda com termo interno:** as premissas vêm prontas da API ("calculado no motor RR sobre o custo"). Mudar esse
   texto é mudar o backend, fora deste plano; fica anotado no C5. **Resolvido em 2026-11-30 (C7 de
-  [PENDENCIAS.md](../../PENDENCIAS.md)):** as premissas dizem "calculadora oficial do regime regular" e "do Simples",
+  lista interna de pendências):** as premissas dizem "calculadora oficial do regime regular" e "do Simples",
   sem P6, P8, ADR, "cClassTrib" nem "grupo IBSCBS".
 
 ## Etapa 4: o Catálogo e as Notas
@@ -213,7 +213,7 @@ A tela de antes seguia o `achromatic-ledger` (sorteado pela skill em 2026-11-24)
   console além do `GET /conta` 401 de quem não entrou. As capturas do "antes" ficam fora do git
   (`.taste-skill/inspect/redesenho-antes/`).
 
-## Revisão de 2026-11-30: o carregamento anunciado e o contraste medido (UX-P10 de [PENDENCIAS.md](../../PENDENCIAS.md))
+## Revisão de 2026-11-30: o carregamento anunciado e o contraste medido (UX-P10 de lista interna de pendências)
 
 - **O carregamento é anunciado.** O `Carregando` (`frontend/src/telas/comum.tsx`) tinha `aria-busy` e um `aria-label` num `div` sem papel, que o leitor de tela não lê. Agora é uma região `role="status"` que nasce vazia e ganha o texto "Carregando…" depois de 500 ms (`ESPERA_DO_ANUNCIO_MS`): uma região viva que já nasce com o texto nem sempre é lida, e o dado que chega antes da espera não vira anúncio. As barras são `aria-hidden`. Numa página com vários blocos carregando ao mesmo tempo (o Painel), o anúncio pode se repetir uma vez por bloco.
 - **O contraste do texto secundário e do desligado foi medido.** O `tokens.test.ts` já media `--texto-suave` nos fundos e `--desligado-texto` sobre o botão secundário. Agora mede também os dois sobre os fundos coloridos em que aparecem (o trilho do seletor, o botão secundário sob o ponteiro e os fundos dos selos e avisos), e `--desligado-texto` sobre todo fundo, inclusive os vidros compostos sobre o ponto mais escuro do gradiente. Tudo passa de 4,5:1; o menor valor é 4,59:1 (`--desligado-texto` sobre `--controle`), e nenhuma cor mudou. A WCAG não exige contraste de controle desligado (1.4.3), mas a tela o mantém legível.

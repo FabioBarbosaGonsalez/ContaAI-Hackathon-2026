@@ -2,7 +2,7 @@
 
 Data: 2026-11-30. Estado: **executado** (as etapas 0 a 8 foram feitas em 2026-11-30, uma branch por etapa). A seção
 "Situação de hoje" descreve a tela de antes do redesenho. As decisões e o andamento estão no
-[ADR 0021](adr/0021-redesenho-vidro-perolado.md) e no [PENDENCIAS.md](../PENDENCIAS.md) (item C5).
+[ADR 0021](adr/0021-redesenho-vidro-perolado.md) e no lista interna de pendências (item C5).
 
 ## Objetivo
 

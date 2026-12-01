@@ -1146,7 +1146,7 @@ revisão de 2026-11-30 do [ADR 0019](adr/0019-contador-seletor-e-chat.md).
 
 Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em localhost para conferência.
 
-**Feito:** E6-0 (PR #36) e, num PR só (#41): E6a (`deploy/`, [ADR 0020](adr/0020-deploy.md)), E6b (o segredo do TOTP cifrado e o 503 com frase fixa), E6d (12 testes de ponta a ponta com o Playwright), E6e (o checklist, a Privacidade do deploy e a varredura) e E6f (o [roteiro do vídeo](roteiro-do-video.md) e o [roteiro do pitch](pitch.md)). As partes foram abertas como #37 a #40, empilhadas, e reunidas no #41 (o repositório só permite squash, e cada merge dava conflito no PR seguinte). O que falta, inclusive o que depende de uma pessoa, está em [PENDENCIAS.md](../PENDENCIAS.md).
+**Feito:** E6-0 (PR #36) e, num PR só (#41): E6a (`deploy/`, [ADR 0020](adr/0020-deploy.md)), E6b (o segredo do TOTP cifrado e o 503 com frase fixa), E6d (12 testes de ponta a ponta com o Playwright), E6e (o checklist, a Privacidade do deploy e a varredura) e E6f (o [roteiro do vídeo](roteiro-do-video.md) e o [roteiro do pitch](pitch.md)). As partes foram abertas como #37 a #40, empilhadas, e reunidas no #41 (o repositório só permite squash, e cada merge dava conflito no PR seguinte). O que falta, inclusive o que depende de uma pessoa, está em lista interna de pendências.
 
 **Decisões do usuário (2026-11-28):**
 - **A.** A hospedagem é escolhida depois da pesquisa da E6-0, entre as opções verificadas.
@@ -1160,7 +1160,7 @@ Cada parte sai em um PR; as partes com tela deixam a tela e a API abertas em loc
 
 | Item | Situação | Prova ou pendência |
 |---|---|---|
-| URL pública com a distribuidora, o cliente B2B e os 2 XMLs | Feito (2026-11-30) | https://contaai-demo.westus2.cloudapp.azure.com (Microsoft Azure, West US 2; [PENDENCIAS.md](../PENDENCIAS.md), P1, P2, P4 e U1 a U5; P3 em parte). Os 12 testes de ponta a ponta passaram nela (U2). |
+| URL pública com a distribuidora, o cliente B2B e os 2 XMLs | Feito (2026-11-30) | https://contaai-demo.westus2.cloudapp.azure.com (Microsoft Azure, West US 2; lista interna de pendências, P1, P2, P4 e U1 a U5; P3 em parte). Os 12 testes de ponta a ponta passaram nela (U2). |
 | Vídeo de 3 min com o aviso de simulação dito em voz | **Falta** | A gravação é de uma pessoa do time (P8), pelo [roteiro do vídeo](roteiro-do-video.md). |
 | README: como subir (Compose), arquitetura, princípios, ADR do motor SN | Feito | README: "Como rodar" (com "Deploy"), "Arquitetura", "Princípios" e o [ADR 0001](adr/0001-lado-tradicional-do-simples.md) nos documentos. |
 | Licenças: motores MIT da Receita citados; nenhum dado real de terceiros | Feito | README, "Créditos e licenças"; [data/demo/README.md](../data/demo/README.md): tudo fictício, com o dígito verificador dos CNPJs propositalmente inválido (um teste confere). |

@@ -116,7 +116,7 @@ O usuário pediu menos poluição visual em todo o frontend, deixando escrito s�
 
 **Ficou como estava:** as fontes das premissas citam documentos internos (P6, ADR 0003, "plano, E3"). Elas vêm do backend e ficam atrás de "Fonte"; reescrevê-las mexe nos dados da demonstração e nos testes de referência, e fica para decidir.
 
-## Revisão de 2026-11-30: as premissas recolhidas (UX-P8 de [PENDENCIAS.md](../../PENDENCIAS.md))
+## Revisão de 2026-11-30: as premissas recolhidas (UX-P8 de lista interna de pendências)
 
 Abertas, as premissas ocupavam metade da tela (8 no Catálogo e no Painel, 9 no Regime). Agora ficam em "Como calculamos" (`ComoCalculamos`, em `frontend/src/telas/comum.tsx`), um `<details>` fechado dentro do bloco das premissas, no Painel, no Catálogo e no Regime. Fechado, mostra o resumo de uma linha: quantas premissas são e o nome das premissas a validar. Aberto, as premissas a validar vêm primeiro, com o selo "A validar"; no Regime, as simplificações e a hipótese do empate continuam num segundo clique, dentro dele. O aviso de simulação continua no topo de cada tela (P6). O recibo da nota, a explicação e o chat não mudaram.
 

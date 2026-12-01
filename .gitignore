@@ -41,6 +41,7 @@ Thumbs.db
 docs/plano-de-desenvolvimento.pdf
 docs/gerar_plano.py
 wiki/research/
+PENDENCIAS.md
 
 # Estado do backend (SQLite da E4, ADR 0008)
 backend/.dados/
