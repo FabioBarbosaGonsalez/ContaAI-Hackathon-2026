@@ -21,6 +21,10 @@
   color: var(--negativo);
 }
 
+.positivo {
+  color: var(--positivo);
+}
+
 /* Botão principal: a pílula em tinta, um por tela (app-screens §4.3). */
 
 .botao-principal {
@@ -483,9 +487,15 @@ h3 {
   white-space: nowrap;
 }
 
-/* Cabeçalho de coluna numérica: alinhado à direita com os valores, mas na fonte do texto. */
+/* Cabeçalho de coluna numérica: alinhado à direita com os valores, mas na fonte do texto. B7 (teste da demo): com
+ * o "?" ao lado, "IBS" encostava em "Redução"; as colunas numéricas ganham respiro à esquerda. */
 .tabela thead th.num {
   font-family: var(--fonte);
+  padding-left: 16px;
+}
+
+.tabela--catalogo td.num {
+  padding-left: 16px;
 }
 
 .tabela__item {
@@ -625,7 +635,7 @@ h3 {
 }
 
 .tabela--catalogo .tabela__item {
-  width: 30%;
+  width: 34%;
 }
 
 /* A margem contra o alvo: o trilho cinza, a barra em tinta suave, o alvo em tinta. */
@@ -651,6 +661,60 @@ h3 {
 
 .margem-alvo__alvo {
   fill: var(--grafico-tinta);
+}
+
+/* A legenda do gráfico das margens (teste da demo, melhoria 5): as mesmas cores da barra, do alvo e da quebra. */
+.margens__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--respiro);
+  margin: 0 0 8px;
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+.margens__chave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.margens__amostra {
+  display: inline-block;
+  width: 16px;
+  height: 8px;
+  border-radius: 1px;
+}
+
+.margens__amostra--barra {
+  background: var(--grafico-comparacao);
+}
+
+.margens__amostra--quebra {
+  background: var(--negativo);
+}
+
+.margens__amostra--alvo {
+  width: 2px;
+  height: 12px;
+  background: var(--grafico-tinta);
+}
+
+/* O preço que o "Aplicar" do Painel acabou de lançar (melhoria 4). */
+.painel__aplicado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--respiro);
+  margin-bottom: var(--espaco);
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+}
+
+.painel__aplicado p {
+  margin: 0;
 }
 
 /* Premissas */
@@ -816,8 +880,14 @@ h3 {
   margin-top: var(--espaco);
 }
 
-.comparacao__nota a {
+.comparacao__nota a,
+.comparacao__premissa a {
   color: var(--texto);
+}
+
+.comparacao__premissa {
+  max-width: 72ch;
+  margin-top: 8px;
 }
 
 /* A dica do preço ao cliente quebra a linha: sem isso, a coluna alarga e a tabela do catálogo rola no desktop. */
@@ -858,6 +928,24 @@ h3 {
   background: var(--superficie);
   color: var(--texto);
   box-shadow: 0 1px 3px rgb(20 24 33 / 12%);
+}
+
+/* O segmentado pequeno, ao lado do título do bloco (melhoria 6: por unidade ou a cada 100). 24 px de alvo. */
+.segmentado--pequeno {
+  padding: 2px;
+}
+
+.segmentado--pequeno .segmentado__opcao {
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: var(--tamanho-pequeno);
+}
+
+.catalogo__medida {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 /* Diálogos: vidro mais opaco (o texto fica sobre a página desfocada) e a sombra de quem flutua. */
@@ -1232,6 +1320,27 @@ h3 {
 
 .exemplos__descricao {
   color: var(--texto-suave);
+}
+
+/* Teste da demo (melhoria 2): o nome e a frase à esquerda; "Testar com esta nota" e "Baixar o XML" à direita. */
+.exemplos__linha {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.exemplos__nome {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.exemplos__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--respiro);
 }
 
 .notas__envio .campo input.campo__arquivo {

@@ -79,7 +79,19 @@ export interface GrupoDaLateral {
  * à parte. As Configurações da empresa só aparecem quando a empresa da tela é a da conta (a demonstração não as tem),
  * e o bloco da conta, só com alguém conectado. Os nomes são curtos; o título de cada página continua o de sempre.
  */
-export function gruposDaLateral({ empresaDaConta, conectada }: { empresaDaConta: boolean; conectada: boolean }): GrupoDaLateral[] {
+export function gruposDaLateral({
+  empresaDaConta,
+  conectada,
+  comContador = true,
+}: {
+  empresaDaConta: boolean;
+  conectada: boolean;
+  /**
+   * O bloco do contador (melhoria 15 do teste da demo): na conta, só para quem é contador em alguma organização; o dono
+   * não precisa dele no menu principal. Na demonstração, continua, para quem avalia ver a carteira de exemplo.
+   */
+  comContador?: boolean;
+}): GrupoDaLateral[] {
   const grupos: GrupoDaLateral[] = [
     { titulo: 'Seu negócio', destinos: ROTAS.filter((rota) => rota.caminho !== '/contador') },
     {
@@ -89,8 +101,10 @@ export function gruposDaLateral({ empresaDaConta, conectada }: { empresaDaConta:
         ...(empresaDaConta ? [{ caminho: ROTA_DA_EMPRESA.caminho, nome: 'Empresa' }] : []),
       ],
     },
-    { titulo: 'Para o contador', destinos: ROTAS.filter((rota) => rota.caminho === '/contador') },
   ];
+  if (comContador) {
+    grupos.push({ titulo: 'Para o contador', destinos: ROTAS.filter((rota) => rota.caminho === '/contador') });
+  }
   if (conectada) {
     grupos.push({
       titulo: 'Conta',

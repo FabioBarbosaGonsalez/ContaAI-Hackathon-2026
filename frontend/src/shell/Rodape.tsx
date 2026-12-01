@@ -1,6 +1,7 @@
 // Rodapé: o aviso legal (P9), os termos de uso e a privacidade (C2), e as versões dos motores oficiais em execução
 // (checklist da seção 21 do plano).
 
+import { commitDoBuild } from '../api/config.ts';
 import { useModo } from '../sessao/ganchos.ts';
 import { AVISO_LEGAL } from './aviso.ts';
 import { Link } from './navegacao.tsx';
@@ -11,6 +12,7 @@ const NOME_DO_MOTOR = {
 } as const;
 
 export function Rodape() {
+  const commit = commitDoBuild();
   const modo = useModo();
   return (
     <footer className="rodape">
@@ -41,6 +43,11 @@ export function Rodape() {
               </li>
             ))}
           </ul>
+        )}
+        {commit !== null && (
+          <p className="rodape__versao">
+            Versão <span className="num">{commit}</span>
+          </p>
         )}
       </div>
     </footer>

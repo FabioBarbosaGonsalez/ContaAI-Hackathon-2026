@@ -1,7 +1,7 @@
 # ContaAI no deploy (E6a): os dois motores, a API e o proxy (Caddy, com a tela). Passo a passo em deploy/LEIA-ME.md.
 #
 #   cp deploy/.env.example deploy/.env      # e preencher (o .env fica fora do git)
-#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+#   CONTAAI_COMMIT=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 #
 # Segurança (docs/seguranca.md, "Deploy"):
 # - só o proxy publica portas; os motores (sem autenticação) ficam numa rede interna, sem saída para a internet;
@@ -80,6 +80,10 @@ services:
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
+      args:
+        # O commit do build, no rodapé da tela (teste da demo, seção 0: conferir qual versão está no ar). O .git
+        # não entra no contexto (.dockerignore): quem sobe passa o commit, como em deploy/LEIA-ME.md.
+        VITE_CONTAAI_COMMIT: ${CONTAAI_COMMIT:-}
     image: contaai/web:local
     environment:
       CONTAAI_ENDERECO: ${CONTAAI_ENDERECO:?defina CONTAAI_ENDERECO no deploy/.env}

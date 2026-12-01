@@ -40,23 +40,53 @@ const FONTE_DO_CREDITO: Record<ItemComparado['fonteCredito'], string> = {
   custo_zero: 'custo zero',
 };
 
-/** O achado da tela: o crédito que o cliente leva em cada regime e o que isso custa no caixa da empresa. */
+/**
+ * A premissa de preço desta tela (B2 do teste da demo): o cliente paga o mesmo total nos dois regimes, e no híbrido a
+ * CBS e o IBS saem de dentro do preço (`criterio` mesmo_preco_total_ao_cliente). O Catálogo usa a outra premissa (o
+ * preço de venda fica, e o imposto do híbrido vai por fora), e cada tela diz qual usa.
+ */
+export const PREMISSA_DE_PRECO_DO_REGIME =
+  'Aqui o cliente paga o mesmo total nos dois regimes: no híbrido, a CBS e o IBS saem de dentro do preço. No ' +
+  'Catálogo a conta é outra: o preço de venda fica o mesmo, e a CBS e o IBS do híbrido vão por fora.';
+
+/**
+ * O veredito da tela (melhoria 1 do teste da demo): quanto o híbrido custa (ou rende) por mês para a empresa e quanto
+ * de crédito a mais o cliente leva, com a condição em que vale. A tela não manda escolher (plano, seção 10): diz o
+ * custo, o ganho do cliente e quando a troca compensa. A diferença de crédito é a subtração dos dois valores exibidos.
+ */
 export function achadoDoRegime(c: Comparacao): string {
-  // A frase de simulação (P6) já está no subtítulo da página, e o valor da venda, na régua logo abaixo.
-  const frases = [
-    `No híbrido, o cliente leva ${reais(c.hibrido.creditoCliente)} de crédito por mês; no tradicional, ${reais(
-      c.tradicional.creditoCliente,
-    )}.`,
-  ];
   const diferenca = Number(c.diferencaCaixa);
+  const credito =
+    (Math.round(Number(c.hibrido.creditoCliente) * 100) - Math.round(Number(c.tradicional.creditoCliente) * 100)) / 100;
+  const cliente = `Para vender a ${c.cliente.nome}`;
+  const doCliente =
+    credito > 0
+      ? `o cliente leva ${reais(credito)} a mais de crédito por mês`
+      : credito < 0
+        ? `o cliente leva ${reais(Math.abs(credito))} a menos de crédito por mês`
+        : 'o crédito do cliente fica igual';
   if (diferenca < 0) {
-    frases.push(`Em troca, a empresa paga ${reais(Math.abs(diferenca))} a mais de imposto.`);
-  } else if (diferenca > 0) {
-    frases.push(`E a empresa fica com ${reais(diferenca)} a mais de caixa.`);
-  } else {
-    frases.push('O caixa da empresa fica igual.');
+    return (
+      `${cliente}, o híbrido custa ${reais(Math.abs(diferenca))} por mês a mais de imposto para você, e em troca ` +
+      `${doCliente}. Vale se isso segurar o cliente ou deixar você subir o preço.`
+    );
   }
-  return frases.join(' ');
+  if (diferenca > 0) {
+    return `${cliente}, o híbrido deixa ${reais(diferenca)} por mês a mais no seu caixa, e ${doCliente}.`;
+  }
+  return `${cliente}, o caixa da empresa fica igual nos dois regimes, e ${doCliente}.`;
+}
+
+/** A diferença de caixa em palavras, sem o sinal ambíguo (melhoria 1): quem paga mais e quanto. */
+export function diferencaEmPalavras(diferencaCaixa: string): string {
+  const d = Number(diferencaCaixa);
+  if (d < 0) {
+    return `${reais(Math.abs(d))} a mais de imposto no híbrido`;
+  }
+  if (d > 0) {
+    return `${reais(d)} a menos de imposto no híbrido`;
+  }
+  return 'O mesmo imposto nos dois regimes';
 }
 
 // ---------------------------------------------------------------------------
@@ -244,8 +274,8 @@ function Caixa({ c }: { c: Comparacao }) {
       <div className="caixa__diferenca">
         <dt>Diferença de caixa por mês</dt>
         <dd>
-          <span className="num faixa__lider">{reaisComSinal(c.diferencaCaixa)}</span>
-          <span className="texto-suave caixa__explica">híbrido menos tradicional, ao mesmo preço</span>
+          <span className="num faixa__lider">{diferencaEmPalavras(c.diferencaCaixa)}</span>
+          <span className="texto-suave caixa__explica">por mês, com o cliente pagando o mesmo total</span>
         </dd>
       </div>
     </dl>
@@ -463,7 +493,9 @@ function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
         }
       >
         <p className="achado">{achadoDoRegime(c)}</p>
+        <p className="texto-suave origem">{PREMISSA_DE_PRECO_DO_REGIME}</p>
         <Regua c={c} />
+        <p className="texto-suave origem">{c.avisoSimulacao}</p>
       </Bloco>
       <Bloco titulo="O caixa da empresa" className="regime__caixa">
         <Caixa c={c} />
@@ -549,9 +581,9 @@ export function Regime() {
     );
   }
 
-  // A frase de simulação vem da resposta; antes dela, a descrição do cenário da empresa.
-  const aviso = comparacao.dados?.avisoSimulacao ?? dados?.cenario.descricao;
-  const subtitulo = [dados?.empresa.razaoSocial, aviso].filter(Boolean).join(' · ');
+  // B8 (teste da demo): o subtítulo não troca de texto quando a comparação chega (a tela pulava). Ele fica com a
+  // descrição do cenário, que já diz que é simulação; a frase longa das alíquotas vai junto da régua.
+  const subtitulo = [dados?.empresa.razaoSocial, dados?.cenario.descricao].filter(Boolean).join(' · ');
   return (
     <Pagina
       titulo="Regime"

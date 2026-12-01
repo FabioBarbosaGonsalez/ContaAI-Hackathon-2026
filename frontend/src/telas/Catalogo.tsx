@@ -200,6 +200,14 @@ export function comparacaoDoCatalogo(
   return resultado;
 }
 
+/**
+ * A premissa de preço do Catálogo (B2 do teste da demo): o preço de venda fica o mesmo nos dois regimes, e no híbrido
+ * a CBS e o IBS vão por fora (app/precificacao/carrinho.py). A tela Regime usa a outra (o mesmo total ao cliente).
+ */
+export const PREMISSA_DE_PRECO_DO_CATALOGO =
+  'o preço de venda fica o mesmo, e no híbrido a CBS e o IBS vão por fora, somados ao preço. O cliente paga mais, e ' +
+  'a margem do híbrido supõe que ele aceite pagar.';
+
 /** O veredito em frase: quanto o cliente paga a mais no híbrido e quanto de crédito leva, se for empresa. */
 export function fraseDaComparacao(c: ComparacaoDoCatalogo, lote: number): string {
   const diferenca = c.hibrido.precoCliente - c.tradicional.precoCliente;
@@ -238,7 +246,6 @@ function Comparacao({
       sub: 'O CBS e o IBS que ele desconta do que paga',
       valor: (l) => reais(l.creditoCliente / 100),
     },
-    { rotulo: 'Itens com a margem abaixo do alvo', valor: (l) => inteiro(l.abaixoDoAlvo) },
   ];
   return (
     <>
@@ -280,7 +287,12 @@ function Comparacao({
           ` Fora da comparação, por não ter sido calculado nos dois regimes: ${c.fora
             .map(noMeioDaFrase)
             .join(', ')}.`}{' '}
-        A venda a um cliente empresa, com o caixa de cada regime, está em <Link para="/regime">Regime</Link>.
+      </p>
+      {/* B2 (teste da demo): as duas telas usam premissas de preço diferentes, e cada uma diz qual. */}
+      <p className="comparacao__premissa">
+        <strong>Premissa desta comparação:</strong> {PREMISSA_DE_PRECO_DO_CATALOGO} Na tela{' '}
+        <Link para="/regime">Regime</Link>, a conta é a outra: o cliente paga o mesmo total, e a CBS e o IBS saem de
+        dentro do preço.
       </p>
     </>
   );
@@ -355,22 +367,99 @@ interface PropsLinha {
   regime: Regime;
   /** O id do cabeçalho da linha: o total leva até ela quando o item ficou fora das contas (UX-P7). */
   idDaLinha: string;
+  /** Os valores do lote em destaque, em vez dos por unidade (melhoria 6). */
+  porLote: boolean;
 }
 
-/** O valor do lote por unidade, embaixo do total (UX-P7): o preço de venda é por unidade, e o imposto também se lê. */
-function ValorPorUnidade(props: { total: string | null | undefined; quantidade: string; unidade: string }) {
-  const { total, quantidade, unidade } = props;
+/** CST do Imposto Seletivo sem nova incidência (a revenda; backend, CST_IS_SEM_INCIDENCIA). */
+const CST_IS_SEM_INCIDENCIA = '200';
+
+/**
+ * O Imposto Seletivo do item sujeito a ele (B4 do teste da demo): a página inicial promete o IS de cada item, e as
+ * premissas citam a alíquota. O valor é o da calculadora oficial; na revenda (CST 200), ele sai zero.
+ */
+export function fraseDoSeletivo(
+  item: Pick<ItemCatalogo, 'impostoSeletivo'>,
+  linha: Pick<ItemCalculado, 'tributos'>,
+): string {
+  const valor = reais(linha.tributos.impostoSeletivo ?? '0');
+  return item.impostoSeletivo?.cst === CST_IS_SEM_INCIDENCIA
+    ? `Imposto Seletivo: ${valor}. Na revenda não há nova incidência do imposto.`
+    : `Imposto Seletivo: ${valor}.`;
+}
+
+/**
+ * Um valor da linha (melhoria 6 do teste da demo): o preço de venda é por unidade, e "R$ 27,90 por UN" ao lado de
+ * "R$ 2.790,00" (o lote de 100) confundia. Por padrão, tudo por unidade, com o lote embaixo; com "A cada 100", o
+ * contrário (UX-P7). O valor por unidade é o total do lote dividido pela quantidade, sem refazer tributo.
+ */
+function ValorDaLinha(props: {
+  total: string | null | undefined;
+  quantidade: string;
+  unidade: string;
+  porLote: boolean;
+}) {
+  const { total, quantidade, unidade, porLote } = props;
   const valor = porUnidade(total, quantidade);
-  return valor === null ? null : (
-    <span className="tabela__sub num">
-      {reaisPorUnidade(valor)} por {unidade}
-    </span>
+  if (valor === null) {
+    return <>{reais(total)}</>;
+  }
+  if (porLote) {
+    return (
+      <>
+        {reais(total)}
+        <span className="tabela__sub num">
+          {reaisPorUnidade(valor)} por {unidade}
+        </span>
+      </>
+    );
+  }
+  return (
+    <>
+      {reaisPorUnidade(valor)}
+      <span className="tabela__sub num">
+        {reais(total)} a cada {inteiro(quantidade)}
+      </span>
+    </>
   );
 }
 
-function Linha(props: PropsLinha) {
+/** CBS + IBS numa coluna só (teste da demo, item 4: a tabela cortava no notebook), com as duas parcelas embaixo. */
+function TributosDaLinha(props: {
+  cbs: string | null | undefined;
+  ibs: string | null | undefined;
+  quantidade: string;
+  unidade: string;
+  porLote: boolean;
+}) {
+  const { quantidade, unidade, porLote } = props;
+  const cbs = props.cbs ?? '0';
+  const ibs = props.ibs ?? '0';
+  const soma = (Number(cbs) + Number(ibs)).toFixed(2);
+  const valor = (total: string) => {
+    const unitario = porUnidade(total, quantidade);
+    return porLote || unitario === null ? reais(total) : reaisPorUnidade(unitario);
+  };
+  return (
+    <>
+      {valor(soma)}
+      <span className="tabela__sub num">
+        CBS {valor(cbs)} + IBS {valor(ibs)}
+      </span>
+      <span className="tabela__sub">{porLote ? `a cada ${inteiro(quantidade)}` : `por ${unidade}`}</span>
+    </>
+  );
+}
+
+/** A coluna "Redução" só aparece quando algum item tem redução; sem nenhuma, era uma coluna inteira de "—". */
+export function temReducao(calculo: Carrinho): boolean {
+  return calculo.itens.some((l) => Number(l.reducaoPct ?? 0) > 0);
+}
+
+function Linha(props: PropsLinha & { comReducao: boolean }) {
   const { item, linha, aoExplicar, aoAlterarPreco, aoAlterar, aoCorrigir, aoSugerir, semReducao, regime, idDaLinha } =
     props;
+  const { porLote, comReducao } = props;
   const margem = linha?.margemPct ?? null;
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
@@ -382,6 +471,9 @@ function Linha(props: PropsLinha) {
         <span className="tabela__sub">
           NCM <span className="num">{ncm(item.ncm)}</span> · classificação <span className="num">{item.cClassTrib}</span>
         </span>
+        {item.impostoSeletivo && ok && (
+          <span className="tabela__sub tabela__sub--texto">{fraseDoSeletivo(item, linha)}</span>
+        )}
       </th>
       <td data-rotulo="Situação" className="tabela__estado">
         <span className={`tabela__impacto${impacto.negativo ? ' negativo' : ''}`}>{impacto.frase}</span>
@@ -395,24 +487,34 @@ function Linha(props: PropsLinha) {
           </>
         )}
       </td>
-      <td data-rotulo="CBS" className="num">
-        {reais(linha?.tributos.cbs)}
-        {ok && <ValorPorUnidade total={linha.tributos.cbs} quantidade={linha.quantidade} unidade={item.unidade} />}
+      <td data-rotulo="CBS + IBS" className="num">
+        {ok ? (
+          <TributosDaLinha
+            cbs={linha.tributos.cbs}
+            ibs={linha.tributos.ibs}
+            quantidade={linha.quantidade}
+            unidade={item.unidade}
+            porLote={porLote}
+          />
+        ) : (
+          TRACO
+        )}
       </td>
-      <td data-rotulo="IBS" className="num">
-        {reais(linha?.tributos.ibs)}
-        {ok && <ValorPorUnidade total={linha.tributos.ibs} quantidade={linha.quantidade} unidade={item.unidade} />}
-      </td>
-      <td data-rotulo="Redução" className="num">
-        {porcentagem(linha?.reducaoPct)}
-      </td>
+      {comReducao && (
+        <td data-rotulo="Redução" className="num">
+          {porcentagem(linha?.reducaoPct)}
+        </td>
+      )}
       <td data-rotulo="Preço de venda" className="num">
         {reais(item.precoVenda)}
         <span className="tabela__sub">por {item.unidade}</span>
       </td>
       <td data-rotulo="Preço ao cliente" className="num dinheiro">
-        {reais(linha?.precoCliente)}
-        {ok && <ValorPorUnidade total={linha.precoCliente} quantidade={linha.quantidade} unidade={item.unidade} />}
+        {ok ? (
+          <ValorDaLinha total={linha.precoCliente} quantidade={linha.quantidade} unidade={item.unidade} porLote={porLote} />
+        ) : (
+          reais(linha?.precoCliente)
+        )}
         {ok && (
           <span className="tabela__sub tabela__sub--texto">
             {regime === 'simples_hibrido' ? 'com CBS e IBS da nota' : 'CBS e IBS dentro'}
@@ -493,31 +595,36 @@ function Tabela(props: {
   papel: PapelNasSugestoes;
   aoSugerir: (p: PedidoDeSugestao) => void;
   aoDecidir: (frase: string) => void;
+  porLote: boolean;
 }) {
-  const { catalogo, calculo, papel } = props;
+  const { catalogo, calculo, papel, porLote } = props;
   const { totais } = calculo;
   const prefixo = useId();
   const idDaLinha = (item: ItemCatalogo) => `${prefixo}-${item.id}`;
   const fora = itensForaDasContas(catalogo, calculo);
+  const comReducao = temReducao(calculo);
+  const colunas = comReducao ? 8 : 7;
   return (
     <div className="tabela__moldura">
       <table className="tabela tabela--catalogo tabela--linhas">
         <caption className="so-leitor">
-          Catálogo no {NOME_REGIME[calculo.regime]}, a cada {inteiro(catalogo.loteReferencia)} unidades
+          Catálogo no {NOME_REGIME[calculo.regime]},{' '}
+          {porLote
+            ? `a cada ${inteiro(catalogo.loteReferencia)} unidades`
+            : `por unidade, com o total a cada ${inteiro(catalogo.loteReferencia)} unidades embaixo`}
         </caption>
         <thead>
           <tr>
             <th scope="col">Item</th>
             <th scope="col">Situação</th>
             <th scope="col" className="num">
-              CBS <Dica termo="CBS">{DICAS_DO_CATALOGO.cbs}</Dica>
+              CBS <Dica termo="CBS">{DICAS_DO_CATALOGO.cbs}</Dica> + IBS <Dica termo="IBS">{DICAS_DO_CATALOGO.ibs}</Dica>
             </th>
-            <th scope="col" className="num">
-              IBS <Dica termo="IBS">{DICAS_DO_CATALOGO.ibs}</Dica>
-            </th>
-            <th scope="col" className="num">
-              Redução <Dica termo="a redução">{DICAS_DO_CATALOGO.reducao}</Dica>
-            </th>
+            {comReducao && (
+              <th scope="col" className="num">
+                Redução <Dica termo="a redução">{DICAS_DO_CATALOGO.reducao}</Dica>
+              </th>
+            )}
             <th scope="col" className="num">
               Preço de venda
             </th>
@@ -568,10 +675,12 @@ function Tabela(props: {
                   semReducao={semReducaoNoDas(calculo.regime, item, linha)}
                   regime={calculo.regime}
                   idDaLinha={idDaLinha(item)}
+                  porLote={porLote}
+                  comReducao={comReducao}
                 />
                 {pendentes.length > 0 && (
                   <tr className="tabela__sugestoes">
-                    <td colSpan={9}>
+                    <td colSpan={colunas}>
                       <SugestoesDoItem
                         sugestoes={pendentes}
                         item={item}
@@ -589,7 +698,9 @@ function Tabela(props: {
         <tfoot>
           <tr>
             <th scope="row" className="tabela__item">
-              <span className="tabela__nome">Total dos itens calculados</span>
+              <span className="tabela__nome">
+                Total dos itens calculados, a cada {inteiro(catalogo.loteReferencia)} unidades
+              </span>
               <span className="tabela__sub">
                 <span className="num">{inteiro(totais.itensCalculados)}</span> de{' '}
                 <span className="num">{inteiro(totais.itensCalculados + totais.itensComErro)}</span> itens
@@ -621,13 +732,13 @@ function Tabela(props: {
               )}
             </th>
             <td />
-            <td data-rotulo="CBS" className="num">
-              {reais(totais.tributos.cbs)}
+            <td data-rotulo="CBS + IBS" className="num">
+              {reais(Number(totais.tributos.cbs) + Number(totais.tributos.ibs))}
+              <span className="tabela__sub num">
+                CBS {reais(totais.tributos.cbs)} + IBS {reais(totais.tributos.ibs)}
+              </span>
             </td>
-            <td data-rotulo="IBS" className="num">
-              {reais(totais.tributos.ibs)}
-            </td>
-            <td />
+            {comReducao && <td />}
             <td />
             <td data-rotulo="Preço ao cliente" className="num dinheiro">
               {reais(totais.precoCliente)}
@@ -666,17 +777,20 @@ export function Catalogo() {
   const [alterando, setAlterando] = useState<ItemCatalogo | null>(null);
   const [salvo, setSalvo] = useState<string | null>(null);
   const [sugestao, setSugestao] = useState<PedidoDeSugestao | null>(null);
+  const [porLote, setPorLote] = useState(false);
   const papelNasSugestoes = usePapelNasSugestoes();
   const sugestoes = useSugestoes();
   const idMotivo = useId();
 
   const barreira = useBarreiraDeGravar(gravacao);
   const abrirCadastro = () => {
-    if (barreira.barrar()) {
-      return;
+    const abrir = () => {
+      setSalvo(null);
+      setCadastrando(true);
+    };
+    if (!barreira.barrar(undefined, abrir)) {
+      abrir();
     }
-    setSalvo(null);
-    setCadastrando(true);
   };
 
   const depoisDeGravar = (frase: string) => {
@@ -742,6 +856,7 @@ export function Catalogo() {
           depoisDeGravar(frase);
           sugestoes.recarregar();
         }}
+        porLote={porLote}
       />
     );
   }
@@ -793,8 +908,30 @@ export function Catalogo() {
         extra={
           catalogo.dados &&
           !vazio && (
-            <span className="bloco__meta">
-              A cada {inteiro(catalogo.dados.loteReferencia)} unidades, ao preço de venda atual
+            <span className="bloco__meta catalogo__medida">
+              <span className="segmentado segmentado--pequeno" role="group" aria-label="Valores da tabela">
+                <button
+                  type="button"
+                  className="segmentado__opcao"
+                  aria-pressed={!porLote}
+                  onClick={() => {
+                    setPorLote(false);
+                  }}
+                >
+                  Por unidade
+                </button>
+                <button
+                  type="button"
+                  className="segmentado__opcao"
+                  aria-pressed={porLote}
+                  onClick={() => {
+                    setPorLote(true);
+                  }}
+                >
+                  A cada {inteiro(catalogo.dados.loteReferencia)}
+                </button>
+              </span>
+              ao preço de venda atual
               {calculo.carregando && calculo.dados ? ' · recalculando…' : ''}
             </span>
           )

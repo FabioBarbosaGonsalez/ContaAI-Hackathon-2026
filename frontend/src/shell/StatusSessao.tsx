@@ -46,13 +46,17 @@ export function useCriarEspaco() {
   const sessao = useSessao();
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const criar = async () => {
+  /** Devolve null quando criou, ou a mensagem do erro (que também fica em `erro`). */
+  const criar = async (): Promise<string | null> => {
     setCriando(true);
     setErro(null);
     try {
       await criarEspaco(sessao.api, sessao.espaco);
+      return null;
     } catch (e) {
-      setErro(mensagemDeErroAoCriar(e));
+      const mensagem = mensagemDeErroAoCriar(e);
+      setErro(mensagem);
+      return mensagem;
     } finally {
       setCriando(false);
     }
@@ -80,7 +84,11 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
   // Com a faixa da demonstração fechada (UX-P9), a barra diz que os dados são fictícios (P10).
   const ficticios = faixaFechada && faixaFechavel(conta) ? ` · ${TEXTO_DADOS_FICTICIOS}` : '';
 
+  // B6 (teste da demo): "Sair do espaço" aparece onde estava "Criar meu espaço", e um clique duplo criava e saía. Sair
+  // pede confirmação, com "Continuar no espaço" no lugar do botão, para o segundo clique não apagar nada.
+  const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   const sair = () => {
+    setConfirmandoSaida(false);
     sessao.espaco.esquecer();
   };
 
@@ -110,9 +118,33 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
           Seu espaço · vence em {formatarPrazo(espaco.espaco.expiraEm - agora)}
           {ficticios}
         </span>
-        <button type="button" className="botao-texto" onClick={sair}>
-          Sair do espaço
-        </button>
+        {confirmandoSaida ? (
+          <span className="status__confirmar">
+            <span className="status__texto">Ao sair, você perde o que fez no espaço.</span>
+            <button
+              type="button"
+              className="botao-secundario"
+              onClick={() => {
+                setConfirmandoSaida(false);
+              }}
+            >
+              Continuar no espaço
+            </button>
+            <button type="button" className="botao-texto" onClick={sair}>
+              Sair mesmo assim
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="botao-texto"
+            onClick={() => {
+              setConfirmandoSaida(true);
+            }}
+          >
+            Sair do espaço
+          </button>
+        )}
       </>
     );
   } else {

@@ -39,14 +39,23 @@ import {
   reaisPorUnidade,
   TRACO,
 } from '../dados/formatar.ts';
-import { notasDeExemplo } from '../dados/notasDeExemplo.ts';
+import { notasDeExemplo, type NotaDeExemplo } from '../dados/notasDeExemplo.ts';
 import type { Alerta, Catalogo, ItemCatalogo, LinhaSemPar, NotaImportada, ReciboNota } from '../dados/pedidos.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { ArquivoParaBaixar, Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { CadastrarItem } from './CadastroDoItem.tsx';
-import { Bloco, BotaoGravar, Carregando, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
-import { cadastravelDaNota, type OrigemDaNota } from './regrasDoCatalogo.ts';
+import {
+  AvisoDeGravar,
+  Bloco,
+  BotaoGravar,
+  Carregando,
+  FalhaNoBloco,
+  ListaDePremissas,
+  useBarreiraDeGravar,
+} from './comum.tsx';
+import { EfeitoDoPreco } from './precoAplicado.tsx';
+import { ACAO_MUDAR_PRECO, cadastravelDaNota, type OrigemDaNota } from './regrasDoCatalogo.ts';
 import './telas.css';
 
 type ItemCasado = ReciboNota['itensCasados'][number];
@@ -132,18 +141,36 @@ const FONTE_DO_CREDITO: Record<NonNullable<ItemCasado['fonteCredito']>, string> 
 // ---------------------------------------------------------------------------
 // Recibo
 
-function AlertaDoRecibo({ alerta, aberto, aoAplicado }: { alerta: Alerta; aberto: boolean | null; aoAplicado: () => void }) {
+/** O preço lançado pelo "Aplicar" nesta tela, para mostrar o efeito e poder desfazer. */
+interface PrecoAplicado {
+  anterior: string;
+  novo: string;
+  /** O "Desfazer" já voltou o preço anterior. */
+  desfeito: boolean;
+}
+
+function AlertaDoRecibo(props: {
+  alerta: Alerta;
+  aberto: boolean | null;
+  catalogo: Catalogo | undefined;
+  aoAplicado: () => void;
+}) {
+  const { alerta, aberto, catalogo, aoAplicado } = props;
   const { api } = useSessao();
   const gravacao = useGravacao();
   const idMotivo = useId();
   const [aplicando, setAplicando] = useState(false);
+  const [aplicado, setAplicado] = useState<PrecoAplicado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
 
   const aplicar = async () => {
     setAplicando(true);
     setFalha(null);
     try {
-      await chamar(api.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: alerta.id } } }));
+      const { dados } = await chamar(
+        api.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: alerta.id } } }),
+      );
+      setAplicado({ anterior: dados.precoAnterior, novo: dados.precoNovo, desfeito: false });
       aoAplicado();
     } catch (erro) {
       setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível aplicar o preço.');
@@ -152,11 +179,50 @@ function AlertaDoRecibo({ alerta, aberto, aoAplicado }: { alerta: Alerta; aberto
     }
   };
 
+  // "Desfazer" lança de novo o preço de antes (POST /catalogo/{item_id}/preco, o mesmo de "Mudar preço"). O alerta
+  // continua fechado: a API não reabre alerta.
+  const desfazer = async () => {
+    if (aplicado === null || catalogo === undefined) {
+      return;
+    }
+    setAplicando(true);
+    setFalha(null);
+    try {
+      await chamar(
+        api.POST('/catalogo/{item_id}/preco', {
+          params: { path: { item_id: alerta.itemId } },
+          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: aplicado.anterior },
+        }),
+      );
+      setAplicado({ ...aplicado, desfeito: true });
+      aoAplicado();
+    } catch (erro) {
+      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível desfazer.');
+    } finally {
+      setAplicando(false);
+    }
+  };
+
+  // B5: depois de aplicar, a linha deixa de dizer "a margem fica em 11,19%… preço de hoje R$ 3,79" e passa a dizer
+  // o que mudou.
+  const jaAplicado = aplicado !== null || aberto === false || (alerta.aplicadoEm !== null && alerta.aplicadoEm !== undefined);
+
   let acao;
-  if (alerta.precoSugerido === null) {
+  if (aplicado !== null) {
+    acao = aplicado.desfeito ? (
+      <p className="texto-suave">
+        Preço de volta a {reais(aplicado.anterior)}. Para mudar de novo, use “{ACAO_MUDAR_PRECO}” no{' '}
+        <Link para="/catalogo">Catálogo</Link>.
+      </p>
+    ) : (
+      <button type="button" className="botao-texto" disabled={aplicando} onClick={() => void desfazer()}>
+        {aplicando ? 'Desfazendo…' : 'Desfazer'}
+      </button>
+    );
+  } else if (alerta.precoSugerido === null) {
     acao = <p className="texto-suave">{alerta.motivoSemPreco ?? 'Não há preço que alcance a margem-alvo.'}</p>;
-  } else if (aberto === false) {
-    acao = <p className="texto-suave">Preço sugerido já aplicado.</p>;
+  } else if (jaAplicado) {
+    acao = null;
   } else {
     acao = (
       <BotaoGravar gravacao={gravacao} ocupado={aplicando} idMotivo={idMotivo} onClick={() => void aplicar()}>
@@ -169,17 +235,30 @@ function AlertaDoRecibo({ alerta, aberto, aoAplicado }: { alerta: Alerta; aberto
     <li className="recibo__alerta">
       <div className="recibo__alerta-texto">
         <span>{alerta.descricaoItem}</span>
-        <span className="texto-suave">
-          Com o custo novo, a margem fica em <span className="num negativo">{porcentagem(alerta.margemDepoisPct)}</span>{' '}
-          (o alvo é <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>). Preço de hoje:{' '}
-          <span className="num">{reais(alerta.precoAtual)}</span>
-          {alerta.precoSugerido !== null && (
-            <>
-              ; o que volta ao alvo: <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>
-            </>
-          )}
-          .
-        </span>
+        {jaAplicado && !(aplicado?.desfeito ?? false) ? (
+          <span className="texto-suave recibo__efeito" role="status">
+            Preço aplicado: <span className="num dinheiro">{reais(aplicado?.novo ?? alerta.precoSugerido)}</span>
+            {aplicado !== null && (
+              <>
+                {' '}
+                (era <span className="num">{reais(aplicado.anterior)}</span>)
+              </>
+            )}
+            . <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
+          </span>
+        ) : (
+          <span className="texto-suave">
+            Com o custo novo, a margem fica em <span className="num negativo">{porcentagem(alerta.margemDepoisPct)}</span>{' '}
+            (o alvo é <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>). Preço de hoje:{' '}
+            <span className="num">{reais(alerta.precoAtual)}</span>
+            {alerta.precoSugerido !== null && (
+              <>
+                ; o que volta ao alvo: <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>
+              </>
+            )}
+            .
+          </span>
+        )}
       </div>
       {acao}
       {falha !== null && (
@@ -391,7 +470,7 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
         {nota.homologacao && (
           <div>
             <dt>Ambiente</dt>
-            <dd>Nota de homologação, sem valor fiscal.</dd>
+            <dd>Nota de teste, sem valor fiscal.</dd>
           </div>
         )}
       </dl>
@@ -400,7 +479,13 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
           <h3>Margem abaixo do alvo depois desta nota</h3>
           <ul className="lista">
             {recibo.alertas.map((a) => (
-              <AlertaDoRecibo key={a.id} alerta={a} aberto={abertos === null ? null : abertos.has(a.id)} aoAplicado={aoAplicado} />
+              <AlertaDoRecibo
+                key={a.id}
+                alerta={a}
+                aberto={abertos === null ? null : abertos.has(a.id)}
+                catalogo={catalogo}
+                aoAplicado={aoAplicado}
+              />
             ))}
           </ul>
           <p className="texto-suave origem">
@@ -439,7 +524,7 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
  * Na empresa da conta, não aparecem (C3, decisão 3): as notas são da Serra Azul, e a API recusa, com 422, a nota de
  * outro destinatário.
  */
-function NotasDeExemplo() {
+function NotasDeExemplo({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
   const idTitulo = useId();
   const idDescricao = useId();
   const empresa = useEmpresaDaTela();
@@ -449,20 +534,92 @@ function NotasDeExemplo() {
   }
   return (
     <section className="exemplos" aria-labelledby={idTitulo}>
-      <h3 id={idTitulo}>Notas de exemplo para baixar (fictícias)</h3>
+      <h3 id={idTitulo}>Notas de exemplo (fictícias)</h3>
+      <p className="texto-suave">
+        “Testar com esta nota” importa o exemplo num clique. Na demonstração compartilhada, cria antes o seu espaço de
+        teste.
+      </p>
       <ul className="exemplos__lista">
         {notas.map((n, i) => (
           <li key={n.arquivo} className="exemplos__linha">
-            <ArquivoParaBaixar endereco={n.endereco} nome={n.arquivo} aria-describedby={`${idDescricao}-${String(i)}`}>
-              {n.arquivo}
-            </ArquivoParaBaixar>
-            <span id={`${idDescricao}-${String(i)}`} className="exemplos__descricao">
-              {n.descricao}
+            <span className="exemplos__nome">
+              <span className="num">{n.arquivo}</span>
+              <span id={`${idDescricao}-${String(i)}`} className="exemplos__descricao">
+                {n.descricao}
+              </span>
+            </span>
+            <span className="exemplos__acoes">
+              <TestarComNota nota={n} aoImportada={aoImportada} />
+              <ArquivoParaBaixar
+                endereco={n.endereco}
+                nome={n.arquivo}
+                className="botao-texto"
+                aria-describedby={`${idDescricao}-${String(i)}`}
+              >
+                Baixar o XML
+              </ArquivoParaBaixar>
             </span>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Importa a nota de exemplo num clique (teste da demo, melhoria 2): lê o XML servido pela própria tela (o mesmo do
+ * "Baixar") e o envia como se a pessoa o tivesse escolhido. Na demonstração compartilhada, o BotaoGravar cria o espaço
+ * antes e segue com a importação.
+ */
+function TestarComNota({ nota, aoImportada }: { nota: NotaDeExemplo; aoImportada: (recibo: ReciboNota) => void }) {
+  const { api } = useSessao();
+  const gravacao = useGravacao();
+  const idMotivo = useId();
+  const [enviando, setEnviando] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+
+  const testar = async () => {
+    setEnviando(true);
+    setFalha(null);
+    try {
+      const resposta = await fetch(nota.endereco, { credentials: 'same-origin' });
+      if (!resposta.ok) {
+        throw new Error('arquivo');
+      }
+      const arquivo = new File([await resposta.blob()], nota.arquivo, { type: 'text/xml' });
+      const { dados } = await importarNota(api, arquivo);
+      aoImportada(dados);
+    } catch (erro) {
+      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota de exemplo.');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // O motivo discreto já aparece uma vez, no botão "Importar nota" acima: aqui, só o aviso depois do clique.
+  const barreira = useBarreiraDeGravar(gravacao);
+  return (
+    <>
+      <button
+        type="button"
+        className="botao-secundario"
+        disabled={enviando}
+        aria-describedby={barreira.tentou === false ? undefined : idMotivo}
+        onClick={() => {
+          if (!barreira.barrar(undefined, () => void testar())) {
+            void testar();
+          }
+        }}
+      >
+        {enviando ? 'Importando…' : 'Testar com esta nota'}
+      </button>
+      {barreira.tentou !== false && <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} />}
+      {falha !== null && (
+        <p className="dialogo__falha" role="alert">
+          {falha}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -585,7 +742,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
           {falha}
         </p>
       )}
-      <NotasDeExemplo />
+      <NotasDeExemplo aoImportada={aoImportada} />
     </Bloco>
   );
 }
@@ -612,7 +769,7 @@ function LinhaDaNota({ n, aberta, aoAbrir }: { n: NotaImportada; aberta: boolean
         </span>
         <span className="tabela__sub">
           {n.nota.serie ? `série ${n.nota.serie}` : 'sem série'}
-          {n.nota.homologacao ? ' · homologação' : ''}
+          {n.nota.homologacao ? ' · nota de teste' : ''}
         </span>
       </th>
       <td data-rotulo="Emissão" className="num">

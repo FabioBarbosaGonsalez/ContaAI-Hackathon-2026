@@ -66,6 +66,17 @@
   padding: 0 10px;
 }
 
+/* Melhoria 11 do teste da demo: o cabeçalho (o espaço e o prazo, o chat) fica à vista ao rolar, também no desktop. */
+.barra--app {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-radius: var(--raio-cartao);
+  background: var(--vidro-forte);
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
+}
+
 .app__corpo {
   display: flex;
   flex-direction: column;
@@ -570,6 +581,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+/* O commit do build (teste da demo, seção 0). */
+.rodape__versao {
+  margin: 0;
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
 }

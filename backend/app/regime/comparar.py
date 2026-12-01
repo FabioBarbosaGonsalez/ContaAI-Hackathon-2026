@@ -211,7 +211,7 @@ def _simplificacoes(req: RegimeCompararRequisicao) -> list[str]:
     if com_tratamento:
         lista.insert(
             -1,
-            f"No Simples tradicional, {', '.join(com_tratamento)} paga(m) as alíquotas efetivas do anexo, sem a "
+            f"No Simples tradicional, {', '.join(com_tratamento)} {'paga' if len(com_tratamento) == 1 else 'pagam'} as alíquotas efetivas do anexo, sem a "
             "redução do regime regular (premissa da equipe; validar com o contador). O resultado da comparação "
             "depende dela.",
         )

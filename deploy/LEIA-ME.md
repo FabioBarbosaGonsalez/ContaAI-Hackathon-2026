@@ -47,7 +47,7 @@ cp deploy/.env.example deploy/.env
 #   CONTAAI_PORTA_HTTPS=443
 #   e os segredos (ver os comentários do arquivo)
 chmod 600 deploy/.env
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+CONTAAI_COMMIT=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/compose.yml ps        # os quatro "healthy" ou "running"
 ```
 
@@ -98,7 +98,7 @@ O mais simples é o script da raiz, que cria o `deploy/.env` com os segredos e o
 À mão, com o `deploy/.env` copiado do exemplo e a `CONTAAI_CHAVE_TOTP` e o `CONTAAI_TOKEN_DEMO` preenchidos:
 
 ```sh
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+CONTAAI_COMMIT=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 ```
 
 A tela fica em `https://localhost:8443`, com o certificado da CA interna do Caddy (o navegador avisa). O redirecionamento de `http://localhost:8088` aponta para a porta 443, e não para a 8443; no servidor, com as portas 80 e 443, ele fica certo.
@@ -156,7 +156,7 @@ O `999:999` é o usuário `contaai` da imagem da API (`docker compose -f deploy/
 
 ```sh
 git pull
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+CONTAAI_COMMIT=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 ```
 
 Os volumes (`dados`, `caddy_dados` e `caddy_config`) ficam. Antes de atualizar, rodar o backup.

@@ -170,6 +170,48 @@ describe('Painel', () => {
     expect(aplicar?.headers.get('X-ContaAI-Token')).toBe('token-de-teste');
   });
 
+  it('na demonstração, o primeiro Aplicar cria o espaço sozinho e segue com a gravação (melhoria 3)', async () => {
+    const ordem: string[] = [];
+    let aberto = true;
+    const sessao = await montar(
+      '/painel',
+      api(SAUDE_REAL, (pedido) => {
+        const url = new URL(pedido.url);
+        if (pedido.method === 'POST' && url.pathname === '/espacos') {
+          ordem.push('espaco');
+          const agora = Date.now();
+          return json(
+            {
+              id: '0123456789abcdef0123456789abcdef',
+              criadoEm: new Date(agora).toISOString(),
+              expiraEm: new Date(agora + 3_600_000).toISOString(),
+              aviso: 'Espaço criado.',
+            },
+            201,
+          );
+        }
+        if (pedido.method === 'POST' && url.pathname.endsWith('/aplicar')) {
+          ordem.push('aplicar');
+          aberto = false;
+          return json({ alerta: alertas.alertas[0], precoAnterior: '3.79', precoNovo: '3.97' });
+        }
+        if (url.pathname === '/alertas' && !aberto) {
+          return json({ alertas: [] });
+        }
+        return undefined;
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar R$ 3,97' }));
+    // Melhoria 4: depois de aplicar, o efeito e o "Desfazer" ficam no bloco.
+    const efeito = await screen.findByText(/^Preço aplicado:/u);
+    expect(efeito.textContent).toContain('(era R$ 3,79)');
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeDefined();
+    expect(ordem).toEqual(['espaco', 'aplicar']);
+    expect(sessao.espaco.obter().tipo).toBe('ativo');
+    const aplicar = sessao.pedidos.find((p) => p.url.endsWith('/aplicar'));
+    expect(aplicar?.headers.get('X-ContaAI-Espaco')).toBe('0123456789abcdef0123456789abcdef');
+  });
+
   it('sem alerta aberto, "O que fazer agora" diz isso e leva a importar a próxima nota', async () => {
     await montar(
       '/painel',
@@ -299,7 +341,8 @@ describe('Catálogo', () => {
     };
     expect(linha('Preço ao cliente')).toEqual(['R$ 4.217,00', 'R$ 4.343,99']);
     expect(linha('Crédito do cliente empresa')).toEqual(['R$ 49,52', 'R$ 126,99']);
-    expect(linha('Itens com a margem abaixo do alvo')).toEqual(['1', '0']);
+    // Item 8 do teste da demo: a linha "abaixo do alvo" fazia o híbrido parecer melhor e saiu.
+    expect(within(bloco).queryByText('Itens com a margem abaixo do alvo')).toBeNull();
     // A carne não foi calculada em nenhum dos dois: fica fora, dito na nota.
     expect(within(bloco).getByText(/Fora da comparação.+carne bovina desossada, resfriada \(kg\)\./u)).toBeDefined();
     expect(within(bloco).getByRole('link', { name: 'Regime' }).getAttribute('href')).toBe('/regime');
@@ -396,7 +439,8 @@ describe('Catálogo', () => {
     fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
     const lateral = await screen.findByRole('dialog', { name: 'Arroz polido não parboilizado, pacote 5 kg' });
     const topo = await within(lateral).findByRole('region', { name: 'Premissa a validar' });
-    expect(within(topo).getByText(reducao.fonte)).toBeDefined();
+    // B3 do teste da demo: a premissa abre dizendo por que a lei diz zero e a conta cobra.
+    expect(within(topo).getByText('Por que a lei diz zero e a conta não.')).toBeDefined();
     // Vem antes de "Por que paga isso" e não se repete nas premissas do fim.
     const porque = within(lateral).getByRole('region', { name: 'Por que paga isso' });
     expect(topo.compareDocumentPosition(porque) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -441,9 +485,14 @@ describe('Catálogo', () => {
     expect(dica?.textContent).toBe(DICAS_DO_CATALOGO.cbs);
     fireEvent.keyDown(botao, { key: 'Escape' });
     expect(screen.queryByText(DICAS_DO_CATALOGO.cbs)).toBeNull();
-    for (const termo of ['IBS', 'a redução', 'o preço ao cliente', 'a margem']) {
+    for (const termo of ['IBS', 'o preço ao cliente', 'a margem']) {
       expect(screen.getByRole('button', { name: `O que é ${termo}?` })).toBeDefined();
     }
+    // Item 4 do teste da demo: a coluna "Redução" só aparece quando algum item tem redução (no híbrido, o arroz).
+    expect(screen.queryByRole('button', { name: 'O que é a redução?' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Simples híbrido' }));
+    await screen.findByText(/No Simples híbrido/u);
+    expect(await screen.findByRole('button', { name: 'O que é a redução?' })).toBeDefined();
   });
 
   it('a CBS, o IBS e o preço ao cliente também por unidade, como o preço de venda (UX-P7)', async () => {
@@ -453,14 +502,22 @@ describe('Catálogo', () => {
       throw new Error('sem linha');
     }
     // A cerveja no tradicional: CBS R$ 4,40, IBS R$ 0,05 e preço ao cliente R$ 379,00, a cada 100 unidades.
-    expect(within(linha).getByText('R$ 0,044 por UN')).toBeDefined();
-    expect(within(linha).getByText('R$ 0,0005 por UN')).toBeDefined();
+    // Melhoria 6 do teste da demo: por padrão, o valor por unidade em destaque e o do lote embaixo.
+    // Item 4 do teste da demo: CBS e IBS numa coluna só, com as parcelas embaixo; item 7: abaixo de 1 centavo, em
+    // palavras.
+    const tributos = () => linha.querySelector('td[data-rotulo="CBS + IBS"]')?.textContent;
+    expect(tributos()).toBe('R$ 0,0445CBS R$ 0,044 + IBS menos de 1 centavopor UN');
+    expect(within(linha).getByText('R$ 379,00 a cada 100')).toBeDefined();
+    expect(linha.textContent).toContain('R$ 3,79');
+    // "A cada 100" troca: o lote em destaque e o valor por unidade embaixo (UX-P7).
+    fireEvent.click(screen.getByRole('button', { name: 'A cada 100' }));
+    expect(tributos()).toBe('R$ 4,45CBS R$ 4,40 + IBS R$ 0,05a cada 100');
     expect(within(linha).getByText('R$ 3,79 por UN')).toBeDefined();
   });
 
   it('o total diz qual item ficou fora das contas e leva até a linha dele (UX-P7)', async () => {
     await montar('/catalogo', api(SAUDE_REAL));
-    const total = (await screen.findByText('Total dos itens calculados')).closest('tr');
+    const total = (await screen.findByText(/^Total dos itens calculados/u)).closest('tr');
     if (!total) {
       throw new Error('sem total');
     }

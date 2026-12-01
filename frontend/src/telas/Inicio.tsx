@@ -2,7 +2,8 @@
 //
 // - "Explorar a demonstração" é o primeiro botão e não pede cadastro (plano v2.1, decisão 1).
 // - Os textos dizem o que as telas fazem com as palavras do inventário (.taste-skill/app/inventario.md §2) e do
-//   README. Nenhum número da demonstração fica escrito aqui: eles vêm da API, nas telas.
+//   README. Nenhum número da demonstração fica escrito no texto: eles vêm da API, nas telas. A imagem do Painel
+//   (melhoria 8 do teste da demo) é uma foto da tela, com a legenda de dados fictícios.
 // - Criar conta e Entrar (C2b) vêm depois, e só quando as contas existem (modo real) e ninguém entrou.
 
 import { useConta, useContasLigadas, useModo } from '../sessao/ganchos.ts';
@@ -30,8 +31,8 @@ function ComoGravar() {
   }
   return (
     <p>
-      A demonstração compartilhada é só para ver. Para mudar preços e importar notas, use “Criar meu espaço”, na
-      barra. {DESCRICAO_ESPACO}
+      A demonstração compartilhada é só para ver. Ao mudar um preço ou importar uma nota, o seu espaço de teste é
+      criado na hora. {DESCRICAO_ESPACO}
     </p>
   );
 }
@@ -44,30 +45,46 @@ export function Inicio() {
   return (
     <Pagina titulo="Preço e margem na reforma tributária">
       <div className="inicio">
-        <div className="inicio__texto">
-          <p className="inicio__lide">
-            Para a pequena empresa do Simples: quanto de CBS, IBS e Imposto Seletivo cada item paga, que preço mantém a
-            margem e se vale o Simples híbrido para vender a empresas.
-          </p>
-          <p className="inicio__apoio">
-            As contas vêm das calculadoras oficiais da Receita Federal. De 2027 em diante, as alíquotas são premissas,
-            e cada resultado mostra que é simulação.
-          </p>
-          <div className="inicio__acoes">
-            <BotaoDemonstracao className="botao-principal" />
-            {conta.tipo === 'conectada' && <BotaoMinhaConta className="botao-secundario" />}
-            {oferecerConta && (
-              <>
-                <Link para="/criar-conta" className="botao-secundario">
-                  Criar conta
-                </Link>
-                <Link para="/entrar" className="botao-secundario">
-                  Entrar
-                </Link>
-              </>
-            )}
+        <div className="inicio__topo">
+          <div className="inicio__texto">
+            <p className="inicio__lide">
+              Para a pequena empresa do Simples: quanto de CBS e IBS cada item paga (e o Imposto Seletivo, nos itens
+              sujeitos a ele), que preço mantém a margem e se vale o Simples híbrido para vender a empresas.
+            </p>
+            <p className="inicio__apoio">
+              As contas vêm das calculadoras oficiais da Receita Federal. De 2027 em diante, as alíquotas são premissas,
+              e cada resultado mostra que é simulação.
+            </p>
+            <div className="inicio__acoes">
+              <BotaoDemonstracao className="botao-principal" />
+              {conta.tipo === 'conectada' && <BotaoMinhaConta className="botao-secundario" />}
+              {oferecerConta && (
+                <>
+                  <Link para="/criar-conta" className="botao-secundario">
+                    Criar conta
+                  </Link>
+                  <Link para="/entrar" className="botao-secundario">
+                    Entrar
+                  </Link>
+                </>
+              )}
+            </div>
+            <p className="texto-suave">A demonstração não pede cadastro e usa uma distribuidora fictícia.</p>
           </div>
-          <p className="texto-suave">A demonstração não pede cadastro e usa uma distribuidora fictícia.</p>
+          {/* Melhoria 8 do teste da demo: o produto à vista em 5 segundos. É uma imagem do Painel da demonstração (dados
+              fictícios); os números de verdade vêm da API, nas telas. */}
+          <figure className="inicio__figura">
+            <img
+              src="/painel-alerta.webp"
+              width={840}
+              height={480}
+              alt="O Painel da demonstração: a margem da cerveja caiu para abaixo do alvo depois de uma nota de compra, e o botão aplica o preço sugerido."
+            />
+            <figcaption className="texto-suave">
+              O Painel da demonstração: a nota de compra derruba a margem, e um clique aplica o preço que a recupera.
+              Dados fictícios.
+            </figcaption>
+          </figure>
         </div>
 
         <section className="inicio__telas" aria-labelledby="inicio-telas">

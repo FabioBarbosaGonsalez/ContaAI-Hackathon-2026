@@ -47,11 +47,13 @@ function Conteudo({ dados }: { dados: DadosExplicacao }) {
       {aValidar && (
         <section className="lateral__secao lateral__a-validar" aria-label="Premissa a validar">
           <span className="selo-premissa">Premissa a validar</span>
+          {/* B3 (teste da demo): a lei abaixo diz "reduzidas a zero" e a conta cobra. A primeira frase diz por quê. */}
           <p>
-            <strong>Sem a redução da classificação.</strong> No {NOME_REGIME[dados.regime]}, a conta aplica a este item as
-            alíquotas efetivas do anexo do Simples, sem a redução de alíquota que a classificação dá no regime regular.
+            <strong>Por que a lei diz zero e a conta não.</strong> A redução da lei abaixo vale para quem destaca a CBS e
+            o IBS na nota (o regime regular e o Simples híbrido). No {NOME_REGIME[dados.regime]}, a CBS e o IBS vão
+            dentro do DAS, por uma alíquota única do anexo, e a calculadora oficial do Simples não aplica a redução. Não
+            verificamos na lei se ela vale dentro do DAS: por isso a conta cobra, e o contador precisa confirmar.
           </p>
-          <p>{aValidar.fonte}</p>
         </section>
       )}
 

@@ -27,7 +27,7 @@ import type { Catalogo } from '../dados/pedidos.ts';
 import { MAX_CARACTERES, caracteres, type EntradaDaConversa } from '../sessao/conversa.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useModo } from '../sessao/ganchos.ts';
-import { Link } from '../shell/navegacao.tsx';
+import { Link, useCaminho } from '../shell/navegacao.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
 import { AcoesDaResposta } from './AcoesDoChat.tsx';
 import { ListaDePremissas } from './comum.tsx';
@@ -85,6 +85,25 @@ export const EXEMPLOS_DA_CONTA = [
   'O que mudou este mês?',
   'O que é o erro REG-011?',
 ] as const;
+
+/**
+ * Os exemplos da demonstração pela página aberta (melhoria 12 do teste da demo): aberto em Notas, o chat sugere "O que
+ * mudou este mês?", e não os exemplos do Catálogo. Só perguntas do roteiro (backend/tests/test_perguntas.py), que o
+ * chat sem IA também responde.
+ */
+export const EXEMPLOS_POR_PAGINA: Readonly<Record<string, readonly string[]>> = {
+  '/painel': ['O que mudou este mês?', 'Por que a cerveja paga mais?', 'Por que a carne deu erro?'],
+  '/catalogo': EXEMPLOS_DA_DEMONSTRACAO,
+  '/regime': ['Vale ir para o híbrido para vender ao Bom Preço?', 'Por que a cerveja paga mais?'],
+  '/notas': ['O que mudou este mês?', 'Qual preço para ter 15% de margem na cerveja?', 'Qual a margem do arroz?'],
+};
+
+export function exemplosDaPagina(caminho: string, daConta: boolean): readonly string[] {
+  if (daConta) {
+    return EXEMPLOS_DA_CONTA;
+  }
+  return EXEMPLOS_POR_PAGINA[caminho.replace(/\/+$/u, '') || '/'] ?? EXEMPLOS_DA_DEMONSTRACAO;
+}
 
 // ---------------------------------------------------------------------------
 // O botão na barra
@@ -226,6 +245,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   const chave = useChaveDaConversa();
   const catalogo = useCatalogo();
   const empresa = useEmpresaDaTela();
+  const caminho = useCaminho();
   const aceite = useAceite(estado.aceiteIa);
   const espera = useEspera();
   const [problema, setProblema] = useState<Problema | null>(null);
@@ -330,7 +350,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   };
 
   const tamanho = caracteres(rascunho);
-  const exemplos = empresa.tipo === 'conta' ? EXEMPLOS_DA_CONTA : EXEMPLOS_DA_DEMONSTRACAO;
+  const exemplos = exemplosDaPagina(caminho, empresa.tipo === 'conta');
   let rotuloDoEnvio = 'Perguntar';
   if (ocupado) {
     rotuloDoEnvio = 'Respondendo…';

@@ -60,3 +60,11 @@ export function enderecoApi(): string {
   }
   return PADRAO;
 }
+
+/**
+ * O commit do build (VITE_CONTAAI_COMMIT, deploy/web.Dockerfile), no rodapé: quem avalia a URL pública confere qual
+ * versão está no ar (teste da demo, seção 0). Público, como toda VITE_*. Só um hash de git passa, cortado em 7.
+ */
+export function commitDoBuild(valor: string | undefined = import.meta.env.VITE_CONTAAI_COMMIT): string | null {
+  return valor !== undefined && /^[0-9a-f]{7,40}$/u.test(valor) ? valor.slice(0, 7) : null;
+}

@@ -38,7 +38,14 @@ const REAIS_POR_UNIDADE = new Intl.NumberFormat('pt-BR', {
  */
 export function reaisPorUnidade(valor: Valor): string {
   const n = numero(valor);
-  return n === null ? TRACO : REAIS_POR_UNIDADE.format(n).replace(/\s/u, ' ');
+  if (n === null) {
+    return TRACO;
+  }
+  // "R$ 0,0036" não diz nada a quem lê (teste da demo, item 7).
+  if (n > 0 && n < 0.01) {
+    return 'menos de 1 centavo';
+  }
+  return REAIS_POR_UNIDADE.format(n).replace(/\s/u, ' ');
 }
 
 /** Valor com sinal (−R$ 125,79 e +R$ 10,00), com o sinal de menos tipográfico. Zero fica sem sinal. */
