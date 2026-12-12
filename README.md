@@ -56,6 +56,8 @@ Para parar: `docker compose -f deploy/compose.yml --env-file deploy/.env stop`. 
 
 O guia completo está em [docs/desenvolvimento.md](docs/desenvolvimento.md): os requisitos, os motores oficiais, a API (modos mock e real), o teste da recorrência (NF-e → alerta), o espaço de avaliação, as contas, a tela, os testes e o deploy à mão.
 
+No Linux e no macOS, o [Makefile](Makefile) tem atalhos para os comandos do dia a dia: `make help` (ou só `make`) lista cada alvo com uma linha.
+
 > O `docker compose up` na raiz sobe **só os dois motores**, sem a API e sem a tela: ele é para quem vai desenvolver, com os passos do guia.
 
 ## Arquitetura (resumo)
