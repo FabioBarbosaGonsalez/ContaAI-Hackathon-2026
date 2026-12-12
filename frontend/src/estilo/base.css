@@ -92,6 +92,50 @@ textarea {
   backdrop-filter: var(--vidro-filtro);
 }
 
+/* Títulos do redesenho (etapa 8): a saudação do Painel e o título dos blocos grandes ("O que fazer agora"). Maiores
+   que o h1 e o h2 comuns, com o espaço entre as letras e entre as linhas mais apertado. */
+.titulo-saudacao {
+  font-size: var(--tamanho-saudacao);
+  line-height: var(--altura-saudacao);
+  letter-spacing: -0.02em;
+}
+
+.titulo-bloco {
+  font-size: var(--tamanho-bloco);
+  line-height: var(--altura-bloco);
+  letter-spacing: -0.015em;
+}
+
+/* Situação de um produto: a bolinha colorida e a frase ao lado. A frase diz a situação; a bolinha só reforça, por isso
+   fica no ::before, fora do leitor de tela. */
+.situacao {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.situacao::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--texto-suave);
+  transform: translateY(-1px);
+}
+
+.situacao--ok::before {
+  background: var(--bolinha-ok);
+}
+
+.situacao--alerta::before {
+  background: var(--bolinha-alerta);
+}
+
+.situacao--incompleto::before {
+  background: var(--bolinha-incompleto);
+}
+
 /* Foco visível só no teclado, em tinta, afastado do contorno do elemento. */
 :focus-visible {
   outline: var(--foco-largura) solid var(--foco);
@@ -166,6 +210,12 @@ textarea {
   .vidro {
     border-color: CanvasText;
     box-shadow: none;
+  }
+
+  /* A bolinha some no alto contraste; vira um anel na cor do texto, e a frase continua dizendo a situação. */
+  .situacao::before {
+    border: 2px solid CanvasText;
+    background: Canvas;
   }
 }
 

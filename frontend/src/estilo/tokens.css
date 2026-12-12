@@ -66,6 +66,15 @@
   --negativo: #b91c1c; /* também a margem abaixo do alvo */
   --atencao: #92400e;
 
+  /*
+   * Bolinhas de situação do produto (etapa 8, issue #126): verde dá o lucro da meta, vermelho precisa de preço novo,
+   * âmbar tem o cadastro incompleto. A frase ao lado diz a situação (a cor nunca é a única informação); mesmo assim as
+   * três têm 3:1 em todo fundo (WCAG 2.2, 1.4.11). O amarelo vivo do desenho dá 1,7:1, por isso o âmbar.
+   */
+  --bolinha-ok: #178a3e;
+  --bolinha-alerta: #e5383b;
+  --bolinha-incompleto: #a86f00;
+
   /* Gráfico: tinta, comparação e o matiz do dado principal (o crédito que o cliente leva, a margem em foco) */
   --grafico-tinta: #15171c;
   --grafico-comparacao: #737985;
@@ -117,6 +126,15 @@
   --altura-corpo: 20px;
   --altura-pequeno: 16px;
 
+  /* Redesenho (etapa 8): a saudação do Painel e o título dos blocos grandes, em serifa. Quanto maior o título, mais
+     apertado o espaço entre as letras e entre as linhas. */
+  --tamanho-saudacao: 44px;
+  --altura-saudacao: 48px;
+  --tamanho-bloco: 30px;
+  --altura-bloco: 36px;
+  --tamanho-botao-grande: 17px;
+  --altura-botao-grande: 52px;
+
   --peso-normal: 400;
   --peso-medio: 500;
   --peso-dinheiro: 600; /* só em valores em dinheiro */
@@ -143,6 +161,16 @@
     --vidro: rgb(255 255 255 / 58%);
     --vidro-forte: rgb(255 255 255 / 82%);
     --vidro-filtro: blur(22px) saturate(160%);
+  }
+}
+
+/* Quem pediu mais contraste ao sistema vê a superfície sólida, com o contorno do vidro escurecido. */
+@media (prefers-contrast: more) {
+  :root {
+    --vidro: var(--superficie);
+    --vidro-forte: var(--superficie);
+    --vidro-filtro: none;
+    --vidro-contorno: var(--borda-campo);
   }
 }
 
