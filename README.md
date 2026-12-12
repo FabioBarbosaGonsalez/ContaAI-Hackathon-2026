@@ -108,10 +108,13 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 
 ## Documentos
 
+- [Arquitetura](docs/arquitetura.md): os componentes, o caminho de uma pergunta ao chat e onde ficam os dados
 - [Como contribuir](CONTRIBUTING.md): fluxo de branches, PRs e revisão
+- [Mudanças](CHANGELOG.md): o que entrou em cada versão
 - [Desenvolvimento](docs/desenvolvimento.md): rodar os motores, a API e a tela peça por peça, os testes e o deploy à mão
 - [Plano v2.1](docs/plano-v2.1.md): a ordem das etapas (3b, C1, C2, C3 e 3c feitas; a E6, entrega, em partes), com as decisões do usuário
 - [Deploy](deploy/LEIA-ME.md): como subir os motores, a API e o proxy numa máquina, o backup e o plano B
+- [Índice das ADRs](docs/adr/README.md): número, título, status e uma linha de cada decisão
 - [ADR 0001](docs/adr/0001-lado-tradicional-do-simples.md): lado "Simples tradicional" da decisão de regime
 - [ADR 0002](docs/adr/0002-motores-em-containers.md): motores em containers, segurança e custos
 - [ADR 0003](docs/adr/0003-contrato-da-api.md): contrato da API, fórmulas de preço, margem e regimes, e achados da investigação
@@ -133,6 +136,8 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 - [ADR 0019](docs/adr/0019-contador-seletor-e-chat.md): o contador, os convites, o seletor de organização, as sugestões e o chat com a IA real (cota, consentimento e troca para o roteiro), 3c-B, 3c-a e 3c-b
 - [ADR 0020](docs/adr/0020-deploy.md): o deploy (Caddy, redes, IP real, sem log de acesso, backup), o segredo do TOTP cifrado e os testes de ponta a ponta, E6
 - [ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md): o redesenho da interface (vidro perolado, títulos em serifa e, nas próximas etapas, a barra lateral)
+- [ADR 0022](docs/adr/0022-apple-design-l1.md): o redesenho Apple Design da L1 (conteúdo em cartão sólido, vidro só no que flutua)
+- [LGPD](docs/lgpd.md): os dados tratados, a base legal, com quem são compartilhados, a retenção e os direitos do titular
 - [Segurança](docs/seguranca.md): o que o projeto protege, como, e o que está em aberto; para relatar uma vulnerabilidade, [SECURITY.md](SECURITY.md)
 - [Contrato OpenAPI](docs/contrato/openapi.json): o que frontend e agente consomem
 - [Dados de demonstração](data/demo/README.md): distribuidora, carteira do contador, cliente B2B, notas de compra fictícias e sementes do estado
