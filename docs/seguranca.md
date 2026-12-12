@@ -190,7 +190,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
    - Desde a C2c ([ADR 0016](adr/0016-telas-de-entrada.md)), a `ArquivoParaBaixar`, no mesmo arquivo, monta o link das notas de exemplo. Ela só aceita um caminho que começa com uma barra, na mesma origem, sem consulta nem fragmento e terminado no nome pedido, e um nome em minúsculas com hífen e `.xml`. Com outro valor, a tela quebra (testado com esquema de script, `data:`, `blob:`, `//outro.site`, outra origem, barra invertida e `..`).
    - O atributo `style` é proibido.
    - Os ids que vão no caminho da API só podem ter letras, dígitos e hífen. Um `..` trocaria a rota pedida.
-3. **Sem script embutido na página gerada.** O `npm run seguranca` confere no `dist/` que não há `<script>` sem `src` próprio, `<style>`, atributo `style`, `on*=` ou mapa de código. A CSP da tela (`frontend/csp.ts`) é:
+3. **Sem script embutido na página gerada.** O `npm run seguranca` confere no `dist/` que não há `<script>` sem `src` próprio, `<style>`, atributo `style`, `on*=` ou mapa de código. A única exceção é o bloco de dados estruturados (`<script type="application/ld+json">`, no `index.html`): o navegador não o executa, e a checagem exige que seja JSON válido. A CSP da tela (`frontend/csp.ts`) é:
 
    ```
    default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self';
