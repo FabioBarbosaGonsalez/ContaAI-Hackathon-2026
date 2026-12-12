@@ -161,5 +161,12 @@ class ClienteMotores:
 def _validar[M: BaseModel](modelo: type[M], r: httpx.Response) -> M | None:
     try:
         return modelo.model_validate_json(r.content)
-    except ValidationError:
+    except ValidationError as e:
+        # A divergência de contrato não some (#148): o tipo de cada erro e o campo, sem o valor recebido, que pode ter
+        # dado do usuário (include_input=False).
+        campos = [
+            (".".join(str(p) for p in erro["loc"]), erro["type"])
+            for erro in e.errors(include_url=False, include_context=False, include_input=False)[:10]
+        ]
+        log.error("resposta fora do modelo %s: %s", modelo.__name__, campos)
         return None
