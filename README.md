@@ -1,5 +1,12 @@
 # ContaAI
 
+[![CI](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/codeql.yml)
+[![Ponta a ponta](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/e2e.yml/badge.svg)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/e2e.yml)
+[![Release](https://img.shields.io/github/v/release/FabioBarbosaGonsalez/ContaAI-Hackathon-2026?label=release)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/releases/latest)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+[![Demonstração](https://img.shields.io/badge/demonstra%C3%A7%C3%A3o-no%20ar-2ea44f)](https://contaai-demo.westus2.cloudapp.azure.com)
+
 **Copiloto de preço e margem para a pequena empresa na reforma tributária.** Hackathon 2026, Trilha 05: Pagamentos e finanças.
 
 <!-- print do painel: entra depois do redesenho, lote 3 -->
