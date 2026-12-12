@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { politicaDeSeguranca } from '../csp.ts';
+import { ENDERECO_PUBLICO } from './endereco-publico.mjs';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const SRC = join(RAIZ, 'src');
@@ -109,15 +110,41 @@ for (const arquivo of saida) {
   const texto = readFileSync(arquivo, 'utf8');
 
   if (ext === '.html') {
-    for (const tag of texto.matchAll(/<script\b[^>]*>/gi)) {
-      if (!/\ssrc\s*=\s*["']\/(?!\/)[^"']*["']/i.test(tag[0])) {
-        problemas.push(`${nome}: <script> sem src próprio: ${tag[0]} (item 3)`);
+    // Os dados estruturados (issue #89) são o único <script> sem src aceito: o tipo application/ld+json é um bloco de
+    // dados, que o navegador não executa. O conteúdo precisa ser JSON válido, e nada além do JSON cabe na tag.
+    const JSON_LD = /^<script\s+type\s*=\s*["']application\/ld\+json["']\s*>$/i;
+    // O fechamento aceita qualquer coisa até o > (</script foo>, com tab ou quebra de linha), como o navegador, que
+    // ignora esse resto (alerta js/bad-tag-filter do CodeQL).
+    const blocos = [...texto.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script\b[^>]*>/gi)];
+    if (blocos.length !== [...texto.matchAll(/<script\b/gi)].length) {
+      problemas.push(`${nome}: <script> sem </script> (item 3)`);
+    }
+    for (const bloco of blocos) {
+      const [, tag, corpo] = bloco;
+      if (JSON_LD.test(tag)) {
+        try {
+          JSON.parse(corpo);
+        } catch {
+          problemas.push(`${nome}: o bloco application/ld+json não é JSON válido`);
+        }
+      } else if (!/\ssrc\s*=\s*["']\/(?!\/)[^"']*["']/i.test(tag)) {
+        problemas.push(`${nome}: <script> sem src próprio: ${tag} (item 3)`);
       }
     }
     if (/<style\b/i.test(texto)) problemas.push(`${nome}: <style> embutido (CSP style-src 'self')`);
     if (/\sstyle\s*=/i.test(texto)) problemas.push(`${nome}: atributo style (CSP style-src 'self')`);
     if (/\son[a-z]+\s*=/i.test(texto)) problemas.push(`${nome}: atributo de evento embutido (onclick etc.)`);
-    for (const ref of texto.matchAll(/\s(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
+    // O <link rel="canonical"> pede endereço absoluto (issue #85): só ele, e só para o endereço publicado. Ele sai do
+    // texto antes da busca de recursos de fora, que continua valendo para todo o resto.
+    let semCanonico = texto;
+    for (const tag of texto.matchAll(/<link\b[^>]*\brel\s*=\s*["']?canonical["']?[^>]*>/gi)) {
+      const href = /\shref\s*=\s*["']([^"']*)["']/i.exec(tag[0]);
+      if (href === null || !href[1].startsWith(`${ENDERECO_PUBLICO}/`)) {
+        problemas.push(`${nome}: <link rel="canonical"> fora do endereço publicado: ${tag[0]} (item 6)`);
+      }
+      semCanonico = semCanonico.replace(tag[0], '');
+    }
+    for (const ref of semCanonico.matchAll(/\s(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
       if (!ref[1].startsWith('/') || ref[1].startsWith('//')) {
         problemas.push(`${nome}: recurso fora do próprio endereço: ${ref[1]} (item 6)`);
       }

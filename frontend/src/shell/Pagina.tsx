@@ -1,6 +1,8 @@
-// Moldura de cada página: o título (h1), o nome na aba do navegador e o foco depois de navegar.
+// Moldura de cada página: o título (h1), o nome na aba do navegador, o endereço canônico e o foco depois de navegar.
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { atualizarEnderecoCanonico } from './canonico.ts';
+import { useCaminho } from './navegacao.tsx';
 
 const PRODUTO = 'ContaAI';
 
@@ -18,6 +20,11 @@ let primeiraPagina = true;
 
 export function Pagina({ titulo, subtitulo, acao, children }: PropsPagina) {
   const refTitulo = useRef<HTMLHeadingElement>(null);
+  const caminho = useCaminho();
+
+  useEffect(() => {
+    atualizarEnderecoCanonico(caminho);
+  }, [caminho]);
 
   useEffect(() => {
     document.title = `${titulo} · ${PRODUTO}`;
