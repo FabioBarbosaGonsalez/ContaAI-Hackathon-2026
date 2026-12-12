@@ -76,7 +76,7 @@ describe('página inicial', () => {
     await montar('/');
     fireEvent.click(principal().getByRole('link', { name: 'Explorar a demonstração' }));
     expect(location.pathname).toBe('/painel');
-    expect(screen.getByRole('heading', { level: 1, name: 'Painel' })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 1, name: /^(Bom dia|Boa tarde|Boa noite)$/ })).toBeDefined();
     expect(screen.getByText(TEXTO_DEMONSTRACAO)).toBeDefined();
   });
 

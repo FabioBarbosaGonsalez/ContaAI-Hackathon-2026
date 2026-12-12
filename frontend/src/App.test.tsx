@@ -75,7 +75,7 @@ describe('navegação', () => {
       history.back();
     });
     // O jsdom dispara o popstate de forma assíncrona.
-    await screen.findByRole('heading', { level: 1, name: 'Painel' });
+    await screen.findByRole('heading', { level: 1, name: /^(Bom dia|Boa tarde|Boa noite)$/ });
   });
 
   it('Ctrl+clique fica com o navegador (abrir em nova aba)', async () => {

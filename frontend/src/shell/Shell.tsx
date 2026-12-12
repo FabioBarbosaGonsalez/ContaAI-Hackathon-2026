@@ -36,7 +36,8 @@ import { ConfiguracoesDaEmpresa } from '../telas/ConfiguracoesDaEmpresa.tsx';
 import { Conta } from '../telas/Conta.tsx';
 import { Convite } from '../telas/Convite.tsx';
 import { NovosTermos } from '../telas/NovosTermos.tsx';
-import { BotaoDoChat, PainelDoChat } from '../telas/Chat.tsx';
+import { BotaoDoChat, PainelDoChat, type PerguntaDeFora } from '../telas/Chat.tsx';
+import { ContextoAbrirChat } from './abrirChat.ts';
 import { Organizacao } from '../telas/Organizacao.tsx';
 import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
@@ -165,6 +166,14 @@ function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
   const fecharMenu = () => refMenu.current?.close();
   // O painel fica montado entre as páginas (a conversa e o rascunho continuam); numa página sem chat, ele fecha.
   const [chatAberto, setChatAberto] = useState(false);
+  const [pergunta, setPergunta] = useState<PerguntaDeFora | null>(null);
+  // Abre o chat; com uma pergunta (a caixa do Painel, #128), ela vai para o rascunho.
+  const abrirChat = (texto?: string) => {
+    if (texto !== undefined) {
+      setPergunta((anterior) => ({ texto, vez: (anterior?.vez ?? 0) + 1 }));
+    }
+    setChatAberto(true);
+  };
 
   return (
     <div className="app">
@@ -238,8 +247,11 @@ function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
           aoFechar={() => {
             setChatAberto(false);
           }}
+          pergunta={pergunta}
         />
-        <Conteudo chave={chave}>{children}</Conteudo>
+        <ContextoAbrirChat value={chat ? abrirChat : null}>
+          <Conteudo chave={chave}>{children}</Conteudo>
+        </ContextoAbrirChat>
       </div>
     </div>
   );

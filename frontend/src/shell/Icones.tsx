@@ -1,9 +1,19 @@
-// Os ícones da lateral (etapa 8, issue #127): traço de 1,6 px na cor do texto, 24 × 24. São decorativos (aria-hidden):
-// o nome do destino ao lado diz para onde o link leva. Desenhados aqui, sem biblioteca, e sem `style` (a CSP não aceita).
+// Os ícones da lateral (etapa 8, issue #127) e da caixa de pergunta do Painel (#128): traço de 1,6 px na cor do texto,
+// 24 × 24. São decorativos (aria-hidden): o nome ao lado diz para onde o link leva ou o que o botão faz. Desenhados
+// aqui, sem biblioteca, e sem `style` (a CSP não aceita).
 
 import type { ReactNode } from 'react';
 
-export type NomeDoIcone = 'inicio' | 'produtos' | 'notas' | 'mudar' | 'empresa' | 'contador' | 'duvida' | 'seta';
+export type NomeDoIcone =
+  | 'inicio'
+  | 'produtos'
+  | 'notas'
+  | 'mudar'
+  | 'empresa'
+  | 'contador'
+  | 'duvida'
+  | 'seta'
+  | 'buscar';
 
 const TRACOS: Record<NomeDoIcone, ReactNode> = {
   inicio: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
@@ -37,8 +47,16 @@ const TRACOS: Record<NomeDoIcone, ReactNode> = {
       <path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5" />
     </>
   ),
-  duvida: <path d="M12 4.5c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L5 19.5l1.2-3.4c-1.7-1.3-2.7-3-2.7-4.6 0-3.9 3.8-7 8.5-7z" />,
+  duvida: (
+    <path d="M12 4.5c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L5 19.5l1.2-3.4c-1.7-1.3-2.7-3-2.7-4.6 0-3.9 3.8-7 8.5-7z" />
+  ),
   seta: <path d="m10 6.5 5.5 5.5-5.5 5.5" />,
+  buscar: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" />
+    </>
+  ),
 };
 
 export function Icone({ nome, className }: { nome: NomeDoIcone; className?: string }) {

@@ -108,7 +108,9 @@ export function destinosDaLateral({
       { caminho: '/regime', nome: 'Vale mudar?', icone: 'mudar' },
     ],
     outros: [
-      ...(empresaDaConta ? [{ caminho: ROTA_DA_EMPRESA.caminho, nome: 'Minha empresa', icone: 'empresa' } as const] : []),
+      ...(empresaDaConta
+        ? [{ caminho: ROTA_DA_EMPRESA.caminho, nome: 'Minha empresa', icone: 'empresa' } as const]
+        : []),
       ...(comContador ? [{ caminho: '/contador', nome: 'Meu contador', icone: 'contador' } as const] : []),
     ],
   };

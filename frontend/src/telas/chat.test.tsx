@@ -254,6 +254,18 @@ describe('o painel do chat (etapa 4)', () => {
     expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Por que a cerveja paga mais?');
   });
 
+  it('a caixa do Painel leva a pergunta ao rascunho do chat, sem enviar (#128)', async () => {
+    const { pedidos } = await montar('/painel', null);
+    const caixa = await screen.findByRole('search', { name: 'Pergunte ao ContaAI' });
+    fireEvent.change(within(caixa).getByLabelText('Pergunte qualquer coisa sobre seus preços'), {
+      target: { value: 'Por que a cerveja paga mais?' },
+    });
+    fireEvent.click(within(caixa).getByRole('button', { name: 'Levar a pergunta ao chat' }));
+    const p = painel();
+    expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Por que a cerveja paga mais?');
+    expect(pedidos.some((pedido) => pedido.rota === 'POST /chat')).toBe(false);
+  });
+
   it('o exemplo pergunta no clique (UX-P5), e o campo volta vazio com a resposta', async () => {
     const { pedidos } = await montar('/catalogo', null);
     const p = await abrirChat();

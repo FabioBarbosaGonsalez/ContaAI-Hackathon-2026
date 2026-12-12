@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
 import { CABECALHO_ESPACO } from '../api/cliente.ts';
+import { diaPorExtenso } from '../dados/formatar.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
 import type { Conta } from '../sessao/conta.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
@@ -245,7 +246,7 @@ describe('a página "Cadastrar a empresa" (C3a)', () => {
     expect(within(empresa).getByText('12.ABC.345/01DE-35')).toBeDefined();
     expect(within(empresa).getByText('Porto Alegre · RS')).toBeDefined();
     expect(within(empresa).getByText('Simples tradicional')).toBeDefined();
-    expect(screen.getByText(`Mercearia Exemplo Ltda · ${catalogoDaEmpresaNova.cenario.descricao}`)).toBeDefined();
+    expect(screen.getByText(`Mercearia Exemplo Ltda · ${diaPorExtenso(new Date())} · ${catalogoDaEmpresaNova.cenario.descricao}`)).toBeDefined();
     const dados = sessao.pedidos.filter((p) => ['GET /catalogo', 'GET /alertas'].includes(rota(p)));
     expect(dados.length).toBeGreaterThan(0);
     for (const p of dados) {

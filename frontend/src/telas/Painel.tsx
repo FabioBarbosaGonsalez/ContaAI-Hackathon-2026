@@ -30,7 +30,16 @@ import {
   useGravacao,
   useNotas,
 } from '../dados/empresa.ts';
-import { cnpj, dataDoDocumento, inteiro, noMeioDaFrase, porcentagem, reais } from '../dados/formatar.ts';
+import {
+  cnpj,
+  dataDoDocumento,
+  diaPorExtenso,
+  inteiro,
+  noMeioDaFrase,
+  porcentagem,
+  reais,
+  saudacao,
+} from '../dados/formatar.ts';
 import {
   abaixoDoAlvo,
   estadoEmPalavras,
@@ -44,6 +53,8 @@ import {
 import { quantasPendentes, sugestoesEmPalavras, usePapelNasSugestoes, useSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useOrientacao } from '../sessao/ganchos.ts';
+import { useAbrirChat } from '../shell/abrirChat.ts';
+import { Icone } from '../shell/Icones.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DA_EMPRESA, type Caminho } from '../shell/rotas.ts';
@@ -688,6 +699,51 @@ function PrimeirosPassos() {
   );
 }
 
+/**
+ * A caixa de pergunta do cabeçalho (etapa 8, #128): o que a pessoa digita abre o chat com a pergunta no rascunho, para
+ * ela conferir e enviar. Sem o microfone do desenho: não há entrada por voz. Só aparece onde o shell oferece o chat.
+ */
+function CaixaDePergunta() {
+  const abrirChat = useAbrirChat();
+  const [texto, setTexto] = useState('');
+  const idCampo = useId();
+  if (abrirChat === null) {
+    return null;
+  }
+  return (
+    <form
+      className="pergunta-rapida"
+      role="search"
+      aria-label="Pergunte ao ContaAI"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        abrirChat(texto.trim() === '' ? undefined : texto.trim());
+        setTexto('');
+      }}
+    >
+      <label htmlFor={idCampo} className="so-leitor">
+        Pergunte qualquer coisa sobre seus preços
+      </label>
+      <Icone nome="buscar" className="pergunta-rapida__icone" />
+      <input
+        id={idCampo}
+        className="pergunta-rapida__campo"
+        type="text"
+        enterKeyHint="send"
+        autoComplete="off"
+        placeholder="Pergunte qualquer coisa sobre seus preços…"
+        value={texto}
+        onChange={(evento) => {
+          setTexto(evento.target.value);
+        }}
+      />
+      <button type="submit" className="pergunta-rapida__enviar" aria-label="Levar a pergunta ao chat">
+        <Icone nome="seta" />
+      </button>
+    </form>
+  );
+}
+
 export function Painel() {
   // Na empresa da conta, o caminho às configurações (C3b). A demonstração não tem configurações.
   const tipoDaEmpresa = useEmpresaDaTela().tipo;
@@ -708,11 +764,21 @@ export function Painel() {
   const empresa = catalogo.dados?.empresa;
   // Como no Regime (B8 do teste da demo): o subtítulo não troca de texto quando o cálculo chega. A descrição do cenário
   // já diz que é simulação; a frase das alíquotas fica nas premissas.
-  const subtitulo = [empresa?.razaoSocial, catalogo.dados?.cenario.descricao].filter(Boolean).join(' · ');
+  // O cabeçalho do desenho (etapa 8, #128): a saudação pela hora, sem nome (a conta não guarda o nome da pessoa), e a
+  // data de hoje no subtítulo. A descrição do cenário continua: os números são de uma simulação.
+  const agora = new Date();
+  const hoje = diaPorExtenso(agora);
+  const subtitulo = [empresa?.razaoSocial, hoje, catalogo.dados?.cenario.descricao].filter(Boolean).join(' · ');
+  const cabecalho = {
+    titulo: saudacao(agora),
+    tituloDaAba: 'Início',
+    classeDoTitulo: 'titulo-saudacao',
+    aoLado: <CaixaDePergunta />,
+  };
 
   if (catalogo.erro !== undefined && catalogo.dados === undefined) {
     return (
-      <Pagina titulo="Painel">
+      <Pagina {...cabecalho}>
         <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} />
       </Pagina>
     );
@@ -721,8 +787,8 @@ export function Painel() {
     // Sem cálculo, a frase de simulação é a descrição do cenário da empresa (como no Regime antes da resposta).
     return (
       <Pagina
-        titulo="Painel"
-        subtitulo={`${catalogo.dados.empresa.razaoSocial} · ${catalogo.dados.cenario.descricao}`}
+        {...cabecalho}
+        subtitulo={`${catalogo.dados.empresa.razaoSocial} · ${hoje} · ${catalogo.dados.cenario.descricao}`}
         {...acao}
       >
         <PainelSemItens catalogo={catalogo.dados} />
@@ -731,7 +797,7 @@ export function Painel() {
   }
 
   return (
-    <Pagina titulo="Painel" {...(subtitulo ? { subtitulo } : {})} {...acao}>
+    <Pagina {...cabecalho} {...(subtitulo ? { subtitulo } : {})} {...acao}>
       <SugestoesPendentes />
       {tipoDaEmpresa === 'demonstracao' && <PrimeirosPassos />}
       <ResumoDoPainel catalogo={catalogo.dados} calculo={calculo.dados} />

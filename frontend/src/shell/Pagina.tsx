@@ -12,13 +12,19 @@ interface PropsPagina {
   subtitulo?: string;
   /** Um link ao lado dos dados da página, abaixo do título (opcional): ex. as configurações da empresa no Painel. */
   acao?: ReactNode;
+  /** O nome na aba, quando é outro que o título (o Painel: o título é a saudação, a aba diz "Início"). */
+  tituloDaAba?: string;
+  /** A classe do h1 (o Painel usa a da saudação, base.css). */
+  classeDoTitulo?: string;
+  /** O que fica à direita do título, na mesma linha (a caixa de pergunta do Painel). */
+  aoLado?: ReactNode;
   children?: ReactNode;
 }
 
 /** Na primeira página aberta, o foco fica onde o navegador o pôs; só as navegações seguintes o movem. */
 let primeiraPagina = true;
 
-export function Pagina({ titulo, subtitulo, acao, children }: PropsPagina) {
+export function Pagina({ titulo, subtitulo, acao, tituloDaAba, classeDoTitulo, aoLado, children }: PropsPagina) {
   const refTitulo = useRef<HTMLHeadingElement>(null);
   const caminho = useCaminho();
 
@@ -27,23 +33,26 @@ export function Pagina({ titulo, subtitulo, acao, children }: PropsPagina) {
   }, [caminho]);
 
   useEffect(() => {
-    document.title = `${titulo} · ${PRODUTO}`;
+    document.title = `${tituloDaAba ?? titulo} · ${PRODUTO}`;
     if (primeiraPagina) {
       primeiraPagina = false;
       return;
     }
     // Quem usa leitor de tela ou teclado ouve o novo título e segue dele (a página não recarrega).
     refTitulo.current?.focus({ preventScroll: true });
-  }, [titulo]);
+  }, [titulo, tituloDaAba]);
 
   return (
     <>
-      <div className="pagina__cabecalho">
-        <h1 ref={refTitulo} tabIndex={-1}>
-          {titulo}
-        </h1>
-        {subtitulo !== undefined && <p className="pagina__subtitulo">{subtitulo}</p>}
-        {acao !== undefined && <p className="pagina__acao">{acao}</p>}
+      <div className={aoLado === undefined ? 'pagina__cabecalho' : 'pagina__cabecalho pagina__cabecalho--com-lado'}>
+        <div className="pagina__titulos">
+          <h1 ref={refTitulo} tabIndex={-1} className={classeDoTitulo}>
+            {titulo}
+          </h1>
+          {subtitulo !== undefined && <p className="pagina__subtitulo">{subtitulo}</p>}
+          {acao !== undefined && <p className="pagina__acao">{acao}</p>}
+        </div>
+        {aoLado}
       </div>
       {children}
     </>
