@@ -110,9 +110,25 @@ for (const arquivo of saida) {
   const texto = readFileSync(arquivo, 'utf8');
 
   if (ext === '.html') {
-    for (const tag of texto.matchAll(/<script\b[^>]*>/gi)) {
-      if (!/\ssrc\s*=\s*["']\/(?!\/)[^"']*["']/i.test(tag[0])) {
-        problemas.push(`${nome}: <script> sem src próprio: ${tag[0]} (item 3)`);
+    // Os dados estruturados (issue #89) são o único <script> sem src aceito: o tipo application/ld+json é um bloco de
+    // dados, que o navegador não executa. O conteúdo precisa ser JSON válido, e nada além do JSON cabe na tag.
+    const JSON_LD = /^<script\s+type\s*=\s*["']application\/ld\+json["']\s*>$/i;
+    // O fechamento aceita qualquer coisa até o > (</script foo>, com tab ou quebra de linha), como o navegador, que
+    // ignora esse resto (alerta js/bad-tag-filter do CodeQL).
+    const blocos = [...texto.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script\b[^>]*>/gi)];
+    if (blocos.length !== [...texto.matchAll(/<script\b/gi)].length) {
+      problemas.push(`${nome}: <script> sem </script> (item 3)`);
+    }
+    for (const bloco of blocos) {
+      const [, tag, corpo] = bloco;
+      if (JSON_LD.test(tag)) {
+        try {
+          JSON.parse(corpo);
+        } catch {
+          problemas.push(`${nome}: o bloco application/ld+json não é JSON válido`);
+        }
+      } else if (!/\ssrc\s*=\s*["']\/(?!\/)[^"']*["']/i.test(tag)) {
+        problemas.push(`${nome}: <script> sem src próprio: ${tag} (item 3)`);
       }
     }
     if (/<style\b/i.test(texto)) problemas.push(`${nome}: <style> embutido (CSP style-src 'self')`);
