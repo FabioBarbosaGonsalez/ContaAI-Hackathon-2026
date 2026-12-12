@@ -111,6 +111,56 @@ textarea {
   border: 0;
 }
 
+/* A página inicial em HTML do index.html (issue #90), para quem está sem JavaScript. O React a troca ao montar a tela;
+   até lá ela fica escondida, e só aparece se a tela não montar em 1,5 s. Assim, numa rota como /painel, ela não pisca
+   antes da tela. É visibility, e não display: o texto continua no HTML para os rastreadores. */
+.pagina-estatica {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  animation: pagina-estatica-aparece 0s 1.5s both;
+}
+
+.pagina-estatica h2 {
+  margin-top: 1.25rem;
+}
+
+.pagina-estatica dl {
+  margin: 0;
+}
+
+.pagina-estatica dt {
+  font-weight: var(--peso-medio);
+}
+
+.pagina-estatica dd {
+  margin: 0 0 0.5rem;
+}
+
+.pagina-estatica__marca {
+  font-weight: var(--peso-medio);
+}
+
+.pagina-estatica__aviso {
+  color: var(--texto-suave);
+}
+
+.pagina-estatica a {
+  color: var(--texto);
+}
+
+@keyframes pagina-estatica-aparece {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
 /* Alto contraste do sistema: o vidro vira uma borda comum. */
 @media (forced-colors: active) {
   .vidro {

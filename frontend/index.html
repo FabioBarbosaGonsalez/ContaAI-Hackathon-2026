@@ -61,7 +61,49 @@
     </script>
   </head>
   <body>
-    <div id="raiz"></div>
+    <!-- A página inicial em HTML (issue #90): o texto chega no HTML para rastreadores e para quem está sem JavaScript.
+         O React troca tudo ao montar a tela (createRoot substitui o conteúdo do #raiz). Como este index.html serve
+         todas as rotas, o bloco só aparece se a tela não montar em 1,5 s (src/estilo/base.css, .pagina-estatica): com
+         JavaScript, ninguém o vê piscar no /painel. Os textos são os de src/telas/Inicio.tsx e do README. -->
+    <div id="raiz">
+      <main class="pagina-estatica">
+        <p class="pagina-estatica__marca">ContaAI</p>
+        <h1>Preço e margem na reforma tributária</h1>
+        <p>
+          Para a pequena empresa do Simples: quanto de CBS e IBS cada item paga (e o Imposto Seletivo, nos itens
+          sujeitos a ele), que preço mantém a margem e se vale o Simples híbrido para vender a empresas.
+        </p>
+
+        <h2>Como funciona</h2>
+        <p>
+          O dono de uma ME ou EPP do Simples conversa com o copiloto sobre o que vende. Toda conta vem das calculadoras
+          oficiais da Receita Federal; a IA só interpreta e explica. De 2027 em diante, as alíquotas são premissas, e
+          cada resultado mostra que é simulação.
+        </p>
+
+        <h2>O que a demonstração mostra</h2>
+        <dl>
+          <dt>Painel</dt>
+          <dd>Qual item está perdendo margem e o preço que a recupera.</dd>
+          <dt>Catálogo</dt>
+          <dd>A CBS e o IBS de cada item, no Simples tradicional e no híbrido.</dd>
+          <dt>Regime</dt>
+          <dd>Tradicional ou híbrido para vender a empresas: o crédito do cliente e o caixa.</dd>
+          <dt>Notas</dt>
+          <dd>O que a nota de compra mudou no custo e na margem.</dd>
+        </dl>
+
+        <h2>Por que confiar</h2>
+        <p>
+          As calculadoras da Reforma Tributária do Consumo são da Receita Federal, publicadas como código aberto sob
+          licença MIT. O ContaAI usa o código oficial publicado, sem alterá-lo. A
+          demonstração não pede cadastro e usa uma distribuidora fictícia.
+        </p>
+
+        <p class="pagina-estatica__aviso">A demonstração roda no navegador e precisa de JavaScript ligado.</p>
+        <p><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
