@@ -1549,6 +1549,7 @@ export interface components {
         Body_nfe_importar_nfe_importar_post: {
             /**
              * Arquivo
+             * Format: binary
              * @description XML da NF-e de compra (modelo 55, leiaute 4.00)
              */
             arquivo: string;
