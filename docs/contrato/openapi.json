@@ -9079,6 +9079,7 @@
         "properties": {
           "arquivo": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "Arquivo",
             "description": "XML da NF-e de compra (modelo 55, leiaute 4.00)"
