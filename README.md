@@ -60,6 +60,27 @@ O guia completo está em [docs/desenvolvimento.md](docs/desenvolvimento.md): os 
 
 ## Arquitetura (resumo)
 
+Os serviços de [deploy/compose.yml](deploy/compose.yml), a pilha que o `iniciar.sh` e o `iniciar.ps1` sobem (o `docker-compose.yml` da raiz sobe só os dois motores, para o desenvolvimento):
+
+```mermaid
+flowchart LR
+    U(["Navegador"]) -->|"HTTPS"| W
+    T["tunel · cloudflared<br/>plano B, opcional"] -.->|"http://web:80"| W
+    W["web · Caddy<br/>HTTPS e a tela (Vite + React)"] -->|"/api/*"| API
+    subgraph API["api · FastAPI"]
+        AG["Agente<br/>só chama as ferramentas"] -->|"ferramentas"| CALC["Preço-alvo, regimes,<br/>NF-e e alertas"]
+    end
+    CALC --> RR
+    CALC --> SN
+    API --> DB[("volume dados<br/>SQLite")]
+    subgraph MOT["rede motores · interna, sem internet"]
+        RR["motor-rr<br/>Regime Regular 1.7.2"]
+        SN["motor-sn<br/>Simples Nacional 1.0.2"]
+    end
+```
+
+Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy pela rede `borda` e com os motores pela rede `motores`, que não tem saída para a internet. O estado (contas, organizações, espaços de avaliação) fica em SQLite no volume `dados`. Com a IA ligada, o agente chama o provedor configurado (o Claude, da Anthropic) pela internet; sem chave, responde pelo roteiro, sem IA.
+
 | Peça | Papel |
 |---|---|
 | Motor Regime Regular 1.7.2 (Receita, Java 25) | CBS e IBS por item, dados abertos e memória de cálculo. O IS sai de valor ou alíquota informados: as regras de cálculo do IS estão previstas para a Release 16 do motor |
