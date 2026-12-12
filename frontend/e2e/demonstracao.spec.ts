@@ -4,15 +4,24 @@
 import { expect, test, type Page } from '@playwright/test';
 import { escutarErros } from './apoio.ts';
 
-async function abrir(page: Page, destino: 'Painel' | 'Catálogo' | 'Regime' | 'Notas' | 'Contador'): Promise<void> {
-  await page.getByRole('navigation').getByRole('link', { name: destino, exact: true }).click();
+// O nome na lateral (etapa 8, #127) e o título da página, que continua o de sempre.
+const NA_LATERAL = {
+  Catálogo: 'Meus produtos',
+  Regime: 'Vale mudar?',
+  Notas: 'Notas de compra',
+  Contador: 'Meu contador',
+} as const;
+
+async function abrir(page: Page, destino: keyof typeof NA_LATERAL): Promise<void> {
+  await page.getByRole('navigation').getByRole('link', { name: NA_LATERAL[destino], exact: true }).click();
   await expect(page.getByRole('heading', { name: destino, level: 1 })).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Explorar a demonstração' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Painel', level: 1 })).toBeVisible();
+  // O título do Painel é a saudação pela hora (etapa 8, #128).
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)$/, level: 1 })).toBeVisible();
 });
 
 test('o Painel mostra a margem de cada item e o cadastro a corrigir', async ({ page }) => {

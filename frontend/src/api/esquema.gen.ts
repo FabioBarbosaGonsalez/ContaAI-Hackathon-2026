@@ -130,8 +130,8 @@ export interface paths {
         put?: never;
         /**
          * Aplicar Alerta
-         * @description Aplica o preço sugerido do alerta como preço de venda do item. Só com o clique do usuário (P3). Um alerta de
-         *     empresa fora do alcance de quem chama responde como alerta inexistente.
+         * @description Resolve o alerta com o preço que a pessoa digitou (etapa 8, #129): o ContaAI só sugere o preço que volta à meta.
+         *     Só com o clique do usuário (P3). Um alerta de empresa fora do alcance de quem chama responde como inexistente.
          */
         post: operations["aplicar_alerta_alertas__alerta_id__aplicar_post"];
         delete?: never;
@@ -1451,8 +1451,20 @@ export interface components {
             fonte?: string | null;
         };
         /**
+         * AplicarAlertaRequisicao
+         * @description O preço que a pessoa digitou para resolver o alerta (etapa 8, #129). O ContaAI só sugere o preço que volta à
+         *     meta (precoSugerido); quem escolhe e digita o novo preço é a pessoa (P3).
+         */
+        AplicarAlertaRequisicao: {
+            /**
+             * Valorunitario
+             * @description O novo preço de venda por unidade, digitado na tela.
+             */
+            valorUnitario: number | string;
+        };
+        /**
          * AplicarAlertaResposta
-         * @description O preço sugerido virou o preço de venda do item (lançamento de preço com origem no alerta).
+         * @description O preço digitado pela pessoa virou o preço de venda do item (lançamento de preço com origem no alerta).
          */
         AplicarAlertaResposta: {
             alerta: components["schemas"]["Alerta"];
@@ -4873,7 +4885,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarAlertaRequisicao"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4920,7 +4936,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Já aplicado, ou alerta sem preço sugerido. */
+            /** @description Já aplicado, alerta sem preço sugerido, ou o preço digitado já é o atual. */
             409: {
                 headers: {
                     [name: string]: unknown;

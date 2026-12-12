@@ -80,7 +80,7 @@ def test_o_recibo_e_o_da_importacao(demo) -> None:
 def test_os_alertas_vem_com_o_estado_atual(demo) -> None:
     """O recibo gravado diz que o alerta estava aberto; depois de aplicado, a leitura diz quando."""
     alerta = NfeImportarResposta.model_validate(importar(nota(NOTA_2))).alertas[0]
-    assert cliente.post(f"/alertas/{alerta.id}/aplicar").status_code == 200
+    assert cliente.post(f"/alertas/{alerta.id}/aplicar", json={"valorUnitario": "4.10"}).status_code == 200
     lido = ReciboDaNotaResposta.model_validate(ler("1002").json())
     achado = next(a for a in lido.recibo.alertas if a.id == alerta.id)
     assert achado.aplicadoEm is not None

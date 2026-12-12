@@ -651,7 +651,7 @@ def test_quem_tem_conta_nao_ve_nem_mexe_na_demonstracao(real) -> None:
     assert c.get("/alertas", params={"cnpj": SERRA_AZUL}).status_code == 404
     assert c.get("/alertas").json() == {"alertas": []}
     assert c.get("/contador/painel").json()["empresas"] == []
-    assert c.post(f"/alertas/{alerta}/aplicar").status_code == 404
+    assert c.post(f"/alertas/{alerta}/aplicar", json={"valorUnitario": "4.10"}).status_code == 404
     preco = {"cnpj": SERRA_AZUL, "valorUnitario": "10.00"}
     assert c.post("/catalogo/arroz-5kg/preco", json=preco).status_code == 404
     assert c.get("/explicar/arroz-5kg").status_code == 404

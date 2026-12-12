@@ -270,10 +270,11 @@ def alertas(repo: Repositorio, cnpj: str | None, abertos: bool | None) -> list[A
 
 
 def aplicar(
-    repo: Repositorio, alerta_id: str, agora: datetime, cnpjs: frozenset[str] | None = None
+    repo: Repositorio, alerta_id: str, valor: Decimal, agora: datetime, cnpjs: frozenset[str] | None = None
 ) -> AplicarAlertaResposta:
-    """Lança o preço sugerido como preço de venda e marca o alerta como aplicado (P3: só com o clique). Com
-    `cnpjs`, um alerta de outra empresa responde como inexistente (ADR 0015)."""
+    """Lança o preço digitado pela pessoa como preço de venda e marca o alerta como aplicado (P3: só com o clique;
+    etapa 8, #129: o ContaAI só sugere, nunca grava o sugerido sozinho). Com `cnpjs`, um alerta de outra empresa
+    responde como inexistente (ADR 0015)."""
     with repo.escrita() as s:
         achado = s.alerta(alerta_id)
         if achado is None or (cnpjs is not None and achado[0] not in cnpjs):
@@ -283,14 +284,15 @@ def aplicar(
             raise Conflito("O preço deste alerta já foi aplicado.")
         if s.item(cnpj, reg.alerta.itemId) is None:
             raise Conflito("O item deste alerta foi arquivado e saiu do catálogo.")
-        sugerido = reg.alerta.precoSugerido
-        if sugerido is None:
+        if reg.alerta.precoSugerido is None:
             raise Conflito("Este alerta não tem preço sugerido (margem-alvo impossível).")
         anterior = s.preco_atual(cnpj, reg.alerta.itemId) or reg.alerta.precoAtual
-        s.lancar_preco(cnpj, reg.alerta.itemId, sugerido, agora, "alerta", alerta_id)
+        if anterior == valor:
+            raise Conflito("Este já é o preço de venda atual do item.")
+        s.lancar_preco(cnpj, reg.alerta.itemId, valor, agora, "alerta", alerta_id)
         s.marcar_aplicado(alerta_id, agora)
         atualizado = AlertaRegistro(reg.alerta, reg.nota_id, agora)
-    return AplicarAlertaResposta(alerta=_saida(atualizado), precoAnterior=anterior, precoNovo=sugerido)
+    return AplicarAlertaResposta(alerta=_saida(atualizado), precoAnterior=anterior, precoNovo=valor)
 
 
 def painel(repo: Repositorio, cnpjs: frozenset[str] | None = None, aviso: str = AVISO_DEMO) -> PainelContadorResposta:

@@ -95,7 +95,7 @@ def test_no_proprio_espaco_mudar_o_estado_dispensa_o_token(demo) -> None:
     importar_no(None, status=401)  # na demonstração compartilhada, o token continua exigido
     corpo = importar_no(e.id)  # no espaço, sem token
     alerta = next(a for a in corpo["alertas"] if a["itemId"] == "cerveja-lata")
-    r = cliente.post(f"/alertas/{alerta['id']}/aplicar", headers={ESPACO: e.id})
+    r = cliente.post(f"/alertas/{alerta['id']}/aplicar", json={"valorUnitario": "4.10"}, headers={ESPACO: e.id})
     assert r.status_code == 200, r.text
     assert cliente.post("/demo/restaurar", headers={ESPACO: e.id}).status_code == 200
     assert cliente.post("/demo/restaurar").status_code == 401

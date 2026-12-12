@@ -20,8 +20,9 @@ import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatal
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoItem.tsx';
-import { AvisoDeGravar, BotaoGravar, DetalhesTecnicos, useBarreiraDeGravar } from './comum.tsx';
+import { AvisoDeGravar, DetalhesTecnicos, useBarreiraDeGravar } from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
+import { NovoPreco } from './precoAplicado.tsx';
 import { falhaDe } from './formulario.tsx';
 import { Sugerir, type PedidoDeSugestao } from './Sugestoes.tsx';
 
@@ -79,30 +80,25 @@ function Falha({ texto }: { texto: string | null }) {
 
 function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco; item: ItemCatalogo; catalogo: Catalogo; aoSugerir: (p: PedidoDeSugestao) => void }) {
   const sessao = useSessao();
-  const gravacao = useGravacao();
   const papel = usePapelNasSugestoes();
-  const idMotivo = useId();
-  const [gravando, setGravando] = useState(false);
   const [feito, setFeito] = useState<string | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
   const atual = acao.valorUnitarioAtual ?? item.precoVenda;
 
-  const aplicar = async () => {
-    setGravando(true);
+  // O preço que a pessoa digitou (etapa 8, #129): o chat só mostra o preço que volta à meta.
+  const aplicar = async (valor: string) => {
     setFalha(null);
     try {
       await chamar(
         sessao.api.POST('/catalogo/{item_id}/preco', {
           params: { path: { item_id: item.id } },
-          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: acao.valorUnitarioSugerido },
+          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: valor },
         }),
       );
-      setFeito(`Preço aplicado: ${reais(acao.valorUnitarioSugerido)} por ${item.unidade}.`);
+      setFeito(`Preço mudado: ${reais(valor)} por ${item.unidade}.`);
       sessao.mudancas.avisar();
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível aplicar o preço.').texto);
-    } finally {
-      setGravando(false);
+      setFalha(falhaDe(e, 'Não foi possível mudar o preço.').texto);
     }
   };
 
@@ -114,7 +110,7 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
           <dd className="num dinheiro">{reais(atual)}</dd>
         </div>
         <div>
-          <dt>Proposto</dt>
+          <dt>Para voltar à meta</dt>
           <dd className="num dinheiro">{reais(acao.valorUnitarioSugerido)}</dd>
         </div>
         <div>
@@ -147,9 +143,7 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
       ) : (
         <>
           <Falha texto={falha} />
-          <BotaoGravar gravacao={gravacao} ocupado={gravando} idMotivo={idMotivo} onClick={() => void aplicar()}>
-            {gravando ? 'Aplicando…' : `Aplicar ${reais(acao.valorUnitarioSugerido)}`}
-          </BotaoGravar>
+          <NovoPreco sugerido={acao.valorUnitarioSugerido} semMeta aoGravar={aplicar} />
         </>
       )}
     </Cartao>

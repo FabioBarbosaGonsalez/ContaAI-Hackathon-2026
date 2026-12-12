@@ -61,7 +61,7 @@ Valores do cenário de demonstração (simulação de março de 2027, premissas 
 ### Painel do negócio (overview)
 - **Pergunta:** qual item está perdendo margem e o que eu faço?
 - **Achado:** a margem da cerveja caiu de 24,12% para 11,19% depois da nota 1002, de 16/03/2027, abaixo do alvo de 15%. Preço sugerido: R$ 3,97.
-- **Tarefa mais frequente, a um clique:** "Aplicar R$ 3,97" no próprio alerta (o único botão preto da tela).
+- **Tarefa mais frequente:** digitar o novo preço no próprio alerta e "Mudar o preço" (o único botão preto da tela). Desde a etapa 8 (#129), o ContaAI só mostra "Para voltar à sua meta: R$ 3,97"; quem digita o preço é a pessoa.
 - **Blocos**, cada um responde a uma pergunta seguinte:
   - o alerta, que é o maior bloco e vem primeiro;
   - a margem de cada item contra o alvo: uma barra por item com um traço no alvo (`Charts.bullet`); só a que quebra leva cor;
@@ -91,7 +91,7 @@ Valores do cenário de demonstração (simulação de março de 2027, premissas 
 ### Importar nota (detail: a NF-e)
 - **Pergunta:** o que mudou no custo com esta nota?
 - **Achado:** cerveja +17,31% (de R$ 2,60 para R$ 3,05) e margem para 11,19%; chocolate sem mudança.
-- **Tarefa:** importar a próxima nota; aplicar o preço sugerido (`POST /alertas/{id}/aplicar`, desde a E4).
+- **Tarefa:** importar a próxima nota; mudar o preço do alerta com o valor digitado (`POST /alertas/{id}/aplicar`, desde a E4; o valor digitado desde a etapa 8, #129).
 - **Blocos:**
   - itens casados, com custo antigo e novo e a variação; uma nota mais antiga que o custo atual aparece como "entrou no histórico, custo mantido" (`atualizaCusto`);
   - o crédito lido da nota (fonte: grupo IBSCBS) ou calculado pelo motor;

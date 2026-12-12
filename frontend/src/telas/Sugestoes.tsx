@@ -155,16 +155,24 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
               </p>
               <div className="campo">
                 <label htmlFor={idPreco}>Preço sugerido por unidade</label>
+                {/* Etapa 8, #129: com o preço que o ContaAI calculou no chat, o campo começa vazio e esse preço vira
+                    a dica; quem digita o preço é a pessoa. Sem ele, o campo traz o preço de hoje, para ajustar. */}
                 <input
                   id={idPreco}
                   name="preco"
                   className="num"
                   inputMode="decimal"
                   autoComplete="off"
-                  defaultValue={paraDigitar(pedido?.doChat?.valorUnitario ?? item.precoVenda)}
+                  defaultValue={pedido?.doChat?.valorUnitario === undefined ? paraDigitar(item.precoVenda) : ''}
+                  aria-describedby={`${idPreco}-ajuda`}
                   required
                 />
-                <p className="campo__ajuda">Em reais, com até 2 casas.</p>
+                <p id={`${idPreco}-ajuda`} className="campo__ajuda">
+                  {pedido?.doChat?.valorUnitario === undefined
+                    ? 'Em reais, com até 2 casas.'
+                    : `Para voltar à meta: ${reais(pedido.doChat.valorUnitario)}. Digite o preço que quer sugerir, ` +
+                      'em reais, com até 2 casas.'}
+                </p>
               </div>
             </>
           ) : (

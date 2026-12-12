@@ -38,6 +38,7 @@ from app.config import Configuracao
 from app.contrato import (
     PADRAO_ID_ITEM,
     AlertasResposta,
+    AplicarAlertaRequisicao,
     AplicarAlertaResposta,
     AplicarPrecoRequisicao,
     AplicarPrecoResposta,
@@ -119,22 +120,23 @@ def listar_alertas(
         **respostas.ESTADO,
         **respostas.SO_MODO_REAL,
         **respostas.PAPEL,
-        409: {"description": "Já aplicado, ou alerta sem preço sugerido."},
+        409: {"description": "Já aplicado, alerta sem preço sugerido, ou o preço digitado já é o atual."},
     },
 )
 def aplicar_alerta(
     cfg: Cfg,
     alerta_id: Annotated[str, Path(pattern=r"^alerta-[0-9a-f]{16}$")],
+    req: AplicarAlertaRequisicao,
     token: Token = None,
     espaco: EspacoId = None,
     sessao: SessaoCookie = None,
 ) -> AplicarAlertaResposta:
-    """Aplica o preço sugerido do alerta como preço de venda do item. Só com o clique do usuário (P3). Um alerta de
-    empresa fora do alcance de quem chama responde como alerta inexistente."""
+    """Resolve o alerta com o preço que a pessoa digitou (etapa 8, #129): o ContaAI só sugere o preço que volta à meta.
+    Só com o clique do usuário (P3). Um alerta de empresa fora do alcance de quem chama responde como inexistente."""
     so_no_modo_real(cfg)
     estado = abrir_estado(cfg, espaco, sessao)
     exigir_permissao_para_mudar(cfg, token, estado)
-    return consultas.aplicar(estado.repositorio, alerta_id, agora_utc(), estado.cnpjs)
+    return consultas.aplicar(estado.repositorio, alerta_id, req.valorUnitario, agora_utc(), estado.cnpjs)
 
 
 ItemId = Annotated[str, Path(pattern=PADRAO_ID_ITEM, description="Id do item no catálogo da empresa.")]

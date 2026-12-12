@@ -27,7 +27,6 @@ import {
   useCalculo,
   useCatalogo,
   useEmpresaDaTela,
-  useGravacao,
   useNotas,
 } from '../dados/empresa.ts';
 import {
@@ -60,7 +59,6 @@ import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DA_EMPRESA, type Caminho } from '../shell/rotas.ts';
 import {
   Bloco,
-  BotaoGravar,
   Carregando,
   ComoCalculamos,
   escalaDeMargens,
@@ -68,7 +66,7 @@ import {
   MargemContraAlvo,
 } from './comum.tsx';
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
-import { EfeitoDoPreco } from './precoAplicado.tsx';
+import { EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
 import './empresa.css';
 import './telas.css';
@@ -97,23 +95,21 @@ interface PropsAlerta {
 
 function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta) {
   const { api } = useSessao();
-  const gravacao = useGravacao();
-  const idMotivo = useId();
-  const [aplicando, setAplicando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
 
-  const aplicar = async () => {
-    setAplicando(true);
+  // O preço que a pessoa digitou (etapa 8, #129): o alerta fica resolvido com ele, e não com o sugerido.
+  const aplicar = async (valor: string) => {
     setFalha(null);
     try {
       const { dados } = await chamar(
-        api.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: alerta.id } } }),
+        api.POST('/alertas/{alerta_id}/aplicar', {
+          params: { path: { alerta_id: alerta.id } },
+          body: { valorUnitario: valor },
+        }),
       );
       aoAplicado({ alerta, anterior: dados.precoAnterior, novo: dados.precoNovo, desfeito: false });
     } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível aplicar o preço.');
-    } finally {
-      setAplicando(false);
+      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível mudar o preço.');
     }
   };
 
@@ -147,15 +143,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
         <p>{alerta.motivoSemPreco ?? 'Não há preço que alcance a margem-alvo.'}</p>
       ) : (
         <div className="acoes">
-          <BotaoGravar
-            gravacao={gravacao}
-            ocupado={aplicando}
-            principal
-            idMotivo={idMotivo}
-            onClick={() => void aplicar()}
-          >
-            Aplicar {reais(alerta.precoSugerido)}
-          </BotaoGravar>
+          <NovoPreco sugerido={alerta.precoSugerido} principal aoGravar={aplicar} />
           <button
             type="button"
             className="botao-texto"
@@ -163,7 +151,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
               aoExplicar({ itemId: alerta.itemId, descricao: alerta.descricaoItem, regime: alerta.regime });
             }}
           >
-            Por que este preço
+            Por que esse preço?
           </button>
         </div>
       )}

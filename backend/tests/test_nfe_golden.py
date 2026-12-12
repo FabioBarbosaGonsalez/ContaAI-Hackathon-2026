@@ -79,7 +79,7 @@ def test_carteira_do_contador_e_aplicar_preco() -> None:
     assert alertas["chocolate-barra"]["precoSugerido"] == "6.77"
 
     [cerveja] = importar("notas/nfe-compra-2.xml").alertas
-    r = cliente.post(f"/alertas/{cerveja.id}/aplicar")
+    r = cliente.post(f"/alertas/{cerveja.id}/aplicar", json={"valorUnitario": "3.97"})
     assert r.status_code == 200, r.text
     assert AplicarAlertaResposta.model_validate(r.json()).precoNovo == Decimal("3.97")
     cat = CatalogoResposta.model_validate(cliente.get(f"/catalogo?cnpj={SERRA_AZUL}").json())

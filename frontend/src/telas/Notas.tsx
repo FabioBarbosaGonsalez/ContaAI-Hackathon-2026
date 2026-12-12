@@ -54,7 +54,7 @@ import {
   ListaDePremissas,
   useBarreiraDeGravar,
 } from './comum.tsx';
-import { EfeitoDoPreco } from './precoAplicado.tsx';
+import { EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
 import { ACAO_MUDAR_PRECO, cadastravelDaNota, type OrigemDaNota } from './regrasDoCatalogo.ts';
 import './telas.css';
 
@@ -157,25 +157,24 @@ function AlertaDoRecibo(props: {
 }) {
   const { alerta, aberto, catalogo, aoAplicado } = props;
   const { api } = useSessao();
-  const gravacao = useGravacao();
-  const idMotivo = useId();
   const [aplicando, setAplicando] = useState(false);
   const [aplicado, setAplicado] = useState<PrecoAplicado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
 
-  const aplicar = async () => {
-    setAplicando(true);
+  // O preço que a pessoa digitou (etapa 8, #129): o alerta fica resolvido com ele, e não com o sugerido.
+  const aplicar = async (valor: string) => {
     setFalha(null);
     try {
       const { dados } = await chamar(
-        api.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: alerta.id } } }),
+        api.POST('/alertas/{alerta_id}/aplicar', {
+          params: { path: { alerta_id: alerta.id } },
+          body: { valorUnitario: valor },
+        }),
       );
       setAplicado({ anterior: dados.precoAnterior, novo: dados.precoNovo, desfeito: false });
       aoAplicado();
     } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível aplicar o preço.');
-    } finally {
-      setAplicando(false);
+      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível mudar o preço.');
     }
   };
 
@@ -224,11 +223,7 @@ function AlertaDoRecibo(props: {
   } else if (jaAplicado) {
     acao = null;
   } else {
-    acao = (
-      <BotaoGravar gravacao={gravacao} ocupado={aplicando} idMotivo={idMotivo} onClick={() => void aplicar()}>
-        Aplicar {reais(alerta.precoSugerido)}
-      </BotaoGravar>
-    );
+    acao = <NovoPreco sugerido={alerta.precoSugerido} aoGravar={aplicar} />;
   }
 
   return (

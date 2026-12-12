@@ -764,7 +764,7 @@
           "notas"
         ],
         "summary": "Aplicar Alerta",
-        "description": "Aplica o preço sugerido do alerta como preço de venda do item. Só com o clique do usuário (P3). Um alerta de\nempresa fora do alcance de quem chama responde como alerta inexistente.",
+        "description": "Resolve o alerta com o preço que a pessoa digitou (etapa 8, #129): o ContaAI só sugere o preço que volta à meta.\nSó com o clique do usuário (P3). Um alerta de empresa fora do alcance de quem chama responde como inexistente.",
         "operationId": "aplicar_alerta_alertas__alerta_id__aplicar_post",
         "parameters": [
           {
@@ -813,6 +813,16 @@
             "description": "Id de um espaço de avaliação (POST /espacos). Sem ele, vale a demonstração compartilhada."
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AplicarAlertaRequisicao"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -875,7 +885,7 @@
             }
           },
           "409": {
-            "description": "Já aplicado, ou alerta sem preço sugerido.",
+            "description": "Já aplicado, alerta sem preço sugerido, ou o preço digitado já é o atual.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8866,6 +8876,31 @@
         "title": "AliquotasNominais",
         "description": "Premissas de alíquota do usuário. Obrigatórias a partir de 2027 e proibidas antes (P6)."
       },
+      "AplicarAlertaRequisicao": {
+        "properties": {
+          "valorUnitario": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Valorunitario",
+            "description": "O novo preço de venda por unidade, digitado na tela."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "valorUnitario"
+        ],
+        "title": "AplicarAlertaRequisicao",
+        "description": "O preço que a pessoa digitou para resolver o alerta (etapa 8, #129). O ContaAI só sugere o preço que volta à\nmeta (precoSugerido); quem escolhe e digita o novo preço é a pessoa (P3)."
+      },
       "AplicarAlertaResposta": {
         "properties": {
           "alerta": {
@@ -8888,7 +8923,7 @@
           "precoNovo"
         ],
         "title": "AplicarAlertaResposta",
-        "description": "O preço sugerido virou o preço de venda do item (lançamento de preço com origem no alerta)."
+        "description": "O preço digitado pela pessoa virou o preço de venda do item (lançamento de preço com origem no alerta)."
       },
       "AplicarPrecoRequisicao": {
         "properties": {
