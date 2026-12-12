@@ -134,6 +134,13 @@ for (const arquivo of saida) {
     if (/<style\b/i.test(texto)) problemas.push(`${nome}: <style> embutido (CSP style-src 'self')`);
     if (/\sstyle\s*=/i.test(texto)) problemas.push(`${nome}: atributo style (CSP style-src 'self')`);
     if (/\son[a-z]+\s*=/i.test(texto)) problemas.push(`${nome}: atributo de evento embutido (onclick etc.)`);
+    // O único http-equiv aceito é o da CSP (#151): um <meta http-equiv="refresh"> levaria a outro endereço sem src nem
+    // href, e a busca de recursos abaixo não o veria.
+    for (const meta of texto.matchAll(/<meta\b[^>]*\shttp-equiv\s*=\s*["']?([^"'\s>]*)/gi)) {
+      if (meta[1].toLowerCase() !== 'content-security-policy') {
+        problemas.push(`${nome}: <meta http-equiv="${meta[1]}"> (só o da CSP é aceito) (item 6)`);
+      }
+    }
     // O <link rel="canonical"> pede endereço absoluto (issue #85): só ele, e só para o endereço publicado. Ele sai do
     // texto antes da busca de recursos de fora, que continua valendo para todo o resto.
     let semCanonico = texto;

@@ -9,7 +9,8 @@ em fórmula fechada (ADR 0003) e uma terceira avaliação confirma:
 Critério de aceite (ADR 0005, resolve a pendência do ADR 0003): o preço é o menor valor em
 centavos com margem ≥ alvo. O ajuste arredonda para cima. A confirmação exige item calculado,
 margem ≥ alvo e tributo igual ao previsto pela reta (senão o tributo não é linear e o centavo
-pode não ser o menor). Se ela falhar, a bisseção busca esse menor centavo em até 25 avaliações.
+pode não ser o menor). Se ela falhar, a bisseção busca esse menor centavo em até 25 avaliações de valores
+diferentes (um valor repetido não volta ao motor nem conta de novo).
 """
 
 from __future__ import annotations
@@ -52,15 +53,29 @@ class Avaliacao:
 
 
 class Avaliador:
-    """Chama o motor para um valor unitário e conta as avaliações (inclusive as do cache)."""
+    """Chama o motor para um valor unitário e conta as avaliações de valores diferentes.
+
+    Um valor já avaliado neste pedido volta da memória, sem ir ao motor e sem contar de novo no teto (#149): a
+    bisseção começa na estimativa do ajuste e no dobro do custo, que o ajuste já avaliou. Um valor que vem do cache
+    de respostas dos motores (de um pedido anterior) conta, porque o resultado do pedido não pode depender do cache."""
 
     def __init__(self, motores: ClienteMotores, req: PrecoAlvoRequisicao) -> None:
         self.motores, self.req, self.avaliacoes = motores, req, 0
+        self._avaliados: dict[Decimal, Avaliacao] = {}
 
     async def __call__(self, x: Decimal) -> Avaliacao:
+        if (feita := self._avaliados.get(x)) is not None:
+            return feita
         if self.avaliacoes >= MAX_AVALIACOES:
             raise CalculoRecusado(f"O preço-alvo não convergiu em {MAX_AVALIACOES} avaliações do motor.")
         self.avaliacoes += 1
+        self._avaliados[x] = feita = await self._avaliar(x)
+        return feita
+
+    def avaliadas(self) -> list[Avaliacao]:
+        return list(self._avaliados.values())
+
+    async def _avaliar(self, x: Decimal) -> Avaliacao:
         base = (LOTE * x).quantize(C2, ROUND_HALF_UP)
         calculo = await calcular_venda(self.motores, self.req, self.req.regime, [Linha(self.req.item, LOTE, base)])
         lei = calculo.itens[0]
@@ -147,9 +162,19 @@ async def ajuste_afim(
 async def bissecao(
     avaliar: Avaliador, regime: Regime, custo: Decimal, m: Decimal, estimativa: Decimal | None
 ) -> Avaliacao:
-    """Menor preço em centavos com margem ≥ alvo, supondo a margem crescente no preço."""
+    """Menor preço em centavos com margem ≥ alvo, supondo a margem crescente no preço.
+
+    Começa do intervalo que o ajuste já mediu (#149): o menor valor avaliado que atinge a margem e o maior abaixo dele
+    que não atinge. Num preço alto, o intervalo de partida em centavos é largo, e cada avaliação que ele economiza
+    conta no teto."""
     baixo = custo.quantize(C2, ROUND_FLOOR)  # no custo a margem é ≤ 0 < alvo
     alto = max(estimativa or Decimal(0), 2 * custo, Decimal("0.02")).quantize(C2, ROUND_CEILING)
+    feitas = avaliar.avaliadas()
+    if atingem := [a.x for a in feitas if atinge(regime, a, custo, m)]:
+        alto = min(atingem).quantize(C2, ROUND_CEILING)  # com a margem crescente, o centavo de cima também atinge
+    # Só os pontos calculados: um ponto sem tributo não prova que a margem não é atingida ali.
+    if abaixo := [a.x for a in feitas if a.x < alto and a.tributo is not None and not atinge(regime, a, custo, m)]:
+        baixo = max(baixo, max(abaixo).quantize(C2, ROUND_FLOOR))  # e o de baixo também não atinge
     melhor = await avaliar(alto)
     while not atinge(regime, melhor, custo, m):
         baixo, alto = alto, 2 * alto

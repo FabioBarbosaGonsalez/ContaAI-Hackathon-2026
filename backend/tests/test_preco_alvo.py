@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from app.contrato import PrecoAlvoRequisicao, PrecoAlvoResposta, ProblemaCalculo
 from app.main import app
+from app.precificacao import preco_alvo
 from app.precificacao.preco_alvo import MAX_AVALIACOES, Avaliador, CalculoRecusado
 
 cliente = TestClient(app)
@@ -137,6 +138,37 @@ def test_tributo_nao_linear_cai_na_bisseccao_e_acha_o_menor_centavo(motores_fals
     assert r.metodo == "bissecao" and 3 < r.chamadas <= MAX_AVALIACOES
     custo = Decimal("10.00")
     assert_menor_centavo(r.valorUnitario, lambda x: margem_hibrido(x, custo, degrau), Decimal("0.20"))
+
+
+def test_bissecao_nao_conta_duas_vezes_o_mesmo_ponto(motores_falsos, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A bisseção começa na estimativa do ajuste, já avaliada; o mesmo valor não é avaliado de novo nem conta outra vez
+    no teto (#149). Cada avaliação contada é um valor diferente."""
+    avaliados: list[Decimal] = []
+    original = preco_alvo.calcular_venda
+
+    async def anotar(motores, req, regime, linhas):  # type: ignore[no-untyped-def]
+        avaliados.append(linhas[0].base)
+        return await original(motores, req, regime, linhas)
+
+    monkeypatch.setattr(preco_alvo, "calcular_venda", anotar)
+    motores_falsos.cbs_rr = degrau
+    r = calcular(pedido("simples_hibrido", custo="10.00"))
+    assert r.metodo == "bissecao" and r.chamadas == len(avaliados) == len(set(avaliados))
+
+
+def degrau_alto(base: Decimal) -> Decimal:
+    """CBS fictícia não linear num preço alto: 8,8% até R$ 6 milhões por lote, 90% acima."""
+    return base * (Decimal("0.088") if base <= 6_000_000 else Decimal("0.9"))
+
+
+def test_preco_alto_com_tributo_nao_linear_acha_o_menor_centavo_no_teto(motores_falsos) -> None:
+    """Num preço alto a bisseção percorre um intervalo largo em centavos; sem reavaliar pontos, ela cabe no teto de
+    MAX_AVALIACOES (#149)."""
+    motores_falsos.cbs_rr = degrau_alto
+    custo = Decimal("50000.00")
+    r = calcular(pedido("simples_hibrido", custo=str(custo)))
+    assert r.metodo == "bissecao" and r.chamadas <= MAX_AVALIACOES
+    assert_menor_centavo(r.valorUnitario, lambda x: margem_hibrido(x, custo, degrau_alto), Decimal("0.20"))
 
 
 def test_limite_de_avaliacoes() -> None:
