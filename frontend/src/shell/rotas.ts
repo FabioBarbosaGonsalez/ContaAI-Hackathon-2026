@@ -1,7 +1,7 @@
 // Destinos da tela.
 //
-// - Rotas do app (inventário §3: Painel, Catálogo, Regime e Notas, mais Contador na D1). Desde o redesenho (ADR 0021,
-//   etapa 2), a barra lateral mostra também os clientes, a empresa e a conta, em blocos (gruposDaLateral).
+// - Rotas do app (inventário §3: Painel, Catálogo, Regime e Notas, mais Contador na D1). Desde a etapa 8 (issue #127),
+//   a barra lateral as mostra em linguagem simples, com ícone, mais a empresa (destinosDaLateral).
 // - Rotas públicas (C2, ADR 0016): a página inicial, entrar, criar conta, os termos de uso e a privacidade. Elas
 //   não pedem dados da empresa.
 // - A página da conta (C2b): fica no app, com a barra, mas fora dos destinos; ela só lê o GET /conta.
@@ -18,6 +18,8 @@
 //
 // No mesmo endereço, /catalogo e /contador colidiriam com as rotas da API; por isso, publicada, a API fica
 // em /api (ADR 0011, L11).
+
+import type { NomeDoIcone } from './Icones.tsx';
 
 export const ROTAS = [
   { caminho: '/painel', nome: 'Painel' },
@@ -63,58 +65,53 @@ export type Caminho =
   | (typeof ROTA_DA_ORGANIZACAO)['caminho']
   | (typeof ROTA_DO_CONVITE)['caminho'];
 
-/** Um destino da barra lateral: um caminho fixo e o nome curto que aparece nela. */
+/** Um destino da barra lateral: um caminho fixo, o nome curto que aparece nela e o ícone (Icones.tsx). */
 export interface DestinoDaLateral {
   caminho: Caminho;
   nome: string;
+  icone: NomeDoIcone;
 }
 
-export interface GrupoDaLateral {
-  titulo: string;
-  destinos: readonly DestinoDaLateral[];
+export interface DestinosDaLateral {
+  /** A grade de quatro, com ícone: o dia a dia do dono. */
+  principais: readonly DestinoDaLateral[];
+  /** A lista abaixo da grade. */
+  outros: readonly DestinoDaLateral[];
 }
 
 /**
- * Os blocos da barra lateral (ADR 0021, etapa 2): todos os destinos do dono ficam à vista, e o Contador e a conta,
- * à parte. As Configurações da empresa só aparecem quando a empresa da tela é a da conta (a demonstração não as tem),
- * e o bloco da conta, só com alguém conectado. Os nomes são curtos; o título de cada página continua o de sempre.
+ * Os destinos da barra lateral (etapa 8, issue #127), em linguagem simples, como no desenho de referência: a grade de
+ * quatro (Início, Meus produtos, Notas de compra, Vale mudar?) e, abaixo, Minha empresa e Meu contador. O título de
+ * cada página continua o de sempre.
+ *
+ * - Minha empresa só aparece quando a empresa da tela é a da conta: a demonstração não tem as configurações.
+ * - Sua conta e Pessoas ficam no menu da conta (MenuDaConta.tsx), no cabeçalho; os clientes empresa, pelo Regime e
+ *   pelo item que não sai do catálogo.
+ * - O item Ajuda do desenho ficou de fora (decisão do usuário em 2026-12-12): a dúvida vai pelo "Pergunte ao ContaAI".
  */
-export function gruposDaLateral({
+export function destinosDaLateral({
   empresaDaConta,
-  conectada,
   comContador = true,
 }: {
   empresaDaConta: boolean;
-  conectada: boolean;
   /**
-   * O bloco do contador (melhoria 15 do teste da demo): na conta, só para quem é contador em alguma organização; o dono
-   * não precisa dele no menu principal. Na demonstração, continua, para quem avalia ver a carteira de exemplo.
+   * O contador (melhoria 15 do teste da demo): na conta, só para quem é contador em alguma organização; o dono não
+   * precisa dele no menu principal. Na demonstração, continua, para quem avalia ver a carteira de exemplo.
    */
   comContador?: boolean;
-}): GrupoDaLateral[] {
-  const grupos: GrupoDaLateral[] = [
-    { titulo: 'Seu negócio', destinos: ROTAS.filter((rota) => rota.caminho !== '/contador') },
-    {
-      titulo: 'Cadastros',
-      destinos: [
-        { caminho: ROTA_DOS_CLIENTES.caminho, nome: 'Clientes' },
-        ...(empresaDaConta ? [{ caminho: ROTA_DA_EMPRESA.caminho, nome: 'Empresa' }] : []),
-      ],
-    },
-  ];
-  if (comContador) {
-    grupos.push({ titulo: 'Para o contador', destinos: ROTAS.filter((rota) => rota.caminho === '/contador') });
-  }
-  if (conectada) {
-    grupos.push({
-      titulo: 'Conta',
-      destinos: [
-        { caminho: ROTA_DA_CONTA.caminho, nome: ROTA_DA_CONTA.nome },
-        { caminho: ROTA_DA_ORGANIZACAO.caminho, nome: 'Pessoas' },
-      ],
-    });
-  }
-  return grupos;
+}): DestinosDaLateral {
+  return {
+    principais: [
+      { caminho: '/painel', nome: 'Início', icone: 'inicio' },
+      { caminho: '/catalogo', nome: 'Meus produtos', icone: 'produtos' },
+      { caminho: '/notas', nome: 'Notas de compra', icone: 'notas' },
+      { caminho: '/regime', nome: 'Vale mudar?', icone: 'mudar' },
+    ],
+    outros: [
+      ...(empresaDaConta ? [{ caminho: ROTA_DA_EMPRESA.caminho, nome: 'Minha empresa', icone: 'empresa' } as const] : []),
+      ...(comContador ? [{ caminho: '/contador', nome: 'Meu contador', icone: 'contador' } as const] : []),
+    ],
+  };
 }
 
 /** O destino da lateral que corresponde ao endereço atual, para marcá-lo (aria-current), ou null. */
