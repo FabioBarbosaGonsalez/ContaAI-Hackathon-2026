@@ -14,14 +14,14 @@ test('a nota de compra no espaço gera o alerta de margem, e aplicar o preço o 
   await expect(page.getByRole('banner').getByText(/Seu espaço · vence em/)).toBeVisible();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Notas', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Notas de compra', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles(NOTA_2);
   await page.getByRole('button', { name: 'Importar nota' }).click();
   await expect(page.getByText('Recibo da nota 1002')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/a margem caiu para 11,19%, abaixo do alvo de 15,00%/)).toBeVisible();
   await expect(page.getByText('Nota de teste, sem valor fiscal.')).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Painel', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Início', exact: true }).click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeHidden();
   const aplicar = page.getByRole('button', { name: 'Aplicar R$ 3,97' });
   await expect(aplicar).toBeVisible();

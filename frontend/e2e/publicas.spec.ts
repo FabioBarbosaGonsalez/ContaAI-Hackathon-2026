@@ -11,7 +11,7 @@ test('a página inicial leva à demonstração sem cadastro, com o aviso e as ve
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Preço e margem na reforma tributária');
   await page.getByRole('link', { name: 'Explorar a demonstração' }).first().click();
   await expect(page).toHaveURL(/\/painel$/);
-  await expect(page.getByRole('heading', { name: 'Painel', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)$/, level: 1 })).toBeVisible();
   const rodape = page.locator('footer');
   await expect(rodape).toContainText(AVISO);
   await expect(rodape).toContainText('Regime regular 1.7.2');
