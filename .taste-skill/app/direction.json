@@ -23,7 +23,7 @@
   "theme": "light",
   "basis": "um print de referência mandado pelo usuário (um painel de controle em vidro fosco claro); só o estilo",
   "idea": "Painéis de vidro fosco claro sobre um fundo cinza-pérola, cantos grandes, títulos em serifa e uma faixa de números no topo. O botão principal continua em tinta, e o único matiz de gráfico marca o dado principal da tela.",
-  "colourBudget": "o cromo sem cor de marca; o matiz do gráfico no dado principal; as cores de sinal só onde um número mudou ou quebrou",
+  "colourBudget": "o cromo sem cor de marca; o matiz do gráfico no dado principal; as cores de sinal só onde um número mudou ou quebrou; as bolinhas de situação (verde, vermelho, âmbar) só ao lado da frase que diz a situação do produto",
   "tokens": {
    "ground": "#e9ecf1",
    "groundLight": "#f6f7f9",
@@ -44,6 +44,11 @@
    "positive": "#23692a",
    "negative": "#b91c1c",
    "warning": "#92400e",
+   "statusDots": {
+    "ok": "#178a3e",
+    "alert": "#e5383b",
+    "incomplete": "#a86f00"
+   },
    "chart": [
     "#15171c",
     "#737985",
