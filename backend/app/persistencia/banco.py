@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import sqlite3
 from collections.abc import Iterator
@@ -24,6 +25,7 @@ from pathlib import Path
 PASTA_MIGRACOES = Path(__file__).with_name("migracoes")
 _NOME_MIGRACAO = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 ESPERA_ESCRITA_MS = 5000
+log = logging.getLogger("contaai.banco")
 
 
 class MigracaoAlterada(RuntimeError):
@@ -95,10 +97,13 @@ class Banco:
                     )
                     conexao.execute("COMMIT")
                 except BaseException:
-                    conexao.execute("ROLLBACK")
+                    _desfazer(conexao)
                     raise
                 finally:
-                    conexao.execute("PRAGMA foreign_keys = ON")
+                    try:
+                        conexao.execute("PRAGMA foreign_keys = ON")
+                    except sqlite3.Error:  # conexão quebrada: ela é fechada abaixo, e o erro original segue (#148)
+                        log.warning("não foi possível religar as chaves estrangeiras; a conexão é fechada")
                 aplicadas_agora.append(nome)
         finally:
             conexao.close()
@@ -134,10 +139,20 @@ class Banco:
                 yield conexao
                 conexao.execute("COMMIT")
             except BaseException:
-                conexao.execute("ROLLBACK")
+                _desfazer(conexao)
                 raise
         finally:
             conexao.close()
+
+
+def _desfazer(conexao: sqlite3.Connection) -> None:
+    """ROLLBACK sem esconder o erro que levou a ele (#148): se o próprio ROLLBACK falhar (disco cheio, conexão
+    quebrada), quem chama relança a exceção original, e não a do ROLLBACK. O SQLite desfaz a transação aberta quando a
+    conexão fecha, e a conexão é sempre fechada no `finally`."""
+    try:
+        conexao.execute("ROLLBACK")
+    except sqlite3.Error:
+        log.warning("o ROLLBACK falhou; a conexão é fechada e o erro original segue")
 
 
 def _comandos(sql: str) -> list[str]:

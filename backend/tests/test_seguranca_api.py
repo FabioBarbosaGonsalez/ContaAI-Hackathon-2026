@@ -192,6 +192,22 @@ def test_corpo_em_pedacos_e_recusado() -> None:
     assert r.status_code == 411 and e_json(r)
 
 
+def test_corpo_em_pedacos_e_recusado_tambem_na_nfe() -> None:
+    """O ramo da NF-e voltava antes da checagem do Transfer-Encoding: com um Content-Length pequeno ao lado, o corpo em
+    pedaços passava."""
+    r = cliente.post(
+        "/nfe/importar", content=b"x" * 10, headers={"content-length": "10", "transfer-encoding": "chunked"}
+    )
+    assert r.status_code == 411 and e_json(r) and cabecalhos_ok(r)
+
+
+def test_delete_entra_no_limite_geral_por_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(middlewares, "LIMITE_GERAL", LimitadorPorIp(1))
+    assert cliente.delete("/sessoes/atual").status_code != 429
+    r = cliente.delete("/sessoes/atual")
+    assert r.status_code == 429 and int(r.headers["retry-after"]) > 0 and cabecalhos_ok(r)
+
+
 # ---------------------------------------------------------------------------
 # Injeção: SQL e caminho
 

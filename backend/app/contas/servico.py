@@ -266,7 +266,10 @@ def _d(texto: str) -> datetime:
 
 
 def _resumo(token: str) -> str:
-    return hashlib.sha256(token.encode("ascii")).hexdigest()
+    """O SHA-256 do texto. Em UTF-8, e não em ASCII: um cookie (ou passe) com um caractere fora do ASCII só não acha
+    nada (sessão ausente), em vez de um UnicodeEncodeError (500). Para os tokens que o ContaAI gera, todos ASCII, o
+    resumo é o mesmo de antes."""
+    return hashlib.sha256(token.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _novo_id() -> str:
@@ -342,6 +345,14 @@ def _somar_falha(falhas: _Falhas, agora: datetime) -> None:
     falhas.espera_ate = agora + timedelta(seconds=espera) if espera else None
 
 
+@dataclass(frozen=True)
+class _Reserva:
+    """A falha somada antes de conferir a senha: a espera de antes e a que a reserva gravou (Contas._reservar_falha)."""
+
+    espera_antes: datetime | None
+    espera_reservada: datetime | None
+
+
 # -- serviço ----------------------------------------------------------------------------------------------
 
 
@@ -396,6 +407,29 @@ class Contas:
             falhas = self._falhas(c, usuario_id)
             _somar_falha(falhas, agora)
             self._gravar_falhas(c, usuario_id, falhas)
+
+    def _reservar_falha(self, c: sqlite3.Connection, usuario_id: str, agora: datetime) -> _Reserva:
+        """Confere a espera e já soma a falha, na transação de escrita de quem chama, antes de conferir a senha (#147).
+
+        O hash da senha é lento de propósito; conferir a espera, calcular o hash e só então somar deixava uma rajada
+        paralela ler o mesmo contador em todos os pedidos e furar a espera. A transação não fica aberta durante o hash
+        (ela seguraria a escrita no contas.db para todo mundo): a falha é reservada aqui e devolvida
+        (_devolver_falha) quando a senha está certa."""
+        falhas = self._falhas(c, usuario_id)
+        _barrar(falhas, agora)
+        antes = falhas.espera_ate
+        _somar_falha(falhas, agora)
+        self._gravar_falhas(c, usuario_id, falhas)
+        return _Reserva(antes, falhas.espera_ate)
+
+    def _devolver_falha(self, c: sqlite3.Connection, usuario_id: str, reserva: _Reserva) -> None:
+        """A senha estava certa: tira a falha reservada. A espera volta à de antes só se nenhuma outra falha a trocou
+        no meio tempo (uma falha de verdade, num pedido paralelo, mantém a espera dela)."""
+        falhas = self._falhas(c, usuario_id)
+        falhas.falhas = max(0, falhas.falhas - 1)
+        if falhas.espera_ate == reserva.espera_reservada:
+            falhas.espera_ate = reserva.espera_antes
+        self._gravar_falhas(c, usuario_id, falhas)
 
     # -- limpeza ----------------------------------------------------------------------------------------
 
@@ -524,19 +558,24 @@ class Contas:
                 "SELECT id, senha_hash, situacao FROM usuarios WHERE email = ? AND situacao IN ('ativa', 'pendente')",
                 (email,),
             ).fetchone()
-            falhas = self._falhas(c, linha["id"]) if linha else self._desconhecidos.de(email)
-        _barrar(falhas, agora)
+            # A falha é somada antes do hash e ainda com a escrita do contas.db presa (#147); o e-mail sem conta, em
+            # memória, também: a transação de escrita põe uma entrada atrás da outra.
+            if linha is None:
+                desconhecido = self._desconhecidos.de(email)
+                _barrar(desconhecido, agora)
+                _somar_falha(desconhecido, agora)
+            else:
+                reserva = self._reservar_falha(c, linha["id"], agora)
         if linha is None:
             regras.confere(regras.hash_de_mentira(), senha)  # o mesmo trabalho de uma conta que existe
-            _somar_falha(falhas, agora)
             raise EntradaRecusada
         if not regras.confere(linha["senha_hash"], senha):
-            self._falhou(linha["id"], agora)
             raise EntradaRecusada
         passe = _novo_token()
         expira = agora + PASSE
         pendente = linha["situacao"] == "pendente"
         with self.banco.transacao(escrita=True) as c:
+            self._devolver_falha(c, linha["id"], reserva)
             if regras.precisa_refazer(linha["senha_hash"]):
                 c.execute(
                     "UPDATE usuarios SET senha_hash = ? WHERE id = ?",
@@ -754,12 +793,15 @@ class Contas:
     def conferir_senha(self, usuario_id: str, senha: str, agora: datetime) -> None:
         """A senha de novo, antes de uma ação definitiva (excluir a conta ou a empresa) ou de baixar os dados. A
         senha errada conta como falha de entrada: a mesma espera e o mesmo bloqueio da entrada (NIST 3.2.2)."""
-        with self.banco.transacao() as c:
+        with self.banco.transacao(escrita=True) as c:
             linha = c.execute("SELECT senha_hash FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
-            _barrar(self._falhas(c, usuario_id), agora)
-        if linha is None or not regras.confere(linha["senha_hash"], senha):
-            self._falhou(usuario_id, agora)
+            if linha is None:  # a pessoa saiu no meio tempo: não há contador para somar (a FK recusaria a linha)
+                raise EntradaRecusada("Senha incorreta.")
+            reserva = self._reservar_falha(c, usuario_id, agora)  # antes do hash, como na entrada (#147)
+        if not regras.confere(linha["senha_hash"], senha):
             raise EntradaRecusada("Senha incorreta.")
+        with self.banco.transacao(escrita=True) as c:
+            self._devolver_falha(c, usuario_id, reserva)
 
     def excluir(self, sessao: SessaoAtiva, senha: str, agora: datetime) -> Exclusao:
         """Apaga a pessoa (LGPD, art. 18 VI). As organizações em que ela é a única integrante vão junto, todas (e

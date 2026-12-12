@@ -168,6 +168,17 @@ def test_falhas_viram_excecoes_sem_detalhe_interno(resposta: httpx.Response, exc
     assert "rr.test" not in exc.value.mensagem and "stack" not in exc.value.mensagem
 
 
+def test_resposta_fora_do_modelo_vai_para_o_log_sem_o_conteudo(caplog: pytest.LogCaptureFixture) -> None:
+    """A divergência de contrato não some (#148): o log diz o tipo do erro e o campo, mas não o valor recebido, que
+    pode ter dado do usuário (a descrição do item, o valor da venda)."""
+    corpo = {"objetos": [{"nObj": 1, "estadoItem": "VALOR-QUE-NAO-PODE-IR-PRO-LOG"}]}
+    with caplog.at_level("ERROR", logger="contaai.motores"), pytest.raises(RespostaInvalida):
+        rodar(lambda r: httpx.Response(200, json=corpo), rr)
+    texto = caplog.text
+    assert "RespostaRR" in texto and "objetos.0.estadoItem" in texto and "enum" in texto
+    assert "VALOR-QUE-NAO-PODE-IR-PRO-LOG" not in texto
+
+
 def test_motor_fora_do_ar() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("conexão recusada", request=request)

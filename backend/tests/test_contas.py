@@ -8,6 +8,8 @@ das tentativas dependem da hora, e um código só vale uma vez.
 from __future__ import annotations
 
 import sqlite3
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -23,6 +25,7 @@ from app.contas.servico import (
     FALHAS_PARA_BLOQUEAR,
     MENSAGEM_BLOQUEADA,
     MENSAGEM_ENTRADA,
+    AguardeParaTentar,
     ContaBloqueada,
     Contas,
     EntradaRecusada,
@@ -516,6 +519,71 @@ def test_codigo_errado_soma_falhas_e_sucesso_zera(real) -> None:
     entrar(navegador())
 
 
+def _quatro_falhas(servico: Contas, email: str, agora: datetime) -> None:
+    for _ in range(4):
+        with pytest.raises(EntradaRecusada):
+            servico.entrar(email, "senha errada demais", agora)
+
+
+def _id_de(servico: Contas, email: str) -> str:
+    with servico.banco.transacao() as c:
+        return c.execute("SELECT id FROM usuarios WHERE email = ?", (email,)).fetchone()["id"]
+
+
+@pytest.mark.parametrize("email", ["ana@exemplo.com.br", "ninguem@exemplo.com.br"])
+def test_rajada_paralela_de_senhas_erradas_nao_fura_a_espera(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, email: str
+) -> None:
+    """A checagem da espera e a soma da falha ficam na mesma transação, antes de conferir a senha (#147). Antes, a
+    checagem lia "4 falhas" em todos os pedidos de uma rajada e a soma vinha depois do hash, que é lento: com a conta
+    na 4ª falha, todos os pedidos da rajada conferiam a senha. Agora só o primeiro confere; os outros já esperam."""
+    servico = Contas(tmp_path / "contas.db")
+    feito = servico.cadastrar("ana@exemplo.com.br", SENHA, "Ana", VERSAO_TERMOS, INICIO)
+    servico.ativar(feito.passe, codigo(feito.segredo, INICIO), INICIO)
+    _quatro_falhas(servico, email, INICIO)
+    conferidas: list[int] = []
+    original = senha.confere
+
+    def confere_devagar(guardado: str, tentativa: str) -> bool:
+        conferidas.append(1)
+        time.sleep(0.2)  # o hash de verdade leva esse tempo; a rajada chega enquanto isso
+        return original(guardado, tentativa)
+
+    monkeypatch.setattr(senha, "confere", confere_devagar)
+    resultados: list[str] = []
+
+    def tentar() -> None:
+        try:
+            servico.entrar(email, "senha errada demais", INICIO)
+        except Exception as e:  # noqa: BLE001 - o teste conta o tipo de cada recusa
+            resultados.append(type(e).__name__)
+
+    rajada = [threading.Thread(target=tentar) for _ in range(8)]
+    for t in rajada:
+        t.start()
+    for t in rajada:
+        t.join()
+    assert sorted(resultados) == ["AguardeParaTentar"] * 7 + ["EntradaRecusada"]
+    assert len(conferidas) == 1
+
+
+def test_senha_certa_nao_conta_como_falha(tmp_path) -> None:
+    """A falha é reservada antes de conferir a senha e devolvida quando ela está certa: a senha certa depois de 4
+    falhas não começa a espera, nem para o código nem para a próxima entrada."""
+    servico = Contas(tmp_path / "contas.db")
+    feito = servico.cadastrar("ana@exemplo.com.br", SENHA, "Ana", VERSAO_TERMOS, INICIO)
+    servico.ativar(feito.passe, codigo(feito.segredo, INICIO), INICIO)
+    _quatro_falhas(servico, "ana@exemplo.com.br", INICIO)
+    entrada = servico.entrar("ana@exemplo.com.br", SENHA, INICIO)
+    servico.confirmar_codigo(entrada.passe, codigo(feito.segredo, INICIO, passos=1), None, INICIO)
+    _quatro_falhas(servico, "ana@exemplo.com.br", INICIO)  # zerou com o código certo
+    servico.conferir_senha(_id_de(servico, "ana@exemplo.com.br"), SENHA, INICIO)
+    with pytest.raises(EntradaRecusada):  # 5ª falha: a espera começa agora, não antes
+        servico.entrar("ana@exemplo.com.br", "senha errada demais", INICIO)
+    with pytest.raises(AguardeParaTentar):
+        servico.entrar("ana@exemplo.com.br", SENHA, INICIO)
+
+
 def test_cem_falhas_bloqueiam_e_so_o_administrador_desbloqueia(tmp_path) -> None:
     servico = Contas(tmp_path / "contas.db")
     agora = INICIO
@@ -616,6 +684,16 @@ def test_cookie_vencido_numa_rota_de_estado_responde_401_e_apaga_o_cookie(real) 
     c.cookies.set("__Host-contaai_sessao", "inventado")
     r = c.get("/catalogo", params={"cnpj": SERRA_AZUL})
     assert r.status_code == 401
+    assert any(x.startswith("__Host-contaai_sessao=;") for x in set_cookies(r))
+
+
+def test_cookie_com_caractere_fora_do_ascii_e_sessao_desconhecida_e_nao_500(real) -> None:
+    """O resumo do token era em ASCII: um byte fora dele no cookie dava UnicodeEncodeError (500). Agora é um cookie
+    desconhecido como outro qualquer: 401 e o cookie apagado."""
+    c = navegador()
+    cookie = "__Host-contaai_sessao=tóken".encode("latin-1")
+    r = c.get("/catalogo", params={"cnpj": SERRA_AZUL}, headers=[(b"cookie", cookie)])
+    assert r.status_code == 401, r.text
     assert any(x.startswith("__Host-contaai_sessao=;") for x in set_cookies(r))
 
 
