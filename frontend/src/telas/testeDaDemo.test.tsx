@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { commitDoBuild } from '../api/config.ts';
-import { gruposDaLateral } from '../shell/rotas.ts';
+import { destinosDaLateral } from '../shell/rotas.ts';
 import { fraseDoSeletivo, PREMISSA_DE_PRECO_DO_CATALOGO } from './Catalogo.tsx';
 import { EXEMPLOS_DA_CONTA, EXEMPLOS_DA_DEMONSTRACAO, exemplosDaPagina } from './Chat.tsx';
 import { fraseDoExemplo } from './Contador.tsx';
@@ -68,15 +68,13 @@ describe('melhoria 12: os exemplos do chat pela página', () => {
 });
 
 describe('melhoria 15: o Contador no menu', () => {
-  const titulos = (comContador: boolean) =>
-    gruposDaLateral({ empresaDaConta: true, conectada: true, comContador }).map((g) => g.titulo);
+  const nomes = (comContador: boolean) =>
+    destinosDaLateral({ empresaDaConta: true, comContador }).outros.map((d) => d.nome);
 
   it('aparece para quem é contador (e na demonstração) e some para o dono', () => {
-    expect(titulos(true)).toContain('Para o contador');
-    expect(titulos(false)).not.toContain('Para o contador');
-    expect(gruposDaLateral({ empresaDaConta: false, conectada: false }).map((g) => g.titulo)).toContain(
-      'Para o contador',
-    );
+    expect(nomes(true)).toContain('Meu contador');
+    expect(nomes(false)).not.toContain('Meu contador');
+    expect(destinosDaLateral({ empresaDaConta: false }).outros.map((d) => d.nome)).toContain('Meu contador');
   });
 });
 

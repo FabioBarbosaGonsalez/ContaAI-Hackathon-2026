@@ -45,6 +45,27 @@
   background: var(--acao-hover);
 }
 
+/* Resposta no aperto, e não na soltura: o botão afunda um pouco assim que é pressionado. Com movimento reduzido, a
+   transição vira instantânea (base.css). */
+.botao-principal,
+.botao-secundario {
+  transition:
+    transform 100ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.botao-principal:active:not(:disabled),
+.botao-secundario:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* O botão grande do redesenho: a ação principal de um bloco ("Mudar o preço"). */
+.botao-principal--grande {
+  min-height: var(--altura-botao-grande);
+  padding: 0 32px;
+  font-size: var(--tamanho-botao-grande);
+}
+
 .botao-principal:disabled,
 .botao-secundario:disabled,
 .botao-perigo:disabled {

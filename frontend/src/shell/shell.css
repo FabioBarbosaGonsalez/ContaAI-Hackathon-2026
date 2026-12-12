@@ -89,7 +89,8 @@
   max-width: var(--largura-coluna);
 }
 
-/* Destinos em blocos: o título pequeno de cada bloco e os links em pílulas; o atual, em vidro claro. */
+/* Destinos (etapa 8, issue #127): a grade de quatro blocos com ícone e, abaixo de uma régua, a lista com ícone. O
+   destino atual é o bloco em tinta, como o botão principal; os outros, vidro claro. */
 
 .destinos {
   display: flex;
@@ -97,13 +98,50 @@
   gap: 20px;
 }
 
-.destinos__titulo {
-  margin: 0 0 6px;
-  padding: 0 10px;
-  color: var(--texto-suave);
+.destinos__grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.destinos__bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 104px;
+  padding: 12px 8px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 45%);
+  box-shadow: 0 0 0 1px var(--vidro-contorno);
+  color: var(--texto);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
   font-weight: var(--peso-medio);
+  text-align: center;
+  text-decoration: none;
+  transition:
+    transform 100ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.destinos__bloco:hover {
+  background: rgb(255 255 255 / 75%);
+}
+
+/* Resposta no aperto, como os botões (telas.css). */
+.destinos__bloco:active {
+  transform: scale(0.97);
+}
+
+.destinos__bloco[aria-current='page'] {
+  background: var(--acao);
+  box-shadow: 0 8px 20px -8px rgb(20 24 33 / 45%);
+  color: var(--acao-texto);
 }
 
 .destinos__lista {
@@ -111,18 +149,20 @@
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--regua);
   list-style: none;
 }
 
 .destinos__link {
   display: flex;
   align-items: center;
-  min-height: var(--altura-controle);
+  gap: 14px;
+  min-height: 48px;
   padding: 0 10px;
   border-radius: var(--raio-controle);
   color: var(--texto);
-  font-weight: var(--peso-medio);
+  font-size: 15px;
   text-decoration: none;
 }
 
@@ -132,9 +172,66 @@
 
 .destinos__link[aria-current='page'] {
   background: var(--superficie);
+  font-weight: var(--peso-medio);
   box-shadow:
     0 0 0 1px var(--vidro-contorno),
     0 1px 3px rgb(20 24 33 / 10%);
+}
+
+.destinos__icone {
+  flex: none;
+}
+
+/* O pé da lateral: "Dúvida? Pergunte ao ContaAI", que abre o chat. Fica embaixo, longe dos destinos. */
+.app__pe {
+  margin-top: auto;
+}
+
+.duvida {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 20px;
+  background: var(--vidro-forte);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-vidro);
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+
+.duvida:active {
+  transform: scale(0.98);
+}
+
+.duvida__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.duvida__titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: var(--peso-medio);
+}
+
+.duvida__sub {
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+.duvida__icone,
+.duvida__seta {
+  flex: none;
 }
 
 /* A marca: o símbolo (quadrado em tinta com o "C" branco) e o nome. */
@@ -624,8 +721,12 @@
 }
 
 .folha .destinos__link {
-  min-height: 44px;
   font-size: 16px;
+}
+
+.folha .destinos__bloco {
+  min-height: 96px;
+  font-size: 14px;
 }
 
 .folha .status {
@@ -745,4 +846,13 @@
 
 .aviso-demo__fechar {
   margin-left: auto;
+}
+
+/* Alto contraste do sistema: o destino atual perde o fundo em tinta; ganha uma borda grossa. */
+@media (forced-colors: active) {
+  .destinos__bloco[aria-current='page'],
+  .destinos__link[aria-current='page'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }

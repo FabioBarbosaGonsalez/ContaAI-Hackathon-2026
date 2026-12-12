@@ -149,7 +149,7 @@ describe('texto secundário e desligado nos fundos coloridos: 4,5:1 (WCAG 2.2, 1
   });
 });
 
-describe('gráfico, foco, borda de campo e força da senha: 3:1 (WCAG 2.2, 1.4.11 e 2.4.13)', () => {
+describe('gráfico, foco, borda de campo, força da senha e bolinhas de situação: 3:1 (WCAG 2.2, 1.4.11 e 2.4.13)', () => {
   const frentes = [
     '--grafico-destaque',
     '--grafico-tinta',
@@ -160,6 +160,9 @@ describe('gráfico, foco, borda de campo e força da senha: 3:1 (WCAG 2.2, 1.4.1
     '--forca-fraca',
     '--forca-media',
     '--forca-forte',
+    '--bolinha-ok',
+    '--bolinha-alerta',
+    '--bolinha-incompleto',
   ];
   const pares: [string, string][] = frentes.flatMap((t) => TODOS_OS_FUNDOS.map((f): [string, string] => [t, f]));
   it.each(pares)('%s sobre %s', (frente, fundo) => {
@@ -208,6 +211,9 @@ describe('os tokens seguem o registro do estilo (direction.json)', () => {
     ['--grafico-tinta', folha.chart[0] ?? 'ausente'],
     ['--grafico-comparacao', folha.chart[1] ?? 'ausente'],
     ['--grafico-destaque', folha.chart[2] ?? 'ausente'],
+    ['--bolinha-ok', folha.statusDots.ok],
+    ['--bolinha-alerta', folha.statusDots.alert],
+    ['--bolinha-incompleto', folha.statusDots.incomplete],
     ['--selo-positivo-fundo', folha.pills.positive[0]],
     ['--selo-positivo-tinta', folha.pills.positive[1]],
     ['--selo-negativo-fundo', folha.pills.negative[0]],
