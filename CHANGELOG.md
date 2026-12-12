@@ -1,0 +1,68 @@
+# Changelog
+
+Todas as mudanças relevantes do ContaAI ficam registradas aqui.
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
+[Versionamento Semântico](https://semver.org/lang/pt-BR/). As notas detalhadas de cada versão, geradas
+a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/releases).
+
+## [Não lançado]
+
+## [1.0.0] - 2026-12-12
+
+Versão apresentada na final do Hack Brasil 2026 (Trilha 05: Pagamentos e finanças).
+
+### Adicionado
+
+- **Fundação:** repositório, contrato da API e dados de demonstração, com os motores oficiais da Receita
+  Federal (Regime Regular e Simples Nacional) em Docker (#1, #2).
+- **Núcleo de cálculo:** CBS, IBS e IS por item e o preço que mantém a margem, sempre a partir das
+  calculadoras oficiais (#3).
+- **Agente:** copiloto com busca de NCM, verificador das respostas e proteção da demonstração (#4).
+- **Diferencial B2B:** comparação entre o Simples tradicional e o híbrido para quem vende a empresas (#5).
+- **Recorrência:** importação de NF-e de compra, histórico de custo, alertas de margem e painel do
+  contador (#6, #19).
+- **Interface:** cliente tipado, sessão e CSP com Trusted Types (#11); telas do Painel, do Catálogo, de
+  Notas e de Regime (#18, #20).
+- **Contas:** segundo fator (TOTP), sessão em cookie e o CNPJ como permissão (#21); aceite dos termos,
+  página inicial, criar conta, entrar e Sua conta (#22, #23, #24, #25).
+- **Empresa e catálogo:** empresa própria, CNPJ alfanumérico, catálogo editável, clientes B2B e o item
+  criado a partir da nota (#26, #27, #28, #29, #30).
+- **Organização:** contador, convites, seletor de empresa, sugestões e o chat com o Claude na tela
+  (#32, #34, #35).
+- **Chat aberto ao visitante:** a chave do time com cota por pessoa e teto diário em dólares (#48).
+- **Redesenho da interface:** vidro perolado, barra lateral, Painel e páginas públicas (#49, #50).
+- **Entrega:** empacotamento para deploy, testes ponta a ponta com Playwright, checklist e roteiros (#41);
+  demonstração pública na Azure (#54).
+- **Execução local com um comando:** `iniciar.sh` e `iniciar.ps1` (#47).
+- Espaço de avaliação isolado por visitante (#9).
+- Mensagens de validação em português (#17).
+
+### Alterado
+
+- Rotas organizadas em routers, com erros no formato da RFC 9457 (#7).
+
+### Corrigido
+
+- Revisão de usabilidade: botões que gravam, termos técnicos fora da tela principal, selo de
+  "Premissa a validar" e tradicional × híbrido lado a lado no Catálogo (#51, #52, #53, #55).
+- Margem calculada sem o restante do DAS e a empresa de exemplo classificada como EPP (#45).
+- Sugestão de item arquivado e crédito do motor no Painel (#44).
+- Papel na gravação, novo aceite dos termos e a conta entre abas (#33).
+- Aviso da troca de anexo em `/empresa` (#31).
+- Achados do fim da Fase 2 (#46) e do teste da demonstração (#56).
+
+### Segurança
+
+- Proteções do navegador contra XSS, CSRF e DNS rebinding (#10).
+- Dependências travadas, verificação de tipos, `pip-audit`, `gitleaks` e cobertura no CI (#8).
+- Segredo do TOTP cifrado em repouso e falha da IA com mensagem fixa (#41).
+- Token da demonstração obrigatório no deploy e teto diário de gasto da IA (#43).
+- Exclusão e exportação dos dados da empresa, em linha com a LGPD (#27, #29).
+
+### Documentação
+
+- Mapa do projeto por funcionalidade (#42), pesquisa de hospedagem (#36) e ADRs de 0001 a 0021.
+
+[Não lançado]: https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/releases/tag/v1.0.0
