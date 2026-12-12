@@ -34,12 +34,14 @@
   line-height: var(--altura-pequeno);
 }
 
+/* O mesmo quadro da falha nos diálogos (telas.css, .dialogo__falha): uma cara só para o erro no app. */
 .formulario__falha {
-  max-width: 440px;
-  padding: 12px 16px;
+  max-width: 27.5rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--negativo);
   border-radius: var(--raio-controle);
-  color: var(--negativo);
+  background: var(--selo-negativo-fundo);
+  color: var(--selo-negativo-tinta);
 }
 
 .contagem .num {
@@ -500,9 +502,9 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--altura-controle);
-  padding: 0 16px;
+  padding: 0 1.25rem;
   border: 0;
-  border-radius: var(--raio-controle);
+  border-radius: var(--raio-pilula); /* pílula, como os outros botões (L1) */
   background: var(--negativo);
   color: var(--acao-texto);
   font-weight: var(--peso-medio);

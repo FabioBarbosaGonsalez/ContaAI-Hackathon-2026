@@ -32,38 +32,43 @@
   align-items: center;
   justify-content: center;
   min-height: var(--altura-controle);
-  padding: 0 20px;
+  padding: 0 1.25rem;
   border: 0;
   border-radius: var(--raio-pilula);
   background: var(--acao);
   color: var(--acao-texto);
   font-weight: var(--peso-medio);
+  letter-spacing: var(--tracking-destaque);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .botao-principal:hover {
   background: var(--acao-hover);
 }
 
-/* Resposta no aperto, e não na soltura: o botão afunda um pouco assim que é pressionado. Com movimento reduzido, a
-   transição vira instantânea (base.css). */
+/* Resposta no aperto, e não na soltura: o botão afunda um pouco assim que é pressionado, em 100 ms, e volta do mesmo
+   jeito. Com movimento reduzido, a escala do toque é 1 (tokens.css) e só a cor muda. */
 .botao-principal,
-.botao-secundario {
+.botao-secundario,
+.botao-perigo {
   transition:
-    transform 100ms ease-out,
-    background-color 150ms ease-out;
+    transform var(--duracao-toque) var(--curva-padrao),
+    background-color var(--duracao-curta) var(--curva-padrao);
 }
 
 .botao-principal:active:not(:disabled),
-.botao-secundario:active:not(:disabled) {
-  transform: scale(0.97);
+.botao-secundario:active:not(:disabled),
+.botao-perigo:active:not(:disabled) {
+  transform: scale(var(--escala-toque));
 }
 
 /* O botão grande do redesenho: a ação principal de um bloco ("Mudar o preço"). */
 .botao-principal--grande {
   min-height: var(--altura-botao-grande);
-  padding: 0 32px;
+  padding: 0 2rem;
   font-size: var(--tamanho-botao-grande);
+  line-height: var(--altura-destaque);
 }
 
 .botao-principal:disabled,
@@ -88,21 +93,20 @@
   align-items: stretch;
 }
 
-/* O bloco é um painel de vidro (base.css, .vidro): as mesmas declarações, aqui para não depender da classe extra. */
+/* O bloco é um cartão sólido (L1): o conteúdo não flutua, então não leva vidro; o vidro fica com a lateral, o
+   cabeçalho, os diálogos e os menus, que passam por cima dele. O contorno fino e a sombra curta o separam do fundo. */
 .bloco {
   display: flex;
   flex-direction: column;
   gap: var(--espaco);
   min-width: 0;
   padding: var(--respiro);
-  border: 1px solid var(--vidro-borda);
+  border: 0;
   border-radius: var(--raio-cartao);
-  background: var(--vidro);
+  background: var(--cartao);
   box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-vidro);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
 }
 
 .bloco + .bloco {
@@ -126,6 +130,7 @@
   color: var(--texto-suave);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
 }
 
 h3 {
@@ -162,7 +167,8 @@ h3 {
   grid-column: 1 / -1;
 }
 
-/* A faixa de números do topo: um painel de vidro dividido por fios de 1px, quatro valores com a frase de cada um. */
+/* A faixa de números do topo: um cartão sólido, como os blocos (L1), dividido por fios de 1px, quatro valores com a
+   frase de cada um. */
 .resumo {
   margin-bottom: var(--espaco);
 }
@@ -171,14 +177,12 @@ h3 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
-  border: 1px solid var(--vidro-borda);
+  border: 0;
   border-radius: var(--raio-cartao);
-  background: var(--vidro);
+  background: var(--cartao);
   box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-vidro);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
 }
 
 .resumo__celula {
@@ -354,7 +358,7 @@ h3 {
   gap: var(--espaco) var(--respiro);
   padding: var(--espaco) var(--respiro);
   border: 1px solid var(--selo-atencao-borda);
-  border-radius: 10px;
+  border-radius: var(--raio-menu);
   background: var(--selo-atencao-fundo);
   color: var(--selo-atencao-tinta);
 }
@@ -425,13 +429,15 @@ h3 {
   line-height: var(--altura-pequeno);
 }
 
+/* O estado vazio: uma área recolhida, mais funda que o cartão, em vez da borda tracejada. */
 .vazio {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px dashed var(--controle);
-  border-radius: var(--raio-cartao);
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: calc(var(--raio-cartao) - 6px);
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--regua);
 }
 
 .vazio a {
@@ -490,6 +496,7 @@ h3 {
   color: var(--texto-suave);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
   border-bottom: 1px solid var(--borda);
 }
 
@@ -555,12 +562,14 @@ h3 {
   display: inline-block;
   align-self: flex-start;
   margin-top: 6px;
-  padding: 2px 8px;
+  padding: 0.125rem 0.625rem;
   border: 1px solid var(--selo-atencao-borda);
   border-radius: var(--raio-pilula);
   background: var(--selo-atencao-fundo);
   color: var(--selo-atencao-tinta);
   font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
   font-weight: var(--peso-medio);
 }
 
@@ -614,28 +623,75 @@ h3 {
   color: var(--texto);
 }
 
+/* O alvo do "?" passa de 24 px por fora do círculo (WCAG 2.2, 2.5.8), sem mudar o desenho. */
+.dica__botao {
+  position: relative;
+}
+
+.dica__botao::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+/* Na tela de toque, o alvo chega a 44 px; os "?" vizinhos ficam a mais de 44 px um do outro (CBS e IBS). */
+@media (pointer: coarse) {
+  .dica__botao::after {
+    inset: -13px;
+  }
+}
+
+/* A frase da dica: um menu pequeno de vidro de interação, que nasce do "?" (canto de cima, à direita) e volta para
+   ele ao fechar. */
 .dica__texto {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   z-index: 5;
-  width: 260px;
-  padding: 8px 12px;
-  border: 1px solid var(--borda);
+  width: 16.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 0;
   border-radius: var(--raio-controle);
-  background: var(--superficie);
-  box-shadow: var(--sombra-flutuante);
+  background: var(--material-interacao);
+  box-shadow:
+    var(--brilho-topo),
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-menu);
+  -webkit-backdrop-filter: var(--material-interacao-filtro);
+  backdrop-filter: var(--material-interacao-filtro);
   color: var(--texto);
   font-family: var(--fonte);
   font-size: var(--tamanho-pequeno);
   font-weight: var(--peso-normal);
   line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
   text-align: left;
   white-space: normal;
+  transform-origin: calc(100% - 9px) -6px;
+  transition:
+    opacity var(--duracao-curta) var(--curva-saida),
+    transform var(--duracao-curta) var(--curva-saida),
+    display var(--duracao-curta) allow-discrete;
 }
 
+.dica__texto:not([hidden]) {
+  transition-timing-function: var(--curva-entrada);
+  transition-duration: var(--duracao-media);
+}
+
+@starting-style {
+  .dica__texto:not([hidden]) {
+    opacity: 0;
+    transform: scale(var(--escala-entrada));
+  }
+}
+
+/* Saindo, a dica ainda aparece por 180 ms, mas já não recebe clique. */
 .dica__texto[hidden] {
   display: none;
+  opacity: 0;
+  transform: scale(var(--escala-entrada));
+  pointer-events: none;
 }
 
 /* Os itens fora das contas, no total (UX-P7): o nome de cada um leva à linha dele. */
@@ -839,24 +895,38 @@ h3 {
   gap: 12px;
 }
 
+/* As barras pulsam devagar na opacidade (uma vez a cada 1,6 s, longe do ritmo lento que enjoa); com movimento
+   reduzido, param (base.css). */
 .carregando__barra {
   display: block;
-  height: 20px;
+  height: 1.25rem;
   border-radius: var(--raio-pilula);
   background: var(--elevado);
+  animation: carregando-pulso 1.6s var(--curva-padrao) infinite alternate;
 }
 
 .carregando__barra:nth-child(2n) {
   width: 72%;
+  animation-delay: 0.2s;
+}
+
+@keyframes carregando-pulso {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
 }
 
 .falha {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px var(--espaco);
-  padding: 12px 16px;
-  border-radius: var(--raio-cartao);
+  gap: 0.5rem var(--espaco);
+  padding: 0.875rem 1.125rem;
+  border-radius: var(--raio-menu);
   background: var(--selo-negativo-fundo);
   color: var(--selo-negativo-tinta);
 }
@@ -935,20 +1005,35 @@ h3 {
 }
 
 .segmentado__opcao {
-  min-height: 32px;
-  padding: 0 14px;
+  min-height: 2rem;
+  padding: 0 0.875rem;
   border: 0;
   border-radius: var(--raio-pilula);
   background: transparent;
   color: var(--desligado-texto); /* 5,6:1 sobre o trilho --acao-secundaria */
   font-weight: var(--peso-medio);
   cursor: pointer;
+  transition:
+    background-color var(--duracao-curta) var(--curva-padrao),
+    color var(--duracao-curta) var(--curva-padrao),
+    box-shadow var(--duracao-curta) var(--curva-padrao),
+    transform var(--duracao-toque) var(--curva-padrao);
+}
+
+.segmentado__opcao:active {
+  transform: scale(var(--escala-toque));
+}
+
+/* A opção marcada: branca, com o contorno fino (borda, e não sombra: botão sem sombra). As outras têm a borda
+   transparente, para nada mudar de tamanho ao trocar. */
+.segmentado__opcao {
+  border: 1px solid transparent;
 }
 
 .segmentado__opcao[aria-pressed='true'] {
-  background: var(--superficie);
+  border-color: var(--vidro-contorno);
+  background: var(--cartao);
   color: var(--texto);
-  box-shadow: 0 1px 3px rgb(20 24 33 / 12%);
 }
 
 /* O segmentado pequeno, ao lado do título do bloco (melhoria 6: por unidade ou a cada 100). 24 px de alvo. */
@@ -969,37 +1054,93 @@ h3 {
   gap: 4px 8px;
 }
 
-/* Diálogos: vidro mais opaco (o texto fica sobre a página desfocada) e a sombra de quem flutua. */
+/*
+ * Diálogos (L1, Apple Design): o material de interação, o mais opaco (o texto fica sobre a página desfocada), a borda de
+ * cima clara e a sombra da maior superfície que flutua. O diálogo que bloqueia leva o véu, que escurece e desfoca a
+ * página: ela recua para trás do diálogo.
+ *
+ * Movimento: o diálogo nasce do ponto que o abriu (estilo/origem.ts marca o ponto; o attr() tipado o lê, e quem não lê
+ * usa o centro), crescendo e aparecendo; a folha lateral entra pela direita. Com movimento reduzido, a escala é 1 e o
+ * deslize é 0 (tokens.css), e sobra o esmaecer.
+ */
 
 .dialogo,
 .lateral {
-  border: 1px solid var(--vidro-borda);
-  background: var(--vidro-forte);
+  border: 0;
+  background: var(--material-interacao);
   color: var(--texto);
   box-shadow:
+    var(--brilho-topo),
     0 0 0 1px var(--vidro-contorno),
-    var(--sombra-flutuante);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    var(--sombra-dialogo);
+  -webkit-backdrop-filter: var(--material-interacao-filtro);
+  backdrop-filter: var(--material-interacao-filtro);
+  opacity: 0;
+}
+
+/* Só a entrada anima. O conteúdo do diálogo e do chat sai da tela no mesmo instante em que ele fecha (Dialogos.tsx,
+   Chat.tsx); animar a saída mostraria a caixa vazia encolhendo, e segurar o conteúdo mudaria a lógica. A saída pelo
+   mesmo caminho fica com os menus, as dicas e a folha do celular, cujo conteúdo continua montado. */
+.dialogo[open],
+.lateral[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--duracao-media) var(--curva-entrada),
+    transform var(--duracao-media) var(--curva-entrada);
 }
 
 .dialogo::backdrop,
 .lateral::backdrop {
   background: var(--veu);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: var(--veu-filtro);
+  backdrop-filter: var(--veu-filtro);
+  opacity: 0;
+}
+
+.dialogo[open]::backdrop,
+.lateral[open]::backdrop {
+  opacity: 1;
+  transition: opacity var(--duracao-media) var(--curva-entrada);
+}
+
+@starting-style {
+  .dialogo[open] {
+    opacity: 0;
+    transform: scale(var(--escala-entrada));
+  }
+
+  .lateral[open] {
+    opacity: 0;
+    transform: translateX(var(--deslize-lateral));
+  }
+
+  .dialogo[open]::backdrop,
+  .lateral[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .dialogo {
-  width: min(560px, 100% - 32px);
+  width: min(35rem, 100% - 2rem);
   padding: var(--respiro);
   border-radius: var(--raio-cartao);
+  transform: scale(var(--escala-entrada));
+  transform-origin: 50% 50%;
+  transform-origin: attr(data-origem-x type(<percentage>), 50%) attr(data-origem-y type(<percentage>), 50%);
 }
 
 .dialogo[open] {
   display: flex;
   flex-direction: column;
   gap: var(--espaco);
+}
+
+/* O título do diálogo: um pouco maior que o h2 dos blocos, porque é a única coisa em foco. */
+.dialogo > h2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  letter-spacing: var(--tracking-secao);
 }
 
 .dialogo__corpo {
@@ -1018,10 +1159,11 @@ h3 {
 /* A falha de um envio, no diálogo ou no bloco: o mesmo quadro dos formulários da conta (.formulario__falha), para o
    erro ter uma cara só no app (ADR 0021, etapa 6). O erro de um campo fica no campo (.campo__erro). */
 .dialogo__falha {
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--negativo);
   border-radius: var(--raio-controle);
-  color: var(--negativo);
+  background: var(--selo-negativo-fundo);
+  color: var(--selo-negativo-tinta);
 }
 
 .campo input[aria-invalid='true'],
@@ -1081,32 +1223,38 @@ h3 {
   font-weight: var(--peso-medio);
 }
 
+/* O campo: sólido (nunca vidro), com a borda de 3:1. O foco é o anel do teclado (base.css), um só. */
 .campo input {
-  width: 200px;
-  min-height: 40px;
-  padding: 0 12px;
+  width: 12.5rem;
+  min-height: var(--altura-controle);
+  padding: 0 0.75rem;
   border: 1px solid var(--borda-campo);
   border-radius: var(--raio-controle);
-  background: var(--superficie);
+  background: var(--cartao);
+  transition:
+    border-color var(--duracao-curta) var(--curva-padrao),
+    box-shadow var(--duracao-curta) var(--curva-padrao);
 }
 
 .campo__ajuda {
   color: var(--texto-suave);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
 }
 
-/* Explicação lateral: folha de 440px presa à direita. */
+/* Explicação lateral: folha de 440px presa à direita, que entra pela direita. */
 
 .lateral {
-  width: min(440px, 100%);
+  width: min(27.5rem, 100%);
   max-width: none;
   height: 100%;
   max-height: none;
   margin: 0 0 0 auto;
   padding: var(--respiro);
-  border-width: 0 0 0 1px;
+  border-radius: var(--raio-cartao) 0 0 var(--raio-cartao);
   overflow-y: auto;
+  transform: translateX(var(--deslize-lateral));
 }
 
 .lateral[open] {
@@ -1241,8 +1389,8 @@ h3 {
 }
 
 .aviso-neutro {
-  padding: 12px 16px;
-  border-radius: var(--raio-cartao);
+  padding: 0.875rem 1.125rem;
+  border-radius: var(--raio-menu);
   background: var(--selo-neutro-fundo);
   color: var(--selo-neutro-tinta);
 }
@@ -1848,7 +1996,7 @@ h3 {
 
   .lateral {
     width: 100%;
-    border-width: 0;
+    border-radius: 0;
   }
 
   .dialogo__acoes > * {
