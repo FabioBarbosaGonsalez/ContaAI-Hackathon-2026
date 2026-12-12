@@ -1,6 +1,7 @@
 # ADR 0021: o redesenho da interface (vidro perolado e barra lateral)
 
-- Status: aceito e concluído (etapas 0 a 8)
+- Status: aceito e concluído (etapas 0 a 8); atualizado pelo [ADR 0022](0022-apple-design-l1.md), que deixa o vidro
+  só no que flutua e põe o conteúdo em cartões sólidos
 - Data: 2026-11-30
 - Plano: [redesenho da interface](../redesenho-da-interface.md)
 - Substitui: a parte visual do [ADR 0013](0013-telas-painel-e-catalogo.md) (a barra preta do topo) e o estilo
