@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File .\iniciar.ps1   # Windows
 sh iniciar.sh                                            # Linux e macOS
 ```
 
-Na primeira vez, o script cria o `deploy/.env` (fica só na sua máquina, fora do git) com segredos novos, pergunta se você quer usar a IA e sobe os dois motores, a API e a tela. A primeira subida leva de 5 a 10 minutos, porque os motores são compilados. No fim, ele abre **http://localhost:8088** e mostra o token da demonstração, que a tela pede para usar o chat sem conta. É o mesmo deploy de [deploy/LEIA-ME.md](deploy/LEIA-ME.md), em HTTP só na sua máquina, sem nenhuma mudança no código.
+Na primeira vez, o script cria o `deploy/.env` (fica só na sua máquina, fora do git) com segredos novos, pergunta se você quer usar a IA e sobe os dois motores, a API e a tela. A primeira subida leva de 5 a 10 minutos, porque os motores são compilados. No fim, ele mostra o endereço (**http://localhost:8088**), diz se o chat responde com a IA ou pelo roteiro, mostra o comando para parar e abre o endereço no navegador. O chat não pede token nem cadastro. É o mesmo deploy de [deploy/LEIA-ME.md](deploy/LEIA-ME.md), em HTTP só na sua máquina, sem nenhuma mudança no código.
 
 **A IA no chat.** Cada pessoa usa a **própria chave da API do Claude** ([console.anthropic.com](https://console.anthropic.com/)): o script pergunta por ela, e cada pergunta gasta crédito dessa chave. A chave do time nunca vai para o repositório. Sem chave (é só apertar Enter), o chat responde pelo roteiro da demonstração, sem IA e sem custo, e todas as contas continuam saindo dos motores oficiais. Para pôr ou trocar a chave depois: `.\iniciar.ps1 -ConfigurarIA` no Windows, `sh iniciar.sh --configurar-ia` no Linux e no macOS.
 
@@ -90,7 +90,7 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 | Backend (FastAPI) | Orquestra, preço-alvo, comparação de regimes, leitura de NF-e e alertas |
 | Agente (tool use, provedor de IA trocável) | Só chama as ferramentas do backend; não faz conta. Toda resposta passa pelo verificador de números |
 | Proxy (Caddy; E6) | HTTPS, a tela estática e a API em `/api`, com os cabeçalhos de segurança e sem log de acesso. Os motores ficam numa rede sem internet ([ADR 0020](docs/adr/0020-deploy.md)) |
-| Frontend (Vite + React, páginas estáticas; E5) | Telas construídas com a skill design-taste-frontend. Troca do Next.js do plano aprovada pelo usuário: CSP estrita sem servidor Node ([ADR 0011](docs/adr/0011-contrato-da-tela-e-seguranca.md)). Fundação: cliente tipado do contrato, espaço de avaliação, tokens do estilo, shell, CSP com Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)). Estilo vidro perolado com barra lateral ([ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md)) |
+| Frontend (Vite + React, páginas estáticas; E5) | Páginas estáticas no lugar do Next.js previsto no plano, para ter uma CSP estrita sem servidor Node ([ADR 0011](docs/adr/0011-contrato-da-tela-e-seguranca.md), decisão 1). Fundação: cliente tipado do contrato, espaço de avaliação, tokens do estilo, shell, CSP com Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)). Estilo vidro perolado com barra lateral ([ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md)) |
 
 ## Princípios
 
@@ -123,7 +123,7 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 - [ADR 0009](docs/adr/0009-camada-http-e-erros.md): camada HTTP em routers, erros no formato da RFC 9457 e ordem dos middlewares
 - [ADR 0010](docs/adr/0010-espacos-de-avaliacao.md): espaço de avaliação por visitante (um SQLite por espaço, cópia do banco-modelo, validade e teto)
 - [ADR 0011](docs/adr/0011-contrato-da-tela-e-seguranca.md): contrato para a tela da E5 (cenário, clientes B2B, lote, preço e classificação pela tela), proteções do navegador (XSS, CSRF, DNS rebinding) e testes de segurança
-- [ADR 0012](docs/adr/0012-fundacao-do-frontend.md): fundação do frontend (Vite + React, cliente tipado, espaço e token na tela, tokens do estilo, shell, CSP com Trusted Types e testes de ataque no navegador)
+- [ADR 0012](docs/adr/0012-fundacao-do-frontend.md): fundação do frontend (Vite + React, cliente tipado, o espaço de avaliação e o token da demonstração na memória da aba (o token só vai às rotas que mudam a demonstração compartilhada; o chat deixou de pedi-lo em 2026-11-30, ADR 0019), tokens do estilo, shell, CSP com Trusted Types e testes de ataque no navegador)
 - [ADR 0013](docs/adr/0013-telas-painel-e-catalogo.md): telas do Painel e do Catálogo e explicação lateral (PR 3a), com correção da classificação e troca de preço pela tela
 - [ADR 0014](docs/adr/0014-telas-notas-e-regime.md): telas de Notas (envio do XML, recibo e notas importadas) e de Regime (régua do crédito, caixa, empate e premissas), PR 3b
 - [ADR 0015](docs/adr/0015-contas.md): contas com segundo fator (TOTP), sessão em cookie, tentativas, CSRF, um banco de estado por organização e o CNPJ como permissão, C1
