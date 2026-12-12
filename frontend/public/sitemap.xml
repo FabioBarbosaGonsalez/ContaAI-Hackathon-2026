@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- As páginas públicas do ContaAI (ROTAS_PUBLICAS em src/shell/rotas.ts); o teste src/shell/sitemap.test.ts confere. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/</loc></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/entrar</loc></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/criar-conta</loc></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/termos</loc></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/privacidade</loc></url>
+</urlset>
