@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cnpj,
   dataDoDocumento,
+  diaPorExtenso,
   inteiro,
   ncm,
   noMeioDaFrase,
@@ -10,6 +11,7 @@ import {
   reais,
   reaisComSinal,
   reaisPorUnidade,
+  saudacao,
   TRACO,
 } from './formatar.ts';
 import {
@@ -205,5 +207,23 @@ describe('estado em palavras do ofício', () => {
     expect(abaixoDoAlvo('11.19', '15')).toBe(true);
     expect(abaixoDoAlvo('15.00', '15')).toBe(false);
     expect(abaixoDoAlvo(null, '15')).toBe(false);
+  });
+});
+
+describe('a saudação e a data do cabeçalho do Painel (#128)', () => {
+  it.each([
+    [4, 'Boa noite'],
+    [5, 'Bom dia'],
+    [11, 'Bom dia'],
+    [12, 'Boa tarde'],
+    [17, 'Boa tarde'],
+    [18, 'Boa noite'],
+    [23, 'Boa noite'],
+  ])('às %ih, %s', (hora, esperado) => {
+    expect(saudacao(new Date(2026, 11, 12, hora, 30))).toBe(esperado);
+  });
+
+  it('a data por extenso, com o dia da semana', () => {
+    expect(diaPorExtenso(new Date(2026, 11, 12, 10))).toBe('sábado, 12 de dezembro');
   });
 });

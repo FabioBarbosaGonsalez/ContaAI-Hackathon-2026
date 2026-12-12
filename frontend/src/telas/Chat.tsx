@@ -515,10 +515,31 @@ interface Rascunho {
   texto: string;
 }
 
-export function PainelDoChat({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
+/** Uma pergunta vinda de fora do chat (a caixa do Painel). `vez` muda a cada envio, mesmo com o mesmo texto. */
+export interface PerguntaDeFora {
+  texto: string;
+  vez: number;
+}
+
+export function PainelDoChat({
+  aberto,
+  aoFechar,
+  pergunta = null,
+}: {
+  aberto: boolean;
+  aoFechar: () => void;
+  /** A pergunta digitada fora do chat (etapa 8, #128): entra no rascunho, sem ser enviada. */
+  pergunta?: PerguntaDeFora | null;
+}) {
   const ref = useDialogo(aberto);
   const chave = useChaveDaConversa();
   const [rascunho, setRascunho] = useState<Rascunho>({ chave, texto: '' });
+  // Uma pergunta nova de fora troca o rascunho (o estado anterior guardado como o React recomenda).
+  const [ultimaVez, setUltimaVez] = useState(pergunta?.vez ?? 0);
+  if (pergunta !== null && pergunta.vez !== ultimaVez) {
+    setUltimaVez(pergunta.vez);
+    setRascunho({ chave, texto: pergunta.texto });
+  }
   const texto = rascunho.chave === chave ? rascunho.texto : '';
   return (
     <dialog ref={ref} className="lateral chat" aria-labelledby="chat-titulo" onClose={aoFechar}>

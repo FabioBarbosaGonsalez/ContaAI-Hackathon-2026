@@ -224,7 +224,7 @@ describe('o novo aceite dos termos de uso', () => {
     });
     fireEvent.click(await principal().findByRole('checkbox', { name: /Li e aceito os termos de uso/u }));
     fireEvent.click(principal().getByRole('button', { name: 'Aceitar e continuar' }));
-    expect(await principal().findByRole('heading', { level: 1, name: 'Painel' })).toBeTruthy();
+    expect(await principal().findByRole('heading', { level: 1, name: /^(Bom dia|Boa tarde|Boa noite)$/ })).toBeTruthy();
     const [envio] = deRota(pedidos, 'POST /conta/termos');
     expect(envio?.corpo).toEqual({ termosAceitos: VERSAO_TERMOS });
     expect(envio?.comCookie).toBe(true);
@@ -250,7 +250,7 @@ describe('o novo aceite dos termos de uso', () => {
   it('a demonstração continua livre: dados fictícios, sem o cookie', async () => {
     const { pedidos } = await montar('/painel', contaCom('dono', TERMOS_ANTIGOS));
     fireEvent.click(await principal().findByRole('link', { name: 'Explorar a demonstração' }));
-    expect(await principal().findByRole('heading', { level: 1, name: 'Painel' })).toBeTruthy();
+    expect(await principal().findByRole('heading', { level: 1, name: /^(Bom dia|Boa tarde|Boa noite)$/ })).toBeTruthy();
     const catalogo = deRota(pedidos, 'GET /catalogo');
     expect(catalogo.length).toBeGreaterThan(0);
     expect(catalogo.every((p) => !p.comCookie)).toBe(true);
@@ -263,7 +263,7 @@ describe('o novo aceite dos termos de uso', () => {
 
   it('com os termos atuais, nada muda', async () => {
     await montar('/painel', contaCom('dono'));
-    expect(await principal().findByRole('heading', { level: 1, name: 'Painel' })).toBeTruthy();
+    expect(await principal().findByRole('heading', { level: 1, name: /^(Bom dia|Boa tarde|Boa noite)$/ })).toBeTruthy();
     expect(principal().queryByText(TITULO_NOVOS_TERMOS)).toBeNull();
   });
 });

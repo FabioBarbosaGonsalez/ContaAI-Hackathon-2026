@@ -122,3 +122,19 @@ export function cnpj(valor: string): string {
 export function ncm(valor: string | null | undefined): string {
   return valor && /^\d{8}$/u.test(valor) ? valor.replace(/^(\d{4})(\d{2})(\d{2})$/u, '$1.$2.$3') : (valor ?? TRACO);
 }
+
+/** A saudação pela hora do relógio da pessoa (etapa 8, #128): bom dia até 11h59, boa tarde até 17h59, boa noite. */
+export function saudacao(agora: Date): string {
+  const hora = agora.getHours();
+  if (hora >= 5 && hora < 12) {
+    return 'Bom dia';
+  }
+  return hora >= 12 && hora < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+const DIA_POR_EXTENSO = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "sábado, 12 de dezembro": a data de hoje no cabeçalho do Painel. */
+export function diaPorExtenso(agora: Date): string {
+  return DIA_POR_EXTENSO.format(agora);
+}
