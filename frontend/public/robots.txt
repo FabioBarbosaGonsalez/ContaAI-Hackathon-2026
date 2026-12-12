@@ -1,0 +1,18 @@
+# ContaAI: os buscadores leem as páginas públicas (início, entrar, criar conta, termos e privacidade).
+# A API e as telas do app (dados da empresa, da demonstração ou da conta) ficam de fora.
+# A lista segue frontend/src/shell/rotas.ts; o teste src/shell/robots.test.ts confere.
+
+User-agent: *
+Disallow: /api/
+Disallow: /painel
+Disallow: /catalogo
+Disallow: /regime
+Disallow: /notas
+Disallow: /contador
+Disallow: /clientes
+Disallow: /conta
+Disallow: /empresa
+Disallow: /organizacao
+Disallow: /convite
+
+Sitemap: https://contaai-demo.westus2.cloudapp.azure.com/sitemap.xml
