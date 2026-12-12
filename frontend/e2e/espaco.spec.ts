@@ -1,5 +1,5 @@
 // A recorrência num espaço de avaliação (ADR 0010): a nota de compra sobe, a margem da cerveja cai, o alerta sugere
-// o preço, e aplicar o preço tira o alerta. Os números são os da demonstração (ADR 0008: 24,12% → 11,19%, R$ 3,97).
+// o preço, e o preço que a pessoa digita (etapa 8, #129) tira o alerta. Os números são os da demonstração (ADR 0008: 24,12% → 11,19%, R$ 3,97).
 
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -23,9 +23,9 @@ test('a nota de compra no espaço gera o alerta de margem, e aplicar o preço o 
 
   await page.getByRole('navigation').getByRole('link', { name: 'Início', exact: true }).click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeHidden();
-  const aplicar = page.getByRole('button', { name: 'Aplicar R$ 3,97' });
-  await expect(aplicar).toBeVisible();
-  await aplicar.click();
+  await expect(page.getByText('Para voltar à sua meta:')).toBeVisible();
+  await page.getByLabel('Seu novo preço').fill('3,97');
+  await page.getByRole('button', { name: 'Mudar o preço' }).click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeVisible({ timeout: 30_000 });
   // Melhoria 4: o efeito do preço aplicado, com a margem de agora.
   await expect(page.getByText(/^Preço aplicado:/)).toBeVisible();
@@ -44,6 +44,6 @@ test('"Testar com esta nota" cria o espaço e importa num clique (melhorias 2 e 
   await page.getByRole('button', { name: 'Testar com esta nota' }).first().click();
   await expect(page.getByRole('banner').getByText(/Seu espaço · vence em/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Recibo da nota 1002')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('button', { name: 'Aplicar R$ 3,97' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mudar o preço' })).toBeVisible();
   semErros();
 });

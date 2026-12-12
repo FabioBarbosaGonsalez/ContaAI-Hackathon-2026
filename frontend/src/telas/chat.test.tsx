@@ -463,11 +463,15 @@ describe('os cartões das ações (etapa 7)', () => {
     expect(deRota(pedidos, 'POST /catalogo/chocolate-barra/preco')).toHaveLength(0);
     const antes = deRota(pedidos, 'GET /catalogo').length;
 
-    fireEvent.click(cartao.getByRole('button', { name: 'Aplicar R$ 5,67' }));
-    expect(await cartao.findByText('Preço aplicado: R$ 5,67 por UN.')).toBeDefined();
+    // Etapa 8, #129: o cartão mostra o preço da meta; o campo começa vazio e grava o que a pessoa digitou.
+    expect(cartao.getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
+    expect(cartao.queryByRole('button', { name: /^Aplicar/u })).toBeNull();
+    fireEvent.change(cartao.getByLabelText('Seu novo preço'), { target: { value: '5,79' } });
+    fireEvent.click(cartao.getByRole('button', { name: 'Mudar o preço' }));
+    expect(await cartao.findByText('Preço mudado: R$ 5,79 por UN.')).toBeDefined();
     expect(deRota(pedidos, 'POST /catalogo/chocolate-barra/preco')[0]?.corpo).toEqual({
       cnpj: CNPJ_DEMO,
-      valorUnitario: ACAO_DEMO.valorUnitarioSugerido,
+      valorUnitario: '5.79',
     });
     await waitFor(() => {
       expect(deRota(pedidos, 'GET /catalogo').length).toBeGreaterThan(antes);
@@ -478,7 +482,7 @@ describe('os cartões das ações (etapa 7)', () => {
     const { pedidos } = await montar('/catalogo', null);
     await abrirChat();
     await perguntar('Quero 20% de margem no chocolate');
-    const botao = await painel().findByRole('button', { name: 'Aplicar R$ 5,67' });
+    const botao = await painel().findByRole('button', { name: 'Mudar o preço' });
     expect((botao as HTMLButtonElement).disabled).toBe(false);
     expect(painel().getAllByText(MOTIVO_DA_DEMONSTRACAO).length).toBeGreaterThan(0);
     fireEvent.click(botao);
@@ -556,9 +560,11 @@ describe('os cartões das ações (etapa 7)', () => {
     expect(p.queryByRole('button', { name: /^Aplicar/u })).toBeNull();
     fireEvent.click(p.getByRole('button', { name: 'Sugerir ao dono' }));
     const dialogo = within(await screen.findByRole('dialog', { name: 'Sugerir o preço de venda' }));
-    expect(dialogo.getByLabelText<HTMLInputElement>('Preço sugerido por unidade').value).toBe(
-      ACAO_CONTA.valorUnitarioSugerido.replace('.', ','),
-    );
+    // Etapa 8, #129: o preço da meta vira a dica; o campo começa vazio, e quem digita é a pessoa.
+    const campo = dialogo.getByLabelText<HTMLInputElement>('Preço sugerido por unidade');
+    expect(campo.value).toBe('');
+    expect(dialogo.getByText(/^Para voltar à meta: R\$ 6,05\./u)).toBeDefined();
+    fireEvent.change(campo, { target: { value: ACAO_CONTA.valorUnitarioSugerido.replace('.', ',') } });
     expect(dialogo.getByLabelText<HTMLTextAreaElement>('Motivo').value).toBe(motivoDoPreco(ACAO_CONTA));
     fireEvent.click(dialogo.getByRole('button', { name: 'Enviar a sugestão' }));
     expect(await p.findByText(/Sugestão enviada para Chocolate ao leite 90 g/u)).toBeDefined();
@@ -586,8 +592,9 @@ describe('os cartões das ações (etapa 7)', () => {
     });
     await abrirChat();
     await perguntar('Quero 25% de margem no chocolate');
-    fireEvent.click(await painel().findByRole('button', { name: 'Aplicar R$ 6,05' }));
-    await painel().findByText('Preço aplicado: R$ 6,05 por UN.');
+    fireEvent.change(await painel().findByLabelText('Seu novo preço'), { target: { value: '6,05' } });
+    fireEvent.click(painel().getByRole('button', { name: 'Mudar o preço' }));
+    await painel().findByText('Preço mudado: R$ 6,05 por UN.');
     const [pedido] = deRota(pedidos, `POST /catalogo/${ACAO_CONTA.itemId}/preco`);
     expect(pedido?.comCookie).toBe(true);
     expect(pedido?.corpo).toEqual({ cnpj: CNPJ_CONTA, valorUnitario: ACAO_CONTA.valorUnitarioSugerido });

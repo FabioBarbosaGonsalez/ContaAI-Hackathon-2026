@@ -30,6 +30,7 @@ import {
 } from './comum.tsx';
 import { lerPreco } from './Dialogos.tsx';
 import { PRIMEIROS_PASSOS } from './Painel.tsx';
+import { ERRO_DO_NOVO_PRECO } from './precoAplicado.tsx';
 
 beforeAll(() => {
   // O jsdom não implementa showModal/close do <dialog>; o comportamento real é conferido no Chrome.
@@ -98,8 +99,12 @@ describe('Painel', () => {
     const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
     await within(bloco).findByText(/A margem de cerveja de malte, lata 350 ml caiu de 24,12% para 11,19%/u);
     expect(within(bloco).getByText('depois da nota 1002, de 16/03/2027.', { exact: false })).toBeDefined();
-    expect(within(bloco).getByText('R$ 3,97')).toBeDefined();
-    expect(within(bloco).getByRole('button', { name: 'Aplicar R$ 3,97' })).toBeDefined();
+    expect(within(bloco).getByText('Para voltar à sua meta:', { exact: false })).toBeDefined();
+    expect(within(bloco).getAllByText('R$ 3,97').length).toBeGreaterThan(0);
+    // Etapa 8, #129: o ContaAI só sugere; o campo começa vazio e nenhum botão grava o sugerido pronto.
+    expect(within(bloco).getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
+    expect(within(bloco).getByRole('button', { name: 'Mudar o preço' })).toBeDefined();
+    expect(within(bloco).queryByRole('button', { name: /^Aplicar/u })).toBeNull();
     // A frase de simulação vem da API, no subtítulo do título.
     expect(screen.getByText(/Simulação de 2027 com alíquotas efetivas do Simples assumidas/u)).toBeDefined();
   });
@@ -113,7 +118,7 @@ describe('Painel', () => {
     expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
   });
 
-  it('sem espaço nem token, o Aplicar fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
+  it('sem espaço nem token, o Mudar o preço fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
     const aplicados: string[] = [];
     await montar(
       '/painel',
@@ -124,7 +129,7 @@ describe('Painel', () => {
         return undefined;
       }),
     );
-    const botao = await screen.findByRole<HTMLButtonElement>('button', { name: 'Aplicar R$ 3,97' });
+    const botao = await screen.findByRole<HTMLButtonElement>('button', { name: 'Mudar o preço' });
     expect(botao.disabled).toBe(false);
     expect(botao.getAttribute('aria-describedby')).not.toBeNull();
     // Antes do clique, o motivo discreto; nenhum aviso em destaque.
@@ -140,11 +145,11 @@ describe('Painel', () => {
 
   it('no modo mock, a tela diz que é só leitura', async () => {
     await montar('/painel', api(SAUDE_MOCK));
-    await screen.findByRole('button', { name: 'Aplicar R$ 3,97' });
+    await screen.findByRole('button', { name: 'Mudar o preço' });
     expect(screen.getByText(/só leitura: nada é gravado/u)).toBeDefined();
   });
 
-  it('aplicar o alerta grava pelo id e recarrega os alertas', async () => {
+  it('mudar o preço grava o preço digitado pelo id do alerta e recarrega os alertas (#129)', async () => {
     const aplicados: string[] = [];
     let aberto = true;
     const sessao = await montar(
@@ -163,14 +168,25 @@ describe('Painel', () => {
       }),
       true,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar R$ 3,97' }));
+    const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
+    const botao = await within(bloco).findByRole('button', { name: 'Mudar o preço' });
+    // Vazio, zero e mais de 2 casas são recusados no campo, sem ir à API.
+    for (const valor of ['', '0', '3,999', '-3']) {
+      fireEvent.change(within(bloco).getByLabelText('Seu novo preço'), { target: { value: valor } });
+      fireEvent.click(botao);
+      expect(await within(bloco).findByText(ERRO_DO_NOVO_PRECO)).toBeDefined();
+    }
+    expect(aplicados).toEqual([]);
+    fireEvent.change(within(bloco).getByLabelText('Seu novo preço'), { target: { value: '3,89' } });
+    fireEvent.click(botao);
     await screen.findByText('Nenhum item com a margem abaixo do alvo.');
     expect(aplicados).toEqual([`/alertas/${alertas.alertas[0]?.id ?? ''}/aplicar`]);
     const aplicar = sessao.pedidos.find((p) => p.url.endsWith('/aplicar'));
     expect(aplicar?.headers.get('X-ContaAI-Token')).toBe('token-de-teste');
+    expect(aplicar && (await corpoDe(aplicar))).toEqual({ valorUnitario: '3.89' });
   });
 
-  it('na demonstração, o primeiro Aplicar cria o espaço sozinho e segue com a gravação (melhoria 3)', async () => {
+  it('na demonstração, o primeiro Mudar o preço cria o espaço sozinho e segue com a gravação (melhoria 3)', async () => {
     const ordem: string[] = [];
     let aberto = true;
     const sessao = await montar(
@@ -201,7 +217,8 @@ describe('Painel', () => {
         return undefined;
       }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar R$ 3,97' }));
+    fireEvent.change(await screen.findByLabelText('Seu novo preço'), { target: { value: '3,97' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar o preço' }));
     // Melhoria 4: depois de aplicar, o efeito e o "Desfazer" ficam no bloco.
     const efeito = await screen.findByText(/^Preço aplicado:/u);
     expect(efeito.textContent).toContain('(era R$ 3,79)');

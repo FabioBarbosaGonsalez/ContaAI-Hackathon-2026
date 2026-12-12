@@ -65,7 +65,7 @@ def test_contagens_vem_do_recibo_e_os_alertas_do_estado(demo) -> None:
     assert por_numero["1003"].itensSemPar == len(sem_par.itensSemPar) >= 1
 
     alerta = recibo.alertas[0]
-    assert cliente.post(f"/alertas/{alerta.id}/aplicar").status_code == 200
+    assert cliente.post(f"/alertas/{alerta.id}/aplicar", json={"valorUnitario": "4.10"}).status_code == 200
     depois = next(n for n in listar().notas if n.nota.numero == "1002")
     assert depois.alertasGerados == n2.alertasGerados and depois.alertasAbertos == n2.alertasAbertos - 1
 

@@ -277,19 +277,42 @@ def test_nota_mais_antiga_que_o_custo_atual_nao_muda_o_custo(demo) -> None:
     assert [h.notaNumero for h in cerveja.historicoCusto] == ["1002", "1001", "999"]
 
 
-def test_aplicar_o_preco_atualiza_o_catalogo_e_so_uma_vez(demo) -> None:
+def test_aplicar_grava_o_preco_digitado_e_so_uma_vez(demo) -> None:
+    """Etapa 8, #129: o alerta fica resolvido com o preço que a pessoa digitou, e não com o sugerido."""
     [alerta] = NfeImportarResposta.model_validate(importar(nota(NOTA_2))).alertas
-    r = cliente.post(f"/alertas/{alerta.id}/aplicar")
+    assert alerta.precoSugerido == Decimal("3.97")
+    r = cliente.post(f"/alertas/{alerta.id}/aplicar", json={"valorUnitario": "3.89"})
     assert r.status_code == 200, r.text
     aplicado = AplicarAlertaResposta.model_validate(r.json())
-    assert (aplicado.precoAnterior, aplicado.precoNovo) == (Decimal("3.79"), alerta.precoSugerido)
+    assert (aplicado.precoAnterior, aplicado.precoNovo) == (Decimal("3.79"), Decimal("3.89"))
     assert aplicado.alerta.aplicadoEm is not None
     cat = CatalogoResposta.model_validate(cliente.get(f"/catalogo?cnpj={SERRA_AZUL}").json())
-    assert next(i for i in cat.itens if i.id == "cerveja-lata").precoVenda == alerta.precoSugerido
-    assert cliente.post(f"/alertas/{alerta.id}/aplicar").status_code == 409
+    assert next(i for i in cat.itens if i.id == "cerveja-lata").precoVenda == Decimal("3.89")
+    assert cliente.post(f"/alertas/{alerta.id}/aplicar", json={"valorUnitario": "3.97"}).status_code == 409
     abertos = AlertasResposta.model_validate(cliente.get(f"/alertas?cnpj={SERRA_AZUL}&abertos=true").json())
     assert abertos.alertas == []
-    assert cliente.post("/alertas/alerta-0000000000000000/aplicar").status_code == 404
+    corpo = {"valorUnitario": "3.97"}
+    assert cliente.post("/alertas/alerta-0000000000000000/aplicar", json=corpo).status_code == 404
+
+
+def test_aplicar_sem_preco_valido_e_recusado(demo) -> None:
+    """Sem preço, zero, negativo, mais de 2 casas ou texto: 422, e nada muda. O preço de hoje: 409."""
+    [alerta] = NfeImportarResposta.model_validate(importar(nota(NOTA_2))).alertas
+    url = f"/alertas/{alerta.id}/aplicar"
+    for corpo in (
+        None,
+        {},
+        {"valorUnitario": "0"},
+        {"valorUnitario": "-3.97"},
+        {"valorUnitario": "3.975"},
+        {"valorUnitario": ""},
+        {"valorUnitario": "abc"},
+    ):
+        assert cliente.post(url, json=corpo).status_code == 422, corpo
+    r = cliente.post(url, json={"valorUnitario": "3.79"})
+    assert (r.status_code, r.json()["detail"]) == (409, "Este já é o preço de venda atual do item.")
+    abertos = AlertasResposta.model_validate(cliente.get(f"/alertas?cnpj={SERRA_AZUL}&abertos=true").json())
+    assert [a.id for a in abertos.alertas] == [alerta.id]
 
 
 def test_painel_do_contador_poe_a_empresa_com_mais_alertas_primeiro(demo) -> None:
@@ -324,7 +347,7 @@ def com_token(demo):
 def test_rotas_que_mudam_o_estado_exigem_o_token(com_token) -> None:
     assert importar(nota(NOTA_2), status=401)["detail"] == "Token da demo ausente ou inválido."
     assert cliente.post("/demo/restaurar").status_code == 401
-    assert cliente.post("/alertas/alerta-0000000000000000/aplicar").status_code == 401
+    assert cliente.post("/alertas/alerta-0000000000000000/aplicar", json={"valorUnitario": "3.97"}).status_code == 401
     # Leituras não pedem token.
     assert cliente.get(f"/catalogo?cnpj={SERRA_AZUL}").status_code == 200
     corpo = importar(nota(NOTA_2), **{"X-ContaAI-Token": "segredo-de-teste"})

@@ -510,7 +510,7 @@ def test_arquivar_item_guarda_o_historico_e_tira_das_listas(real) -> None:
     assert c.get(f"/alertas?cnpj={NUMERICO}").json()["alertas"] == []
     assert c.get("/contador/painel").json()["empresas"][0]["alertasAbertos"] == 0
     assert all(n["alertasAbertos"] == 0 for n in c.get(f"/notas?cnpj={NUMERICO}").json()["notas"])
-    assert c.post(f"/alertas/{alerta['id']}/aplicar").status_code == 409
+    assert c.post(f"/alertas/{alerta['id']}/aplicar", json={"valorUnitario": "4.10"}).status_code == 409
     assert c.post(f"/catalogo/{item['id']}/preco", json={"cnpj": NUMERICO, "valorUnitario": "5"}).status_code == 404
     assert c.post(f"/catalogo/{item['id']}/arquivar", json={"cnpj": NUMERICO}).status_code == 404
     # O histórico fica no banco: os custos das duas notas e o alerta do item arquivado.

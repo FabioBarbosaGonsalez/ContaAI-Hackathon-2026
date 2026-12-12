@@ -55,7 +55,10 @@ FIXAS = {
 # O pedido válido de cada rota: o 501 vem depois da validação do FastAPI, então um corpo inválido daria 422
 # e o teste não provaria nada. Rota nova sem pedido aqui faz o teste falhar.
 SO_NO_MODO_REAL: dict[tuple[str, str], dict[str, Any]] = {
-    ("POST", "/alertas/{alerta_id}/aplicar"): {"url": "/alertas/alerta-0123456789abcdef/aplicar"},
+    ("POST", "/alertas/{alerta_id}/aplicar"): {
+        "url": "/alertas/alerta-0123456789abcdef/aplicar",
+        "json": {"valorUnitario": "3.97"},
+    },
     ("POST", "/catalogo/{item_id}/preco"): {
         "url": "/catalogo/arroz-5kg/preco",
         "json": {"cnpj": NUMERICO, "valorUnitario": "27.90"},

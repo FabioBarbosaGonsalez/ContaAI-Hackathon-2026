@@ -160,7 +160,7 @@ def test_o_membro_muda_os_dados_da_empresa(real) -> None:
     assert importar(bia, compra_anterior_mais_barata()).status_code == 200
     assert importar(bia, nota_da_empresa()).status_code == 200
     alerta = bia.get(f"/alertas?cnpj={NUMERICO}").json()["alertas"][0]
-    _ok(bia.post(f"/alertas/{alerta['id']}/aplicar"))
+    _ok(bia.post(f"/alertas/{alerta['id']}/aplicar", json={"valorUnitario": "5.40"}))
     _ok(bia.post(f"/catalogo/{item['id']}/preco", json={"cnpj": NUMERICO, "valorUnitario": "5.10"}))
     _ok(bia.patch(f"/catalogo/{item['id']}", json={"cnpj": NUMERICO, "descricao": "Chocolate 90 g (membro)"}))
     arroz = criar_item(bia, ncm="10063021", cClassTrib="200003", descricao="Arroz 5 kg", codigoFornecedor="ARZ")
@@ -231,7 +231,9 @@ def _pedidos_de_edicao(item_id: str) -> dict[str, Callable[[TestClient], Respons
         "POST /catalogo/{item_id}/classificacao": lambda c: c.post(
             f"/catalogo/{item_id}/classificacao", json=cnpj | {"cClassTrib": "000001"}
         ),
-        "POST /alertas/{alerta_id}/aplicar": lambda c: c.post(f"/alertas/{ALERTA_QUALQUER}/aplicar"),
+        "POST /alertas/{alerta_id}/aplicar": lambda c: c.post(
+            f"/alertas/{ALERTA_QUALQUER}/aplicar", json={"valorUnitario": "9"}
+        ),
         "POST /nfe/importar": lambda c: importar(c, nota_da_empresa()),
         "POST /clientes": lambda c: c.post("/clientes", json=corpo_cliente([item_id])),
         "PATCH /clientes/{cnpj_cliente}": lambda c: c.patch(f"/clientes/{CLIENTE}", json=cnpj | {"razaoSocial": "X"}),
@@ -258,7 +260,9 @@ def test_papel_fora_da_lista_nao_muda_nada(real, monkeypatch: pytest.MonkeyPatch
     assert ana.get(f"/notas?cnpj={NUMERICO}").json()["notas"] == []
     # A demonstração e os espaços não têm papel: o token e o espaço continuam sendo a proteção deles.
     espaco = TestClient(app).post("/espacos").json()["id"]
-    r = TestClient(app).post(f"/alertas/{ALERTA_QUALQUER}/aplicar", headers={"X-ContaAI-Espaco": espaco})
+    r = TestClient(app).post(
+        f"/alertas/{ALERTA_QUALQUER}/aplicar", json={"valorUnitario": "9"}, headers={"X-ContaAI-Espaco": espaco}
+    )
     assert r.status_code == 404
 
 

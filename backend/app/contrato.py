@@ -606,8 +606,17 @@ class AlertasResposta(_Modelo):
     alertas: list[Alerta]
 
 
+class AplicarAlertaRequisicao(_Modelo):
+    """O preço que a pessoa digitou para resolver o alerta (etapa 8, #129). O ContaAI só sugere o preço que volta à
+    meta (precoSugerido); quem escolhe e digita o novo preço é a pessoa (P3)."""
+
+    valorUnitario: Decimal = Field(
+        gt=0, le=TETO_ENTRADA, decimal_places=2, description="O novo preço de venda por unidade, digitado na tela."
+    )
+
+
 class AplicarAlertaResposta(_Modelo):
-    """O preço sugerido virou o preço de venda do item (lançamento de preço com origem no alerta)."""
+    """O preço digitado pela pessoa virou o preço de venda do item (lançamento de preço com origem no alerta)."""
 
     alerta: Alerta
     precoAnterior: Decimal

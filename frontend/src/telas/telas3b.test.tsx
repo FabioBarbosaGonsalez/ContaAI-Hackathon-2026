@@ -274,7 +274,8 @@ describe('Notas', () => {
     await escolherArquivo(arquivoXml());
     fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
     const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1002' });
-    fireEvent.click(await within(recibo).findByRole('button', { name: 'Aplicar R$ 3,97' }));
+    fireEvent.change(await within(recibo).findByLabelText('Seu novo preço'), { target: { value: '3,97' } });
+    fireEvent.click(within(recibo).getByRole('button', { name: 'Mudar o preço' }));
     const efeito = await within(recibo).findByText(/^Preço aplicado:/u);
     expect(efeito.textContent).toContain('R$ 3,97');
     expect(efeito.textContent).toContain('(era R$ 3,79)');

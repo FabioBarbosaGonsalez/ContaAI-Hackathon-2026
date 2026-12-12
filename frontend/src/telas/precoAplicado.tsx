@@ -1,9 +1,16 @@
 // O efeito do preço aplicado a partir de um alerta (teste da demo, B5 e melhoria 4): a margem de antes, a de agora e o
 // alvo, no recibo da nota e no Painel. Nenhum número é refeito: a margem de agora é a do cálculo do catálogo.
+//
+// E o campo do novo preço (etapa 8, #129): o ContaAI só diz o preço que volta à meta; quem digita o novo preço é a
+// pessoa. O campo começa vazio, e nenhum botão grava o preço sugerido pronto.
 
-import { useCalculo } from '../dados/empresa.ts';
-import { porcentagem } from '../dados/formatar.ts';
+import { useId, useState, type SubmitEvent } from 'react';
+import { useCalculo, useGravacao } from '../dados/empresa.ts';
+import { porcentagem, reais } from '../dados/formatar.ts';
 import type { Alerta, Catalogo } from '../dados/pedidos.ts';
+import { BotaoGravar } from './comum.tsx';
+import { lerPreco } from './Dialogos.tsx';
+import { Campo } from './formulario.tsx';
 
 /**
  * O efeito do preço aplicado na margem (teste da demo, B5 e melhoria 4): a margem de antes, a de agora e o alvo. A
@@ -39,3 +46,81 @@ export function EfeitoDoPreco({ alerta, catalogo }: { alerta: Alerta; catalogo: 
   return <strong className={abaixo ? 'negativo' : 'positivo'}>{frase}</strong>;
 }
 
+export const ERRO_DO_NOVO_PRECO = 'Digite o novo preço em reais, maior que zero, com até 2 casas (ex.: 3,99).';
+
+interface PropsNovoPreco {
+  /** O preço que volta à meta, calculado pelo backend (precoSugerido do alerta, valorUnitarioSugerido do chat). */
+  sugerido: string;
+  /** Grava o preço digitado (já conferido, no formato "3.99"). A falha da API fica com quem chama. */
+  aoGravar: (valor: string) => Promise<void>;
+  /** O botão em tinta (o Painel) ou a pílula cinza (as Notas e o chat). */
+  principal?: boolean;
+  /** Sem a frase da meta, quando a tela já mostra o preço da meta ao lado (o cartão do chat). */
+  semMeta?: boolean;
+}
+
+/**
+ * "Para voltar à sua meta: R$ 3,97", o campo "Seu novo preço" vazio e "Mudar o preço" (etapa 8, #129). Preço vazio,
+ * zero, negativo ou com mais de 2 casas é recusado no campo, antes de ir à API.
+ */
+export function NovoPreco({ sugerido, aoGravar, principal = false, semMeta = false }: PropsNovoPreco) {
+  const gravacao = useGravacao();
+  const idMotivo = useId();
+  const [texto, setTexto] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [gravando, setGravando] = useState(false);
+
+  const gravar = async () => {
+    const valor = lerPreco(texto);
+    if (valor === null) {
+      setErro(ERRO_DO_NOVO_PRECO);
+      return;
+    }
+    setErro(null);
+    setGravando(true);
+    try {
+      await aoGravar(valor);
+    } finally {
+      setGravando(false);
+    }
+  };
+
+  // Enter no campo grava, como o botão (só onde a tela pode gravar; fora disso, o botão diz por quê).
+  const aoEnviar = (evento: SubmitEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    if (gravacao.pode && !gravando) {
+      void gravar();
+    }
+  };
+
+  return (
+    <form className="novo-preco" onSubmit={aoEnviar} noValidate>
+      {!semMeta && (
+        <p className="novo-preco__meta">
+          Para voltar à sua meta: <span className="num dinheiro">{reais(sugerido)}</span>
+        </p>
+      )}
+      <Campo
+        rotulo="Seu novo preço"
+        ajuda="Em reais, com até 2 casas. O ContaAI não muda o preço sozinho."
+        erro={erro}
+        className="num"
+        inputMode="decimal"
+        autoComplete="off"
+        value={texto}
+        onChange={(evento) => {
+          setTexto(evento.target.value);
+        }}
+      />
+      <BotaoGravar
+        gravacao={gravacao}
+        ocupado={gravando}
+        principal={principal}
+        idMotivo={idMotivo}
+        onClick={() => void gravar()}
+      >
+        {gravando ? 'Mudando…' : 'Mudar o preço'}
+      </BotaoGravar>
+    </form>
+  );
+}

@@ -229,7 +229,7 @@ def test_cors_so_libera_o_frontend_configurado() -> None:
 def test_modo_mock_nao_muda_o_estado(configurar) -> None:
     """Aplicar preço e restaurar a demo só existem no modo real: o mock nunca finge uma gravação."""
     configurar(modo="mock")
-    assert cliente.post("/alertas/alerta-0123456789abcdef/aplicar").status_code == 501
+    assert cliente.post("/alertas/alerta-0123456789abcdef/aplicar", json={"valorUnitario": "4.10"}).status_code == 501
     assert cliente.post("/demo/restaurar").status_code == 501
 
 

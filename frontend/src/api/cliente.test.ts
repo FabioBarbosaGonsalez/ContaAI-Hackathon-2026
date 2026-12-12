@@ -76,7 +76,11 @@ describe('criarCliente', () => {
   it('aceita os ids no padrão do contrato', async () => {
     const { cliente, pedidos } = clienteCom(() => json({}));
     await chamar(cliente.GET('/explicar/{item_id}', { params: { path: { item_id: 'arroz-5kg' } } }));
-    await chamar(cliente.POST('/alertas/{alerta_id}/aplicar', { params: { path: { alerta_id: 'alerta-0123456789abcdef' } } }));
+    await chamar(cliente.POST('/alertas/{alerta_id}/aplicar', {
+        params: { path: { alerta_id: 'alerta-0123456789abcdef' } },
+        body: { valorUnitario: '3.97' },
+      }),
+    );
     expect(pedidos.map((p) => new URL(p.url).pathname)).toEqual([
       '/explicar/arroz-5kg',
       '/alertas/alerta-0123456789abcdef/aplicar',

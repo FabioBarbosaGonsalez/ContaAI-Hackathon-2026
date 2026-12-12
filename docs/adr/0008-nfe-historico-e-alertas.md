@@ -121,7 +121,7 @@ Na conversa de mapeamento eu tinha citado 2.4.1: corrigido para 2.6.0, por causa
 |---|---|---|---|
 | `POST /nfe/importar` | Lê, casa, grava e gera os alertas | sim (modo real) | sim |
 | `GET /alertas?cnpj=&abertos=` | Alertas, do mais recente para o mais antigo | não | não |
-| `POST /alertas/{id}/aplicar` | Lança o preço sugerido como preço de venda; 409 se já aplicado ou sem preço | sim | sim |
+| `POST /alertas/{id}/aplicar` | Lança o preço sugerido como preço de venda; 409 se já aplicado ou sem preço. **Desde a etapa 8 (#129):** lança o preço que a pessoa digitou (`valorUnitario` no corpo); o sugerido só aparece como "Para voltar à sua meta", e o preço igual ao atual dá 409 | sim | sim |
 | `GET /catalogo?cnpj=` | Itens com o preço e o custo atuais e o histórico (até 10). Não chama os motores: a margem sai do `POST /carrinho/calcular` com estes valores | não | não |
 | `GET /contador/painel` | Empresas com os alertas abertos, a mais urgente primeiro (D1) | não | não |
 | `GET /notas?cnpj=&limite=` | Notas importadas, da emissão mais recente para a mais antiga (desde a E5, ver a revisão no fim) | não | não |
