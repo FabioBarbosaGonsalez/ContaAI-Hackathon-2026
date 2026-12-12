@@ -41,6 +41,24 @@
       name="twitter:image:alt"
       content="ContaAI, preço e margem na reforma tributária, ao lado do Painel da demonstração com dados fictícios."
     />
+    <!-- Dados estruturados (schema.org): bloco de dados, que o navegador não executa; a CSP (script-src 'self') não se
+         aplica a ele, e a checagem de segurança só aceita este tipo de script sem src. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ContaAI",
+        "description": "Copiloto de preço e margem para a pequena empresa do Simples na reforma tributária: a CBS e o IBS de cada item, o preço que mantém a margem e se vale o Simples híbrido. As contas vêm das calculadoras oficiais da Receita Federal.",
+        "url": "https://contaai-demo.westus2.cloudapp.azure.com/",
+        "image": "https://contaai-demo.westus2.cloudapp.azure.com/previa.jpg",
+        "inLanguage": "pt-BR",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requer JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
+      }
+    </script>
   </head>
   <body>
     <div id="raiz"></div>
