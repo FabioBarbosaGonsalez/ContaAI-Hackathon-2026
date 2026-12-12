@@ -145,6 +145,18 @@ As etapas E0 a E5 e as contas (C1 a C3) estão feitas: os motores oficiais em co
 
 A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Está no ar em https://contaai-demo.westus2.cloudapp.azure.com, numa VM da Microsoft Azure (West US 2).
 
+## Time
+
+O ContaAI foi feito por um time dividido em cinco frentes. A seção descreve o que cada frente entregou; os nomes não entram no repositório ([AGENTS.md](AGENTS.md)).
+
+| Frente | Escopo | O que entregou |
+|---|---|---|
+| **F1 · Motores e infra** | Motores, Docker e deploy | Os dois motores oficiais da Receita em containers, com a versão fixada e conferida pelo SHA ([ADR 0002](docs/adr/0002-motores-em-containers.md)); o deploy com Caddy, redes isoladas e backup, no ar na Azure ([ADR 0020](docs/adr/0020-deploy.md)); o CI com testes, auditoria de dependências, varredura de segredos e CodeQL |
+| **F2 · Backend** | FastAPI, preço-alvo, regimes e NF-e | O núcleo de cálculo e o preço-alvo ([ADR 0004](docs/adr/0004-nucleo-de-calculo.md), [ADR 0005](docs/adr/0005-preco-alvo-e-premissas.md)), a comparação Simples tradicional × híbrido ([ADR 0007](docs/adr/0007-comparacao-de-regimes.md)), a NF-e com os alertas de margem ([ADR 0008](docs/adr/0008-nfe-historico-e-alertas.md)), as contas com segundo fator e a empresa própria ([ADR 0015](docs/adr/0015-contas.md), [ADR 0017](docs/adr/0017-empresa-propria.md)) |
+| **F3 · Agente** | IA com ferramentas | O agente que só chama as ferramentas do backend, com o verificador de números e a busca de NCM ([ADR 0006](docs/adr/0006-agente.md)); o chat com o Claude, o aviso de envio dos dados, as cotas do dia e a troca para o roteiro sem IA ([ADR 0019](docs/adr/0019-contador-seletor-e-chat.md)) |
+| **F4 · Interface** | Telas | A tela em Vite + React com CSP estrita e Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)); Painel, Catálogo, Notas, Regime, contas, empresa e contador; o redesenho em vidro perolado ([ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md)) |
+| **F5 · Pitch e dados** | Demonstração, vídeo e validação | Os dados fictícios da demonstração ([data/demo](data/demo/README.md)), o [roteiro do vídeo](docs/roteiro-do-video.md), o [roteiro do pitch](docs/pitch.md) e a [validação com contadores](docs/validacao.md) |
+
 ## Créditos e licenças
 
 As calculadoras da Reforma Tributária do Consumo são da Receita Federal do Brasil e estão no GitHub sob licença MIT ([regime regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular), [Simples Nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional)). A publicação foi autorizada pela Portaria Cotec nº 342, de 12 de novembro de 2026 ([notícia da Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/novembro/receita-federal-publica-primeiro-codigo-fonte-aberto-no-github-e-amplia-transparencia-da-reforma-tributaria)). O ContaAI não altera os motores: o build baixa o commit oficial da versão fixada, conferido pelo SHA (a tag 1.7.2 do regime regular foi republicada em 2026-11-25; [ADR 0002](docs/adr/0002-motores-em-containers.md)).
