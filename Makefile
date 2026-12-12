@@ -1,6 +1,9 @@
 # Atalhos do ContaAI. No Windows sem make, rode os comandos da direita direto no terminal.
 
-.PHONY: motores parar api real sementes golden llm gravar-golden notas mocks indice openapi test lint tipos cobertura auditoria tela tela-instalar tela-checar tela-contrato
+.PHONY: help motores parar api real sementes golden llm gravar-golden notas mocks indice openapi test lint tipos cobertura auditoria tela tela-instalar tela-checar tela-contrato
+
+help:           ## lista os alvos com uma linha cada (o padrão do make sem alvo)
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
 
 motores:        ## sobe os dois motores oficiais (primeira vez demora: Maven + banco)
 	docker compose up -d --build motor-rr motor-sn

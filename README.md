@@ -56,9 +56,32 @@ Para parar: `docker compose -f deploy/compose.yml --env-file deploy/.env stop`. 
 
 O guia completo está em [docs/desenvolvimento.md](docs/desenvolvimento.md): os requisitos, os motores oficiais, a API (modos mock e real), o teste da recorrência (NF-e → alerta), o espaço de avaliação, as contas, a tela, os testes e o deploy à mão.
 
+No Linux e no macOS, o [Makefile](Makefile) tem atalhos para os comandos do dia a dia: `make help` (ou só `make`) lista cada alvo com uma linha.
+
 > O `docker compose up` na raiz sobe **só os dois motores**, sem a API e sem a tela: ele é para quem vai desenvolver, com os passos do guia.
 
 ## Arquitetura (resumo)
+
+Os serviços de [deploy/compose.yml](deploy/compose.yml), a pilha que o `iniciar.sh` e o `iniciar.ps1` sobem (o `docker-compose.yml` da raiz sobe só os dois motores, para o desenvolvimento):
+
+```mermaid
+flowchart LR
+    U(["Navegador"]) -->|"HTTPS"| W
+    T["tunel · cloudflared<br/>plano B, opcional"] -.->|"http://web:80"| W
+    W["web · Caddy<br/>HTTPS e a tela (Vite + React)"] -->|"/api/*"| API
+    subgraph API["api · FastAPI"]
+        AG["Agente<br/>só chama as ferramentas"] -->|"ferramentas"| CALC["Preço-alvo, regimes,<br/>NF-e e alertas"]
+    end
+    CALC --> RR
+    CALC --> SN
+    API --> DB[("volume dados<br/>SQLite")]
+    subgraph MOT["rede motores · interna, sem internet"]
+        RR["motor-rr<br/>Regime Regular 1.7.2"]
+        SN["motor-sn<br/>Simples Nacional 1.0.2"]
+    end
+```
+
+Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy pela rede `borda` e com os motores pela rede `motores`, que não tem saída para a internet. O estado (contas, organizações, espaços de avaliação) fica em SQLite no volume `dados`. Com a IA ligada, o agente chama o provedor configurado (o Claude, da Anthropic) pela internet; sem chave, responde pelo roteiro, sem IA.
 
 | Peça | Papel |
 |---|---|
@@ -123,6 +146,18 @@ O guia completo está em [docs/desenvolvimento.md](docs/desenvolvimento.md): os 
 As etapas E0 a E5 e as contas (C1 a C3) estão feitas: os motores oficiais em containers, o núcleo de cálculo, o agente (com o Claude e a troca para o roteiro), a decisão de regime, a NF-e com os alertas, as contas com segundo fator, a empresa própria, o contador, o seletor e o chat na tela. O detalhe de cada etapa está no [plano v2.1](docs/plano-v2.1.md) e nos ADRs.
 
 A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Está no ar em https://contaai-demo.westus2.cloudapp.azure.com, numa VM da Microsoft Azure (West US 2).
+
+## Time
+
+O ContaAI foi feito por um time dividido em cinco frentes. A seção descreve o que cada frente entregou; os nomes não entram no repositório ([AGENTS.md](AGENTS.md)).
+
+| Frente | Escopo | O que entregou |
+|---|---|---|
+| **F1 · Motores e infra** | Motores, Docker e deploy | Os dois motores oficiais da Receita em containers, com a versão fixada e conferida pelo SHA ([ADR 0002](docs/adr/0002-motores-em-containers.md)); o deploy com Caddy, redes isoladas e backup, no ar na Azure ([ADR 0020](docs/adr/0020-deploy.md)); o CI com testes, auditoria de dependências, varredura de segredos e CodeQL |
+| **F2 · Backend** | FastAPI, preço-alvo, regimes e NF-e | O núcleo de cálculo e o preço-alvo ([ADR 0004](docs/adr/0004-nucleo-de-calculo.md), [ADR 0005](docs/adr/0005-preco-alvo-e-premissas.md)), a comparação Simples tradicional × híbrido ([ADR 0007](docs/adr/0007-comparacao-de-regimes.md)), a NF-e com os alertas de margem ([ADR 0008](docs/adr/0008-nfe-historico-e-alertas.md)), as contas com segundo fator e a empresa própria ([ADR 0015](docs/adr/0015-contas.md), [ADR 0017](docs/adr/0017-empresa-propria.md)) |
+| **F3 · Agente** | IA com ferramentas | O agente que só chama as ferramentas do backend, com o verificador de números e a busca de NCM ([ADR 0006](docs/adr/0006-agente.md)); o chat com o Claude, o aviso de envio dos dados, as cotas do dia e a troca para o roteiro sem IA ([ADR 0019](docs/adr/0019-contador-seletor-e-chat.md)) |
+| **F4 · Interface** | Telas | A tela em Vite + React com CSP estrita e Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)); Painel, Catálogo, Notas, Regime, contas, empresa e contador; o redesenho em vidro perolado ([ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md)) |
+| **F5 · Pitch e dados** | Demonstração, vídeo e validação | Os dados fictícios da demonstração ([data/demo](data/demo/README.md)), o [roteiro do vídeo](docs/roteiro-do-video.md), o [roteiro do pitch](docs/pitch.md) e a [validação com contadores](docs/validacao.md) |
 
 ## Créditos e licenças
 

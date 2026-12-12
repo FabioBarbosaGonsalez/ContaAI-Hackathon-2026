@@ -104,7 +104,7 @@ npx playwright install chromium && npm run e2e  # ponta a ponta, com a pilha do 
 
 No GitHub, o workflow **Golden** sobe os motores e roda os testes de referência: à mão (Actions → Golden → Run workflow) e sozinho nos PRs que mexem nos motores, no cliente, nos geradores ou nos dados de demonstração.
 
-No Linux e no macOS, o [Makefile](../Makefile) tem atalhos para os mesmos comandos: `make motores`, `make parar`, `make api`, `make real`, `make sementes`, `make test`, `make lint`, `make tipos`, `make cobertura`, `make auditoria`, `make golden`, `make llm`, `make gravar-golden`, `make notas`, `make mocks`, `make indice`, `make openapi`, `make tela-instalar`, `make tela`, `make tela-checar` e `make tela-contrato`; a descrição de cada um está no próprio Makefile.
+No Linux e no macOS, o [Makefile](../Makefile) tem atalhos para os mesmos comandos: `make motores`, `make parar`, `make api`, `make real`, `make sementes`, `make test`, `make lint`, `make tipos`, `make cobertura`, `make auditoria`, `make golden`, `make llm`, `make gravar-golden`, `make notas`, `make mocks`, `make indice`, `make openapi`, `make tela-instalar`, `make tela`, `make tela-checar` e `make tela-contrato`. `make help` (ou só `make`) lista todos, com uma linha de descrição cada.
 
 ## Deploy
 
