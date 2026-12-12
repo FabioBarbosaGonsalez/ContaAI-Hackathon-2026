@@ -9,6 +9,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* O cabeçalho fica preso no topo ao rolar: o que recebe o foco ou é aberto por âncora para abaixo dele, e não
+     escondido atrás (WCAG 2.2, 2.4.11). */
+  scroll-padding-top: calc(var(--altura-barra) + var(--borda-rolagem) + 1rem);
 }
 
 body {
@@ -19,6 +22,7 @@ body {
   font-size: var(--tamanho-corpo);
   line-height: var(--altura-corpo);
   font-weight: var(--peso-normal);
+  letter-spacing: var(--tracking-corpo);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -42,23 +46,38 @@ p {
   margin: 0;
 }
 
-/* Títulos em serifa, com o eixo óptico da Newsreader acompanhando o tamanho. */
+/* Títulos em serifa, com o eixo óptico da Newsreader acompanhando o tamanho. O espaço entre as letras vem do tamanho
+   (tokens.css): o h1 mais apertado que o h2. */
 h1,
 h2 {
   font-family: var(--fonte-titulo);
   font-optical-sizing: auto;
   font-weight: var(--peso-medio);
-  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 h1 {
   font-size: var(--tamanho-titulo);
   line-height: var(--altura-titulo);
+  letter-spacing: var(--tracking-titulo);
 }
 
 h2 {
   font-size: var(--tamanho-secao);
   line-height: var(--altura-secao);
+  letter-spacing: var(--tracking-secao);
+}
+
+/* Parágrafos sem a última palavra sozinha numa linha. */
+p {
+  text-wrap: pretty;
+}
+
+/* Texto pequeno: um pouco mais aberto, para ler melhor. */
+small {
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
 }
 
 button,
@@ -79,17 +98,19 @@ textarea {
   font-weight: var(--peso-dinheiro);
 }
 
-/* Vidro fosco: a superfície translúcida, o fio claro por dentro e o contorno fino por fora. Sem desfoque (o navegador
-   não suporta, ou a pessoa pediu menos transparência), --vidro é a superfície sólida (tokens.css). */
+/* Vidro fosco das camadas de estrutura (a lateral e a barra das páginas públicas): o material translúcido, a borda de
+   cima clara e o contorno fino por fora. Sem desfoque (o navegador não suporta, ou a pessoa pediu menos transparência
+   ou mais contraste), o material é a superfície sólida (tokens.css). */
 .vidro {
-  border: 1px solid var(--vidro-borda);
+  border: 0;
   border-radius: var(--raio-cartao);
-  background: var(--vidro);
+  background: var(--material-estrutura);
   box-shadow:
+    var(--brilho-topo),
     0 0 0 1px var(--vidro-contorno),
-    var(--sombra-vidro);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    var(--sombra-estrutura);
+  -webkit-backdrop-filter: var(--material-estrutura-filtro);
+  backdrop-filter: var(--material-estrutura-filtro);
 }
 
 /* Títulos do redesenho (etapa 8): a saudação do Painel e o título dos blocos grandes ("O que fazer agora"). Maiores
@@ -97,13 +118,13 @@ textarea {
 .titulo-saudacao {
   font-size: var(--tamanho-saudacao);
   line-height: var(--altura-saudacao);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-saudacao);
 }
 
 .titulo-bloco {
   font-size: var(--tamanho-bloco);
   line-height: var(--altura-bloco);
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-titulo);
 }
 
 /* Situação de um produto: a bolinha colorida e a frase ao lado. A frase diz a situação; a bolinha só reforça, por isso
@@ -219,13 +240,14 @@ textarea {
   }
 }
 
+/* Menos movimento: as animações em laço param. As transições ficam: os tokens (tokens.css) tiram delas a escala e o
+   deslizar, e sobra o esmaecer. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }

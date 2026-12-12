@@ -1,19 +1,27 @@
 /*
  * Tokens da tela do ContaAI.
  *
- * Estilo `vidro-perolado` (ADR 0021, a partir de 2026-11-30): vidro fosco claro sobre um fundo cinza-pérola, cantos
- * grandes, títulos em serifa e uma faixa de números no topo das telas. Veio do print de referência que o usuário
- * mandou: só o estilo, sem a marca nem os textos do print. Substitui o `achromatic-ledger` (ADR 0013).
- * O registro do estilo, lido pela skill do projeto, está em .taste-skill/app/direction.json.
+ * Estilo `vidro-perolado` (ADR 0021, a partir de 2026-11-30), refinado pela Apple Design na etapa L1 (issue #153):
+ * o fundo cinza-pérola, cantos grandes, títulos em serifa e uma faixa de números no topo das telas. O registro do
+ * estilo, lido pela skill do projeto, está em .taste-skill/app/direction.json.
  *
- * O que continua do estilo anterior:
+ * O que a L1 acrescenta:
+ * - vidro só no que flutua (lateral, cabeçalho, diálogos, menus), em dois pesos de material: o de estrutura (lateral
+ *   e cabeçalho, mais fosco) e o de interação (menus, dicas, diálogos, mais opaco, para o texto ler sobre qualquer
+ *   coisa); o conteúdo fica em cartões sólidos, e nunca há vidro sobre vidro;
+ * - sombras por tamanho de superfície: quanto maior o que flutua, mais funda a sombra;
+ * - a escala de tipo em rem, com o espaço entre as letras e entre as linhas acompanhando o tamanho;
+ * - os tokens de movimento (duração, curva, escala do toque e da entrada);
+ * - os três modos de acessibilidade (movimento, transparência e contraste) num lugar só, no fim deste arquivo.
+ *
+ * O que continua:
  * - o botão principal é tinta (quase preto); o cromo não tem cor de marca;
  * - o único matiz de gráfico marca o dado principal da tela;
  * - as cores de sinal (positivo, negativo, atenção) só aparecem onde um número mudou ou quebrou.
  *
  * O vidro nunca é o que dá contraste ao texto: tokens.test.ts mede cada texto contra o ponto mais escuro do fundo e
- * contra o vidro composto sobre esse ponto (WCAG 2.2: texto 4,5:1; gráfico, foco e borda de campo 3:1). Sem suporte a
- * backdrop-filter, ou com prefers-reduced-transparency, o vidro vira a superfície sólida.
+ * contra cada material composto sobre esse ponto (WCAG 2.2: texto 4,5:1; gráfico, foco e borda de campo 3:1). Sem
+ * suporte a backdrop-filter, ou com prefers-reduced-transparency, o vidro vira a superfície sólida.
  */
 
 :root {
@@ -31,24 +39,48 @@
     radial-gradient(1000px 800px at 60% 110%, var(--fundo-escuro) 0%, transparent 70%),
     linear-gradient(160deg, var(--fundo-claro) 0%, var(--fundo) 45%, var(--fundo-escuro) 100%);
 
-  /* Superfícies sólidas: o vidro sem desfoque, os menus e o que precisa ser opaco */
+  /* Superfícies sólidas: o cartão do conteúdo, o vidro sem desfoque e o que precisa ser opaco */
+  --cartao: #ffffff; /* o bloco de conteúdo (L1): sólido, porque não flutua */
   --superficie: #f8f9fb;
   --elevado: #eceef2; /* linha em foco, barra de carregamento */
   --borda: #dfe2e8; /* borda de superfície sólida */
-  --regua: #e2e5ea; /* divisória entre linhas, dentro do vidro */
+  --regua: #e2e5ea; /* divisória entre linhas */
   --controle: #cfd4dc; /* borda de controle secundário, trilho */
   /* Borda de campo de texto: 3:1 contra a superfície e contra o vidro (WCAG 2.2, 1.4.11). */
   --borda-campo: #737985;
 
-  /* Vidro. Valores finais no bloco @supports, embaixo; aqui, o que vale sem desfoque. */
+  /*
+   * Vidro. Valores finais no bloco @supports, embaixo; aqui, o que vale sem desfoque.
+   * --vidro e --vidro-forte são os nomes antigos, que as telas ainda não redesenhadas usam; --vidro-forte é o mesmo
+   * material de interação.
+   */
   --vidro: var(--superficie);
   --vidro-forte: var(--superficie);
   --vidro-filtro: none;
+  --material-estrutura: var(--superficie); /* lateral */
+  --material-estrutura-filtro: none;
+  /* O cabeçalho é estrutura, mas o conteúdo passa por baixo dele (até um botão em tinta): mais opaco, para o texto
+     suave manter 4,5:1 sobre o pior caso (tokens.test.ts). */
+  --material-cabecalho: var(--superficie);
+  --material-interacao: var(--superficie); /* menus, dicas, diálogos, folhas */
+  --material-interacao-filtro: none;
   --vidro-borda: rgb(255 255 255 / 70%); /* o fio claro da borda, que dá a espessura do vidro */
   --vidro-contorno: rgb(20 24 33 / 8%); /* o contorno escuro e fino por fora, que separa o vidro do fundo */
-  --sombra-vidro: 0 1px 2px rgb(20 24 33 / 4%), 0 12px 32px -12px rgb(20 24 33 / 12%);
-  --sombra-flutuante: 0 24px 56px -16px rgb(20 24 33 / 28%); /* só o que flutua: diálogo, lateral, menu */
-  --veu: rgb(17 19 24 / 28%); /* o fundo atrás de um diálogo */
+  --cartao-contorno: rgb(20 24 33 / 6%);
+  /* A borda de cima clara: a luz batendo na espessura do material. */
+  --brilho-topo: inset 0 1px 0 rgb(255 255 255 / 85%);
+  --veu: rgb(17 19 24 / 28%); /* o fundo atrás de um diálogo que bloqueia */
+  --veu-filtro: blur(6px) saturate(120%);
+
+  /* Sombras por tamanho de superfície: a maior flutua mais alto e projeta mais. */
+  --sombra-pequena: 0 1px 2px rgb(20 24 33 / 6%), 0 2px 6px -2px rgb(20 24 33 / 8%); /* chip, botão sobre vidro */
+  --sombra-cartao: 0 1px 2px rgb(20 24 33 / 4%), 0 10px 28px -14px rgb(20 24 33 / 14%); /* bloco de conteúdo */
+  --sombra-menu: 0 2px 6px rgb(20 24 33 / 6%), 0 18px 40px -14px rgb(20 24 33 / 24%); /* menu, dica */
+  --sombra-estrutura: 0 1px 2px rgb(20 24 33 / 4%), 0 24px 56px -24px rgb(20 24 33 / 20%); /* lateral */
+  --sombra-dialogo: 0 4px 12px rgb(20 24 33 / 8%), 0 36px 88px -20px rgb(20 24 33 / 34%); /* diálogo, folha */
+  /* Os nomes antigos, para as telas ainda não redesenhadas. */
+  --sombra-vidro: var(--sombra-cartao);
+  --sombra-flutuante: var(--sombra-dialogo);
 
   /* Texto */
   --texto: #111318;
@@ -108,51 +140,83 @@
   /*
    * Tipografia: Newsreader (serifa) nos títulos, Geist no texto e nos números, com algarismos tabulares. A Geist Mono
    * fica só onde cada caractere precisa ser lido sozinho: o segredo do aplicativo autenticador e os trechos de código.
+   *
+   * A escala é em rem, para acompanhar o tamanho de letra que a pessoa escolheu no navegador. Cada tamanho leva a sua
+   * entrelinha e o seu espaço entre as letras: quanto maior o texto, mais apertados os dois (o título grande perto de
+   * -0,02em, o corpo em 0, o texto pequeno um pouco aberto, para ler melhor).
    */
   --fonte: 'Geist Variable', Inter, system-ui, sans-serif;
   --fonte-titulo: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --fonte-numero: var(--fonte);
   --fonte-codigo: 'Geist Mono Variable', ui-monospace, monospace;
 
-  --tamanho-titulo: 34px; /* h1 da página, em serifa */
-  --tamanho-secao: 20px; /* título de bloco, em serifa */
-  --tamanho-kpi: 32px; /* número da faixa do topo */
-  --tamanho-corpo: 14px;
-  --tamanho-pequeno: 12px;
+  --tamanho-saudacao: 2.75rem; /* 44px: a saudação do Painel */
+  --tamanho-titulo: 2.125rem; /* 34px: h1 da página, em serifa */
+  --tamanho-kpi: 2rem; /* 32px: número da faixa do topo */
+  --tamanho-bloco: 1.875rem; /* 30px: título dos blocos grandes ("O que fazer agora") */
+  --tamanho-secao: 1.25rem; /* 20px: título de bloco, em serifa */
+  --tamanho-destaque: 1.0625rem; /* 17px: o botão grande e o título do pé da lateral */
+  --tamanho-lead: 1rem; /* 16px: o subtítulo da página */
+  --tamanho-corpo: 0.875rem; /* 14px */
+  --tamanho-pequeno: 0.75rem; /* 12px */
 
-  --altura-titulo: 40px;
-  --altura-secao: 28px;
-  --altura-kpi: 38px;
-  --altura-corpo: 20px;
-  --altura-pequeno: 16px;
+  --altura-saudacao: 3rem;
+  --altura-titulo: 2.5rem;
+  --altura-kpi: 2.375rem;
+  --altura-bloco: 2.25rem;
+  --altura-secao: 1.75rem;
+  --altura-destaque: 1.375rem;
+  --altura-lead: 1.5rem;
+  --altura-corpo: 1.25rem;
+  --altura-pequeno: 1rem;
 
-  /* Redesenho (etapa 8): a saudação do Painel e o título dos blocos grandes, em serifa. Quanto maior o título, mais
-     apertado o espaço entre as letras e entre as linhas. */
-  --tamanho-saudacao: 44px;
-  --altura-saudacao: 48px;
-  --tamanho-bloco: 30px;
-  --altura-bloco: 36px;
-  --tamanho-botao-grande: 17px;
-  --altura-botao-grande: 52px;
+  --tracking-saudacao: -0.025em;
+  --tracking-titulo: -0.02em;
+  --tracking-secao: -0.01em;
+  --tracking-destaque: -0.005em;
+  --tracking-corpo: 0;
+  --tracking-pequeno: 0.01em;
+
+  --tamanho-botao-grande: var(--tamanho-destaque);
+  --altura-botao-grande: 3.25rem; /* 52px */
 
   --peso-normal: 400;
   --peso-medio: 500;
   --peso-dinheiro: 600; /* só em valores em dinheiro */
 
-  /* Forma e espaço */
+  /* Forma e espaço. Os vãos e as alturas em rem, para crescerem com a letra; os raios em px. */
   --raio-cartao: 24px;
+  --raio-menu: 20px; /* menu, dica e folha pequena */
   --raio-controle: 12px; /* campo, segmentado, item de menu */
   --raio-pilula: 999px; /* botão */
-  --espaco: 16px; /* vão entre blocos */
-  --respiro: 24px; /* respiro de dentro do bloco */
-  --altura-controle: 40px;
-  --altura-linha: 48px;
+  --espaco: 1rem; /* vão entre blocos */
+  --respiro: 1.5rem; /* respiro de dentro do bloco */
+  --altura-controle: 2.5rem; /* 40px */
+  --altura-linha: 3rem; /* 48px */
+  --alvo-toque: 2.75rem; /* 44px: o mínimo de um alvo no celular */
 
   /* Shell com barra lateral (ADR 0021, etapa 2): a lateral de vidro e a coluna de conteúdo ao lado */
-  --largura-lateral: 248px;
-  --altura-barra: 56px;
-  --largura-coluna: 1180px;
-  --margem-celular: 16px;
+  --largura-lateral: 15.5rem; /* 248px */
+  --altura-barra: 3.5rem; /* 56px */
+  --largura-coluna: 73.75rem; /* 1180px */
+  --margem-celular: 1rem;
+  --borda-rolagem: 1.25rem; /* a faixa sob o cabeçalho onde o conteúdo some no vidro, no lugar da linha de 1px */
+
+  /*
+   * Movimento. A resposta ao toque é imediata (:active, 100 ms); o resto anima só transform e opacity, sem quique (nada
+   * aqui vem de um gesto com impulso). A entrada desacelera até parar, como uma mola sem oscilação; a saída acelera
+   * para fora e é mais curta. Diálogos e menus nascem do ponto que os abriu; os menus saem pelo mesmo caminho.
+   */
+  --duracao-toque: 100ms;
+  --duracao-curta: 180ms;
+  --duracao-media: 280ms;
+  --duracao-longa: 420ms;
+  --curva-entrada: cubic-bezier(0.16, 1, 0.3, 1);
+  --curva-saida: cubic-bezier(0.4, 0, 1, 1);
+  --curva-padrao: cubic-bezier(0.2, 0, 0, 1);
+  --escala-toque: 0.97; /* o botão afunda ao ser apertado */
+  --escala-entrada: 0.94; /* o diálogo e o menu nascem um pouco menores */
+  --deslize-lateral: 100%; /* a folha lateral entra pela direita */
 }
 
 /* O vidro de verdade, onde o navegador desfoca o que está atrás. */
@@ -161,24 +225,59 @@
     --vidro: rgb(255 255 255 / 58%);
     --vidro-forte: rgb(255 255 255 / 82%);
     --vidro-filtro: blur(22px) saturate(160%);
+    --material-estrutura: rgb(250 251 252 / 68%);
+    --material-estrutura-filtro: blur(32px) saturate(180%);
+    --material-cabecalho: rgb(250 251 252 / 86%);
+    --material-interacao: rgb(255 255 255 / 82%);
+    --material-interacao-filtro: blur(24px) saturate(170%);
   }
 }
 
-/* Quem pediu mais contraste ao sistema vê a superfície sólida, com o contorno do vidro escurecido. */
-@media (prefers-contrast: more) {
+/*
+ * Os três modos de acessibilidade do sistema, num lugar só (issue #153). Os componentes leem os tokens; nenhum precisa
+ * repetir estas consultas.
+ */
+
+/* Menos movimento: o deslizar e a escala viram esmaecer. As mudanças de opacidade ficam, porque ajudam a entender o
+   que apareceu e o que saiu. */
+@media (prefers-reduced-motion: reduce) {
   :root {
-    --vidro: var(--superficie);
-    --vidro-forte: var(--superficie);
-    --vidro-filtro: none;
-    --vidro-contorno: var(--borda-campo);
+    --escala-toque: 1;
+    --escala-entrada: 1;
+    --deslize-lateral: 0%;
+    --duracao-media: 200ms;
+    --duracao-longa: 200ms;
   }
 }
 
-/* Quem pediu menos transparência ao sistema vê a superfície sólida. */
+/* Menos transparência: a superfície sólida, sem desfoque. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --vidro: var(--superficie);
     --vidro-forte: var(--superficie);
     --vidro-filtro: none;
+    --material-estrutura: var(--superficie);
+    --material-estrutura-filtro: none;
+    --material-cabecalho: var(--superficie);
+    --material-interacao: var(--superficie);
+    --material-interacao-filtro: none;
+    --veu-filtro: none;
+  }
+}
+
+/* Mais contraste: a superfície sólida, com o contorno escurecido como borda de verdade. */
+@media (prefers-contrast: more) {
+  :root {
+    --vidro: var(--superficie);
+    --vidro-forte: var(--superficie);
+    --vidro-filtro: none;
+    --material-estrutura: var(--superficie);
+    --material-estrutura-filtro: none;
+    --material-cabecalho: var(--superficie);
+    --material-interacao: var(--superficie);
+    --material-interacao-filtro: none;
+    --vidro-contorno: var(--borda-campo);
+    --cartao-contorno: var(--borda-campo);
+    --veu-filtro: none;
   }
 }

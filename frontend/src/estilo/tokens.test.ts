@@ -19,6 +19,12 @@ const tokens = lerTokens(raiz);
 /** O vidro de verdade, no bloco @supports (backdrop-filter). */
 const comDesfoque = lerTokens(/@supports[^{]*\{\s*:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? '');
 
+/** Um valor em rem convertido para px, na raiz padrão de 16px; os outros valores voltam como estão. */
+function emPx(valor: string | undefined): string | undefined {
+  const rem = valor === undefined ? null : /^(\d+(?:\.\d+)?)rem$/.exec(valor);
+  return rem?.[1] === undefined ? valor : `${String(Number(rem[1]) * 16)}px`;
+}
+
 function cor(nome: string): string {
   const valor = tokens.get(nome);
   if (valor === undefined || !/^#[0-9a-f]{6}$/i.test(valor)) {
@@ -67,12 +73,15 @@ function contraste(a: string, b: string): number {
  * compostos sobre esse ponto (o pior caso: o vidro em cima da parte mais escura do fundo).
  */
 const FUNDOS: Record<string, () => string> = {
+  '--cartao': () => cor('--cartao'),
   '--superficie': () => cor('--superficie'),
   '--fundo': () => cor('--fundo'),
   '--fundo-escuro': () => cor('--fundo-escuro'),
   '--elevado': () => cor('--elevado'),
   'vidro sobre o fundo escuro': () => vidroSobre('--vidro', cor('--fundo-escuro')),
   'vidro forte sobre o fundo escuro': () => vidroSobre('--vidro-forte', cor('--fundo-escuro')),
+  'material de estrutura sobre o fundo escuro': () => vidroSobre('--material-estrutura', cor('--fundo-escuro')),
+  'material de interação sobre o fundo escuro': () => vidroSobre('--material-interacao', cor('--fundo-escuro')),
 };
 
 function corDoFundo(nome: string): string {
@@ -184,6 +193,73 @@ describe('o vidro tem fallback sólido', () => {
   });
 });
 
+/** Os tokens de um bloco @media do tokens.css. */
+function tokensDaConsulta(consulta: RegExp): Map<string, string> {
+  const fonte = consulta.source;
+  return lerTokens(new RegExp(`${fonte}\\s*\\{\\s*:root\\s*\\{([^}]*)\\}`).exec(tokensCss)?.[1] ?? '');
+}
+
+/**
+ * O cabeçalho fica preso no topo, e o conteúdo passa por baixo dele: o pior caso não é o fundo pérola, mas um botão em
+ * tinta (--acao) inteiro sob o texto. O material do cabeçalho tem de segurar o texto em 4,5:1 até aí.
+ */
+describe('o texto do cabeçalho sobre o conteúdo que rola por baixo: 4,5:1 (WCAG 2.2, 1.4.3)', () => {
+  it.each(['--texto', '--texto-suave'])('%s sobre o material do cabeçalho em cima da tinta', (frente) => {
+    expect(contraste(cor(frente), vidroSobre('--material-cabecalho', cor('--acao')))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('os três modos de acessibilidade ficam no tokens.css (issue #153)', () => {
+  it('sem desfoque, os dois materiais são a superfície sólida', () => {
+    for (const material of ['--material-estrutura', '--material-interacao']) {
+      expect(tokens.get(material)).toBe('var(--superficie)');
+      expect(tokens.get(`${material}-filtro`)).toBe('none');
+    }
+    expect(tokens.get('--material-cabecalho')).toBe('var(--superficie)');
+  });
+
+  it.each([
+    ['menos transparência', /@media \(prefers-reduced-transparency: reduce\)/],
+    ['mais contraste', /@media \(prefers-contrast: more\)/],
+  ])('com %s, os dois materiais viram a superfície sólida, sem desfoque', (_, consulta) => {
+    const modo = tokensDaConsulta(consulta);
+    for (const material of ['--material-estrutura', '--material-interacao']) {
+      expect(modo.get(material)).toBe('var(--superficie)');
+      expect(modo.get(`${material}-filtro`)).toBe('none');
+    }
+    expect(modo.get('--material-cabecalho')).toBe('var(--superficie)');
+  });
+
+  it('com mais contraste, o contorno vira uma borda de 3:1', () => {
+    const modo = tokensDaConsulta(/@media \(prefers-contrast: more\)/);
+    expect(modo.get('--vidro-contorno')).toBe('var(--borda-campo)');
+    expect(modo.get('--cartao-contorno')).toBe('var(--borda-campo)');
+  });
+
+  it('com menos movimento, a escala e o deslizar somem e fica o esmaecer', () => {
+    const modo = tokensDaConsulta(/@media \(prefers-reduced-motion: reduce\)/);
+    expect(modo.get('--escala-toque')).toBe('1');
+    expect(modo.get('--escala-entrada')).toBe('1');
+    expect(modo.get('--deslize-lateral')).toBe('0%');
+  });
+});
+
+describe('a escala de tipo é em rem e aperta o espaço entre as letras conforme cresce (issue #153)', () => {
+  const tamanhos = ['--tamanho-saudacao', '--tamanho-titulo', '--tamanho-secao', '--tamanho-corpo', '--tamanho-pequeno'];
+  it.each(tamanhos)('%s está em rem', (nome) => {
+    expect(tokens.get(nome)).toMatch(/^\d+(\.\d+)?rem$/);
+  });
+
+  it('o tracking vai do mais apertado (saudação) ao mais aberto (texto pequeno)', () => {
+    const ordem = ['--tracking-saudacao', '--tracking-titulo', '--tracking-secao', '--tracking-corpo', '--tracking-pequeno'];
+    const valores = ordem.map((nome) => Number.parseFloat(tokens.get(nome) ?? 'NaN'));
+    expect(valores.every(Number.isFinite)).toBe(true);
+    expect([...valores].sort((a, b) => a - b)).toEqual(valores);
+    expect(valores[1]).toBeCloseTo(-0.02, 3);
+    expect(valores[3]).toBe(0);
+  });
+});
+
 describe('os tokens seguem o registro do estilo (direction.json)', () => {
   const folha = direcao.style.tokens;
   it('o estilo registrado é o vidro perolado (ADR 0021)', () => {
@@ -196,6 +272,7 @@ describe('os tokens seguem o registro do estilo (direction.json)', () => {
     ['--fundo-claro', folha.groundLight],
     ['--fundo-perola', folha.groundPearl],
     ['--fundo-escuro', folha.groundDark],
+    ['--cartao', folha.card],
     ['--superficie', folha.surface],
     ['--elevado', folha.raised],
     ['--borda', folha.border],
@@ -234,8 +311,9 @@ describe('os tokens seguem o registro do estilo (direction.json)', () => {
     ['--altura-controle', `${String(folha.controlHeight)}px`],
     ['--altura-linha', `${String(folha.rowHeight)}px`],
   ])('%s = %s', (nome, esperado) => {
-    // String(): um valor ausente na folha vira "undefined" e não casa com nenhum token.
-    expect(tokens.get(nome)?.toLowerCase()).toBe(String(esperado).toLowerCase());
+    // String(): um valor ausente na folha vira "undefined" e não casa com nenhum token. Os tamanhos e vãos estão em rem
+    // no CSS (L1, issue #153) e em px no registro: a comparação converte com a raiz padrão de 16px.
+    expect(emPx(tokens.get(nome))?.toLowerCase()).toBe(String(esperado).toLowerCase());
   });
 
   it.each([
