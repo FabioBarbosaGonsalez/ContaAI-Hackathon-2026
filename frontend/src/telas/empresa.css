@@ -24,12 +24,15 @@
 
 /* A lista de escolha do formulário, com a mesma caixa do campo de texto. */
 .campo__lista {
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: var(--altura-controle);
+  padding: 0 0.75rem;
   border: 1px solid var(--borda-campo);
   border-radius: var(--raio-controle);
-  background: var(--superficie);
+  background: var(--cartao);
   color: var(--texto);
+  transition:
+    border-color var(--duracao-curta) var(--curva-padrao),
+    box-shadow var(--duracao-curta) var(--curva-padrao);
 }
 
 .campo__lista[aria-invalid='true'] {

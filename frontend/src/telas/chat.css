@@ -11,6 +11,15 @@
   gap: var(--espaco);
 }
 
+/* O chat é um painel paralelo à página (L1, Apple Design): sem véu, a página continua à vista e nítida ao lado; o
+   que o separa é o vidro e a sombra. A explicação, que bloqueia, continua com o véu (telas.css). */
+.lateral.chat::backdrop,
+.lateral.chat[open]::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* O botão no cabeçalho: a pílula clara, como o Menu. No celular, ele fica antes do Menu, à direita. */
 .barra__linha .barra__chat {
   flex: none;
@@ -146,9 +155,8 @@
   margin-bottom: calc(-1 * var(--respiro));
   padding-inline: var(--respiro);
   padding-bottom: var(--respiro);
-  background: var(--vidro-forte);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+  /* Sólido: o painel já é vidro, e vidro sobre vidro perde a leitura (L1). */
+  background: var(--superficie);
 }
 
 /* Os cartões das ações (telas/AcoesDoChat.tsx). */

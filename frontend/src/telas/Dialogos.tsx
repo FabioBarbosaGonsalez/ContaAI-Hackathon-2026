@@ -10,6 +10,7 @@ import { useCnpjDaTela, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
 import { alcanceDaClassificacao, recusaEmPalavras, type Candidata, type Catalogo, type ErroMotor, type ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
+import { marcarOrigem } from '../estilo/origem.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { AvisoDeGravar, Carregando, DetalhesTecnicos, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Campo } from './formulario.tsx';
@@ -22,7 +23,10 @@ export function useDialogo(aberto: boolean) {
       return;
     }
     if (aberto && !dialogo.open) {
+      // O gatilho é quem tinha o foco antes de abrir; o diálogo nasce dele (estilo/origem.ts).
+      const gatilho = document.activeElement;
       dialogo.showModal();
+      marcarOrigem(dialogo, gatilho);
     } else if (!aberto && dialogo.open) {
       dialogo.close();
     }
