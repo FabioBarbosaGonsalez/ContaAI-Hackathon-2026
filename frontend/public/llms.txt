@@ -1,0 +1,32 @@
+# ContaAI
+
+> Copiloto de preço e margem para a pequena empresa do Simples Nacional na reforma tributária do consumo. Mostra quanto de CBS, IBS e Imposto Seletivo incide em cada item, que preço mantém a margem e se vale o Simples híbrido para vender a empresas. Toda conta vem das calculadoras oficiais da Receita Federal; a IA só interpreta e explica.
+
+Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.
+
+- Para quem: o dono de uma ME ou EPP do Simples e o contador que o atende.
+- Como funciona: o dono conversa com o copiloto sobre o que vende. Os números saem dos motores oficiais da Receita Federal (Regime Regular 1.7.2 e Simples Nacional 1.0.2, código aberto sob licença MIT, usados sem alteração). A IA não faz aritmética tributária: chama as ferramentas do backend e explica o que voltou, e cada resposta passa por um verificador de números.
+- De 2027 em diante, as alíquotas são premissas do usuário, e cada resultado mostra que é simulação.
+- A demonstração não pede cadastro e usa uma distribuidora fictícia: empresas, CNPJs e notas são todos fictícios.
+- Telas: Painel (qual item está perdendo margem e o preço que a recupera), Catálogo (a CBS e o IBS de cada item, no Simples tradicional e no híbrido), Regime (tradicional ou híbrido para vender a empresas: o crédito do cliente e o caixa), Notas (o que a nota de compra mudou no custo e na margem) e Contador (a carteira de clientes).
+- Feito no Hackathon 2026, Trilha 05: Pagamentos e finanças. Código sob licença MIT.
+
+## Páginas
+
+- [Início](https://contaai-demo.westus2.cloudapp.azure.com/): o que é o ContaAI e a entrada da demonstração
+- [Criar conta](https://contaai-demo.westus2.cloudapp.azure.com/criar-conta): conta com segundo fator (TOTP)
+- [Entrar](https://contaai-demo.westus2.cloudapp.azure.com/entrar): acesso de quem já tem conta
+- [Termos de uso](https://contaai-demo.westus2.cloudapp.azure.com/termos)
+- [Privacidade](https://contaai-demo.westus2.cloudapp.azure.com/privacidade)
+
+## Código e documentação
+
+- [Repositório no GitHub](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026): código, testes e documentos
+- [README](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/blob/main/README.md): como rodar, arquitetura, princípios e créditos
+- [Segurança](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/blob/main/docs/seguranca.md): o que o projeto protege, como, e o que está em aberto
+- [Contrato OpenAPI](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/blob/main/docs/contrato/openapi.json): as rotas da API
+
+## Optional
+
+- [Calculadora oficial do regime regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular): motor da Receita Federal, licença MIT
+- [Calculadora oficial do Simples Nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional): motor da Receita Federal, licença MIT
