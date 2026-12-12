@@ -1,5 +1,6 @@
 // Shell com barra lateral em blocos (ADR 0021, etapa 2; direction.json, shell "sidebar-blocks"):
-// - no app: a barra lateral de vidro, à esquerda, com a marca e os destinos em blocos (rotas.ts, gruposDaLateral), e
+// - no app: a barra lateral de vidro, à esquerda, com a marca e os destinos (rotas.ts, destinosDaLateral; etapa 8: a
+//   grade de quatro com ícone, a lista abaixo e o "Dúvida? Pergunte ao ContaAI" no pé, que abre o chat), e
 //   o cabeçalho no topo da coluna de conteúdo, com onde a pessoa está (modo, espaço ou conta), o chat e o menu da
 //   conta. O cabeçalho é o banner da página. Abaixo de 900px a lateral some: o cabeçalho fica com a marca, o chat e um
 //   botão de menu, e os destinos vão para uma folha de tela cheia;
@@ -25,6 +26,7 @@ import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useContasLigadas } from '../sessao/ganchos.ts';
 import { BarreiraDeErro } from './BarreiraDeErro.tsx';
 import { AvisoDemonstracao, BotaoDemonstracao, BotaoMinhaConta } from './demonstracao.tsx';
+import { Icone } from './Icones.tsx';
 import { Marca } from './Marca.tsx';
 import { MenuDaConta } from './MenuDaConta.tsx';
 import { Link, useCaminho } from './navegacao.tsx';
@@ -41,7 +43,7 @@ import { Rodape } from './Rodape.tsx';
 import {
   ROTA_DOS_CLIENTES,
   destinoAtual,
-  gruposDaLateral,
+  destinosDaLateral,
   ehPaginaDaConta,
   ehPaginaDaEmpresa,
   ehPaginaDaOrganizacao,
@@ -51,51 +53,56 @@ import {
   rotaDe,
   rotaPublicaDe,
   temChat,
+  type DestinoDaLateral,
 } from './rotas.ts';
 import { StatusSessao } from './StatusSessao.tsx';
 
 interface PropsDestinos {
   atual: string | null;
   aoEscolher?: () => void;
-  /** Na lateral, o bloco da conta. Na folha do celular, não: o menu da conta já aparece aberto lá, com os mesmos links. */
-  comConta?: boolean;
 }
 
-/** Os destinos do app em blocos, com o título de cada bloco. Na lateral e na folha do celular. */
-function Destinos({ atual, aoEscolher, comConta = false }: PropsDestinos) {
+/** Os destinos do app: a grade de quatro com ícone e a lista abaixo (etapa 8). Na lateral e na folha do celular. */
+function Destinos({ atual, aoEscolher }: PropsDestinos) {
   const empresa = useEmpresaDaTela();
   const conta = useConta();
   // Melhoria 15 do teste da demo: na conta, o Contador só aparece para quem é contador em alguma organização (o
   // endereço continua abrindo). Na demonstração, fica, com a carteira de exemplo.
   const naConta = conta.tipo === 'conectada' && !conta.naDemo;
   const comContador = !naConta || conta.conta.organizacoes.some((o) => o.papel === 'contador');
-  const grupos = gruposDaLateral({
-    empresaDaConta: empresa.tipo === 'conta',
-    conectada: comConta && conta.tipo === 'conectada',
-    comContador,
-  });
+  const { principais, outros } = destinosDaLateral({ empresaDaConta: empresa.tipo === 'conta', comContador });
+  const link = (destino: DestinoDaLateral, classe: string) => (
+    <li key={destino.caminho}>
+      <Link
+        para={destino.caminho}
+        className={classe}
+        aria-current={destino.caminho === atual ? 'page' : undefined}
+        onClick={aoEscolher}
+      >
+        <Icone nome={destino.icone} className="destinos__icone" />
+        <span>{destino.nome}</span>
+      </Link>
+    </li>
+  );
   return (
     <div className="destinos">
-      {grupos.map((grupo) => (
-        <div key={grupo.titulo} className="destinos__grupo">
-          <p className="destinos__titulo">{grupo.titulo}</p>
-          <ul className="destinos__lista">
-            {grupo.destinos.map((destino) => (
-              <li key={destino.caminho}>
-                <Link
-                  para={destino.caminho}
-                  className="destinos__link"
-                  aria-current={destino.caminho === atual ? 'page' : undefined}
-                  onClick={aoEscolher}
-                >
-                  {destino.nome}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <ul className="destinos__grade">{principais.map((d) => link(d, 'destinos__bloco'))}</ul>
+      {outros.length > 0 && <ul className="destinos__lista">{outros.map((d) => link(d, 'destinos__link'))}</ul>}
     </div>
+  );
+}
+
+/** O pé da lateral: "Dúvida? Pergunte ao ContaAI", que abre o chat (só nas páginas com chat). */
+function BotaoDuvida({ aoAbrir }: { aoAbrir: () => void }) {
+  return (
+    <button type="button" className="duvida" aria-haspopup="dialog" onClick={aoAbrir}>
+      <Icone nome="duvida" className="duvida__icone" />
+      <span className="duvida__texto">
+        <span className="duvida__titulo">Dúvida?</span>{' '}
+        <span className="duvida__sub">Pergunte ao ContaAI</span>
+      </span>
+      <Icone nome="seta" className="duvida__seta" />
+    </button>
   );
 }
 
@@ -169,8 +176,17 @@ function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
           <Marca />
         </Link>
         <nav aria-label="Principal">
-          <Destinos atual={atual} comConta />
+          <Destinos atual={atual} />
         </nav>
+        {chat && (
+          <div className="app__pe">
+            <BotaoDuvida
+              aoAbrir={() => {
+                setChatAberto(true);
+              }}
+            />
+          </div>
+        )}
       </aside>
 
       <div className="app__corpo">
@@ -206,6 +222,14 @@ function ShellDoApp({ chave, atual, chat = false, children }: PropsShellDoApp) {
           <nav aria-label="Principal no celular">
             <Destinos atual={atual} aoEscolher={fecharMenu} />
           </nav>
+          {chat && (
+            <BotaoDuvida
+              aoAbrir={() => {
+                fecharMenu();
+                setChatAberto(true);
+              }}
+            />
+          )}
           <StatusSessao descricaoVisivel aoNavegar={fecharMenu} />
         </dialog>
         <AvisoDemonstracao />

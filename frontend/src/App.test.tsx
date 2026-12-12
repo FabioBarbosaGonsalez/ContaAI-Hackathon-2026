@@ -4,7 +4,7 @@ import { App } from './App.tsx';
 import { AVISO_LEGAL } from './shell/aviso.ts';
 import { reiniciarFocoDePagina } from './shell/Pagina.tsx';
 import { DESCRICAO_ESPACO } from './shell/StatusSessao.tsx';
-import { ROTAS, ROTAS_PUBLICAS, ROTA_DOS_CLIENTES, gruposDaLateral } from './shell/rotas.ts';
+import { ROTAS, ROTAS_PUBLICAS, ROTA_DOS_CLIENTES, destinosDaLateral } from './shell/rotas.ts';
 import carteiraMock from '../../backend/app/mocks/contador-painel.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste, type Responder } from './teste/sessaoDeTeste.ts';
 
@@ -45,29 +45,26 @@ const comCarteira: Responder = (pedido) =>
     : json(SAUDE_MOCK);
 
 describe('navegação', () => {
-  it('a lateral tem os destinos em blocos, com a página atual marcada', async () => {
+  it('a lateral tem os destinos em linguagem simples, com a página atual marcada', async () => {
     await montar(comCarteira, '/contador');
     const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
-    // Na demonstração, sem conta: o bloco da empresa sem as configurações, e sem o bloco da conta.
+    // Na demonstração, sem conta: a grade de quatro e o contador, sem Minha empresa.
     expect(nav.getAllByRole('link').map((l) => l.textContent)).toEqual([
-      'Painel',
-      'Catálogo',
-      'Regime',
-      'Notas',
-      'Clientes',
-      'Contador',
+      'Início',
+      'Meus produtos',
+      'Notas de compra',
+      'Vale mudar?',
+      'Meu contador',
     ]);
-    expect(nav.getByText('Seu negócio')).toBeDefined();
-    expect(nav.getByText('Para o contador')).toBeDefined();
-    expect(nav.getByRole('link', { name: 'Contador' }).getAttribute('aria-current')).toBe('page');
-    expect(nav.getByRole('link', { name: 'Painel' }).getAttribute('aria-current')).toBeNull();
+    expect(nav.getByRole('link', { name: 'Meu contador' }).getAttribute('aria-current')).toBe('page');
+    expect(nav.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Contador' })).toBeDefined();
     expect(document.title).toBe('Contador · ContaAI');
   });
 
   it('clique comum troca a página sem recarregar, põe o foco no título e o voltar funciona', async () => {
     await montar(() => json(SAUDE_MOCK));
-    const link = within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Notas' });
+    const link = within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Notas de compra' });
 
     fireEvent.click(link);
     expect(location.pathname).toBe('/notas');
@@ -83,7 +80,7 @@ describe('navegação', () => {
 
   it('Ctrl+clique fica com o navegador (abrir em nova aba)', async () => {
     await montar(() => json(SAUDE_MOCK));
-    const link = within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Regime' });
+    const link = within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: 'Vale mudar?' });
     const evento = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
     link.dispatchEvent(evento);
     expect(evento.defaultPrevented).toBe(false);
@@ -115,27 +112,29 @@ describe('navegação', () => {
     }
   });
 
-  it('os blocos da lateral: as configurações só com a empresa da conta, e a conta só com alguém conectado', () => {
-    const nomes = (empresaDaConta: boolean, conectada: boolean) =>
-      gruposDaLateral({ empresaDaConta, conectada }).map((g) => [g.titulo, g.destinos.map((d) => d.nome)]);
-    expect(nomes(false, false)).toEqual([
-      ['Seu negócio', ['Painel', 'Catálogo', 'Regime', 'Notas']],
-      ['Cadastros', ['Clientes']],
-      ['Para o contador', ['Contador']],
-    ]);
+  it('os destinos da lateral: Minha empresa só com a empresa da conta, e o contador quando pedido', () => {
+    const nomes = (empresaDaConta: boolean, comContador: boolean) => {
+      const { principais, outros } = destinosDaLateral({ empresaDaConta, comContador });
+      return [principais.map((d) => d.nome), outros.map((d) => d.nome)];
+    };
+    expect(nomes(false, true)).toEqual([['Início', 'Meus produtos', 'Notas de compra', 'Vale mudar?'], ['Meu contador']]);
     expect(nomes(true, true)).toEqual([
-      ['Seu negócio', ['Painel', 'Catálogo', 'Regime', 'Notas']],
-      ['Cadastros', ['Clientes', 'Empresa']],
-      ['Para o contador', ['Contador']],
-      ['Conta', ['Sua conta', 'Pessoas']],
+      ['Início', 'Meus produtos', 'Notas de compra', 'Vale mudar?'],
+      ['Minha empresa', 'Meu contador'],
     ]);
+    expect(nomes(true, false)[1]).toEqual(['Minha empresa']);
   });
 
-  it('nos clientes, o destino deles fica marcado na lateral', async () => {
+  it('nos clientes, que não estão na lateral, nenhum destino fica marcado', async () => {
     await montar(() => json(SAUDE_MOCK), '/clientes');
-    const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
-    expect(nav.getByRole('link', { name: 'Clientes' }).getAttribute('aria-current')).toBe('page');
-    expect(nav.getByRole('link', { name: 'Painel' }).getAttribute('aria-current')).toBeNull();
+    const destinos = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link');
+    expect(destinos.map((l) => l.getAttribute('aria-current'))).toEqual(destinos.map(() => null));
+  });
+
+  it('"Dúvida? Pergunte ao ContaAI", no pé da lateral, abre o chat', async () => {
+    await montar(() => json(SAUDE_MOCK));
+    fireEvent.click(await screen.findByRole('button', { name: 'Dúvida? Pergunte ao ContaAI' }));
+    expect(screen.getAllByRole('dialog').some((d) => d.hasAttribute('open') && d.getAttribute('aria-label') !== 'Menu')).toBe(true);
   });
 
   it('o menu do celular abre, navega e fecha', async () => {
@@ -144,7 +143,7 @@ describe('navegação', () => {
     const folha = screen.getByRole('dialog', { name: 'Menu' });
     expect(folha.hasAttribute('open')).toBe(true);
 
-    fireEvent.click(within(folha).getByRole('link', { name: 'Contador' }));
+    fireEvent.click(within(folha).getByRole('link', { name: 'Meu contador' }));
     expect(location.pathname).toBe('/contador');
     expect(folha.hasAttribute('open')).toBe(false);
   });
