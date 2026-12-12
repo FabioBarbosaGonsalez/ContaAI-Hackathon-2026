@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from starlette.types import Message, Receive, Scope, Send
 
 from app.api import middlewares
-from app.api.middlewares import ROTAS_LIMITADAS, ErroNaoTratado
+from app.api.middlewares import METODOS_LIMITADOS, ROTAS_LIMITADAS, ErroNaoTratado
 from app.api.problemas import FRASE_ERRO_INTERNO
 from app.main import app
 from app.seguranca import LimitadorPorIp
@@ -22,8 +22,8 @@ from tests.test_seguranca_api import FRONT, cabecalhos_ok
 ROTA_QUE_FALHA = "/_teste/falha-nao-tratada"
 SEGREDO = "ana@exemplo.com.br 11222333000181 /srv/contaai/banco.db"
 
-# Rotas sem limite por IP, e por quê: leem o banco ou dados fixos, sem chamar os motores nem a IA; os DELETE só
-# encerram sessões da própria pessoa. Toda rota nova falha o inventário até ter limite ou entrar aqui com o motivo.
+# Rotas sem limite por IP, e por quê: leem o banco ou dados fixos, sem chamar os motores nem a IA. Os DELETE (encerrar
+# sessões) entram no limite geral. Toda rota nova falha o inventário até ter limite ou entrar aqui com o motivo.
 SEM_LIMITE = {
     "GET /alertas",
     "GET /catalogo",
@@ -33,8 +33,6 @@ SEM_LIMITE = {
     "GET /conta",
     "GET /cenarios/presets",
     "GET /problemas/{nome}",
-    "DELETE /sessoes",
-    "DELETE /sessoes/atual",
 }
 
 
@@ -142,7 +140,7 @@ def test_a_telemetria_do_fastapi_fica_desligada() -> None:
 
 def _limitada(rota: str) -> bool:
     metodo, caminho = rota.split(" ", 1)
-    return metodo in ("GET", "POST", "PATCH") and caminho.startswith(ROTAS_LIMITADAS)
+    return metodo in METODOS_LIMITADOS and caminho.startswith(ROTAS_LIMITADAS)
 
 
 def test_toda_rota_tem_limite_por_ip_ou_um_motivo_para_nao_ter() -> None:

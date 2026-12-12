@@ -52,6 +52,8 @@ ROTAS_LIMITADAS = (
     "/sugestoes",  # 3c-B: a sugestão de classificação consulta os dados abertos do motor RR
     *ROTAS_ENTRADA,
 )
+# Os métodos que o limite por IP conta (o DELETE também: encerrar sessões grava no contas.db).
+METODOS_LIMITADOS = ("GET", "POST", "PATCH", "DELETE")
 # Cookie da sessão (app.api.dependencias.COOKIE_SESSAO; repetido aqui para o middleware não importar as rotas).
 COOKIE_SESSAO = "__Host-contaai_sessao"
 # Um limitador por processo. Os testes trocam estes objetos (monkeypatch neste módulo).
@@ -82,14 +84,14 @@ async def limitar_corpo(request: Request, call_next: Proximo) -> Response:
         return await call_next(request)
     cfg = _cfg_atual(request)
     declarado = request.headers.get("content-length")
+    if "transfer-encoding" in request.headers:  # vale também para a NF-e
+        return simples(411, "Envie o tamanho do corpo (Content-Length).")
     if request.url.path == ROTA_NFE:
         if declarado is None or not declarado.isdigit():
             return simples(411, "Envie o tamanho do arquivo (Content-Length).")
         if int(declarado) > cfg.tamanho_max_nfe_bytes + FOLGA_MULTIPART:
             return simples(413, "Arquivo maior que o limite para uma NF-e.")
         return await call_next(request)
-    if "transfer-encoding" in request.headers:
-        return simples(411, "Envie o tamanho do corpo (Content-Length).")
     if declarado is not None and (not declarado.isdigit() or int(declarado) > cfg.tamanho_max_json_bytes):
         return simples(413, "Corpo da requisição maior que o limite.")
     return await call_next(request)
@@ -140,7 +142,7 @@ def _exclui_empresa(caminho: str) -> bool:
 
 async def limitar_requisicoes(request: Request, call_next: Proximo) -> Response:
     caminho = request.url.path
-    if request.method in ("GET", "POST", "PATCH") and caminho.startswith(ROTAS_LIMITADAS):
+    if request.method in METODOS_LIMITADOS and caminho.startswith(ROTAS_LIMITADAS):
         ip = request.client.host if request.client else "desconhecido"
         limitadores = [LIMITE_CHAT if caminho == "/chat" else LIMITE_GERAL]
         if caminho == "/busca/ncm":
