@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { politicaDeSeguranca } from '../csp.ts';
+import { ENDERECO_PUBLICO } from './endereco-publico.mjs';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const SRC = join(RAIZ, 'src');
@@ -117,7 +118,17 @@ for (const arquivo of saida) {
     if (/<style\b/i.test(texto)) problemas.push(`${nome}: <style> embutido (CSP style-src 'self')`);
     if (/\sstyle\s*=/i.test(texto)) problemas.push(`${nome}: atributo style (CSP style-src 'self')`);
     if (/\son[a-z]+\s*=/i.test(texto)) problemas.push(`${nome}: atributo de evento embutido (onclick etc.)`);
-    for (const ref of texto.matchAll(/\s(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
+    // O <link rel="canonical"> pede endereço absoluto (issue #85): só ele, e só para o endereço publicado. Ele sai do
+    // texto antes da busca de recursos de fora, que continua valendo para todo o resto.
+    let semCanonico = texto;
+    for (const tag of texto.matchAll(/<link\b[^>]*\brel\s*=\s*["']?canonical["']?[^>]*>/gi)) {
+      const href = /\shref\s*=\s*["']([^"']*)["']/i.exec(tag[0]);
+      if (href === null || !href[1].startsWith(`${ENDERECO_PUBLICO}/`)) {
+        problemas.push(`${nome}: <link rel="canonical"> fora do endereço publicado: ${tag[0]} (item 6)`);
+      }
+      semCanonico = semCanonico.replace(tag[0], '');
+    }
+    for (const ref of semCanonico.matchAll(/\s(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
       if (!ref[1].startsWith('/') || ref[1].startsWith('//')) {
         problemas.push(`${nome}: recurso fora do próprio endereço: ${ref[1]} (item 6)`);
       }

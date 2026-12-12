@@ -239,7 +239,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 7. **Nenhuma requisição a terceiros:**
    - fontes Geist hospedadas junto do app (OFL-1.1); no Chrome, só os arquivos do alfabeto latino são baixados;
    - sem CDN, analytics ou rastreamento (LGPD);
-   - o `npm run seguranca` recusa endereço absoluto no build, salvo os nomes de espaço XML e os links de erro do React, que são texto.
+   - o `npm run seguranca` recusa endereço absoluto no build, salvo os nomes de espaço XML e os links de erro do React, que são texto, e o `<link rel="canonical">` do `index.html`, que só pode apontar para o endereço publicado (`frontend/scripts/endereco-publico.mjs`). As tags Open Graph também levam esse endereço, como texto: o navegador não as busca.
 8. **Upload (`frontend/src/api/upload.ts`):**
    - o campo oferece só XML (`.xml`, `application/xml`, `text/xml`);
    - o tipo e o tamanho (1.000.000 bytes) são conferidos antes de enviar, e o teste do backend confere que são os mesmos dele;
