@@ -50,6 +50,7 @@
   padding: var(--espaco);
 }
 
+/* A lateral: a camada de estrutura que flutua sobre o fundo (base.css, .vidro, o material mais fosco). */
 .app__lateral {
   position: sticky;
   top: var(--espaco);
@@ -58,23 +59,60 @@
   gap: var(--respiro);
   height: calc(100vh - 2 * var(--espaco));
   height: calc(100dvh - 2 * var(--espaco));
-  padding: 20px 12px;
+  padding: 1.25rem 0.75rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .app__marca {
-  padding: 0 10px;
+  padding: 0 0.625rem;
 }
 
-/* Melhoria 11 do teste da demo: o cabeçalho (o espaço e o prazo, o chat) fica à vista ao rolar, também no desktop. */
+/*
+ * O cabeçalho (melhoria 11 do teste da demo: o espaço, o prazo e o chat ficam à vista ao rolar). Em repouso ele não
+ * tem fundo, e a página se lê sem moldura; quando o conteúdo passa por baixo, o vidro de estrutura aparece e se
+ * desfaz numa faixa embaixo (--borda-rolagem), no lugar da linha de 1px: é ali que o conteúdo some, desfocado.
+ * O vidro fica no ::before, para a máscara não apagar os botões. Onde o navegador não liga a animação à rolagem, o
+ * vidro fica sempre à vista.
+ */
 .barra--app {
   position: sticky;
   top: 0;
   z-index: 3;
-  border-radius: var(--raio-cartao);
-  background: var(--vidro-forte);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+  isolation: isolate;
+}
+
+/* O vidro passa da caixa do cabeçalho pela faixa de rolagem; o ::before não recebe clique, então o que está logo
+   abaixo continua clicável por inteiro. */
+.barra--app::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--borda-rolagem));
+  z-index: -1;
+  background: var(--material-cabecalho);
+  -webkit-backdrop-filter: var(--material-estrutura-filtro);
+  backdrop-filter: var(--material-estrutura-filtro);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--borda-rolagem)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--borda-rolagem)), transparent);
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .barra--app::before {
+    animation: barra-ao-rolar linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 3rem;
+  }
+}
+
+@keyframes barra-ao-rolar {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .app__corpo {
@@ -107,35 +145,46 @@
   list-style: none;
 }
 
+/* Os blocos são peças de interação sobre o vidro da lateral: um preenchimento claro, sem desfoque próprio (nunca
+   vidro sobre vidro), e a sombra pequena. */
 .destinos__bloco {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 104px;
-  padding: 12px 8px;
+  gap: 0.5rem;
+  min-height: 6.5rem;
+  padding: 0.75rem 0.5rem;
   border-radius: 18px;
-  background: rgb(255 255 255 / 45%);
-  box-shadow: 0 0 0 1px var(--vidro-contorno);
+  background: rgb(255 255 255 / 55%);
+  box-shadow:
+    var(--brilho-topo),
+    0 0 0 1px var(--vidro-contorno);
   color: var(--texto);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
   font-weight: var(--peso-medio);
   text-align: center;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform 100ms ease-out,
-    background-color 150ms ease-out;
+    transform var(--duracao-toque) var(--curva-padrao),
+    background-color var(--duracao-curta) var(--curva-padrao),
+    box-shadow var(--duracao-curta) var(--curva-padrao);
 }
 
 .destinos__bloco:hover {
-  background: rgb(255 255 255 / 75%);
+  background: rgb(255 255 255 / 85%);
+  box-shadow:
+    var(--brilho-topo),
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-pequena);
 }
 
 /* Resposta no aperto, como os botões (telas.css). */
 .destinos__bloco:active {
-  transform: scale(0.97);
+  transform: scale(var(--escala-toque));
 }
 
 .destinos__bloco[aria-current='page'] {
@@ -157,25 +206,33 @@
 .destinos__link {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  padding: 0 10px;
+  gap: 0.875rem;
+  min-height: var(--altura-linha);
+  padding: 0 0.625rem;
   border-radius: var(--raio-controle);
   color: var(--texto);
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duracao-toque) var(--curva-padrao),
+    background-color var(--duracao-curta) var(--curva-padrao);
 }
 
 .destinos__link:hover {
-  background: rgb(255 255 255 / 55%);
+  background: rgb(255 255 255 / 60%);
+}
+
+.destinos__link:active {
+  transform: scale(var(--escala-toque));
 }
 
 .destinos__link[aria-current='page'] {
-  background: var(--superficie);
+  background: var(--cartao);
   font-weight: var(--peso-medio);
   box-shadow:
     0 0 0 1px var(--vidro-contorno),
-    0 1px 3px rgb(20 24 33 / 10%);
+    var(--sombra-pequena);
 }
 
 .destinos__icone {
@@ -187,27 +244,37 @@
   margin-top: auto;
 }
 
+/* Sólido sobre o vidro da lateral (nunca vidro sobre vidro), com a sombra pequena de quem se aperta. */
 .duvida {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   width: 100%;
-  min-height: 64px;
-  padding: 10px 14px;
-  border: 1px solid var(--vidro-borda);
-  border-radius: 20px;
-  background: var(--vidro-forte);
+  min-height: 4rem;
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  border-radius: var(--raio-menu);
+  background: var(--cartao);
   box-shadow:
     0 0 0 1px var(--vidro-contorno),
-    var(--sombra-vidro);
+    var(--sombra-pequena);
   color: var(--texto);
   text-align: left;
   cursor: pointer;
-  transition: transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duracao-toque) var(--curva-padrao),
+    box-shadow var(--duracao-curta) var(--curva-padrao);
+}
+
+.duvida:hover {
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-menu);
 }
 
 .duvida:active {
-  transform: scale(0.98);
+  transform: scale(var(--escala-toque));
 }
 
 .duvida__texto {
@@ -218,8 +285,9 @@
 
 .duvida__titulo {
   font-family: var(--fonte-titulo);
-  font-size: 17px;
-  line-height: 22px;
+  font-size: var(--tamanho-destaque);
+  line-height: var(--altura-destaque);
+  letter-spacing: var(--tracking-destaque);
   font-weight: var(--peso-medio);
 }
 
@@ -227,6 +295,7 @@
   color: var(--texto-suave);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
 }
 
 .duvida__icone,
@@ -242,8 +311,9 @@
   gap: 10px;
   color: var(--texto);
   font-family: var(--fonte-titulo);
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: var(--altura-secao);
+  letter-spacing: var(--tracking-secao);
   font-weight: var(--peso-medio);
   text-decoration: none;
 }
@@ -266,6 +336,19 @@
   gap: var(--espaco);
   min-height: var(--altura-barra);
   padding: 4px 0 var(--espaco);
+}
+
+/* Os botões do cabeçalho ficam sobre o vidro (ou sobre o fundo, em repouso): uma pílula clara com a sombra pequena,
+   para se destacar de qualquer um dos dois. */
+.barra--app .botao-secundario {
+  background: var(--cartao);
+  box-shadow:
+    0 0 0 1px var(--vidro-contorno),
+    var(--sombra-pequena);
+}
+
+.barra--app .botao-secundario:hover {
+  background: var(--superficie);
 }
 
 /* A marca do cabeçalho só aparece sem a lateral (celular). */
@@ -326,7 +409,8 @@
   font-weight: var(--peso-medio);
 }
 
-/* Faixa da demonstração: uma pílula de vidro claro no topo do conteúdo, sem cor (o cromo não tem cor). */
+/* Faixa da demonstração: uma faixa clara no topo do conteúdo, sem cor (o cromo não tem cor). Ela rola com a página,
+   não flutua: por isso é sólida, sem vidro (L1). */
 .aviso-demo {
   margin-bottom: var(--espaco);
 }
@@ -335,14 +419,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px var(--espaco);
-  min-height: 44px;
-  padding: 10px 20px;
-  border: 1px solid var(--vidro-borda);
-  border-radius: var(--raio-cartao);
-  background: var(--vidro);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+  gap: 0.25rem var(--espaco);
+  min-height: var(--alvo-toque);
+  padding: 0.625rem 1.25rem;
+  border: 0;
+  border-radius: var(--raio-menu);
+  background: rgb(255 255 255 / 60%);
+  box-shadow: inset 0 0 0 1px var(--vidro-contorno);
 }
 
 .aviso-demo__linha a {
@@ -413,29 +496,52 @@
   text-overflow: ellipsis;
 }
 
+/* O painel do menu: o vidro de interação, que nasce do botão (canto de cima, à direita) e volta para ele ao fechar. */
 .menu-conta__painel {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   z-index: 2;
   width: max-content;
-  min-width: 220px;
-  max-width: min(320px, calc(100vw - 2 * var(--margem-celular)));
-  padding: 8px;
-  border: 1px solid var(--vidro-borda);
-  border-radius: calc(var(--raio-controle) + 8px);
-  background: var(--vidro-forte);
+  min-width: 13.75rem;
+  max-width: min(20rem, calc(100vw - 2 * var(--margem-celular)));
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--raio-menu);
+  background: var(--material-interacao);
   color: var(--texto);
   text-align: left;
   box-shadow:
+    var(--brilho-topo),
     0 0 0 1px var(--vidro-contorno),
-    var(--sombra-flutuante);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    var(--sombra-menu);
+  -webkit-backdrop-filter: var(--material-interacao-filtro);
+  backdrop-filter: var(--material-interacao-filtro);
+  transform-origin: calc(100% - 1.5rem) -6px;
+  transition:
+    opacity var(--duracao-curta) var(--curva-saida),
+    transform var(--duracao-curta) var(--curva-saida),
+    display var(--duracao-curta) allow-discrete;
 }
 
+.menu-conta__painel:not([hidden]) {
+  transition-timing-function: var(--curva-entrada);
+  transition-duration: var(--duracao-media);
+}
+
+@starting-style {
+  .menu-conta__painel:not([hidden]) {
+    opacity: 0;
+    transform: scale(var(--escala-entrada));
+  }
+}
+
+/* Saindo, o painel ainda aparece por 180 ms, mas já não recebe clique. */
 .menu-conta__painel[hidden] {
   display: none;
+  opacity: 0;
+  transform: scale(var(--escala-entrada));
+  pointer-events: none;
 }
 
 .menu-conta__organizacao,
@@ -466,8 +572,8 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 36px;
-  padding: 0 8px;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
   border: 0;
   border-radius: var(--raio-controle);
   background: none;
@@ -476,6 +582,13 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duracao-toque) var(--curva-padrao);
+}
+
+/* No aperto, o item já se marca, antes de soltar. */
+.menu-conta__item:active {
+  background: var(--controle);
 }
 
 /* Na barra pública, o .barra__publica a deixaria o item no peso de link. */
@@ -579,13 +692,15 @@
   align-items: center;
   justify-content: center;
   min-height: var(--altura-controle);
-  padding: 0 18px;
+  padding: 0 1.125rem;
   border: 0;
   border-radius: var(--raio-pilula);
   background: var(--acao-secundaria);
   color: var(--texto);
   font-weight: var(--peso-medio);
+  letter-spacing: var(--tracking-destaque);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .botao-secundario:hover {
@@ -604,18 +719,26 @@
   color: var(--texto);
   font-weight: var(--peso-medio);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity var(--duracao-toque) var(--curva-padrao);
+}
+
+/* O link-botão responde no aperto, esmaecendo um pouco. */
+.botao-texto:active:not(:disabled) {
+  opacity: 0.6;
 }
 
 /* Página */
 
 .conteudo {
-  padding-block: 20px 64px;
+  padding-block: 1.25rem 4rem;
 }
 
 .publico .conteudo {
-  padding-top: 40px;
+  padding-top: 2.5rem;
 }
 
 .conteudo:focus {
@@ -646,33 +769,33 @@
 }
 
 .pagina__cabecalho--com-lado .pagina__subtitulo {
-  margin-top: 4px;
-  font-size: 16px;
-  line-height: 22px;
+  margin-top: 0.25rem;
+  font-size: var(--tamanho-lead);
+  line-height: var(--altura-lead);
 }
 
-/* A caixa de pergunta: uma pílula de vidro claro, com a lupa, o campo e o botão de levar ao chat. */
+/* A caixa de pergunta: uma pílula sólida (está no conteúdo, não flutua), com a lupa, o campo e o botão de levar ao
+   chat. */
 .pergunta-rapida {
   display: flex;
-  flex: 0 1 520px;
+  flex: 0 1 32.5rem;
   align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 6px 8px 6px 20px;
-  border: 1px solid var(--vidro-borda);
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.375rem 0.5rem 0.375rem 1.25rem;
+  border: 0;
   border-radius: var(--raio-pilula);
-  background: var(--vidro-forte);
+  background: var(--cartao);
   box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-vidro);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
+  transition: box-shadow var(--duracao-curta) var(--curva-padrao);
 }
 
 .pergunta-rapida:focus-within {
   box-shadow:
     0 0 0 var(--foco-largura) var(--foco),
-    var(--sombra-vidro);
+    var(--sombra-cartao);
 }
 
 .pergunta-rapida__icone {
@@ -712,11 +835,18 @@
   background: var(--acao);
   color: var(--acao-texto);
   cursor: pointer;
-  transition: transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duracao-toque) var(--curva-padrao),
+    background-color var(--duracao-curta) var(--curva-padrao);
+}
+
+.pergunta-rapida__enviar:hover {
+  background: var(--acao-hover);
 }
 
 .pergunta-rapida__enviar:active {
-  transform: scale(0.94);
+  transform: scale(var(--escala-toque));
 }
 
 @media (max-width: 899px) {
@@ -737,9 +867,12 @@
 /* Rodapé: o aviso legal em texto normal, e as versões dos motores. */
 
 .rodape {
-  padding-block: var(--respiro);
+  padding-block: var(--respiro) 2rem;
   border-top: 1px solid var(--regua);
   color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
 }
 
 .rodape__linha {
@@ -786,6 +919,8 @@
 
 /* Folha do menu (celular e tablet estreito) */
 
+/* A folha do menu ocupa a tela; nasce do botão Menu (canto de cima, à direita) e volta para ele ao fechar. Com
+   movimento reduzido, só esmaece (tokens.css). */
 .folha {
   width: 100%;
   max-width: none;
@@ -796,10 +931,48 @@
   border: 0;
   background: var(--fundo-gradiente), var(--fundo);
   color: var(--texto);
+  opacity: 0;
+  transform: scale(var(--escala-entrada));
+  transform-origin: calc(100% - 2.5rem) 1.75rem;
+  pointer-events: none; /* saindo, ainda aparece, mas já não recebe toque */
+  transition:
+    opacity var(--duracao-curta) var(--curva-saida),
+    transform var(--duracao-curta) var(--curva-saida),
+    overlay var(--duracao-curta) allow-discrete,
+    display var(--duracao-curta) allow-discrete;
 }
 
 .folha::backdrop {
   background: var(--fundo);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duracao-curta) var(--curva-saida),
+    overlay var(--duracao-curta) allow-discrete,
+    display var(--duracao-curta) allow-discrete;
+}
+
+.folha[open] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition-timing-function: var(--curva-entrada);
+  transition-duration: var(--duracao-media);
+}
+
+.folha[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .folha[open] {
+    opacity: 0;
+    transform: scale(var(--escala-entrada));
+  }
+
+  .folha[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .folha[open] {
@@ -855,18 +1028,14 @@
     width: calc(100% - 2 * var(--margem-celular));
   }
 
-  .barra--app {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    border-bottom: 1px solid var(--vidro-borda);
-    background: var(--vidro-forte);
-    -webkit-backdrop-filter: var(--vidro-filtro);
-    backdrop-filter: var(--vidro-filtro);
+  /* No celular, sem a lateral, o cabeçalho é a única camada de estrutura: o vidro fica sempre à vista, e embaixo
+     dele a mesma faixa de rolagem, no lugar da linha de 1px. */
+  .barra--app::before {
+    animation: none;
   }
 
   .barra--app .barra__linha {
-    padding: 6px 0;
+    padding: 0.375rem 0;
   }
 
   .barra--app .barra__marca {
@@ -887,26 +1056,33 @@
     width: calc(100% - 2 * var(--margem-celular));
   }
 
+  .botao-principal,
   .botao-secundario,
+  .botao-perigo,
   .botao-texto {
-    min-height: 44px;
+    min-height: var(--alvo-toque);
+  }
+
+  /* A marca do cabeçalho leva à página inicial: alvo de 44 px, como os botões. */
+  .barra .marca {
+    min-height: var(--alvo-toque);
   }
 
   .barra--publica .barra__linha {
     gap: var(--espaco);
-    padding-left: 14px;
+    padding-left: 0.875rem;
   }
 
   .barra__publica a,
   .aviso-demo__linha a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--alvo-toque);
   }
 
   .conteudo,
   .publico .conteudo {
-    padding-block: 24px 48px;
+    padding-block: 1.5rem 3rem;
   }
 }
 
