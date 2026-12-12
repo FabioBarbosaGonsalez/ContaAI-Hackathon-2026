@@ -176,10 +176,6 @@
 
 .destinos__bloco:hover {
   background: rgb(255 255 255 / 85%);
-  box-shadow:
-    var(--brilho-topo),
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-pequena);
 }
 
 /* Resposta no aperto, como os botões (telas.css). */
@@ -189,7 +185,7 @@
 
 .destinos__bloco[aria-current='page'] {
   background: var(--acao);
-  box-shadow: 0 8px 20px -8px rgb(20 24 33 / 45%);
+  box-shadow: none;
   color: var(--acao-texto);
 }
 
@@ -209,6 +205,7 @@
   gap: 0.875rem;
   min-height: var(--altura-linha);
   padding: 0 0.625rem;
+  border: 1px solid transparent; /* o atual ganha a cor da borda, sem mudar de tamanho */
   border-radius: var(--raio-controle);
   color: var(--texto);
   font-size: 0.9375rem;
@@ -228,11 +225,9 @@
 }
 
 .destinos__link[aria-current='page'] {
+  border-color: var(--vidro-contorno);
   background: var(--cartao);
   font-weight: var(--peso-medio);
-  box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-pequena);
 }
 
 .destinos__icone {
@@ -244,7 +239,7 @@
   margin-top: auto;
 }
 
-/* Sólido sobre o vidro da lateral (nunca vidro sobre vidro), com a sombra pequena de quem se aperta. */
+/* Sólido sobre o vidro da lateral (nunca vidro sobre vidro), com o contorno fino e sem sombra (é um botão). */
 .duvida {
   display: flex;
   align-items: center;
@@ -252,25 +247,20 @@
   width: 100%;
   min-height: 4rem;
   padding: 0.625rem 0.875rem;
-  border: 0;
+  border: 1px solid var(--vidro-contorno);
   border-radius: var(--raio-menu);
   background: var(--cartao);
-  box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-pequena);
   color: var(--texto);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
     transform var(--duracao-toque) var(--curva-padrao),
-    box-shadow var(--duracao-curta) var(--curva-padrao);
+    background-color var(--duracao-curta) var(--curva-padrao);
 }
 
 .duvida:hover {
-  box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-menu);
+  background: var(--superficie);
 }
 
 .duvida:active {
@@ -338,13 +328,11 @@
   padding: 4px 0 var(--espaco);
 }
 
-/* Os botões do cabeçalho ficam sobre o vidro (ou sobre o fundo, em repouso): uma pílula clara com a sombra pequena,
-   para se destacar de qualquer um dos dois. */
+/* Os botões do cabeçalho ficam sobre o vidro (ou sobre o fundo, em repouso): uma pílula branca com o contorno fino,
+   para se destacar de qualquer um dos dois, sem sombra. */
 .barra--app .botao-secundario {
+  border: 1px solid var(--vidro-contorno);
   background: var(--cartao);
-  box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-pequena);
 }
 
 .barra--app .botao-secundario:hover {

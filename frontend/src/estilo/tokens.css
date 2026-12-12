@@ -73,10 +73,12 @@
   --veu-filtro: blur(6px) saturate(120%);
 
   /* Sombras por tamanho de superfície: a maior flutua mais alto e projeta mais. */
-  --sombra-pequena: 0 1px 2px rgb(20 24 33 / 6%), 0 2px 6px -2px rgb(20 24 33 / 8%); /* chip, botão sobre vidro */
-  --sombra-cartao: 0 1px 2px rgb(20 24 33 / 4%), 0 10px 28px -14px rgb(20 24 33 / 14%); /* bloco de conteúdo */
+  /* O conteúdo não flutua: o cartão e a lateral ficam no chão, com uma sombra rasa (menos de 8% de preto, desfoque
+     curto). A sombra funda fica com o que flutua de verdade: menus, dicas e diálogos. Botão não leva sombra. */
+  --sombra-pequena: 0 1px 2px rgb(20 24 33 / 6%); /* seletor marcado do segmentado */
+  --sombra-cartao: 0 1px 2px rgb(20 24 33 / 5%), 0 2px 8px -4px rgb(20 24 33 / 6%); /* bloco de conteúdo */
+  --sombra-estrutura: 0 1px 2px rgb(20 24 33 / 5%), 0 4px 12px -6px rgb(20 24 33 / 7%); /* lateral */
   --sombra-menu: 0 2px 6px rgb(20 24 33 / 6%), 0 18px 40px -14px rgb(20 24 33 / 24%); /* menu, dica */
-  --sombra-estrutura: 0 1px 2px rgb(20 24 33 / 4%), 0 24px 56px -24px rgb(20 24 33 / 20%); /* lateral */
   --sombra-dialogo: 0 4px 12px rgb(20 24 33 / 8%), 0 36px 88px -20px rgb(20 24 33 / 34%); /* diálogo, folha */
   /* Os nomes antigos, para as telas ainda não redesenhadas. */
   --sombra-vidro: var(--sombra-cartao);

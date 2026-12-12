@@ -1024,10 +1024,16 @@ h3 {
   transform: scale(var(--escala-toque));
 }
 
+/* A opção marcada: branca, com o contorno fino (borda, e não sombra: botão sem sombra). As outras têm a borda
+   transparente, para nada mudar de tamanho ao trocar. */
+.segmentado__opcao {
+  border: 1px solid transparent;
+}
+
 .segmentado__opcao[aria-pressed='true'] {
+  border-color: var(--vidro-contorno);
   background: var(--cartao);
   color: var(--texto);
-  box-shadow: var(--sombra-pequena);
 }
 
 /* O segmentado pequeno, ao lado do título do bloco (melhoria 6: por unidade ou a cada 100). 24 px de alvo. */
