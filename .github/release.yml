@@ -1,15 +1,22 @@
 # Categorias das notas de release geradas automaticamente (por label do PR).
+# Um PR entra só na primeira categoria cujo label ele tem, na ordem abaixo.
 changelog:
   exclude:
     labels: [ignorar-release]
   categories:
+    - title: Mudanças que quebram compatibilidade
+      labels: [breaking-change]
+    - title: Segurança
+      labels: [tipo:seguranca]
     - title: Funcionalidades
       labels: [tipo:funcionalidade]
     - title: Correções
       labels: [tipo:bug]
+    - title: Dependências
+      labels: [dependencias]
     - title: Documentação
       labels: [tipo:docs]
-    - title: Infraestrutura e CI
-      labels: [tipo:infra]
+    - title: Infraestrutura, testes e CI
+      labels: [tipo:infra, tipo:teste]
     - title: Outras mudanças
       labels: ["*"]

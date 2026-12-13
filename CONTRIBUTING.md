@@ -3,10 +3,40 @@
 ## Fluxo
 
 1. Pegue uma issue do backlog (ou crie uma com o modelo **Tarefa do backlog**).
-2. Crie uma branch a partir da `main`: `tipo/etapa-descricao-curta`, por exemplo `feat/e1-preco-alvo` ou `fix/e4-leitor-nfe`.
-3. Commits pequenos, no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/): `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `ci:`, `refactor:`.
-4. Abra um Pull Request para a `main` preenchendo o modelo e ligando a issue (`Fecha #123`).
+2. Crie uma branch a partir da `main` com o tipo, o número da issue e uma descrição curta: `<tipo>/<issue>-<descricao>`.
+3. Commits pequenos, no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/): `<tipo>(<escopo opcional>): <o que muda>`.
+4. Abra um Pull Request para a `main` preenchendo o modelo, com `Closes #N` para cada issue que ele resolve, o label e o milestone.
 5. O PR só entra com o check **CI** verde, **1 aprovação de outra pessoa** e todos os comentários resolvidos.
+
+### Exemplos
+
+**Branch**, `<tipo>/<issue>-<descricao>`, com o mesmo tipo do commit:
+
+```text
+feat/125-l1-fundacao
+fix/147-falha-de-senha-na-mesma-transacao
+docs/98-arquitetura
+```
+
+Um PR que fecha várias issues de uma etapa usa o número da etapa (`fix/199-l0-consertos`).
+
+**Commit**, em português, no imperativo ou descrevendo o resultado, com o número da issue no fim:
+
+```text
+feat(ui): cabeçalho do Painel com saudação, data e caixa de pergunta (#128)
+fix(contas): checar e somar a falha de senha na mesma transação (#147)
+docs(readme): diagrama da arquitetura em Mermaid, conforme o compose (#94)
+ci(release): categorias de quebra de compatibilidade e segurança (#82)
+```
+
+Os tipos: `feat` (funcionalidade), `fix` (correção), `docs`, `test`, `refactor`, `ci`, `chore` e `perf`. Uma mudança que quebra a compatibilidade leva `!` depois do tipo (`feat!:`) e o label `breaking-change`.
+
+**Pull Request**:
+
+- Título no mesmo padrão do commit.
+- No corpo, uma linha `Closes #N` por issue resolvida; o GitHub fecha cada uma quando o PR entra.
+- Um label `tipo:*` (ele decide a seção da nota de release; ver [Releases](#releases)) e, quando houver, o `etapa:*` e o `frente:*`.
+- O milestone da etapa, quando ela tiver um.
 
 ## Regras da `main`
 

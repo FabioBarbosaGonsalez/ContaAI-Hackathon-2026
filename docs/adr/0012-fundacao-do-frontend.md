@@ -87,6 +87,7 @@ Ela entrega tudo de que as telas precisam, menos as telas: as páginas mostram s
 - **Geist e Geist Mono** (`@fontsource-variable` 5.3.0, SIL Open Font License 1.1, sem dependências) entram no build. Nada vem do Google Fonts ou de CDN.
   - Lidos com o fontTools: a Geist tem `tnum` (algarismos proporcionais por padrão), e a Geist Mono tem largura fixa de 600.
   - No Chrome, só os arquivos do alfabeto latino são baixados, e `tabular-nums` iguala "1111" e "0000" (33,61 px).
+- **Desde o redesenho ([ADR 0021](0021-redesenho-vidro-perolado.md), #49), a Newsreader** (`@fontsource-variable/newsreader` 5.3.0, SIL Open Font License 1.1) entra no build para os títulos, com o eixo de tamanho óptico (`opsz`); o import está em `frontend/src/estilo/estilo.ts`. Também não vem de CDN.
 - **Os números vão em Geist Mono** (L10 do ADR 0011). O lint da skill dá 4 WARN `mono`, a decisão do estilo, e 0 FAIL.
 
 ### S5: shell
@@ -157,7 +158,7 @@ O `eval` foi testado por um módulo da própria página, e não pelo console do 
 
 ## Consequências
 
-- **No navegador vão** só React, React DOM, scheduler e openapi-fetch (MIT) e as fontes Geist (OFL-1.1); desde a C2b, também a `uqr` e o zxcvbn-ts (revisão da C2b, no fim). As outras dependências são de desenvolvimento, todas com licença livre (MIT, Apache-2.0, ISC, BSD, MPL-2.0, BlueOak e CC-BY-4.0, esta só para os dados do caniuse-lite).
+- **No navegador vão** só React, React DOM, scheduler e openapi-fetch (MIT) e as fontes Geist (OFL-1.1), mais a Newsreader (OFL-1.1) desde o redesenho; desde a C2b, também a `uqr` e o zxcvbn-ts (revisão da C2b, no fim). As outras dependências são de desenvolvimento, todas com licença livre (MIT, Apache-2.0, ISC, BSD, MPL-2.0, BlueOak e CC-BY-4.0, esta só para os dados do caniuse-lite).
 - **Testes:**
   - frontend: 191 (Vitest);
   - backend: 391, com cobertura de 96%; os dois novos conferem o aviso legal, o limite de upload e os tipos da tela contra os do backend.
@@ -189,4 +190,4 @@ A C2b ([ADR 0016](0016-telas-de-entrada.md)) pôs três bibliotecas no build, to
 
 O build também leva duas dependências do zxcvbn-ts, achadas na verificação da C2b (`npm ls`) e até então fora dos docs: `fastest-levenshtein` 1.0.16 (do núcleo) e `@zxcvbn-ts/dictionary-compression` 3.0.1 (do dicionário). As duas são MIT, têm o arquivo de licença e não têm dependências próprias. O `@zxcvbn-ts/language-pt-br` ficou fora por causa da licença do dicionário (ODC-BY e uma lista da Wikipédia sem licença declarada; plano v2.1, C2b).
 
-Desde a revisão da etapa 5 da C2b, o `build.license` do Vite gera `dist/licencas.md` com o aviso de cada biblioteca do build, como a MIT pede, e o `npm run seguranca` falha sem ele. A lista desse arquivo é a fonte: React, React DOM, scheduler, openapi-fetch, as fontes Geist e as cinco acima. O código das cinco não tem `fetch`, `XMLHttpRequest`, `WebSocket`, `eval` nem `new Function` (busca no `node_modules`, 2026-11-27); no build, só o arquivo principal tem `fetch`, o do cliente da API. A CSP não mudou.
+Desde a revisão da etapa 5 da C2b, o `build.license` do Vite gera `dist/licencas.md` com o aviso de cada biblioteca do build, como a MIT pede, e o `npm run seguranca` falha sem ele. A lista desse arquivo é a fonte: React, React DOM, scheduler, openapi-fetch, as fontes Geist (e, desde o redesenho, a Newsreader) e as cinco acima. O código das cinco não tem `fetch`, `XMLHttpRequest`, `WebSocket`, `eval` nem `new Function` (busca no `node_modules`, 2026-11-27); no build, só o arquivo principal tem `fetch`, o do cliente da API. A CSP não mudou.

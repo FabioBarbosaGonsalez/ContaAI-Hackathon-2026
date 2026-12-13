@@ -93,7 +93,7 @@ Quando o crédito acaba, a API da Anthropic recusa os pedidos e o chat responde 
 
 ## Testar na máquina de desenvolvimento
 
-O mais simples é o script da raiz, que cria o `deploy/.env` com os segredos e o HTTP local e sobe tudo: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1` no Windows, `sh iniciar.sh` no Linux e no macOS ([README](../README.md#o-jeito-mais-fácil-um-comando)).
+O mais simples é o script da raiz, que cria o `deploy/.env` com os segredos e o HTTP local e sobe tudo: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1` no Windows, `sh iniciar.sh` no Linux e no macOS ([README](../README.md#como-testar)).
 
 À mão, com o `deploy/.env` copiado do exemplo e a `CONTAAI_CHAVE_TOTP` e o `CONTAAI_TOKEN_DEMO` preenchidos:
 
