@@ -1,7 +1,7 @@
 # Imagem do proxy (E6a): o build da tela servido pelo Caddy, com a API em /api.
 # Contexto: a raiz do repositório (a tela importa as notas de exemplo de data/demo/notas). Montada por deploy/compose.yml.
 
-FROM node:24.21.0-slim AS build
+FROM node:26.15.0-slim AS build
 WORKDIR /srv/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 # Sem os scripts de instalação das dependências (o mesmo que `make tela-instalar`).
