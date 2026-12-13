@@ -1,7 +1,7 @@
 # Imagem da API (E6a): o backend no modo real, sem root, para rodar com o sistema de arquivos só de leitura.
 # Contexto: a raiz do repositório (a API lê as sementes de data/demo). Montada por deploy/compose.yml.
 
-FROM ghcr.io/astral-sh/uv:0.12.20 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.15 AS uv
 
 FROM python:3.12.16-slim AS dependencias
 COPY --from=uv /uv /usr/local/bin/uv
