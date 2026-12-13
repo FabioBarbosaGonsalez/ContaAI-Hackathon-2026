@@ -114,7 +114,7 @@ O CORS continua sem credenciais (`allow_credentials=False`): o cookie só anda n
   - o `GET /contador/painel` mostra só as empresas do conjunto;
   - o `POST /alertas/{id}/aplicar` responde "Alerta não encontrado." para alerta de outra empresa.
 - **O `POST /nfe/importar`** recusa, com a mesma frase de destinatário desconhecido, a nota de uma empresa fora do conjunto. O chat lê o banco de quem chama.
-- **O token da demo** vale só para a demonstração compartilhada. No espaço e na conta, a mudança de estado não o exige (o chat continua exigindo, porque protege o crédito da IA).
+- **O token da demo** vale só para a demonstração compartilhada. No espaço e na conta, a mudança de estado não o exige. O chat exigia o token na C1, para proteger o crédito da IA; desde 2026-11-30 não exige mais, e o crédito fica com as cotas do dia ([ADR 0019](0019-contador-seletor-e-chat.md) e [docs/seguranca.md](../seguranca.md), "Contador, convites e chat com IA").
 - **O `POST /demo/restaurar` com sessão e sem espaço:** 403. Os dados de uma organização nunca são trocados pelas sementes.
 
 ### 8. Excluir a conta (S7)

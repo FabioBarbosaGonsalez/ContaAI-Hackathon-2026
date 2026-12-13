@@ -8,6 +8,25 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
 
 ## [Não lançado]
 
+### Adicionado
+
+- **O ContaAI sugere o preço, e quem digita o preço novo é a pessoa:** a tela mostra a sugestão sem aplicar (#143).
+- **Encontrável nos buscadores:** descrição, endereço canônico e Open Graph na página (#119), dados estruturados
+  (#120), página inicial legível sem JavaScript (#121), `robots.txt` (#122), `sitemap.xml` (#123) e `llms.txt` (#124).
+
+### Alterado
+
+- **Redesenho em andamento:** a base visual nova (#135), a lateral em linguagem simples com ícones (#136), o
+  cabeçalho do Painel com saudação, data e caixa de pergunta (#138) e, na L1, a fundação Apple Design, com o conteúdo
+  em cartões sólidos e o vidro só no que flutua (#209).
+- Dependências atualizadas de uma vez: os PRs #58 a #67 do Dependabot, juntos (#66).
+
+### Documentação
+
+- README reorganizado, com badges, diagrama da arquitetura e o time por frentes (#137, #139, #140, #141); o guia de
+  desenvolvimento passou para `docs/desenvolvimento.md` (#137).
+- `make help` lista os alvos do Makefile (#142).
+
 ## [1.0.0] - 2026-12-12
 
 Versão apresentada na final do Hack Brasil 2026 (Trilha 05: Pagamentos e finanças).
@@ -59,6 +78,7 @@ Versão apresentada na final do Hack Brasil 2026 (Trilha 05: Pagamentos e finan�
 - Segredo do TOTP cifrado em repouso e falha da IA com mensagem fixa (#41).
 - Token da demonstração obrigatório no deploy e teto diário de gasto da IA (#43).
 - Exclusão e exportação dos dados da empresa, em linha com a LGPD (#27, #29).
+- Vulnerabilidades do `npm audit` corrigidas (`minimatch` e `cross-spawn`) (#118).
 
 ### Documentação
 
