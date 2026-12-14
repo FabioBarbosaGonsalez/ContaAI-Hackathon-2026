@@ -696,7 +696,9 @@ h3 {
 
 /* Os itens fora das contas, no total (UX-P7): o nome de cada um leva à linha dele. */
 .tabela__fora .botao-texto {
+  justify-content: flex-start;
   font-size: inherit;
+  text-align: left;
 }
 
 /* As ações da linha do Catálogo (UX-P6), uma embaixo da outra: os nomes dizem o que fazem e ficaram mais longos. */
@@ -1163,6 +1165,46 @@ h3 {
 .comparacao__premissa {
   max-width: 72ch;
   margin-top: 8px;
+}
+
+/* Na tela larga, o veredito e a tabela à esquerda e as duas notas à direita, em vez de tudo numa coluna estreita
+   com meio cartão vazio ao lado. Só quando a comparação está montada (:has): carregando ou com falha, o bloco
+   continua numa coluna. A ordem de leitura não muda (é a do documento). */
+@media (min-width: 1200px) {
+  .catalogo__comparacao:has(> .comparacao__frase) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: calc(var(--respiro) * 2);
+    row-gap: 0;
+    align-items: start;
+  }
+
+  .catalogo__comparacao > .bloco__cabecalho {
+    grid-column: 1 / -1;
+    margin-bottom: var(--espaco);
+  }
+
+  .catalogo__comparacao > .comparacao__frase {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .catalogo__comparacao > .tabela__moldura {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .catalogo__comparacao > .comparacao__nota {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
+  .catalogo__comparacao > .comparacao__premissa {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: var(--espaco);
+  }
 }
 
 /* A dica do preço ao cliente quebra a linha: sem isso, a coluna alarga e a tabela do catálogo rola no desktop. */
@@ -1701,6 +1743,28 @@ h3 {
   min-height: 0;
   padding: 8px 0;
   border: 0;
+  color: var(--texto-suave);
+}
+
+/* O botão do seletor de arquivo: a pílula secundária do app, no lugar do botão cinza do navegador. O texto ao lado
+   (o nome do arquivo, ou nenhum) é o do navegador e fica em texto suave. Responde no aperto, como os outros botões. */
+.campo__arquivo::file-selector-button {
+  min-height: var(--altura-controle);
+  margin-right: 0.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--raio-pilula);
+  background: var(--acao-secundaria);
+  color: var(--texto);
+  font: inherit;
+  font-weight: var(--peso-medio);
+  letter-spacing: var(--tracking-destaque);
+  cursor: pointer;
+  transition: transform var(--duracao-toque) var(--curva-padrao);
+}
+
+.campo__arquivo:active::file-selector-button {
+  transform: scale(var(--escala-toque));
 }
 
 /* Regime (PR 3b): a régua (7) e o caixa (5); a venda por item (8) e o empate (4); premissas e
@@ -2152,8 +2216,19 @@ h3 {
     line-height: var(--altura-pequeno);
   }
 
+  /* O valor e o subtexto quebram a linha dentro da meia coluna (C10): sem isso, "CBS R$ 0,0696 + IBS menos de 1
+     centavo" passava por cima da coluna ao lado, a 390 px. */
   :is(.tabela--catalogo, .tabela--lista) .num {
     text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* As ações da linha do Catálogo lado a lado, quebrando a linha quando não cabem, em vez de três linhas de 44 px. */
+  .tabela--catalogo .tabela__acoes--empilhadas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--respiro);
   }
 
   :is(.tabela--catalogo, .tabela--lista) .tabela__estado::before {
@@ -2166,6 +2241,7 @@ h3 {
 
   .tabela__acoes--empilhadas > *,
   .tabela__acoes--empilhadas > * + * {
+    margin-top: 0;
     margin-left: 0;
   }
 
@@ -2454,52 +2530,18 @@ h3 {
   }
 }
 
-/* Linhas de vidro (ADR 0021, etapa 4): no Catálogo e nas Notas, cada item é uma faixa clara e arredondada dentro do
-   bloco, separada da próxima por um vão em vez de uma régua. O texto fica sobre o vidro forte, mais claro que o bloco:
-   o contraste é o medido no tokens.test.ts (vidro forte sobre o ponto mais escuro do fundo). Sem desfoque, a faixa e o
-   bloco têm a mesma cor sólida, e o fio de cima e de baixo separa as linhas. */
-.tabela--linhas {
-  border-collapse: separate;
-  border-spacing: 0 6px;
-  margin-block: -6px;
+/* As linhas das listas (Catálogo, Notas, Clientes, Contador), no desenho da L1 (ADR 0022): o bloco já é o cartão
+   sólido, então cada item é uma linha dele, separada da próxima por um fio, como "Meus produtos" no Painel. Antes, cada
+   linha era uma faixa de vidro com contorno dentro do cartão: uma caixa dentro da caixa. As linhas ganham respiro na
+   altura, porque cada uma tem o nome, o subtexto e as ações. */
+.tabela--linhas tbody :is(th, td) {
+  padding-block: 0.875rem;
 }
 
-.tabela--linhas thead th {
-  padding-bottom: 2px;
-  border-bottom: 0;
-}
-
-.tabela--linhas tbody th,
-.tabela--linhas tbody td,
-.tabela--linhas tbody tr + tr th,
-.tabela--linhas tbody tr + tr td {
-  border-top: 1px solid var(--regua);
-  border-bottom: 1px solid var(--regua);
-  background: var(--vidro-forte);
-}
-
-.tabela--linhas :is(thead, tbody, tfoot) :is(th, td):first-child {
-  padding-left: 16px;
-}
-
-.tabela--linhas :is(thead, tbody, tfoot) :is(th, td):last-child {
-  padding-right: 16px;
-}
-
-.tabela--linhas tbody :is(th, td):first-child {
-  border-left: 1px solid var(--regua);
-  border-radius: var(--raio-controle) 0 0 var(--raio-controle);
-}
-
-.tabela--linhas tbody :is(th, td):last-child {
-  border-right: 1px solid var(--regua);
-  border-radius: 0 var(--raio-controle) var(--raio-controle) 0;
-}
-
-/* A sugestão do contador é uma faixa só, logo abaixo da do item. */
+/* A sugestão do contador continua a linha do item, logo abaixo dela: sem o fio entre as duas. */
 .tabela--linhas tbody .tabela__sugestoes td {
-  padding-top: 10px;
-  border-radius: var(--raio-controle);
+  padding-top: 0;
+  border-top: 0;
 }
 
 .tabela__impacto {
@@ -2508,35 +2550,21 @@ h3 {
 }
 
 @media (max-width: 640px) {
-  .tabela--linhas {
-    margin-block: 0;
+  /* No celular, cada linha vira um quadro de rótulos (regras da .tabela--lista acima), ainda separado do próximo pelo
+     fio, e não por uma caixa. */
+  .tabela--linhas tbody tr {
+    padding-block: 1rem;
   }
 
-  .tabela--linhas tbody {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .tabela--linhas tbody tr,
-  .tabela--linhas tbody tr + tr {
-    padding: 12px 14px;
-    border: 1px solid var(--regua);
-    border-radius: var(--raio-controle);
-    background: var(--vidro-forte);
-  }
-
-  .tabela--linhas :is(thead, tbody, tfoot) :is(th, td),
-  .tabela--linhas :is(thead, tbody, tfoot) :is(th, td):is(:first-child, :last-child),
-  .tabela--linhas tbody tr + tr :is(th, td) {
+  /* Sem o recuo de 16 px das colunas numéricas do computador: no celular, o número alinha com o rótulo e o nome. */
+  .tabela--linhas tbody :is(th, td),
+  .tabela--catalogo :is(tbody, tfoot) td.num {
     padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
   }
 
-  .tabela--linhas tfoot tr {
-    padding: 12px 14px 0;
+  .tabela--linhas tbody tr.tabela__sugestoes {
+    padding-top: 0;
+    border-top: 0;
   }
 }
 
