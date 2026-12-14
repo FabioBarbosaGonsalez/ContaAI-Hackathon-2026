@@ -117,10 +117,10 @@
   /*
    * Medidor de força da senha (Criar conta): vermelho, amarelo e verde, a pedido do usuário. A palavra ao lado da barra
    * diz a força em tinta normal (a cor não é o único sinal). As três têm 3:1 no fundo e na superfície (WCAG 2.2,
-   * 1.4.11); o amarelo é escuro porque o amarelo puro dá 1,9:1 no branco.
+   * 1.4.11), e também no trilho do medidor (--controle); o amarelo é escuro porque o amarelo puro dá 1,9:1 no branco.
    */
   --forca-fraca: #b91c1c; /* o mesmo --negativo */
-  --forca-media: #a07000;
+  --forca-media: #9c6c00; /* #166: o #a07000 dava 2,93:1 no trilho (--controle) */
   --forca-forte: #23692a; /* o mesmo --positivo */
 
   /* Selos de estado (pills): fundo claro e tinta escura do mesmo matiz */
@@ -193,9 +193,11 @@
   --raio-pilula: 999px; /* botão */
   --espaco: 1rem; /* vão entre blocos */
   --respiro: 1.5rem; /* respiro de dentro do bloco */
-  --altura-controle: 2.5rem; /* 40px */
+  --altura-controle: 2.5rem; /* 40px; 44px na tela de toque (abaixo) */
   --altura-linha: 3rem; /* 48px */
   --alvo-toque: 2.75rem; /* 44px: o mínimo de um alvo no celular */
+  --altura-segmentado: 2rem; /* 32px, a opção do segmentado; 44px na tela de toque */
+  --altura-segmentado-pequeno: 1.5rem; /* 24px, o segmentado ao lado do título; 44px na tela de toque */
 
   /* Shell com barra lateral (ADR 0021, etapa 2): a lateral de vidro e a coluna de conteúdo ao lado */
   --largura-lateral: 15.5rem; /* 248px */
@@ -232,6 +234,19 @@
     --material-cabecalho: rgb(250 251 252 / 86%);
     --material-interacao: rgb(255 255 255 / 82%);
     --material-interacao-filtro: blur(24px) saturate(170%);
+  }
+}
+
+/*
+ * A tela de toque (#165): onde vale o menu do celular (até 899 px) e em toda tela cujo ponteiro é o dedo, os campos,
+ * os botões e o segmentado chegam a 44 px. Pelos tokens, e não por regra de componente: assim a ordem em que as folhas
+ * de estilo chegam não desfaz os 44 px (antes, `.campo input` e `.botao-principal`, carregados depois, voltavam a 40).
+ */
+@media (max-width: 899px), (pointer: coarse) {
+  :root {
+    --altura-controle: var(--alvo-toque);
+    --altura-segmentado: var(--alvo-toque);
+    --altura-segmentado-pequeno: var(--alvo-toque);
   }
 }
 

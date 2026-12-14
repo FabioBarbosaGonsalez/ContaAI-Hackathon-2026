@@ -245,3 +245,13 @@
     justify-content: center;
   }
 }
+
+/* Cores forçadas do sistema (#166, C11): o aviso da IA e as ações do chat perdem o fundo; o limite vira um contorno. */
+@media (forced-colors: active) {
+  .chat__aviso-ia,
+  .chat__acao {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+}

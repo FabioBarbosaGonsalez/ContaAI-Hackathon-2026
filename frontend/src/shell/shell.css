@@ -532,14 +532,14 @@
   pointer-events: none;
 }
 
+/* No painel do menu, a organização e o e-mail aparecem inteiros, quebrando a linha (#166): o botão que abre o menu
+   continua com as reticências, e aqui é o lugar de ler o nome todo. */
 .menu-conta__organizacao,
 .menu-conta__email {
-  overflow: hidden;
   margin: 0;
   padding: 4px 8px 8px;
   color: var(--texto-suave);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .menu-conta__email {
@@ -626,10 +626,8 @@
 
 .menu-conta__org-nome,
 .menu-conta__org-detalhe {
-  overflow: hidden;
   max-width: 100%;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .menu-conta__org-detalhe {
@@ -798,7 +796,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 15px;
+  font-size: 0.9375rem; /* 15px; em rem, cresce com a letra do navegador (#166) */
 }
 
 /* O anel de foco fica na pílula inteira (:focus-within), e não só no campo. */
@@ -977,12 +975,12 @@
 }
 
 .folha .destinos__link {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .folha .destinos__bloco {
   min-height: 96px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .folha .status {
@@ -1039,33 +1037,53 @@
   }
 }
 
+/*
+ * Alvos de toque (#165): onde vale o menu do celular (até 899 px) e em toda tela de toque, todo alvo chega a 44 px.
+ * Os campos e os botões em pílula já crescem pelo token --altura-controle (tokens.css); aqui ficam os que não o usam:
+ * o botão de texto, a marca, os links soltos (fora de uma frase) e o "Pular para o conteúdo".
+ */
+@media (max-width: 899px), (pointer: coarse) {
+  .botao-texto {
+    min-width: var(--alvo-toque);
+    min-height: var(--alvo-toque);
+  }
+
+  /* A marca do cabeçalho leva à página inicial; no celular, só o símbolo aparece, e o alvo continua de 44 px. */
+  .barra .marca {
+    justify-content: center;
+    min-width: var(--alvo-toque);
+    min-height: var(--alvo-toque);
+  }
+
+  .pular,
+  .barra__publica a,
+  .aviso-demo__linha a,
+  .rodape__links a,
+  .bloco__cabecalho a,
+  .pagina__acao a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--alvo-toque);
+  }
+
+  .menu-conta__item {
+    min-height: var(--alvo-toque);
+  }
+
+  /* Com os links de 44 px, o vão entre as linhas do rodapé já vem deles. */
+  .rodape__links {
+    row-gap: 0;
+  }
+}
+
 @media (max-width: 640px) {
   .coluna {
     width: calc(100% - 2 * var(--margem-celular));
   }
 
-  .botao-principal,
-  .botao-secundario,
-  .botao-perigo,
-  .botao-texto {
-    min-height: var(--alvo-toque);
-  }
-
-  /* A marca do cabeçalho leva à página inicial: alvo de 44 px, como os botões. */
-  .barra .marca {
-    min-height: var(--alvo-toque);
-  }
-
   .barra--publica .barra__linha {
     gap: var(--espaco);
     padding-left: 0.875rem;
-  }
-
-  .barra__publica a,
-  .aviso-demo__linha a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--alvo-toque);
   }
 
   .conteudo,
@@ -1114,11 +1132,53 @@
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
+
+  /* O destino atual com o foco: o anel do foco volta para fora, para não ficar igual ao destino atual sem foco (#166). */
+  .destinos__bloco[aria-current='page']:focus-visible,
+  .destinos__link[aria-current='page']:focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
 }
 
 /* Alto contraste: a sombra do foco some; a caixa de pergunta ganha o contorno do sistema. */
 @media (forced-colors: active) {
   .pergunta-rapida:focus-within {
     outline: 2px solid Highlight;
+  }
+}
+
+/*
+ * Cores forçadas do sistema (#166, C11): o navegador apaga o fundo e a sombra, que eram o único limite das superfícies
+ * e dos botões do cromo. As superfícies ganham um contorno na cor do texto (por dentro, sem mudar de tamanho); os botões,
+ * a borda de botão do sistema; a folha do menu perde o gradiente claro do fundo.
+ */
+@media (forced-colors: active) {
+  .aviso-demo__linha,
+  .pergunta-rapida,
+  .menu-conta__painel {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+
+  .botao-secundario,
+  .pergunta-rapida__enviar {
+    border: 1px solid ButtonText;
+  }
+
+  .destinos__bloco {
+    border: 1px solid CanvasText;
+  }
+
+  .folha {
+    background-image: none;
+  }
+}
+
+/* Mais contraste (#166): a pílula cinza do botão secundário quase some no fundo (1,01 a 1,22:1); ganha a borda do campo. */
+@media (prefers-contrast: more) {
+  .botao-secundario {
+    border: 1px solid var(--borda-campo);
   }
 }

@@ -158,7 +158,10 @@ h3 {
   flex: 1 1 auto;
 }
 
-.painel__metade {
+/* A metade da grade; o bloco do lado solto na grade (a última nota no Painel da empresa sem itens, ao lado de "A
+   empresa") também: sem a regra, ele ficava numa das 12 colunas, com 32 px de largura no celular (#166). */
+.painel__metade,
+.grade > .painel__lado {
   grid-column: span 6;
 }
 
@@ -214,13 +217,13 @@ h3 {
   letter-spacing: -0.02em;
 }
 
+/* A nota quebra a linha (#166): cortada com reticências, ela sumia na meia coluna do celular ("nenhum abaix…"), e a frase
+   não aparecia inteira em lugar nenhum. */
 .resumo__nota {
-  overflow: hidden;
   color: var(--texto-suave);
   font-size: var(--tamanho-pequeno);
   line-height: var(--altura-pequeno);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .resumo__carregando {
@@ -324,7 +327,7 @@ h3 {
 }
 
 .faixa__valor {
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: var(--altura-kpi);
 }
 
@@ -624,9 +627,11 @@ h3 {
   color: var(--texto);
 }
 
-/* O alvo do "?" passa de 24 px por fora do círculo (WCAG 2.2, 2.5.8), sem mudar o desenho. */
+/* O alvo do "?" passa de 24 px por fora do círculo (WCAG 2.2, 2.5.8), sem mudar o desenho. Por cima das células
+   vizinhas (#165): sem o z-index, a célula seguinte da tabela pinta sobre a sobra do alvo e fica com o toque. */
 .dica__botao {
   position: relative;
+  z-index: 1;
 }
 
 .dica__botao::after {
@@ -635,10 +640,12 @@ h3 {
   inset: -4px;
 }
 
-/* Na tela de toque, o alvo chega a 44 px; os "?" vizinhos ficam a mais de 44 px um do outro (CBS e IBS). */
-@media (pointer: coarse) {
+/* Na tela de toque e onde vale o menu do celular (#165), o alvo chega a 44 px; os "?" vizinhos ficam a mais de 44 px um
+   do outro (CBS e IBS). */
+@media (max-width: 899px), (pointer: coarse) {
+  /* 16 px por dentro da borda + 2 × 14 px = 44 px. */
   .dica__botao::after {
-    inset: -13px;
+    inset: -14px;
   }
 }
 
@@ -963,11 +970,11 @@ h3 {
   min-width: 0;
 }
 
+/* O nome do produto quebra a linha (#166): é o que identifica o item, e um nome longo (até 200 caracteres) não pode
+   virar "Refrigerante de cola…" ao lado de outro que começa igual. */
 .produtos__nome {
-  overflow: hidden;
   font-weight: var(--peso-medio);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .produtos__situacao {
@@ -1232,7 +1239,7 @@ h3 {
 }
 
 .segmentado__opcao {
-  min-height: 2rem;
+  min-height: var(--altura-segmentado);
   padding: 0 0.875rem;
   border: 0;
   border-radius: var(--raio-pilula);
@@ -1263,13 +1270,14 @@ h3 {
   color: var(--texto);
 }
 
-/* O segmentado pequeno, ao lado do título do bloco (melhoria 6: por unidade ou a cada 100). 24 px de alvo. */
+/* O segmentado pequeno, ao lado do título do bloco (melhoria 6: por unidade ou a cada 100). 24 px de alvo; 44 px na
+   tela de toque. */
 .segmentado--pequeno {
   padding: 2px;
 }
 
 .segmentado--pequeno .segmentado__opcao {
-  min-height: 24px;
+  min-height: var(--altura-segmentado-pequeno);
   padding: 0 10px;
   font-size: var(--tamanho-pequeno);
 }
@@ -1595,7 +1603,7 @@ h3 {
 
 .importar__titulo {
   font-weight: var(--peso-medio);
-  line-height: 28px;
+  line-height: 1.75rem;
 }
 
 @media (max-width: 1023px) {
@@ -1608,10 +1616,12 @@ h3 {
   align-self: start;
 }
 
-/* Em tela larga, o nome do item cabe numa linha (com a origem do crédito no cabeçalho, quando é uma só). */
+/* Em tela larga, o nome do item cabe numa linha (com a origem do crédito no cabeçalho, quando é uma só): a coluna tem
+   largura para os nomes comuns, e o nome longo (até 200 caracteres) quebra a linha em vez de alargar a tabela, que
+   rolava de lado (#166). */
 @media (min-width: 1200px) {
   .regime__itens .tabela__nome {
-    white-space: nowrap;
+    min-width: 14rem;
   }
 }
 
@@ -2109,7 +2119,8 @@ h3 {
 /* Celular: a tabela vira lista de duas linhas; as ações ficam no fim de cada item (app-screens §12). */
 
 @media (max-width: 640px) {
-  .painel__metade {
+  .painel__metade,
+  .grade > .painel__lado {
     grid-column: 1 / -1;
   }
 
@@ -2539,9 +2550,9 @@ h3 {
   }
 
   .resumo__valor {
-    min-height: 30px;
-    font-size: 24px;
-    line-height: 30px;
+    min-height: 1.875rem;
+    font-size: 1.5rem;
+    line-height: 1.875rem;
   }
 }
 
@@ -2671,5 +2682,108 @@ h3 {
 @media (max-width: 1023px) {
   .passos {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * Alvos de toque (#165), onde vale o menu do celular (até 899 px) e em toda tela de toque: os "summary" que abrem um
+ * texto recolhido e os links soltos das listas chegam a 44 px. O "summary" cresce pelo respiro de cima e de baixo (e não
+ * vira flex), para manter o triângulo de abrir; quem não conhece a unidade lh fica com o respiro fixo da linha de cima.
+ */
+@media (max-width: 899px), (pointer: coarse) {
+  .como-calculamos > summary,
+  .premissas__detalhe summary,
+  .detalhes-tecnicos summary,
+  .simplificacoes__detalhe summary,
+  .conta__detalhes summary {
+    padding-block: 0.75rem;
+    padding-block: max(0px, calc((var(--alvo-toque) - 1lh) / 2));
+  }
+
+  .exemplos__linha a,
+  .passos__texto a {
+    min-height: var(--alvo-toque);
+  }
+
+  .passos__texto a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* O botão de texto dentro de uma frase ("Fora das contas: [item], [item]", "… [Tentar de novo]") fica na linha, sem
+     os 44 px: com eles, cada nome virava um bloco e a vírgula caía sozinha. É a exceção do alvo dentro de frase (WCAG
+     2.2, 2.5.8). */
+  .tabela__fora .botao-texto,
+  p > .botao-texto {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/* A tabela que rola de lado (#166): uma folga de 4 px por dentro da moldura, para o anel do foco e o alvo do "?" das
+   células das pontas não serem cortados pela rolagem. A margem negativa devolve o lugar: nada sai do alinhamento. */
+.tabela__moldura {
+  margin: -4px;
+  padding: 4px;
+}
+
+/* A opção marcada do segmentado (#166): o contorno passa a ser a borda do campo (3,59:1 no trilho), e não só o fundo
+   branco (1,22:1); o estado não depende da cor do texto, que fica a 2,72:1 da opção desmarcada. */
+.segmentado__opcao[aria-pressed='true'] {
+  border-color: var(--borda-campo);
+}
+
+/*
+ * Cores forçadas do sistema (#166, C11): os cartões, as caixas de aviso e as superfícies que flutuam perdem o fundo e a
+ * sombra; o limite vira um contorno na cor do texto. Os botões ganham a borda de botão do sistema. No segmentado, a
+ * opção marcada fica em negrito e sublinhada: o sinal não depende de cor.
+ */
+@media (forced-colors: active) {
+  .bloco,
+  .resumo__faixa,
+  .vazio,
+  .regua__lado,
+  .dica__texto,
+  .dialogo,
+  .lateral,
+  .falha,
+  .aviso-neutro,
+  .sugestoes__item,
+  .painel__sugestoes {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+    box-shadow: none;
+  }
+
+  .botao-principal,
+  .campo__arquivo::file-selector-button {
+    border: 1px solid ButtonText;
+  }
+
+  .segmentado {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  .segmentado__opcao[aria-pressed='true'] {
+    border-color: ButtonText;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+/* Mais contraste (#166): o trilho do segmentado, o seletor de arquivo e o "?" ganham a borda do campo. */
+@media (prefers-contrast: more) {
+  .segmentado {
+    box-shadow: inset 0 0 0 1px var(--borda-campo);
+  }
+
+  .campo__arquivo::file-selector-button {
+    border: 1px solid var(--borda-campo);
+  }
+
+  .dica__botao {
+    border-color: var(--borda-campo);
   }
 }

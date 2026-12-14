@@ -141,3 +141,23 @@
     margin-top: 8px;
   }
 }
+
+/*
+ * Alvos de toque (#165), onde vale o menu do celular e na tela de toque: o alvo da opção é o rótulo (o texto), que chega
+ * a 44 px. O respiro da linha passa para o rótulo, e o rádio desce o mesmo tanto, para continuar na altura do texto.
+ */
+@media (max-width: 899px), (pointer: coarse) {
+  .opcoes__opcao {
+    padding-block: 0;
+  }
+
+  .opcoes__opcao input {
+    margin-top: 13px;
+  }
+
+  .opcoes__texto {
+    flex: 1 1 auto;
+    min-height: var(--alvo-toque);
+    padding-block: 10px;
+  }
+}

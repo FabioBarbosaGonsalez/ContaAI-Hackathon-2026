@@ -244,11 +244,18 @@ textarea {
   }
 }
 
-/* Alto contraste do sistema: o vidro vira uma borda comum. */
+/* Alto contraste do sistema: o vidro vira um contorno na cor do texto (o vidro tem border: 0, e só a cor da borda não
+   desenhava nada; #166). O gradiente do fundo sai: o navegador troca as cores, mas deixa a imagem de fundo, e um texto
+   claro forçado ficaria sobre um fundo claro. */
 @media (forced-colors: active) {
   .vidro {
-    border-color: CanvasText;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
     box-shadow: none;
+  }
+
+  body::before {
+    display: none;
   }
 
   /* A bolinha some no alto contraste; vira um anel na cor do texto, e a frase continua dizendo a situação. */

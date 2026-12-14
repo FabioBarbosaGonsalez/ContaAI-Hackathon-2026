@@ -109,6 +109,32 @@ todas as telas usam, para o resto ser só aplicar.
     medidor e a imagem do Painel no Início ganham contorno. No celular, os links do índice dos termos têm alvo de 44 px.
     A barra das páginas públicas (#154) não mudou; ela não fica presa ao rolar, por isso o índice preso dos termos
     continua a 1,5rem do topo.
+15. **A revisão final: celular, acessibilidade e piores casos de dados** (#165, #166 e #167). Medido em 360, 390, 430
+    e 700 px, em todas as telas: nenhuma rola para o lado, nem com os piores dados. Os alvos de 44 px valem agora
+    onde vale o menu do celular (até 899 px) e em toda tela de toque (`pointer: coarse`), e não só até 640 px. Eles
+    crescem pelos tokens (`--altura-controle`, `--altura-segmentado` e `--altura-segmentado-pequeno` passam a
+    `--alvo-toque`), e não por regra de componente: antes, `.campo input` e `.botao-principal`, carregados depois,
+    desfaziam os 44 px do celular e voltavam a 40. O botão de texto, a marca, os links soltos (fora de uma frase), os
+    `summary`, o rótulo das opções e das caixas de marcar e o "?" das dicas (que agora fica por cima das células
+    vizinhas) seguem a mesma consulta. Ficam de fora, de propósito, os botões de texto dentro de uma frase ("Fora das
+    contas: [item], [item]"), pela exceção do alvo em frase da WCAG 2.2 (2.5.8): com 44 px, cada nome virava um bloco.
+    O trilho do segmentado, com a folga em volta da opção, fica com 52 px (48 px o pequeno). O vidro no celular **não pesa na rolagem**: com a CPU 4× mais lenta, a 390 px,
+    a rolagem fica em 60 quadros por segundo, com ou sem o vidro (medido no Chromium sem janela; não medido num
+    aparelho de verdade). Por isso o celular continua com o vidro. Nas cores forçadas, os cartões, os avisos, as
+    superfícies que flutuam e os botões ganham contorno ou borda do sistema. A opção marcada do segmentado fica em
+    negrito e sublinhada, e o passo atual de Criar conta fica na cor de destaque. Isso foi conferido só com a
+    simulação da consulta (o Playwright liga `forced-colors` sem trocar as cores), **não** num tema de contraste do
+    Windows. Com mais contraste, o botão secundário, o segmentado, o seletor de arquivo e o "?" ganham a borda do
+    campo. Nos piores dados (razão social de 150 caracteres, descrição de 200, e-mail de 85 sem espaço, valores de
+    R$ 1.234.567,00, empresa sem itens), o nome do produto, a nota da faixa do Painel e a organização no menu da conta
+    deixam de cortar com reticências; o nome do item no Regime quebra a linha em vez de alargar a tabela; e o bloco
+    da última nota, no Painel da empresa sem itens, passa a ter meia largura (ele ficava numa das 12 colunas, com 32 px
+    no celular: a classe `.painel__lado` nunca teve regra na grade; desde quando isso aparece não foi verificado). O
+    amarelo da força da senha passa a `#9c6c00` (o `#a07000` dava 2,93:1 no trilho), e o
+    `tokens.test.ts` mede também os componentes sobre o trilho em que ficam. As imagens da página inicial e da prévia
+    social (#167) são o bloco "O que fazer agora" novo, da demonstração; o texto alternativo e a legenda da imagem
+    deixam de dizer que um clique aplica o preço, porque desde a #129 quem digita o preço é a pessoa. Os testes de
+    ponta a ponta do teclado ficam em `frontend/e2e/teclado.spec.ts`.
 
 ## Consequências
 
@@ -119,6 +145,10 @@ todas as telas usam, para o resto ser só aplicar.
 - Sem dependência nova: tudo é CSS e um módulo de 70 linhas.
 - Com o chat aberto no computador, a página não abre espaço para ele: o painel cobre a parte direita da página, que
   continua rolando e respondendo ao lado. Empurrar a página apertaria as grades (o Regime, com 7 e 5 colunas, ficaria
-  com uns 600 px em 1440 px); fica como ideia para depois, se fizer falta.
+  com uns 600 px em 1440 px); fica como ideia para depois, se fizer falta. A revisão de acessibilidade (#166) viu
+  que isso também falha a WCAG 2.2, 2.4.11 (foco não encoberto): o foco de quem tabula pela página pode cair inteiro
+  atrás do chat. A escolha entre abrir espaço (e apertar as grades) e voltar a modal em parte das larguras é do usuário
+  (C13 no PENDENCIAS.md).
 - Os tamanhos estão em rem, mas os pontos de quebra (900 px, 640 px) continuam em px: com a letra do navegador muito
-  aumentada, a lateral ocupa mais da janela antes de virar o layout do celular. Fica para a issue do celular (#165).
+  aumentada, a lateral ocupa mais da janela antes de virar o layout do celular. A revisão do celular (#165) não mudou
+  isso: passar as consultas a em mexe em todas as folhas de estilo; fica no C13.

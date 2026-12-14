@@ -360,17 +360,19 @@
     min-height: 44px;
   }
 
-  /* O índice dos termos, empilhado no celular: cada link com alvo de 44 px. */
-  .legal__indice a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
   .inicio__acoes > a {
     justify-content: center;
     width: 100%;
     min-height: 44px;
+  }
+}
+
+/* O índice dos termos, onde vale o menu do celular e na tela de toque: cada link com alvo de 44 px (#165). */
+@media (max-width: 899px), (pointer: coarse) {
+  .legal__indice a {
+    display: flex;
+    align-items: center;
+    min-height: var(--alvo-toque);
   }
 }
 

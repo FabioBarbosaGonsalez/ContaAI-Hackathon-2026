@@ -179,6 +179,30 @@ describe('gráfico, foco, borda de campo, força da senha e bolinhas de situaç�
   });
 });
 
+// Os componentes sobre os trilhos e as réguas onde eles de fato ficam (#166), fora dos fundos de página acima: a barra
+// da força da senha no trilho, as barras dos gráficos no trilho, a borda da opção marcada do segmentado e o anel do
+// foco dentro do segmentado. A pílula do botão secundário (--acao-secundaria) fica de fora de propósito: ela tem 1,01
+// a 1,22:1 nos fundos, e o que identifica o botão é o texto (WCAG 2.2, 1.4.11, "informação visual necessária").
+describe('componentes sobre o trilho em que ficam: 3:1 (WCAG 2.2, 1.4.11)', () => {
+  const pares: [string, string][] = [
+    ['--forca-fraca', '--controle'],
+    ['--forca-media', '--controle'],
+    ['--forca-forte', '--controle'],
+    ['--grafico-tinta', '--controle'],
+    ['--negativo', '--controle'],
+    ['--grafico-tinta', '--regua'],
+    ['--grafico-destaque', '--regua'],
+    ['--grafico-comparacao', '--regua'],
+    ['--negativo', '--regua'],
+    ['--borda-campo', '--acao-secundaria'],
+    ['--foco', '--acao-secundaria'],
+    ['--foco', '--controle'],
+  ];
+  it.each(pares)('%s sobre %s', (frente, fundo) => {
+    expect(contraste(cor(frente), cor(fundo))).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('o vidro tem fallback sólido', () => {
   it('sem desfoque, o vidro é a superfície sólida', () => {
     expect(tokens.get('--vidro')).toBe('var(--superficie)');
