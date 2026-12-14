@@ -120,7 +120,7 @@ describe('menu da conta na barra', () => {
     fireEvent.click(barra().getByRole('link', { name: 'Sua conta' }));
     expect(location.pathname).toBe('/conta');
     expect(botaoDoMenu().getAttribute('aria-expanded')).toBe('false');
-    expect(principal().getByRole('heading', { level: 1, name: 'Sua conta' })).toBeDefined();
+    expect(await principal().findByRole('heading', { level: 1, name: 'Sua conta' })).toBeDefined();
   });
 
   it('Sair apaga a sessão no servidor e vai à página inicial, sem deixar a página de antes no voltar', async () => {

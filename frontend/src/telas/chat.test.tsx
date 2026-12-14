@@ -214,7 +214,7 @@ describe('o painel do chat (etapa 4)', () => {
     expect(p.getByRole('heading', { name: 'Chat', level: 2 })).toBeDefined();
     fireEvent.click(p.getByRole('button', { name: 'Fechar' }));
     expect(screen.queryByRole('dialog', { name: 'Chat' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Catálogo', level: 1 })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Catálogo', level: 1 })).toBeDefined();
   });
 
   it('no computador o painel não é modal (show), e o Esc dentro dele o fecha (L1, #159)', async () => {

@@ -19,7 +19,7 @@
 //   lateral (telas/Chat.tsx). Ele fica fora da chave do conteúdo: navegar não o fecha nem apaga o rascunho, e numa
 //   página sem chat ele fecha.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import './shell.css';
 import { useEmpresaDaTela } from '../dados/empresa.ts';
 import { useSessao } from '../sessao/contexto.tsx';
@@ -30,15 +30,15 @@ import { Icone } from './Icones.tsx';
 import { Marca } from './Marca.tsx';
 import { MenuDaConta } from './MenuDaConta.tsx';
 import { Link, useCaminho } from './navegacao.tsx';
-import { CadastroDaEmpresa } from '../telas/CadastroDaEmpresa.tsx';
-import { Clientes } from '../telas/Clientes.tsx';
-import { ConfiguracoesDaEmpresa } from '../telas/ConfiguracoesDaEmpresa.tsx';
-import { Conta } from '../telas/Conta.tsx';
-import { Convite } from '../telas/Convite.tsx';
-import { NovosTermos } from '../telas/NovosTermos.tsx';
+// Os estilos das telas, no ponto em que as telas internas os traziam antes de chegarem sob demanda (#171): a ordem
+// dos arquivos no CSS do build é a ordem dos imports, e a cascata depende dela.
+import '../telas/conta.css';
+import '../telas/empresa.css';
+import '../telas/publicas.css';
+import '../telas/telas.css';
 import { BotaoDoChat, PainelDoChat, type PerguntaDeFora } from '../telas/Chat.tsx';
+import { Carregando } from '../telas/comum.tsx';
 import { ContextoAbrirChat } from './abrirChat.ts';
-import { Organizacao } from '../telas/Organizacao.tsx';
 import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
 import {
@@ -57,6 +57,15 @@ import {
   type DestinoDaLateral,
 } from './rotas.ts';
 import { StatusSessao } from './StatusSessao.tsx';
+import {
+  CadastroDaEmpresa,
+  Clientes,
+  ConfiguracoesDaEmpresa,
+  Conta,
+  Convite,
+  NovosTermos,
+  Organizacao,
+} from './telasSobDemanda.ts';
 
 interface PropsDestinos {
   atual: string | null;
@@ -107,12 +116,17 @@ function BotaoDuvida({ aoAbrir }: { aoAbrir: () => void }) {
   );
 }
 
-/** O conteúdo e o rodapé, com a barreira de erro por página. */
+/**
+ * O conteúdo e o rodapé, com a barreira de erro por página. As telas internas chegam sob demanda (#171): enquanto o
+ * arquivo da tela não chega, o lugar dela mostra o Carregando.
+ */
 function Conteudo({ chave, children }: { chave: string; children: ReactNode }) {
   return (
     <>
       <main id="conteudo" className="coluna conteudo" tabIndex={-1}>
-        <BarreiraDeErro key={chave}>{children}</BarreiraDeErro>
+        <BarreiraDeErro key={chave}>
+          <Suspense fallback={<Carregando linhas={4} />}>{children}</Suspense>
+        </BarreiraDeErro>
       </main>
       <Rodape />
     </>
