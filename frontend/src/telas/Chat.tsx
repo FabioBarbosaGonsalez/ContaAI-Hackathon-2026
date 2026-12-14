@@ -1,8 +1,9 @@
 // O chat na tela (3c-b, ADR 0019).
 //
 // - Onde fica (decisão B): um botão na barra abre o painel lateral em toda página com os dados da empresa (rotas.ts,
-//   temChat). No celular, o painel ocupa a tela; fechar volta à página de onde veio, no mesmo lugar (o painel é um
-//   <dialog> sobre a página, e o endereço não muda).
+//   temChat). No celular, o painel ocupa a tela e bloqueia a página; fechar volta à página de onde veio, no mesmo lugar
+//   (o painel é um <dialog> sobre a página, e o endereço não muda). No computador (L1, #159), ele não é modal: fica ao
+//   lado, e a página continua usável (chatModal).
 // - A conversa (sessao/conversa.ts): só na memória desta aba, de uma empresa vista de uma origem. O rascunho da
 //   pergunta também: fechar o painel o guarda, trocar de empresa o apaga.
 // - O texto da pergunta e da resposta é sempre texto (o React escapa; nada vira HTML nem link). A resposta diz quem a
@@ -17,7 +18,7 @@
 //   motor (o `detail` do backend) e deixa tentar de novo. A resposta segura (o verificador trocou a resposta) é uma
 //   nota neutra, sem alarme.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject, type SubmitEvent } from 'react';
 import './chat.css';
 import { ErroApi } from '../api/problema.ts';
 import { contextoDoCatalogo, useChaveDaConversa, useConversa } from '../dados/chat.ts';
@@ -515,6 +516,42 @@ interface Rascunho {
   texto: string;
 }
 
+/** A largura em que o chat é a tela inteira do celular (chat.css): ali ele bloqueia a página, como antes. */
+export const CHAT_DO_CELULAR = '(max-width: 640px)';
+
+/**
+ * O chat é modal só no celular (decisão do usuário, 2026-12-13; ADR 0022). No computador, ele é um painel ao lado: a
+ * página continua respondendo ao clique e ao teclado. Sem matchMedia (o jsdom dos testes), fica o modal de antes.
+ */
+export function chatModal(): boolean {
+  return typeof window.matchMedia !== 'function' || window.matchMedia(CHAT_DO_CELULAR).matches;
+}
+
+/** O Esc fecha o chat também quando ele não é modal (o navegador só faz isso sozinho no modal). */
+function useFecharComEsc(ref: RefObject<HTMLDialogElement | null>) {
+  useEffect(() => {
+    const dialogo = ref.current;
+    if (dialogo === null) {
+      return undefined;
+    }
+    const aoTeclar = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !dialogo.open || dialogo.matches(':modal')) {
+        return;
+      }
+      // Só o Esc de dentro do próprio chat: um diálogo aberto a partir dele (as ações) cuida do próprio Esc.
+      if (e.target instanceof Element && e.target.closest('dialog') !== dialogo) {
+        return;
+      }
+      e.preventDefault();
+      dialogo.close();
+    };
+    dialogo.addEventListener('keydown', aoTeclar);
+    return () => {
+      dialogo.removeEventListener('keydown', aoTeclar);
+    };
+  }, [ref]);
+}
+
 /** Uma pergunta vinda de fora do chat (a caixa do Painel). `vez` muda a cada envio, mesmo com o mesmo texto. */
 export interface PerguntaDeFora {
   texto: string;
@@ -531,7 +568,8 @@ export function PainelDoChat({
   /** A pergunta digitada fora do chat (etapa 8, #128): entra no rascunho, sem ser enviada. */
   pergunta?: PerguntaDeFora | null;
 }) {
-  const ref = useDialogo(aberto);
+  const ref = useDialogo(aberto, chatModal);
+  useFecharComEsc(ref);
   const chave = useChaveDaConversa();
   const [rascunho, setRascunho] = useState<Rascunho>({ chave, texto: '' });
   // Uma pergunta nova de fora troca o rascunho (o estado anterior guardado como o React recomenda).

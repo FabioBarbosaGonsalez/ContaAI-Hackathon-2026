@@ -217,6 +217,38 @@ describe('o painel do chat (etapa 4)', () => {
     expect(screen.getByRole('heading', { name: 'Catálogo', level: 1 })).toBeDefined();
   });
 
+  it('no computador o painel não é modal (show), e o Esc dentro dele o fecha (L1, #159)', async () => {
+    const show = vi.fn(function show(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    });
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+    HTMLDialogElement.prototype.show = show;
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: false, media: consulta }));
+    try {
+      await montar('/catalogo', null);
+      const p = await abrirChat();
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(showModal).not.toHaveBeenCalled();
+      fireEvent.keyDown(p.getByLabelText('Sua pergunta'), { key: 'Escape' });
+      expect(screen.queryByRole('dialog', { name: 'Chat' })).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Catálogo', level: 1 })).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('no celular o painel continua modal (showModal)', async () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: true, media: consulta }));
+    try {
+      await montar('/catalogo', null);
+      await abrirChat();
+      expect(showModal).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sem empresa na conta (a primeira vez), a barra não tem o chat', async () => {
     await montar('/painel', { ...contaDona, empresas: [] } as Conta);
     await screen.findByText('Cadastre a empresa para começar');
