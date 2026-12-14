@@ -198,3 +198,17 @@ export function semReducaoNoDas(
 export function abaixoDoAlvo(margemPct: string | null | undefined, alvoPct: string): boolean {
   return margemPct !== null && margemPct !== undefined && Number(margemPct) < Number(alvoPct);
 }
+
+/**
+ * A situação do produto (etapa 8, #131 e #132), a mesma da bolinha (`.situacao--*`, tokens `--bolinha-*`): `ok` dá o
+ * lucro da meta, `alerta` precisa de preço novo (margem abaixo do alvo), `incompleto` ficou sem margem (o item fora
+ * das contas, com o cadastro a completar). A margem é a do cálculo do backend, a mesma do Catálogo.
+ */
+export type SituacaoDoItem = 'ok' | 'alerta' | 'incompleto';
+
+export function situacaoDoItem(margemPct: string | null | undefined, alvoPct: string): SituacaoDoItem {
+  if (margemPct === null || margemPct === undefined) {
+    return 'incompleto';
+  }
+  return abaixoDoAlvo(margemPct, alvoPct) ? 'alerta' : 'ok';
+}

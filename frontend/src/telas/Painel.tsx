@@ -1,12 +1,14 @@
 // Painel do negócio (inventário §2): "qual item está perdendo margem e o que eu faço?".
 //
 // Na ordem do redesenho (ADR 0021, etapa 3), para o dono que abre o app e quer saber o que mudou e o que fazer:
-// 1. a faixa de números no topo: quantos itens estão abaixo do alvo, a menor margem, quantos itens têm o cadastro a
-//    corrigir e a última nota de compra. Só contagens e valores que a API já entrega (o catálogo, o cálculo e a nota);
-//    nenhuma série no tempo, porque a API não tem histórico;
-// 2. "O que fazer agora": o alerta de margem, com "Aplicar" (a tarefa mais frequente, a um clique). Sem alerta aberto,
-//    o bloco diz isso e o caminho para importar a próxima nota;
-// 3. ao lado, a última nota de compra e o cadastro a corrigir (a carne com a NCM que não combina);
+// 1. a faixa de situação no topo (etapa 8, #131): quantos produtos dão o lucro da meta, quantos precisam de preço novo e
+//    quantos têm o cadastro incompleto. Só contagens que a API já entrega (o catálogo e o cálculo); nenhuma série no
+//    tempo, porque a API não tem histórico;
+// 2. "O que fazer agora" (#130): a frase simples, a barra do lucro contra a meta, o preço de hoje ao lado do preço da
+//    meta e o campo do novo preço, que a pessoa digita (#129). Sem alerta aberto, o bloco diz isso e o caminho para
+//    importar a próxima nota;
+// 3. ao lado, "Meus produtos" (#132), a última nota de compra e o cadastro a corrigir (a carne com a NCM que não
+//    combina);
 // 4. a margem de cada item contra o alvo, e as premissas da simulação.
 //
 // A empresa nova, sem itens (C3a, ADR 0018): não há margem nem cálculo (o carrinho pede pelo menos um item). O Painel
@@ -44,8 +46,10 @@ import {
   estadoEmPalavras,
   NOME_REGIME,
   precisaCorrigirClassificacao,
+  situacaoDoItem,
   ultimaNota,
   type Alerta,
+  type SituacaoDoItem,
   type Carrinho,
   type Catalogo,
 } from '../dados/pedidos.ts';
@@ -71,11 +75,84 @@ import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
 import './empresa.css';
 import './telas.css';
 
-function frasePrincipal(a: Alerta): string {
-  const nota = a.origem.numero ? `da nota ${a.origem.numero}` : 'da nota de compra';
-  return `A margem de ${noMeioDaFrase(a.descricaoItem)} caiu de ${porcentagem(a.margemAntesPct)} para ${porcentagem(
-    a.margemDepoisPct,
-  )} depois ${nota}, de ${dataDoDocumento(a.origem.dataEmissao)}.`;
+/**
+ * A frase simples do alerta (etapa 8, #130), montada só com os números do alerta: o que aconteceu com o custo e o que
+ * isso fez com o lucro. "O custo de cerveja de malte, lata 350 ml subiu de R$ 2,60 para R$ 3,05. Seu lucro caiu de
+ * 24,12% para 11,19%."
+ */
+export function frasePrincipal(a: Alerta): string {
+  const custoAntes = Number(a.custoAnterior);
+  const custoAgora = Number(a.custoNovo);
+  const verbo = custoAgora > custoAntes ? 'subiu' : custoAgora < custoAntes ? 'caiu' : 'ficou';
+  const custo =
+    verbo === 'ficou'
+      ? `O custo de ${noMeioDaFrase(a.descricaoItem)} ficou em ${reais(a.custoNovo)}.`
+      : `O custo de ${noMeioDaFrase(a.descricaoItem)} ${verbo} de ${reais(a.custoAnterior)} para ${reais(a.custoNovo)}.`;
+  const lucroAntes = Number(a.margemAntesPct);
+  const lucroAgora = Number(a.margemDepoisPct);
+  const lucro =
+    lucroAgora === lucroAntes
+      ? `Seu lucro ficou em ${porcentagem(a.margemDepoisPct)}.`
+      : `Seu lucro ${lucroAgora < lucroAntes ? 'caiu' : 'subiu'} de ${porcentagem(a.margemAntesPct)} para ${porcentagem(
+          a.margemDepoisPct,
+        )}.`;
+  return `${custo} ${lucro}`;
+}
+
+/**
+ * A imagem do produto (etapa 8). As fotos dos itens (#133) ainda não existem: por enquanto, o mesmo ícone neutro para
+ * todos, nunca a foto de outro produto. Decorativa: o nome do item está ao lado.
+ */
+export function ImagemDoProduto({ pequena = false }: { pequena?: boolean }) {
+  return (
+    <span className={pequena ? 'produto-imagem produto-imagem--pequena' : 'produto-imagem'} aria-hidden="true">
+      <Icone nome="produtos" />
+    </span>
+  );
+}
+
+/**
+ * O lucro contra a meta, numa barra (etapa 8, #130): a barra é o lucro de hoje, o traço é a meta. A escala vai do zero
+ * ao maior valor entre o lucro de antes, o de hoje e a meta. SVG com atributos, sem `style` (CSP).
+ */
+function BarraDaMeta({ alerta }: { alerta: Alerta }) {
+  const agora = Number(alerta.margemDepoisPct);
+  const meta = Number(alerta.margemAlvoPct);
+  const escala = escalaDeMargens([alerta.margemAntesPct, alerta.margemDepoisPct, alerta.margemAlvoPct]);
+  const x = (pct: number) => Math.max(0, Math.min(100, (pct / escala) * 100));
+  const abaixo = agora < meta;
+  return (
+    <div className="barra-meta">
+      <svg
+        className="barra-meta__grafico"
+        viewBox="0 0 100 12"
+        preserveAspectRatio="none"
+        width="100%"
+        height="12"
+        role="img"
+        aria-label={`Lucro de ${porcentagem(alerta.margemDepoisPct)} contra a meta de ${porcentagem(alerta.margemAlvoPct)}`}
+      >
+        <rect x="0" y="2" width="100" height="8" rx="4" className="barra-meta__trilho" />
+        <rect
+          x="0"
+          y="2"
+          width={x(agora)}
+          height="8"
+          rx="4"
+          className={abaixo ? 'barra-meta__lucro barra-meta__lucro--abaixo' : 'barra-meta__lucro'}
+        />
+        <rect x={x(meta) - 0.4} y="0" width="0.8" height="12" className="barra-meta__alvo" />
+      </svg>
+      <p className="barra-meta__legenda" aria-hidden="true">
+        <span>
+          Lucro hoje <strong className={`num${abaixo ? ' negativo' : ''}`}>{porcentagem(alerta.margemDepoisPct)}</strong>
+        </span>
+        <span>
+          Sua meta <strong className="num">{porcentagem(alerta.margemAlvoPct)}</strong>
+        </span>
+      </p>
+    </div>
+  );
 }
 
 /** O preço que o "Aplicar" do Painel acabou de lançar (melhoria 4): o efeito na margem e o "Desfazer". */
@@ -115,35 +192,29 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
 
   return (
     <>
-      <p className="achado">{frasePrincipal(alerta)}</p>
-      <dl className="faixa">
+      <div className="agora__produto">
+        <ImagemDoProduto />
+        <div className="agora__texto">
+          <h3 className="agora__nome">{alerta.descricaoItem}</h3>
+          <p className="achado">{frasePrincipal(alerta)}</p>
+        </div>
+      </div>
+      <BarraDaMeta alerta={alerta} />
+      <dl className="faixa agora__precos">
         <div className="faixa__celula">
-          <dt>Preço sugerido</dt>
+          <dt>Hoje você vende por</dt>
+          <dd className="num dinheiro faixa__valor">{reais(alerta.precoAtual)}</dd>
+        </div>
+        <div className="faixa__celula">
+          <dt>Para voltar à sua meta</dt>
           <dd className="num dinheiro faixa__lider">{reais(alerta.precoSugerido)}</dd>
-          <dd className="faixa__nota">
-            hoje <span className="num">{reais(alerta.precoAtual)}</span>
-          </dd>
-        </div>
-        <div className="faixa__celula">
-          <dt>Margem agora</dt>
-          <dd className="num faixa__valor negativo">{porcentagem(alerta.margemDepoisPct)}</dd>
-          <dd className="faixa__nota">
-            alvo <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>
-          </dd>
-        </div>
-        <div className="faixa__celula">
-          <dt>Custo por unidade</dt>
-          <dd className="num faixa__valor">{reais(alerta.custoNovo)}</dd>
-          <dd className="faixa__nota">
-            antes <span className="num">{reais(alerta.custoAnterior)}</span>
-          </dd>
         </div>
       </dl>
       {alerta.precoSugerido === null ? (
-        <p>{alerta.motivoSemPreco ?? 'Não há preço que alcance a margem-alvo.'}</p>
+        <p>{alerta.motivoSemPreco ?? 'Não há preço que alcance a sua meta.'}</p>
       ) : (
-        <div className="acoes">
-          <NovoPreco sugerido={alerta.precoSugerido} principal aoGravar={aplicar} />
+        <div className="agora__acoes">
+          <NovoPreco sugerido={alerta.precoSugerido} principal semMeta aoGravar={aplicar} />
           <button
             type="button"
             className="botao-texto"
@@ -161,8 +232,8 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
         </p>
       )}
       <p className="texto-suave origem">
-        Nota {alerta.origem.numero} de {alerta.origem.emitente}, emitida em {dataDoDocumento(alerta.origem.dataEmissao)}.
-        A margem é a do {NOME_REGIME[alerta.regime]}, com o preço de hoje.
+        Nota {alerta.origem.numero} de {alerta.origem.emitente}, emitida em{' '}
+        {dataDoDocumento(alerta.origem.dataEmissao)}. O lucro é o do {NOME_REGIME[alerta.regime]}, com o preço de hoje.
       </p>
       {outros.length > 0 && (
         <div className="outros">
@@ -276,6 +347,7 @@ function BlocoAlerta(props: {
     <Bloco
       titulo="O que fazer agora"
       className="painel__alerta"
+      classeDoTitulo="titulo-bloco"
       extra={total > 1 ? <span className="bloco__meta">{inteiro(total)} alertas abertos</span> : undefined}
     >
       {props.aplicado !== null && (
@@ -532,70 +604,107 @@ interface PropsResumo {
   calculo: Carrinho | undefined;
 }
 
+/** Cada produto do catálogo com a margem do cálculo e a situação da bolinha (um fato, uma variável). */
+function produtosComSituacao(catalogo: Catalogo, calculo: Carrinho) {
+  return catalogo.itens.map((item) => {
+    const margem = calculo.itens.find((c) => c.id === item.id)?.margemPct ?? null;
+    return { item, margem, situacao: situacaoDoItem(margem, item.margemAlvoPct) };
+  });
+}
+
+const produtos = (n: number) => (n === 1 ? 'produto' : 'produtos');
+
 /**
- * A faixa de números do topo (ADR 0021): quatro valores que a API já entrega, cada um com a frase que o explica. Os
- * números saem do mesmo cálculo da tabela das margens e do mesmo catálogo do bloco da nota (um fato, uma variável).
+ * A faixa de situação do topo (etapa 8, #131): três cartões com contagens que a API já entrega, cada um com a bolinha
+ * da situação. As contagens saem do mesmo cálculo do Catálogo e de "Meus produtos". Sem as minibarras do desenho: elas
+ * seriam uma série no tempo que a API não tem.
  */
 function ResumoDoPainel({ catalogo, calculo }: PropsResumo) {
   const idTitulo = useId();
   const pronto = catalogo !== undefined && calculo !== undefined;
-  let abaixo = 0;
-  let menor: { descricao: string; valor: number; margem: NonNullable<typeof calculo>['itens'][number]['margemPct'] } | null = null;
-  let aCorrigir = 0;
+  const conta = { ok: 0, alerta: 0, incompleto: 0 };
   if (pronto) {
-    for (const item of catalogo.itens) {
-      const linha = calculo.itens.find((c) => c.id === item.id);
-      const margem = linha?.margemPct ?? null;
-      if (abaixoDoAlvo(margem, item.margemAlvoPct)) {
-        abaixo += 1;
-      }
-      if (margem !== null) {
-        const valor = Number(margem);
-        if (menor === null || valor < menor.valor) {
-          menor = { descricao: item.descricao, valor, margem };
-        }
-      }
+    for (const p of produtosComSituacao(catalogo, calculo)) {
+      conta[p.situacao] += 1;
     }
-    aCorrigir = calculo.itens.filter(precisaCorrigirClassificacao).length;
   }
-  const nota = catalogo ? ultimaNota(catalogo) : null;
   const total = catalogo?.itens.length ?? 0;
   const carregando = <span className="resumo__carregando" aria-hidden="true" />;
 
   return (
     <section className="resumo" aria-labelledby={idTitulo} aria-busy={!pronto}>
       <h2 id={idTitulo} className="so-leitor">
-        Resumo
+        Situação dos produtos
       </h2>
-      <dl className="resumo__faixa">
+      <dl className="resumo__faixa resumo__faixa--tres">
         <div className="resumo__celula">
-          <dt>Abaixo do alvo</dt>
-          <dd className={`num resumo__valor${abaixo > 0 ? ' negativo' : ''}`}>{pronto ? inteiro(abaixo) : carregando}</dd>
-          <dd className="resumo__nota">
-            {pronto && (abaixo === 0 ? `nenhum dos ${inteiro(total)} itens` : `de ${inteiro(total)} itens do catálogo`)}
+          <dt className="situacao situacao--ok">Dão o lucro da meta</dt>
+          <dd className="num resumo__valor">{pronto ? inteiro(conta.ok) : carregando}</dd>
+          <dd className="resumo__nota">{pronto && `de ${inteiro(total)} ${produtos(total)}`}</dd>
+        </div>
+        <div className="resumo__celula">
+          <dt className="situacao situacao--alerta">Precisam de preço novo</dt>
+          <dd className={`num resumo__valor${conta.alerta > 0 ? ' negativo' : ''}`}>
+            {pronto ? inteiro(conta.alerta) : carregando}
           </dd>
+          <dd className="resumo__nota">{pronto && (conta.alerta === 0 ? 'nenhum abaixo da meta' : 'lucro abaixo da meta')}</dd>
         </div>
         <div className="resumo__celula">
-          <dt>Menor margem</dt>
-          <dd className="num resumo__valor">{pronto ? (menor === null ? '—' : porcentagem(menor.margem)) : carregando}</dd>
-          <dd className="resumo__nota">{pronto && (menor === null ? 'nenhum item calculado' : menor.descricao)}</dd>
-        </div>
-        <div className="resumo__celula">
-          <dt>Cadastro a corrigir</dt>
-          <dd className="num resumo__valor">{pronto ? inteiro(aCorrigir) : carregando}</dd>
+          <dt className="situacao situacao--incompleto">Cadastro incompleto</dt>
+          <dd className="num resumo__valor">{pronto ? inteiro(conta.incompleto) : carregando}</dd>
           <dd className="resumo__nota">
-            {pronto && (aCorrigir === 0 ? 'tudo certo' : aCorrigir === 1 ? 'item fica fora das contas' : 'itens ficam fora das contas')}
-          </dd>
-        </div>
-        <div className="resumo__celula">
-          <dt>Última nota de compra</dt>
-          <dd className="num resumo__valor">{catalogo === undefined ? carregando : nota === null ? '—' : dataDoDocumento(nota.data)}</dd>
-          <dd className="resumo__nota">
-            {catalogo !== undefined && (nota === null ? 'nenhuma ainda' : `nota ${nota.numero ?? 'sem número'}`)}
+            {pronto && (conta.incompleto === 0 ? 'tudo certo' : `${produtos(conta.incompleto)} fora das contas`)}
           </dd>
         </div>
       </dl>
     </section>
+  );
+}
+
+/** A frase do lucro contra a meta, ao lado da bolinha (#132). A cor nunca é a única informação. */
+function fraseDaSituacao(situacao: SituacaoDoItem, margem: string | null): string {
+  if (situacao === 'incompleto' || margem === null) {
+    return 'Falta completar o cadastro';
+  }
+  return `Lucro ${porcentagem(margem)}, ${situacao === 'alerta' ? 'abaixo da meta' : 'na meta'}`;
+}
+
+const MAXIMO_DA_LISTA = 5;
+const ORDEM_DA_SITUACAO: Record<SituacaoDoItem, number> = { alerta: 0, incompleto: 1, ok: 2 };
+
+/**
+ * "Meus produtos" ao lado de "O que fazer agora" (etapa 8, #132): uma lista curta, primeiro o que precisa de preço
+ * novo, depois o cadastro incompleto e por fim o que está na meta, na ordem do catálogo dentro de cada grupo.
+ * "Ver todos" leva ao Catálogo.
+ */
+function BlocoProdutos({ catalogo, calculo }: PropsResumo) {
+  const extra = <Link para="/catalogo">Ver todos</Link>;
+  if (catalogo === undefined || calculo === undefined) {
+    return (
+      <Bloco titulo="Meus produtos" className="painel__lado" extra={extra}>
+        <Carregando linhas={3} />
+      </Bloco>
+    );
+  }
+  const lista = produtosComSituacao(catalogo, calculo)
+    .map((p, ordem) => ({ ...p, ordem }))
+    .sort((a, b) => ORDEM_DA_SITUACAO[a.situacao] - ORDEM_DA_SITUACAO[b.situacao] || a.ordem - b.ordem)
+    .slice(0, MAXIMO_DA_LISTA);
+  return (
+    <Bloco titulo="Meus produtos" className="painel__lado" extra={extra}>
+      <ul className="produtos">
+        {lista.map(({ item, margem, situacao }) => (
+          <li key={item.id} className="produtos__linha">
+            <ImagemDoProduto pequena />
+            <span className="produtos__texto">
+              <span className="produtos__nome">{item.descricao}</span>
+              <span className={`situacao situacao--${situacao} produtos__situacao`}>{fraseDaSituacao(situacao, margem)}</span>
+            </span>
+            <span className="num dinheiro produtos__preco">{reais(item.precoVenda)}</span>
+          </li>
+        ))}
+      </ul>
+    </Bloco>
   );
 }
 
@@ -807,6 +916,7 @@ export function Painel() {
           }}
         />
         <div className="painel__coluna">
+          <BlocoProdutos catalogo={catalogo.dados} calculo={calculo.dados} />
           <BlocoNota catalogo={catalogo.dados} />
           <BlocoPendencias catalogo={catalogo.dados} calculo={calculo.dados} aoCorrigir={setCorrecao} />
         </div>
