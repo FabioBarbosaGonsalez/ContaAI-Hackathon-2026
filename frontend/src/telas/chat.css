@@ -1,6 +1,7 @@
 /*
  * O chat (3c-b): o painel lateral (.lateral, telas.css) mais largo, a conversa que rola no meio e o campo embaixo.
- * No celular (até 640px), o painel ocupa a tela, como a explicação.
+ * No celular (até 640px), o painel ocupa a tela, como a explicação. Até 1899 px ele é modal; a partir de 1900 px fica ao
+ * lado, e a página abre espaço (P14).
  */
 
 .lateral.chat {
@@ -11,7 +12,7 @@
   gap: var(--espaco);
 }
 
-/* No computador o chat não é modal (Chat.tsx, chatModal; L1, #159): fora da camada de cima, ele se põe sobre a página
+/* Em tela larga o chat não é modal (Chat.tsx, chatModal; L1, #159, e P14): fora da camada de cima, ele se põe ao lado da página
    por conta própria. Fica solto das bordas, como a lateral do app, com os quatro cantos arredondados; a página ao lado
    continua respondendo ao clique e ao teclado. */
 .lateral.chat:not(:modal) {
@@ -24,13 +25,16 @@
   border-radius: var(--raio-cartao);
 }
 
-/* O chat é um painel paralelo à página (L1, Apple Design): sem véu, a página continua à vista e nítida ao lado; o
-   que o separa é o vidro e a sombra. A explicação, que bloqueia, continua com o véu (telas.css). */
-.lateral.chat::backdrop,
-.lateral.chat[open]::backdrop {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+/* No celular o chat é a tela inteira, e o véu não aparece: fica transparente. Entre 641 e 1899 px o chat é modal e
+   bloqueia a página, então leva o véu da explicação (telas.css): a página recua para trás dele. Ao lado (1900 px ou
+   mais), ele não tem véu, porque não está na camada de cima. */
+@media (max-width: 640px) {
+  .lateral.chat::backdrop,
+  .lateral.chat[open]::backdrop {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* O botão no cabeçalho: a pílula clara, como o Menu. No celular, ele fica antes do Menu, à direita. */
@@ -254,4 +258,13 @@
     outline-offset: -1px;
     box-shadow: none;
   }
+}
+
+/*
+ * Ao lado, a página abre espaço para o chat (P14; WCAG 2.2, 2.4.11): nada da página fica atrás dele, e o foco de quem
+ * tabula nunca cai escondido. O chat só fica ao lado a partir de 1900 px (Chat.tsx, CHAT_MODAL): é a menor janela em
+ * que a página, encolhida, ainda cabe sem rolar de lado (a tabela do Catálogo pede uns 1050 px; medido em 2026-12-14).
+ */
+.app__corpo:has(.lateral.chat[open]:not(:modal)) {
+  margin-right: calc(32.5rem + var(--espaco));
 }

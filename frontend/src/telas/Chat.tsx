@@ -2,8 +2,8 @@
 //
 // - Onde fica (decisão B): um botão na barra abre o painel lateral em toda página com os dados da empresa (rotas.ts,
 //   temChat). No celular, o painel ocupa a tela e bloqueia a página; fechar volta à página de onde veio, no mesmo lugar
-//   (o painel é um <dialog> sobre a página, e o endereço não muda). No computador (L1, #159), ele não é modal: fica ao
-//   lado, e a página continua usável (chatModal).
+//   (o painel é um <dialog> sobre a página, e o endereço não muda). Em tela larga (1900 px ou mais; L1, #159, e P14),
+//   ele não é modal: fica ao lado, a página abre espaço e continua usável (chatModal).
 // - A conversa (sessao/conversa.ts): só na memória desta aba, de uma empresa vista de uma origem. O rascunho da
 //   pergunta também: fechar o painel o guarda, trocar de empresa o apaga.
 // - O texto da pergunta e da resposta é sempre texto (o React escapa; nada vira HTML nem link). A resposta diz quem a
@@ -516,15 +516,19 @@ interface Rascunho {
   texto: string;
 }
 
-/** A largura em que o chat é a tela inteira do celular (chat.css): ali ele bloqueia a página, como antes. */
-export const CHAT_DO_CELULAR = '(max-width: 640px)';
+/**
+ * Até onde o chat é modal (P14, decisão do usuário em 2026-12-14; ADR 0022, decisão 16): no celular ele é a tela
+ * inteira, e até 1899 px é o painel lateral que bloqueia a página, com o véu. A partir de 1900 px ele fica ao lado, e a
+ * página abre espaço para ele (chat.css): é a menor janela em que a página encolhida ainda cabe sem rolar de lado.
+ */
+export const CHAT_MODAL = '(max-width: 1899px)';
 
 /**
- * O chat é modal só no celular (decisão do usuário, 2026-12-13; ADR 0022). No computador, ele é um painel ao lado: a
- * página continua respondendo ao clique e ao teclado. Sem matchMedia (o jsdom dos testes), fica o modal de antes.
+ * O chat é modal até 1899 px. Em tela larga, ele é um painel ao lado, e a página, encolhida, continua respondendo ao
+ * clique e ao teclado sem nada atrás dele (WCAG 2.2, 2.4.11). Sem matchMedia (o jsdom dos testes), fica o modal.
  */
 export function chatModal(): boolean {
-  return typeof window.matchMedia !== 'function' || window.matchMedia(CHAT_DO_CELULAR).matches;
+  return typeof window.matchMedia !== 'function' || window.matchMedia(CHAT_MODAL).matches;
 }
 
 /** O Esc fecha o chat também quando ele não é modal (o navegador só faz isso sozinho no modal). */
