@@ -717,3 +717,34 @@
     outline-offset: -1px;
   }
 }
+
+/* Alvos de toque (#165): o rótulo da caixa de marcar (o texto ao lado dela) chega a 44 px e ocupa a linha toda. */
+@media (max-width: 899px), (pointer: coarse) {
+  .caixa__linha > label {
+    flex: 1 1 auto;
+    min-height: var(--alvo-toque);
+  }
+}
+
+/*
+ * Cores forçadas do sistema (#166, C11 e C12-c): o botão de perigo ganha a borda de botão; os avisos, o contorno; e o
+ * círculo do passo atual, que perdia o fundo em tinta, fica na cor de destaque do sistema.
+ */
+@media (forced-colors: active) {
+  .botao-perigo {
+    border: 1px solid ButtonText;
+  }
+
+  .conta__aviso,
+  .conta__salvo {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .passos [aria-current='step'] .passos__numero {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

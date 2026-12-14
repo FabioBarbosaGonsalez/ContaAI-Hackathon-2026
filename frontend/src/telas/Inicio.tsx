@@ -78,10 +78,10 @@ export function Inicio() {
               src="/painel-alerta.webp"
               width={840}
               height={480}
-              alt="O Painel da demonstração: a margem da cerveja caiu para abaixo do alvo depois de uma nota de compra, e o botão aplica o preço sugerido."
+              alt="O Painel da demonstração: o custo da cerveja subiu numa nota de compra, o lucro caiu de 24,12% para 11,19%, abaixo da meta de 15%, e o ContaAI mostra o preço que volta à meta, R$ 3,97."
             />
             <figcaption className="texto-suave">
-              O Painel da demonstração: a nota de compra derruba a margem, e um clique aplica o preço que a recupera.
+              O Painel da demonstração: a nota de compra derruba a margem, e o ContaAI mostra o preço que a recupera.
               Dados fictícios.
             </figcaption>
           </figure>

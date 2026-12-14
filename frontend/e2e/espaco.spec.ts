@@ -23,7 +23,8 @@ test('a nota de compra no espaço gera o alerta de margem, e aplicar o preço o 
 
   await page.getByRole('navigation').getByRole('link', { name: 'Início', exact: true }).click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeHidden();
-  await expect(page.getByText('Para voltar à sua meta:')).toBeVisible();
+  // O Painel novo (#130) mostra o preço sugerido numa caixa, com o rótulo sem os dois-pontos.
+  await expect(page.getByText('Para voltar à sua meta', { exact: true })).toBeVisible();
   await page.getByLabel('Seu novo preço').fill('3,97');
   await page.getByRole('button', { name: 'Mudar o preço' }).click();
   await expect(page.getByText('Nenhum item com a margem abaixo do alvo.')).toBeVisible({ timeout: 30_000 });
