@@ -10,6 +10,7 @@ import { extname, join, relative, resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { politicaDeSeguranca } from '../csp.ts';
 import { ENDERECO_PUBLICO } from './endereco-publico.mjs';
+import { PAGINAS_COM_HTML_PROPRIO, arquivoDaPagina } from '../paginas.ts';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const SRC = join(RAIZ, 'src');
@@ -79,21 +80,33 @@ try {
   problemas.push('dist/licencas.md: o build saiu sem as licenças das bibliotecas (vite.config.ts, build.license)');
 }
 
-const html = readFileSync(join(DIST, 'index.html'), 'utf8');
 const esperada = politicaDeSeguranca({ api, cabecalho: false }).replaceAll("'", '&#39;');
-// HTML não diferencia maiúsculas (<SCRIPT> vale como <script>): toda busca de tag e atributo usa a flag i
-// (alerta js/bad-tag-filter do CodeQL).
-const metas = [...html.matchAll(/<meta\s+http-equiv\s*=\s*["']?Content-Security-Policy["']?\s+content\s*=\s*"([^"]*)"/gi)];
-if (metas.length !== 1) {
-  problemas.push(`dist/index.html: esperava 1 <meta> de CSP, achou ${String(metas.length)} (item 3)`);
-} else {
-  if (metas[0][1] !== esperada) {
-    problemas.push('dist/index.html: a CSP do <meta> difere de csp.ts (item 3)');
+// O index.html e as páginas públicas que saem do build com o próprio HTML (issue #174, paginas.ts): todos com a CSP.
+const PAGINAS_DO_BUILD = ['index.html', ...PAGINAS_COM_HTML_PROPRIO.map((pagina) => arquivoDaPagina(pagina.caminho))];
+for (const arquivo of PAGINAS_DO_BUILD) {
+  let html;
+  try {
+    html = readFileSync(join(DIST, arquivo), 'utf8');
+  } catch {
+    problemas.push(`dist/${arquivo}: a página não saiu no build (vite.config.ts, paginasPublicas)`);
+    continue;
   }
-  const posicaoCsp = metas[0].index;
-  const primeiroRecurso = html.search(/<script\b|<link\b[^>]*\brel\s*=\s*["']?stylesheet|<style\b/i);
-  if (primeiroRecurso !== -1 && primeiroRecurso < posicaoCsp) {
-    problemas.push('dist/index.html: há script ou estilo antes do <meta> da CSP, que só vale depois dele (item 3)');
+  // HTML não diferencia maiúsculas (<SCRIPT> vale como <script>): toda busca de tag e atributo usa a flag i
+  // (alerta js/bad-tag-filter do CodeQL).
+  const metas = [
+    ...html.matchAll(/<meta\s+http-equiv\s*=\s*["']?Content-Security-Policy["']?\s+content\s*=\s*"([^"]*)"/gi),
+  ];
+  if (metas.length !== 1) {
+    problemas.push(`dist/${arquivo}: esperava 1 <meta> de CSP, achou ${String(metas.length)} (item 3)`);
+  } else {
+    if (metas[0][1] !== esperada) {
+      problemas.push(`dist/${arquivo}: a CSP do <meta> difere de csp.ts (item 3)`);
+    }
+    const posicaoCsp = metas[0].index;
+    const primeiroRecurso = html.search(/<script\b|<link\b[^>]*\brel\s*=\s*["']?stylesheet|<style\b/i);
+    if (primeiroRecurso !== -1 && primeiroRecurso < posicaoCsp) {
+      problemas.push(`dist/${arquivo}: há script ou estilo antes do <meta> da CSP, que só vale depois dele (item 3)`);
+    }
   }
 }
 

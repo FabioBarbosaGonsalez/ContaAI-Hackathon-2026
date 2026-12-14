@@ -1,6 +1,7 @@
 // A entrada pública e o que o proxy garante: o aviso, as versões dos motores, os cabeçalhos e a API em /api.
 
 import { expect, test } from '@playwright/test';
+import { PAGINAS_COM_HTML_PROPRIO, arquivoDaPagina } from '../paginas.ts';
 import { escutarErros } from './apoio.ts';
 
 const AVISO = 'Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.';
@@ -32,6 +33,27 @@ test('as rotas da tela abrem direto pelo endereço (o proxy devolve o index.html
     await page.goto(caminho);
     await expect(page.getByRole('heading', { name: titulo, level: 1 })).toBeVisible();
   }
+});
+
+test('cada página pública chega com o próprio título e canônico, sem JavaScript (issue #174)', async ({ request }) => {
+  for (const { caminho, titulo } of PAGINAS_COM_HTML_PROPRIO) {
+    for (const endereco of [caminho, `${caminho}/`, caminho.toUpperCase()]) {
+      const resposta = await request.get(endereco);
+      expect(resposta.status(), endereco).toBe(200);
+      const html = await resposta.text();
+      expect(html, endereco).toContain(`<title>${titulo} · ContaAI</title>`);
+      expect(html, endereco).toMatch(new RegExp(`<link rel="canonical" href="https://[^"]+${caminho}" />`));
+    }
+    // O arquivo pelo nome leva à rota: a mesma página não tem dois endereços.
+    const arquivo = await request.get(`/${arquivoDaPagina(caminho)}`, { maxRedirects: 0 });
+    expect(arquivo.status()).toBe(301);
+    expect(new URL(arquivo.headers()['location'] ?? '', 'https://x').pathname).toBe(caminho);
+  }
+  const indice = await request.get('/index.html', { maxRedirects: 0 });
+  expect(indice.status()).toBe(301);
+  // As telas do app continuam com o index.html.
+  const painel = await (await request.get('/painel')).text();
+  expect(painel).toContain('<title>ContaAI: preço e margem na reforma tributária</title>');
 });
 
 test('a tela sai com a CSP, o HSTS e os cabeçalhos de segurança', async ({ request }) => {

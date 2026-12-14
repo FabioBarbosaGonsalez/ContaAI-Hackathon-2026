@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { cabecalhosDeSeguranca, politicaDeSeguranca } from './csp.ts';
+import { PAGINAS_COM_HTML_PROPRIO, arquivoDaPagina, htmlDaPagina } from './paginas.ts';
 
 // A tela roda em http://127.0.0.1:3000, uma origem da lista do backend (Origin nos POST, ADR 0011).
 // strictPort: se a porta estiver ocupada, falha em vez de subir em outra porta, que o backend recusaria.
@@ -53,12 +54,38 @@ function cspNoBuild(api: string | undefined): Plugin {
   };
 }
 
+/**
+ * Um HTML por página pública (issue #174, paginas.ts): cópias do index.html final, já com a CSP, cada uma com o
+ * título, a descrição, o canônico e o corpo estático da página. Roda depois do HTML do Vite (enforce: 'post'), que
+ * põe o index.html no bundle; se ele não estiver lá, o build falha.
+ */
+function paginasPublicas(): Plugin {
+  return {
+    name: 'contaai-paginas-publicas',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const indice = 'index.html' in bundle ? bundle['index.html'] : undefined;
+      if (indice?.type !== 'asset' || typeof indice.source !== 'string') {
+        throw new Error('o build não gerou o index.html antes das páginas públicas');
+      }
+      for (const pagina of PAGINAS_COM_HTML_PROPRIO) {
+        this.emitFile({
+          type: 'asset',
+          fileName: arquivoDaPagina(pagina.caminho),
+          source: htmlDaPagina(indice.source, pagina),
+        });
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Só as variáveis VITE_*, que já são públicas (vão para o navegador).
   const api = loadEnv(mode, import.meta.dirname, 'VITE_').VITE_CONTAAI_API;
   const alvo = loadEnv(mode, import.meta.dirname, 'CONTAAI_').CONTAAI_API_ALVO || API_LOCAL;
   return {
-    plugins: [react(), cspNoBuild(api)],
+    plugins: [react(), cspNoBuild(api), paginasPublicas()],
     server: {
       ...PORTA,
       proxy: proxyDaApi(alvo),

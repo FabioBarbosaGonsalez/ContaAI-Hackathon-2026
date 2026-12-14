@@ -68,6 +68,37 @@
 		}
 		header @revalidar Cache-Control "no-cache"
 
+		# O HTML de cada página pública direto pelo nome do arquivo (/termos.html, /index.html) leva à rota, para a mesma
+		# página não ter dois endereços. O file.base é o nome do arquivo sem a extensão (termos).
+		redir /index.html / 301
+		@html-das-paginas path /entrar.html /criar-conta.html /termos.html /privacidade.html
+		redir @html-das-paginas /{http.request.uri.path.file.base} 301
+
+		# As páginas públicas com o próprio HTML (issue #174, frontend/paginas.ts): o build gera um por página, com o
+		# título, a descrição e o canônico dela, para quem lê a página sem rodar o JavaScript (buscadores, prévias de
+		# link). Vêm antes de @rotas, que as inclui: os handle são exclusivos, e vale o primeiro que casa. Uma página
+		# nova em paginas.ts precisa entrar aqui também (o teste frontend/src/shell/proxy.test.ts confere).
+		@pagina-entrar path /entrar /entrar/
+		handle @pagina-entrar {
+			rewrite * /entrar.html
+			file_server
+		}
+		@pagina-criar-conta path /criar-conta /criar-conta/
+		handle @pagina-criar-conta {
+			rewrite * /criar-conta.html
+			file_server
+		}
+		@pagina-termos path /termos /termos/
+		handle @pagina-termos {
+			rewrite * /termos.html
+			file_server
+		}
+		@pagina-privacidade path /privacidade /privacidade/
+		handle @pagina-privacidade {
+			rewrite * /privacidade.html
+			file_server
+		}
+
 		# As rotas da tela (issue #169; frontend/src/shell/rotas.ts: ROTAS, ROTAS_PUBLICAS e as páginas da conta, da
 		# empresa, dos clientes, da organização e do convite), com e sem a barra final, como a tela aceita (rotas.ts,
 		# normalizar). O matcher path do Caddy não diferencia maiúsculas. O código do convite vem depois do # e não
