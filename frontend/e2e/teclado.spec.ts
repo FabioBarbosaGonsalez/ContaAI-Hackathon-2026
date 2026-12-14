@@ -79,7 +79,10 @@ test.describe('computador', () => {
     await expect(page.getByRole('heading', { name: 'CBS e IBS por item' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Por que esse valor?' }).first()).toBeVisible();
     const pular = page.getByRole('link', { name: 'Pular para o conteúdo' });
-    // O foco já está no título; Shift+Tab percorre a lateral e o cabeçalho até o link, o primeiro da página.
+    // Do título, Shift+Tab percorre a lateral e o cabeçalho até o link, o primeiro da página. O foco vai ao título
+    // aqui, e não no carregamento: no build a página nasce sem foco (o teste anterior), e no `npx vite` o StrictMode
+    // já o põe no título.
+    await page.getByRole('heading', { name: 'Catálogo', level: 1 }).focus();
     await tabAte(page, pular, 40, 'Shift+Tab');
     await expect(pular).toBeVisible();
     await page.keyboard.press('Enter');
