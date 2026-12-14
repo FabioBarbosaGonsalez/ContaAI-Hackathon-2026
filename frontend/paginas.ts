@@ -84,7 +84,7 @@ function corpoDaPagina(pagina: PaginaComHtmlProprio): string {
     `        <h1>${escapar(pagina.titulo)}</h1>`,
     `        <p>${escapar(pagina.descricao)}</p>`,
     '        <p class="pagina-estatica__aviso">Esta página roda no navegador e precisa de JavaScript ligado.</p>',
-    `        <p><a href="/">Início</a> · ${outras}</p>`,
+    `        <p class="pagina-estatica__links"><a href="/">Início</a> · ${outras}</p>`,
     '      </main>',
   ].join('\n');
 }

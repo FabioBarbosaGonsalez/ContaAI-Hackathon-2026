@@ -9,7 +9,8 @@
 // pathname é "//outro.exemplo/x", e new URL(caminho, base) trocaria o host. Assim, a origem é sempre a do index.html.
 //
 // O caminho sai normalizado (issue #173), como a tela o aceita (rotas.ts): /Termos/ e /termos são a mesma página, e
-// o canônico das duas é /termos. A raiz continua /.
+// o canônico das duas é /termos. A raiz continua /. Nenhum caminho da tela tem parte que diferencie maiúsculas (o
+// código do convite vem depois do #); se um dia tiver (um id no caminho), a minúscula precisa ficar só no resto.
 
 /** O caminho canônico: em minúsculas e sem a barra final; a raiz (e só barras) vira "/". */
 export function caminhoCanonico(caminho: string): string {
