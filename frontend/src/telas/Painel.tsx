@@ -72,6 +72,7 @@ import {
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
+import { ImagemDoProduto } from './ImagemDoProduto.tsx';
 import './empresa.css';
 import './telas.css';
 
@@ -97,18 +98,6 @@ export function frasePrincipal(a: Alerta): string {
           a.margemDepoisPct,
         )}.`;
   return `${custo} ${lucro}`;
-}
-
-/**
- * A imagem do produto (etapa 8). As fotos dos itens (#133) ainda não existem: por enquanto, o mesmo ícone neutro para
- * todos, nunca a foto de outro produto. Decorativa: o nome do item está ao lado.
- */
-export function ImagemDoProduto({ pequena = false }: { pequena?: boolean }) {
-  return (
-    <span className={pequena ? 'produto-imagem produto-imagem--pequena' : 'produto-imagem'} aria-hidden="true">
-      <Icone nome="produtos" />
-    </span>
-  );
 }
 
 /**
@@ -165,12 +154,14 @@ interface Aplicado {
 
 interface PropsAlerta {
   alerta: Alerta;
+  /** A NCM do item do alerta, do catálogo: escolhe a imagem do produto (#133). */
+  ncm: string | null | undefined;
   outros: Alerta[];
   aoAplicado: (aplicado: Aplicado) => void;
   aoExplicar: (pedido: PedidoDeExplicacao) => void;
 }
 
-function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta) {
+function AlertaPrincipal({ alerta, ncm, outros, aoAplicado, aoExplicar }: PropsAlerta) {
   const { api } = useSessao();
   const [falha, setFalha] = useState<string | null>(null);
 
@@ -193,7 +184,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
   return (
     <>
       <div className="agora__produto">
-        <ImagemDoProduto />
+        <ImagemDoProduto produto={{ ncm, descricao: alerta.descricaoItem }} />
         <div className="agora__texto">
           <h3 className="agora__nome">{alerta.descricaoItem}</h3>
           <p className="achado">{frasePrincipal(alerta)}</p>
@@ -339,7 +330,13 @@ function BlocoAlerta(props: {
   } else {
     const [primeiro, ...outros] = alertas;
     corpo = primeiro && (
-      <AlertaPrincipal alerta={primeiro} outros={outros} aoAplicado={props.aoAplicado} aoExplicar={props.aoExplicar} />
+      <AlertaPrincipal
+        alerta={primeiro}
+        ncm={props.catalogo?.itens.find((i) => i.id === primeiro.itemId)?.ncm}
+        outros={outros}
+        aoAplicado={props.aoAplicado}
+        aoExplicar={props.aoExplicar}
+      />
     );
   }
   const total = alertas?.length ?? 0;
@@ -695,7 +692,7 @@ function BlocoProdutos({ catalogo, calculo }: PropsResumo) {
       <ul className="produtos">
         {lista.map(({ item, margem, situacao }) => (
           <li key={item.id} className="produtos__linha">
-            <ImagemDoProduto pequena />
+            <ImagemDoProduto produto={item} pequena />
             <span className="produtos__texto">
               <span className="produtos__nome">{item.descricao}</span>
               <span className={`situacao situacao--${situacao} produtos__situacao`}>{fraseDaSituacao(situacao, margem)}</span>
