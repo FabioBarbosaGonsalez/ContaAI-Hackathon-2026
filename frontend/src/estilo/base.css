@@ -188,8 +188,25 @@ textarea {
   animation: pagina-estatica-aparece 0s 1.5s both;
 }
 
+/* O texto acompanha o Início (L1, #164): o h1 grande, com as letras mais juntas e a entrelinha curta; o h2 do tamanho
+   dos títulos de bloco; a lista das telas numa coluna de leitura. O texto do index.html não muda. */
+.pagina-estatica h1 {
+  font-size: clamp(var(--tamanho-titulo), 6vw, calc(var(--tamanho-titulo) * 1.5));
+  line-height: 1.1;
+  letter-spacing: var(--tracking-saudacao);
+}
+
 .pagina-estatica h2 {
   margin-top: 1.25rem;
+  font-size: var(--tamanho-secao);
+  line-height: var(--altura-secao);
+  letter-spacing: var(--tracking-secao);
+}
+
+.pagina-estatica > p:not([class]) {
+  max-width: 45rem;
+  font-size: var(--tamanho-lead);
+  line-height: var(--altura-lead);
 }
 
 .pagina-estatica dl {
@@ -214,6 +231,7 @@ textarea {
 
 .pagina-estatica a {
   color: var(--texto);
+  text-underline-offset: 3px;
 }
 
 @keyframes pagina-estatica-aparece {
