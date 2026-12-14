@@ -80,7 +80,7 @@
    margem fica no fim de cada grupo, então a linha quebrada começa rente. */
 .segredo {
   display: block;
-  max-width: 440px;
+  max-width: 27.5rem;
   font-family: var(--fonte-codigo);
   letter-spacing: 0.08em;
 }
@@ -130,21 +130,19 @@
   min-width: 0;
 }
 
-/* O lado do cadastro é um painel de vidro, como o bloco (ADR 0021, etapa 6). */
+/* O lado do cadastro é um cartão sólido, como o bloco: é conteúdo, não flutua (L1, ADR 0022, decisão 13). Em Entrar e
+   Criar conta ele ainda é de vidro, ao lado do formulário de vidro (publicas.css), até a #163. */
 .cadastro__lado {
   display: flex;
   grid-column: span 5;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   padding: var(--respiro);
-  border: 1px solid var(--vidro-borda);
   border-radius: var(--raio-cartao);
-  background: var(--vidro);
+  background: var(--cartao);
   box-shadow:
-    0 0 0 1px var(--vidro-contorno),
-    var(--sombra-vidro);
-  -webkit-backdrop-filter: var(--vidro-filtro);
-  backdrop-filter: var(--vidro-filtro);
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
 }
 
 .lado__lista {
@@ -155,9 +153,9 @@
 
 .lado__item {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 7rem minmax(0, 1fr);
   gap: var(--espaco);
-  padding-block: 10px;
+  padding-block: 0.625rem;
 }
 
 .lado__item + .lado__item {
@@ -189,7 +187,7 @@
 .passos {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 0.5rem 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -199,18 +197,20 @@
 .passos li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .passos__numero {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border: 1px solid var(--controle);
   border-radius: 50%;
   font-size: var(--tamanho-pequeno);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .passos [aria-current='step'] {
@@ -227,8 +227,8 @@
 .passo {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 440px;
+  gap: 1rem;
+  max-width: 27.5rem;
 }
 
 .passo__titulo:focus {
@@ -238,7 +238,7 @@
 .formulario {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .formulario__termos {
@@ -286,17 +286,17 @@
 
 .segundo-fator__texto {
   display: flex;
-  flex: 1 1 320px;
+  flex: 1 1 20rem;
   flex-direction: column;
-  gap: 16px;
-  max-width: 440px;
+  gap: 1rem;
+  max-width: 27.5rem;
 }
 
 .segredo__bloco {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .copiar {
@@ -318,10 +318,9 @@
 .codigos {
   display: grid;
   grid-template-columns: repeat(2, max-content);
-  gap: 8px 40px;
+  gap: 0.5rem 2.5rem;
   margin: 0;
-  padding: 16px;
-  border: 1px solid var(--borda);
+  padding: 1rem 1.125rem;
   border-radius: var(--raio-controle);
   background: var(--superficie);
   list-style: none;
@@ -331,6 +330,11 @@
 
 .codigos li {
   counter-increment: codigo;
+}
+
+/* Em Entrar e Criar conta a placa fica sobre o vidro, e não sobre o cartão: lá ela guarda o contorno até a #163. */
+.cadastro__principal--vidro .codigos {
+  box-shadow: inset 0 0 0 1px var(--borda);
 }
 
 /* Entrar com um código de recuperação: só o código novo, sem número (não há lista para contar). */
@@ -447,7 +451,7 @@
 .conta__secao {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .conta__empresas {
@@ -468,8 +472,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px var(--espaco);
-  padding-block: 10px;
+  gap: 0.25rem var(--espaco);
+  padding-block: 0.625rem;
 }
 
 .conta__eventos li + li {
@@ -479,7 +483,7 @@
 /* O aviso de poucos códigos: o selo de atenção, como texto (sem ícone). */
 .conta__aviso {
   margin: 0;
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
   border-radius: var(--raio-controle);
   background: var(--selo-atencao-fundo);
   color: var(--selo-atencao-tinta);
@@ -525,7 +529,7 @@
 /* Configurações da empresa (C3b): a gravação deu certo. O selo positivo, como texto (sem ícone). */
 .conta__salvo {
   margin: 0;
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
   border-radius: var(--raio-controle);
   background: var(--selo-positivo-fundo);
   color: var(--selo-positivo-tinta);
@@ -545,8 +549,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px var(--espaco);
-  padding-block: 10px;
+  gap: 0.5rem var(--espaco);
+  padding-block: 0.625rem;
 }
 
 .org__linha + .org__linha {
@@ -564,7 +568,7 @@
   display: flex;
   flex-direction: column;
   flex-basis: 100%;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .org__confirmacao p {
@@ -575,18 +579,21 @@
 .convite__criado {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .convite__criado p {
   margin: 0;
 }
 
+/* Uma placa da superfície agrupada, sem contorno, como os códigos de recuperação. */
 .convite__link {
-  padding: 10px 12px;
-  border: 1px solid var(--borda);
+  padding: 0.625rem 0.75rem;
   border-radius: var(--raio-controle);
-  background: var(--fundo);
+  background: var(--superficie);
+  font-family: var(--fonte-codigo);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -606,7 +613,7 @@
 }
 
 .conta__detalhes p {
-  margin-top: 8px;
+  margin-top: 0.5rem;
   color: var(--texto-suave);
 }
 
@@ -624,4 +631,86 @@
 
 .cadastro__antes a {
   color: inherit;
+}
+
+/* As seções da página são cartões sólidos (L1, ADR 0022, decisão 13): Sua conta, Configurações da empresa, Pessoas da
+   organização, o convite, os novos termos e o formulário do cadastro da empresa. Só a seção solta na página ou na
+   coluna: dentro de um diálogo (arquivar um item, em Cadastro do item) e dentro do formulário de vidro de Criar conta,
+   ela continua sem caixa. */
+:is(.conteudo, .cadastro__principal) > .conta__secao,
+.cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta) {
+  padding: var(--respiro);
+  border-radius: var(--raio-cartao);
+  background: var(--cartao);
+  box-shadow:
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
+}
+
+/* O formulário do cadastro ocupa o cartão; os campos continuam na largura de leitura deles. */
+.cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta) {
+  max-width: none;
+}
+
+/* O texto corrido do cartão na largura de leitura (cerca de 90 letras), e não na largura toda do cartão. */
+:is(.conteudo, .cadastro__principal) > .conta__secao > :is(p, ul) {
+  max-width: 45rem;
+}
+
+/* Os links do texto na cor do texto, marcados pelo sublinhado, como no resto do app; o link que é botão, sem ele. */
+:is(.conteudo, .cadastro__principal) > .conta__secao a:not([class]) {
+  color: var(--texto);
+  text-underline-offset: 3px;
+}
+
+:is(.conteudo, .cadastro__principal) > .conta__secao a.botao-secundario {
+  text-decoration: none;
+}
+
+/* Num cartão, a zona de perigo não precisa da régua em cima: o cartão já a separa. */
+:is(.conteudo, .cadastro__principal) > .conta__perigo {
+  border-top: 0;
+}
+
+/* Entre cartões, o vão dos blocos do app, e não o respiro de dentro deles. */
+.cadastro__principal:not(.cadastro__principal--vidro),
+.cadastro:not(:has(.cadastro__principal--vidro)) {
+  gap: var(--espaco);
+}
+
+.conteudo > .conta__secao + .conta__secao {
+  margin-top: var(--espaco);
+}
+
+@media (max-width: 640px) {
+  :is(.conteudo, .cadastro__principal) > .conta__secao,
+  .cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta),
+  .cadastro__lado {
+    padding: 1rem;
+  }
+
+  /* O "O texto do aviso" abre com um toque: alvo de 44 px. */
+  .conta__detalhes summary {
+    padding-block: 0.75rem;
+  }
+}
+
+/* Com mais contraste, as placas (os códigos e o link do convite) ganham o contorno que o modo dá aos cartões. */
+@media (prefers-contrast: more) {
+  .codigos,
+  .convite__link {
+    box-shadow: 0 0 0 1px var(--cartao-contorno);
+  }
+}
+
+/* Nas cores forçadas, o navegador apaga a sombra e o fundo dos cartões: o limite vira uma borda na cor do texto. */
+@media (forced-colors: active) {
+  .cadastro__lado,
+  :is(.conteudo, .cadastro__principal) > .conta__secao,
+  .cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta),
+  .codigos,
+  .convite__link {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }

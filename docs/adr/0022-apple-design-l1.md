@@ -80,11 +80,26 @@ todas as telas usam, para o resto ser só aplicar.
     sombra curta), e não a superfície cinza com borda. No Regime (#158), os dois lados da régua deixam o vidro forte
     com contorno (vidro sobre o cartão) e viram placas da superfície agrupada, sem contorno; o seletor de cliente tem
     alvo de 44 px no celular; os tamanhos passam a rem, com o espaço entre as letras por tamanho.
+13. **As seções das telas da conta e da empresa são cartões sólidos** (#160, #161 e #162). Em Sua conta, Configurações
+    da empresa, Pessoas da organização, Convite, Novos termos e no formulário do Cadastro da empresa, as seções eram
+    texto solto sobre o fundo pérola, e só o painel do lado tinha caixa, de vidro (vidro sobre o conteúdo). Agora cada
+    seção é um cartão (`--cartao`, contorno e sombra curta), como os blocos do Painel, separado do próximo pelo vão dos
+    blocos (`--espaco`), e o painel do lado também; a zona de perigo perde a régua de cima, porque o cartão já a separa.
+    O cartão só vale para a seção solta na página ou na coluna: dentro de um diálogo (arquivar um item) e dentro do
+    formulário de vidro de Criar conta ela continua sem caixa. Em Entrar e Criar conta o lado continua de vidro, ao lado
+    do formulário de vidro, até a issue dessas telas (#163). Nas mesmas telas: o texto corrido dos cartões tem a largura
+    de leitura (45rem); os links do texto ficam na cor do texto, com sublinhado (eram o azul do navegador); os códigos
+    de recuperação e o link do convite são placas da superfície agrupada, sem contorno, e o link em fonte mono; o campo
+    da compra mensal, no diálogo de Clientes, é branco como os outros campos; os vãos e as medidas passam a rem. O
+    Contador (#161) já tinha a faixa de números e as linhas do desenho novo (decisões 11 e anteriores): não mudou.
+    Com mais contraste, as placas ganham o contorno; nas cores forçadas, os cartões e as placas ganham uma borda na cor
+    do texto, porque o navegador apaga a sombra e o fundo deles. Os blocos das outras telas (`.bloco`) têm a mesma
+    falta nas cores forçadas; fica para a issue de acessibilidade (#166).
 
 ## Consequências
 
-- As telas ainda não redesenhadas (início, termos, cadastro da empresa) continuam com o vidro antigo no conteúdo; as
-  issues de cada tela (#156 a #164) passam para os cartões sólidos.
+- As telas ainda não redesenhadas (início, termos, entrar e criar conta) continuam com o vidro antigo no conteúdo; as
+  issues delas (#163 e #164) passam para os cartões sólidos.
 - O "recuo" do fundo é o véu com desfoque, e não uma escala da página: escalar a página inteira, numa página rolada,
   deslocaria o que está à vista.
 - Sem dependência nova: tudo é CSS e um módulo de 70 linhas.

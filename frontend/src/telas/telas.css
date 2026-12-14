@@ -2415,13 +2415,14 @@ h3 {
   gap: 8px;
 }
 
+/* Sólido e branco, como os outros campos do formulário (.campo input). */
 .compra__entrada input {
-  width: 120px;
-  min-height: 40px;
-  padding: 0 12px;
+  width: 7.5rem;
+  min-height: var(--altura-controle);
+  padding: 0 0.75rem;
   border: 1px solid var(--borda-campo);
   border-radius: var(--raio-controle);
-  background: var(--superficie);
+  background: var(--cartao);
   text-align: right;
 }
 
