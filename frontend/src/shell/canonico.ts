@@ -7,6 +7,15 @@
 //
 // O caminho entra como pathname, e não como endereço relativo: aberto como https://site//outro.exemplo/x, o
 // pathname é "//outro.exemplo/x", e new URL(caminho, base) trocaria o host. Assim, a origem é sempre a do index.html.
+//
+// O caminho sai normalizado (issue #173), como a tela o aceita (rotas.ts): /Termos/ e /termos são a mesma página, e
+// o canônico das duas é /termos. A raiz continua /.
+
+/** O caminho canônico: em minúsculas e sem a barra final; a raiz (e só barras) vira "/". */
+export function caminhoCanonico(caminho: string): string {
+  const semBarraFinal = caminho.replace(/\/+$/, '');
+  return semBarraFinal === '' ? '/' : semBarraFinal.toLowerCase();
+}
 
 export function atualizarEnderecoCanonico(caminho: string): void {
   const canonico = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -14,7 +23,7 @@ export function atualizarEnderecoCanonico(caminho: string): void {
     return;
   }
   const endereco = new URL(new URL(canonico.href).origin);
-  endereco.pathname = caminho;
+  endereco.pathname = caminhoCanonico(caminho);
   canonico.href = endereco.href;
   document.querySelector('meta[property="og:url"]')?.setAttribute('content', endereco.href);
 }
