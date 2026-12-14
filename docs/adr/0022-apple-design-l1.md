@@ -52,19 +52,15 @@ todas as telas usam, para o resto ser só aplicar.
    transparência e com mais contraste, os materiais viram a superfície sólida, e com mais contraste o contorno vira
    borda de 3:1. No celular, os botões e a marca do cabeçalho têm alvo de 44 px, e o "?" das dicas também, em tela de
    toque. O `scroll-padding-top` da página deixa o que recebe o foco abaixo do cabeçalho preso (WCAG 2.2, 2.4.11).
-10. **A imagem do produto (#133) é do Microsoft Fluent Emoji 3D** (licença MIT, `microsoft/fluentui-emoji`, versão
-    fixada no commit `1ffb34c`, licença lida em 2026-12-12). Um subconjunto de 102 imagens de comida, bebida, higiene e
-    limpeza foi baixado **uma vez** por `frontend/scripts/baixar-imagens-dos-produtos.py` (rodado com `uv run`; o
-    Pillow fica no cabeçalho do script e não entra no projeto), convertido para WebP de 144 px (até 7 KB cada) e
-    guardado em `frontend/public/produtos/`, com a licença ao lado. A tela nunca chama serviço externo: a CSP continua
-    `img-src 'self'`. A escolha fica no frontend, em `src/dados/imagemDoProduto.ts`, porque é só visual e a API não
-    muda: primeiro a NCM (o prefixo mais longo da tabela; só entram posições em que todo produto cabe na imagem), depois
-    a primeira palavra conhecida da descrição. Sem correspondência, o quadro fica com o ícone neutro de produto, nunca
-    a imagem de outro produto; a geração por IA dos tipos que faltam é a #208, bloqueada. A imagem é o **fundo do
-    quadro**, por uma classe gerada pelo mesmo script (`src/telas/produtos.css`), e não um `<img>`: nenhum endereço é
-    montado de um valor (docs/seguranca.md, regras da interface, item 2), o teste de XSS que procura `<img>` no
-    conteúdo continua valendo, e o navegador só baixa a imagem do produto que aparece. Decorativa (`aria-hidden`), com
-    o nome do produto sempre ao lado. A licença entra no `licencas.md` do build por um plugin do `vite.config.ts`.
+10. **A imagem do produto (#133) ainda não aparece.** A primeira tentativa, o Microsoft Fluent Emoji 3D (MIT, 102
+    imagens servidas pelo próprio site), foi feita no PR #224 e **recusada pelo usuário em 2026-12-13** por falta de
+    qualidade: as imagens saíram do site, e o Painel continua com o ícone neutro. Encontrar fotos de qualidade é uma
+    pendência. Do PR ficou só o que vale para qualquer fonte de fotos: `frontend/src/dados/tipoDoProduto.ts`, que dá o
+    tipo do produto (cerveja, arroz, carne...) pela NCM (o prefixo mais longo da tabela; só posições em que todo produto
+    é do mesmo tipo) e, sem NCM que case, pela primeira palavra conhecida da descrição; sem nada que case, nenhum tipo,
+    e o produto fica sem foto, nunca com a de outro. Fica registrado para as fotos novas: servir do próprio site (a CSP
+    é `img-src 'self'`), e a regra de lint do item 2 de docs/seguranca.md e o teste de XSS que procura `<img>` no
+    conteúdo pedem a imagem como fundo por classe, e não um `<img>` com endereço montado de um valor.
 
 ## Consequências
 

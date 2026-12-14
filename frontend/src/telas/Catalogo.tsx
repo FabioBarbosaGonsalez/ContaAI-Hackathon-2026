@@ -49,7 +49,6 @@ import {
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
 import { AlterarPreco, CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
-import { ImagemDoProduto } from './ImagemDoProduto.tsx';
 import { ACAO_EDITAR_CADASTRO, ACAO_EXPLICAR, ACAO_MUDAR_PRECO } from './regrasDoCatalogo.ts';
 import { Sugerir, SugestoesDoItem, type PedidoDeSugestao, type TipoDaSugestao } from './Sugestoes.tsx';
 import './telas.css';
@@ -468,19 +467,13 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
   return (
     <tr className={ok ? undefined : 'tabela__linha--pendente'}>
       <th scope="row" className="tabela__item" id={idDaLinha} tabIndex={-1}>
-        <span className="tabela__produto">
-          <ImagemDoProduto produto={item} pequena />
-          <span className="tabela__produto-texto">
-            <span className="tabela__nome">{item.descricao}</span>
-            <span className="tabela__sub">
-              NCM <span className="num">{ncm(item.ncm)}</span> · classificação{' '}
-              <span className="num">{item.cClassTrib}</span>
-            </span>
-            {item.impostoSeletivo && ok && (
-              <span className="tabela__sub tabela__sub--texto">{fraseDoSeletivo(item, linha)}</span>
-            )}
-          </span>
+        <span className="tabela__nome">{item.descricao}</span>
+        <span className="tabela__sub">
+          NCM <span className="num">{ncm(item.ncm)}</span> · classificação <span className="num">{item.cClassTrib}</span>
         </span>
+        {item.impostoSeletivo && ok && (
+          <span className="tabela__sub tabela__sub--texto">{fraseDoSeletivo(item, linha)}</span>
+        )}
       </th>
       <td data-rotulo="Situação" className="tabela__estado">
         <span className={`tabela__impacto${impacto.negativo ? ' negativo' : ''}`}>{impacto.frase}</span>

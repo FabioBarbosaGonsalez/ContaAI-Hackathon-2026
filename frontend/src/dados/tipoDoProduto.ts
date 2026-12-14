@@ -1,19 +1,20 @@
-// A imagem 3D do produto (#133): do Microsoft Fluent Emoji 3D (MIT), baixada uma vez por
-// scripts/baixar-imagens-dos-produtos.py e servida pelo próprio site em /produtos/ (a CSP continua img-src 'self').
-// O script escreve também src/telas/produtos.css, com uma classe por imagem; esta tabela só escolhe o nome.
+// O tipo do produto (#133): a chave pela qual cada item do catálogo vai ganhar a sua foto (cerveja, arroz, carne...).
+//
+// A primeira tentativa de imagem (Microsoft Fluent Emoji 3D, PR #224) foi recusada pelo usuário em 2026-12-13 por
+// falta de qualidade; as fotos de qualidade são uma pendência. A tabela fica, porque vale para qualquer fonte de fotos:
+// o conjunto escolhido terá uma foto por tipo, e a tela ainda não mostra nenhuma (o Painel segue com o ícone neutro).
 //
 // A escolha é determinística e só usa o que o catálogo já tem:
 // 1. a NCM: o prefixo mais longo da tabela que casa com ela (posição de 4 dígitos, subposição de 6, às vezes 5).
-//    Só entram prefixos em que todo produto ali cabe na imagem; uma posição mista (1905, pães e biscoitos) entra
+//    Só entram prefixos em que todo produto ali é do mesmo tipo; uma posição mista (1905, pães e biscoitos) entra
 //    pelas subposições;
 // 2. sem NCM que case, as palavras da descrição, na ordem em que aparecem: "Biscoito de chocolate" é biscoito.
 //    Uma expressão de duas palavras ("batata frita") conta na posição em que começa; palavras no plural simples
 //    também casam;
-// 3. sem nada que case, nenhuma imagem: nunca a de outro produto. A geração por IA dos tipos que faltam é a #208,
-//    bloqueada.
+// 3. sem nada que case, nenhum tipo: o produto fica sem foto, nunca com a de outro produto.
 
-/** NCM (só dígitos, prefixo) → arquivo em public/produtos/, sem a extensão. */
-export const IMAGEM_POR_NCM: Readonly<Record<string, string>> = {
+/** NCM (só dígitos, prefixo) → tipo do produto. */
+export const TIPO_POR_NCM: Readonly<Record<string, string>> = {
   // Capítulo 2: carnes.
   '0201': 'carne', // bovina, fresca ou resfriada
   '0202': 'carne', // bovina, congelada
@@ -99,7 +100,8 @@ export const IMAGEM_POR_NCM: Readonly<Record<string, string>> = {
   '2009': 'suco',
   '21011': 'cafe', // café solúvel e extratos
   '2105': 'sorvete',
-  // Capítulo 22: bebidas. A água (2201) fica sem imagem: nenhuma do conjunto é uma garrafa de água.
+  // Capítulo 22: bebidas.
+  '2201': 'agua', // água mineral e gaseificada
   '220210': 'refrigerante',
   '2203': 'cerveja',
   '2204': 'vinho',
@@ -125,7 +127,7 @@ export const IMAGEM_POR_NCM: Readonly<Record<string, string>> = {
 };
 
 /** Expressões de mais de uma palavra, sem acento e em minúsculas. */
-const IMAGEM_POR_EXPRESSAO: readonly (readonly [expressao: string, arquivo: string])[] = [
+const TIPO_POR_EXPRESSAO: readonly (readonly [expressao: string, tipo: string])[] = [
   ['batata frita', 'batata-frita'],
   ['batata doce', 'batata-doce'],
   ['maca verde', 'maca-verde'],
@@ -138,10 +140,11 @@ const IMAGEM_POR_EXPRESSAO: readonly (readonly [expressao: string, arquivo: stri
   ['erva mate', 'mate'],
 ];
 
-/** Palavra (sem acento, minúsculas, no singular) → arquivo. */
-const IMAGEM_POR_PALAVRA: Readonly<Record<string, string>> = {
+/** Palavra (sem acento, minúsculas, no singular) → tipo do produto. */
+const TIPO_POR_PALAVRA: Readonly<Record<string, string>> = {
   abacate: 'abacate',
   abacaxi: 'abacaxi',
+  agua: 'agua',
   alface: 'alface',
   alho: 'alho',
   amendoim: 'amendoim',
@@ -242,21 +245,11 @@ const IMAGEM_POR_PALAVRA: Readonly<Record<string, string>> = {
   xampu: 'frasco',
 };
 
-/** Todos os arquivos que a tabela usa; o teste confere que cada um existe em public/produtos/. */
-export function arquivosDaTabela(): string[] {
-  const todos = [
-    ...Object.values(IMAGEM_POR_NCM),
-    ...IMAGEM_POR_EXPRESSAO.map(([, arquivo]) => arquivo),
-    ...Object.values(IMAGEM_POR_PALAVRA),
-  ];
-  return [...new Set(todos)].sort();
-}
-
 function pelaNcm(ncm: string | null | undefined): string | null {
   const digitos = (ncm ?? '').replace(/\D/g, '');
   for (let tamanho = Math.min(digitos.length, 8); tamanho >= 4; tamanho--) {
-    const arquivo = IMAGEM_POR_NCM[digitos.slice(0, tamanho)];
-    if (arquivo !== undefined) return arquivo;
+    const tipo = TIPO_POR_NCM[digitos.slice(0, tamanho)];
+    if (tipo !== undefined) return tipo;
   }
   return null;
 }
@@ -279,20 +272,17 @@ function pelaDescricao(descricao: string): string | null {
     .filter(Boolean);
   for (let i = 0; i < palavras.length; i++) {
     const daqui = ` ${palavras.slice(i).join(' ')} `;
-    const expressao = IMAGEM_POR_EXPRESSAO.find(([e]) => daqui.startsWith(` ${e} `));
+    const expressao = TIPO_POR_EXPRESSAO.find(([e]) => daqui.startsWith(` ${e} `));
     if (expressao !== undefined) return expressao[1];
     for (const forma of formas(palavras[i] ?? '')) {
-      const arquivo = IMAGEM_POR_PALAVRA[forma];
-      if (arquivo !== undefined) return arquivo;
+      const tipo = TIPO_POR_PALAVRA[forma];
+      if (tipo !== undefined) return tipo;
     }
   }
   return null;
 }
 
-/**
- * O nome da imagem do produto (o arquivo em public/produtos/, sem a extensão; a classe .produto-foto--nome), ou null
- * quando nada casa. Primeiro a NCM, depois a descrição.
- */
-export function imagemDoProduto(produto: { ncm?: string | null | undefined; descricao: string }): string | null {
+/** O tipo do produto, ou null quando nada casa. Primeiro a NCM, depois a descrição. */
+export function tipoDoProduto(produto: { ncm?: string | null | undefined; descricao: string }): string | null {
   return pelaNcm(produto.ncm) ?? pelaDescricao(produto.descricao);
 }

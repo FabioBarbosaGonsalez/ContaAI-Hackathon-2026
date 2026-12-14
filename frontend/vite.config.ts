@@ -1,5 +1,4 @@
 /// <reference types="vitest/config" />
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from 'vite';
@@ -54,49 +53,12 @@ function cspNoBuild(api: string | undefined): Plugin {
   };
 }
 
-const LICENCAS = 'licencas.md';
-const LICENCA_DAS_IMAGENS = resolve(import.meta.dirname, 'public/produtos/LICENCA-fluentui-emoji.txt');
-
-/**
- * Soma ao licencas.md do build a licença das imagens dos produtos (#133): o Microsoft Fluent Emoji 3D (MIT), que o
- * site serve de public/produtos/. O build.license só lista as bibliotecas do código; sem o licencas.md ou sem o
- * arquivo da licença, o build falha em vez de sair sem o aviso.
- */
-function licencaDasImagens(): Plugin {
-  return {
-    name: 'contaai-licenca-das-imagens',
-    apply: 'build',
-    generateBundle: {
-      order: 'post',
-      handler(_opcoes, pacote) {
-        const licencas = LICENCAS in pacote ? pacote[LICENCAS] : undefined;
-        if (licencas === undefined || licencas.type !== 'asset') {
-          throw new Error(`${LICENCAS} não saiu no build: a licença das imagens dos produtos não tem onde entrar`);
-        }
-        const texto = readFileSync(LICENCA_DAS_IMAGENS, 'utf-8').trim();
-        const secao = [
-          '## Imagens dos produtos: Microsoft Fluent Emoji 3D - MIT',
-          '',
-          'As imagens em /produtos/ são do Fluent Emoji (https://github.com/microsoft/fluentui-emoji), convertidas para',
-          'WebP por frontend/scripts/baixar-imagens-dos-produtos.py.',
-          '',
-          '```',
-          texto,
-          '```',
-          '',
-        ].join('\n');
-        licencas.source = `${String(licencas.source).trimEnd()}\n\n${secao}`;
-      },
-    },
-  };
-}
-
 export default defineConfig(({ mode }) => {
   // Só as variáveis VITE_*, que já são públicas (vão para o navegador).
   const api = loadEnv(mode, import.meta.dirname, 'VITE_').VITE_CONTAAI_API;
   const alvo = loadEnv(mode, import.meta.dirname, 'CONTAAI_').CONTAAI_API_ALVO || API_LOCAL;
   return {
-    plugins: [react(), cspNoBuild(api), licencaDasImagens()],
+    plugins: [react(), cspNoBuild(api)],
     server: {
       ...PORTA,
       proxy: proxyDaApi(alvo),

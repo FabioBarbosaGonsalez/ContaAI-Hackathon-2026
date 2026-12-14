@@ -534,17 +534,6 @@ h3 {
   display: block;
 }
 
-/* No Catálogo, a imagem do produto à esquerda do nome, da NCM e da classificação. */
-.tabela__produto {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.tabela__produto-texto {
-  min-width: 0;
-}
-
 .tabela__sub {
   display: block;
   margin-top: 2px;
@@ -824,8 +813,8 @@ h3 {
   color: var(--texto-suave);
 }
 
-/* A imagem do produto (#133): a imagem 3D num quadro de canto arredondado. Sem imagem que case, o ícone neutro de
-   produto no mesmo quadro (nunca a imagem de outro produto). Tamanho fixo, para a linha não pular ao carregar. */
+/* A imagem do produto: por enquanto, o ícone neutro num quadro de canto arredondado (as fotos do #133 ainda não
+   existem; nunca a foto de outro produto). */
 .produto-imagem {
   display: inline-flex;
   flex: none;
@@ -853,17 +842,6 @@ h3 {
 .produto-imagem--pequena svg {
   width: 20px;
   height: 20px;
-}
-
-/* A imagem 3D ocupa 56 de 72 px (32 de 40 no quadro pequeno); a classe de produtos.css diz qual imagem. */
-.produto-imagem--foto {
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 56px 56px;
-}
-
-.produto-imagem--pequena.produto-imagem--foto {
-  background-size: 32px 32px;
 }
 
 .barra-meta {
