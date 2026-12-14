@@ -62,6 +62,16 @@ todas as telas usam, para o resto ser só aplicar.
     é `img-src 'self'`), e a regra de lint do item 2 de docs/seguranca.md e o teste de XSS que procura `<img>` no
     conteúdo pedem a imagem como fundo por classe, e não um `<img>` com endereço montado de um valor.
 
+11. **As linhas das listas são linhas do cartão, separadas por um fio** (#156 e #157). No Catálogo, nas Notas (a lista e
+    o recibo), em Clientes e no Contador, cada item era uma faixa de vidro com contorno dentro do bloco (as "linhas de
+    vidro" do ADR 0021): uma caixa dentro da caixa, e vidro sobre o cartão sólido. Agora é uma linha do cartão,
+    separada da próxima por um fio, como "Meus produtos" no Painel; no celular, o quadro de rótulos de cada item também
+    é separado pelo fio. Clientes e Contador herdam a regra comum (`.tabela--linhas`) antes das issues deles (#160 a
+    #164). Nas mesmas telas: o botão do seletor de arquivo é a pílula secundária do app (`::file-selector-button`), e
+    não o botão do navegador; a comparação tradicional × híbrido, na tela larga, põe o veredito e a tabela à esquerda e
+    as notas à direita (CSS `:has`, sem mudar o documento nem a ordem de leitura); e no celular os valores quebram a
+    linha dentro da meia coluna, em vez de passar por cima da coluna ao lado.
+
 ## Consequências
 
 - As telas ainda não redesenhadas (início, termos, cadastro da empresa) continuam com o vidro antigo no conteúdo; as
