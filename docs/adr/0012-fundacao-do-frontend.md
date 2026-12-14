@@ -191,3 +191,23 @@ A C2b ([ADR 0016](0016-telas-de-entrada.md)) pôs três bibliotecas no build, to
 O build também leva duas dependências do zxcvbn-ts, achadas na verificação da C2b (`npm ls`) e até então fora dos docs: `fastest-levenshtein` 1.0.16 (do núcleo) e `@zxcvbn-ts/dictionary-compression` 3.0.1 (do dicionário). As duas são MIT, têm o arquivo de licença e não têm dependências próprias. O `@zxcvbn-ts/language-pt-br` ficou fora por causa da licença do dicionário (ODC-BY e uma lista da Wikipédia sem licença declarada; plano v2.1, C2b).
 
 Desde a revisão da etapa 5 da C2b, o `build.license` do Vite gera `dist/licencas.md` com o aviso de cada biblioteca do build, como a MIT pede, e o `npm run seguranca` falha sem ele. A lista desse arquivo é a fonte: React, React DOM, scheduler, openapi-fetch, as fontes Geist (e, desde o redesenho, a Newsreader) e as cinco acima. O código das cinco não tem `fetch`, `XMLHttpRequest`, `WebSocket`, `eval` nem `new Function` (busca no `node_modules`, 2026-11-27); no build, só o arquivo principal tem `fetch`, o do cliente da API. A CSP não mudou.
+
+## Revisão da L2 (#171): as telas internas sob demanda (2026-12-14)
+
+Até aqui, todas as telas entravam num arquivo JS só. Desde a L2, as telas internas chegam sob demanda (`React.lazy`, `frontend/src/shell/telasSobDemanda.ts`): o Painel, o Catálogo, o Regime, as Notas, o Contador, Sua conta, os novos termos, a organização, o convite, o cadastro e as configurações da empresa e os clientes. Ficam no arquivo principal as páginas públicas (Início, Entrar, Criar conta, Termos e Privacidade), por onde quem chega entra, o Shell e o chat, que a barra mostra em várias páginas.
+
+1. **O lugar da espera:** o `Suspense` fica dentro da barreira de erro de cada página (`Conteudo`, no `Shell.tsx`) e mostra o `Carregando` das telas (barras cinza; o leitor de tela ouve "Carregando…" depois de 500 ms). A barra, a lateral e o chat não esperam.
+2. **O arquivo que não chega** (a conexão caiu, ou o site foi atualizado com a página aberta e o arquivo antigo saiu): a falha vira `FalhaAoCarregarTela`, e a barreira diz "Não foi possível carregar esta tela", com um botão para recarregar. O React guarda a falha, então só uma página nova tenta de novo.
+3. **O foco depois de navegar:** a `Pagina` põe o foco no título a cada navegação, menos na primeira página aberta. Com a tela sob demanda, um clique antes de a primeira tela chegar já é uma navegação (`houveNavegacao`, em `navegacao.tsx`; a troca com `substituir` não conta).
+4. **O CSS não mudou:** os estilos das telas (`conta.css`, `empresa.css`, `publicas.css`, `telas.css`) são importados pelo `Shell.tsx` no ponto em que as telas internas os traziam, e o CSS do build sai byte a byte igual ao de antes (o mesmo hash). A ordem dos arquivos no CSS é a ordem dos imports, e a cascata depende dela.
+5. **O `fetch` fora do cliente da API:** o download da nota de exemplo (`Notas.tsx`, mesma origem) agora está no arquivo das Notas, e não no principal. Fora isso, a busca da revisão de 2026-11-27 vale: nenhum arquivo do build tem `XMLHttpRequest`, `WebSocket`, `eval` nem `new Function`.
+
+| JS que a página baixa ao abrir | Antes | Depois |
+|---|---|---|
+| Sem compressão | 528,3 KB | 393,3 KB (−26%) |
+| gzip | 150,7 KB | 118,3 KB (−21%) |
+| brotli | 125,1 KB | 101,2 KB (−19%) |
+
+Medido no `dist/` do `npm run build`, com os arquivos que o `index.html` carrega (o `<script>` e os `modulepreload`; o zxcvbn já era sob demanda e fica fora nos dois). Cada tela interna tem de 2,7 KB a 21,3 KB sem compressão.
+
+**Verificação:** `tsc -b`, lint, 1028 testes do Vitest (5 novos, em `src/shell/sobDemanda.test.tsx`), `npm run seguranca` e a imagem do proxy construída e aberta no Chrome com a CSP do deploy: sem violação de CSP nem de Trusted Types; em Slow 3G, a espera aparece e o foco vai ao título quando a tela chega; sem rede, o aviso do item 2.

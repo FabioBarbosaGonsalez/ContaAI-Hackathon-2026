@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { atualizarEnderecoCanonico } from './canonico.ts';
-import { useCaminho } from './navegacao.tsx';
+import { houveNavegacao, reiniciarNavegacao, useCaminho } from './navegacao.tsx';
 
 const PRODUTO = 'ContaAI';
 
@@ -21,7 +21,10 @@ interface PropsPagina {
   children?: ReactNode;
 }
 
-/** Na primeira página aberta, o foco fica onde o navegador o pôs; só as navegações seguintes o movem. */
+/**
+ * Na primeira página aberta, o foco fica onde o navegador o pôs; só as navegações seguintes o movem. Se a pessoa
+ * navegou antes de a primeira página aparecer (a tela chega sob demanda, #171), a página já é uma navegação.
+ */
 let primeiraPagina = true;
 
 export function Pagina({ titulo, subtitulo, acao, tituloDaAba, classeDoTitulo, aoLado, children }: PropsPagina) {
@@ -36,7 +39,9 @@ export function Pagina({ titulo, subtitulo, acao, tituloDaAba, classeDoTitulo, a
     document.title = `${tituloDaAba ?? titulo} · ${PRODUTO}`;
     if (primeiraPagina) {
       primeiraPagina = false;
-      return;
+      if (!houveNavegacao()) {
+        return;
+      }
     }
     // Quem usa leitor de tela ou teclado ouve o novo título e segue dele (a página não recarrega).
     refTitulo.current?.focus({ preventScroll: true });
@@ -62,4 +67,5 @@ export function Pagina({ titulo, subtitulo, acao, tituloDaAba, classeDoTitulo, a
 /** Só para os testes: volta ao estado de página recém-aberta. */
 export function reiniciarFocoDePagina(): void {
   primeiraPagina = true;
+  reiniciarNavegacao();
 }

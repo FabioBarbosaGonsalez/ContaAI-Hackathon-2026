@@ -58,7 +58,7 @@ describe('navegação', () => {
     ]);
     expect(nav.getByRole('link', { name: 'Meu contador' }).getAttribute('aria-current')).toBe('page');
     expect(nav.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'Contador' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contador' })).toBeDefined();
     expect(document.title).toBe('Contador · ContaAI');
   });
 
@@ -68,7 +68,8 @@ describe('navegação', () => {
 
     fireEvent.click(link);
     expect(location.pathname).toBe('/notas');
-    const titulo = screen.getByRole('heading', { level: 1, name: 'Notas' });
+    // A tela chega sob demanda (#171): o foco vai ao título quando ela aparece.
+    const titulo = await screen.findByRole('heading', { level: 1, name: 'Notas' });
     expect(document.activeElement).toBe(titulo);
 
     act(() => {

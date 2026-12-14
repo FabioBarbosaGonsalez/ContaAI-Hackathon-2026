@@ -26,6 +26,25 @@ export function useCaminho(): string {
 }
 
 /**
+ * A pessoa já trocou de página nesta aba (um link, voltar ou avançar). A troca com `substituir` não conta: ela só
+ * corrige o endereço de quem chegou. A Pagina usa isso para o foco: a tela interna chega sob demanda (#171), e um
+ * clique antes de a primeira tela aparecer ainda é uma navegação.
+ */
+let navegou = false;
+globalThis.addEventListener('popstate', () => {
+  navegou = true;
+});
+
+export function houveNavegacao(): boolean {
+  return navegou;
+}
+
+/** Só para os testes: volta ao estado de aba recém-aberta. */
+export function reiniciarNavegacao(): void {
+  navegou = false;
+}
+
+/**
  * Vai para outra página sem recarregar. `substituir` troca o endereço atual em vez de empilhar outro: usado quando
  * a página aberta não serve a quem chegou (ex.: quem já entrou e abre /entrar), para o voltar não cair nela de novo.
  */
@@ -35,6 +54,7 @@ export function navegar(caminho: Caminho, { substituir = false } = {}): void {
       globalThis.history.replaceState(null, '', caminho);
     } else {
       globalThis.history.pushState(null, '', caminho);
+      navegou = true;
     }
   }
   globalThis.dispatchEvent(new Event(EVENTO));

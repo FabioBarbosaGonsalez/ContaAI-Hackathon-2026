@@ -158,7 +158,7 @@ describe('a primeira vez (C3a)', () => {
 describe('a página "Cadastrar a empresa" (C3a)', () => {
   it('sem conta: pede para entrar, sem o formulário e sem pedir as referências', async () => {
     const sessao = await montar('/empresa/nova', { conta: null });
-    expect(screen.getByRole('heading', { level: 1, name: 'Cadastrar a empresa' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cadastrar a empresa' })).toBeDefined();
     expect(principal().getByText('Entre para cadastrar a sua empresa.')).toBeDefined();
     expect(principal().getByRole('link', { name: 'Entrar' })).toBeDefined();
     expect(principal().queryByLabelText('CNPJ')).toBeNull();
@@ -167,7 +167,7 @@ describe('a página "Cadastrar a empresa" (C3a)', () => {
 
   it('no modo mock: as contas não existem nesta instalação', async () => {
     await montar('/empresa/nova', { saude: SAUDE_MOCK });
-    expect(principal().getByText(/as contas não existem/u)).toBeDefined();
+    expect(await principal().findByText(/as contas não existem/u)).toBeDefined();
     expect(principal().queryByLabelText('CNPJ')).toBeNull();
   });
 

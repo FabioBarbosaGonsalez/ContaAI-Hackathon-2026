@@ -1,23 +1,20 @@
 // As páginas da tela. Painel e Catálogo entraram no PR 3a, Regime e Notas no 3b, as páginas públicas na C2a,
 // Entrar, Criar conta e Sua conta na C2b, a primeira vez e o cadastro da empresa na C3a, e o Contador na 3c-a.
+// As páginas do app chegam sob demanda (#171, telasSobDemanda.ts); as públicas ficam no pacote principal.
 
-import { Catalogo } from '../telas/Catalogo.tsx';
-import { Contador } from '../telas/Contador.tsx';
 import { CriarConta } from '../telas/CriarConta.tsx';
 import { Entrar } from '../telas/Entrar.tsx';
 import { Inicio } from '../telas/Inicio.tsx';
-import { Notas } from '../telas/Notas.tsx';
-import { Painel } from '../telas/Painel.tsx';
 import { Privacidade } from '../telas/Privacidade.tsx';
-import { Regime } from '../telas/Regime.tsx';
 import { Termos } from '../telas/Termos.tsx';
 import { BotaoDemonstracao } from './demonstracao.tsx';
 import { Link } from './navegacao.tsx';
 import { Pagina } from './Pagina.tsx';
 import { ROTA_DO_CADASTRO, type CaminhoDoApp, type CaminhoPublico } from './rotas.ts';
+import { Catalogo, Contador, Notas, Painel, Regime } from './telasSobDemanda.ts';
 import '../telas/empresa.css';
 
-export const PAGINAS: Record<CaminhoDoApp, () => React.JSX.Element> = {
+export const PAGINAS: Record<CaminhoDoApp, React.ComponentType> = {
   '/painel': Painel,
   '/catalogo': Catalogo,
   '/regime': Regime,
