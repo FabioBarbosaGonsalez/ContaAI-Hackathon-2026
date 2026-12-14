@@ -231,8 +231,11 @@
   backdrop-filter: var(--vidro-filtro);
 }
 
-/* Entrar e Criar conta: o formulário num painel de vidro, ao lado do painel de ajuda. */
-.cadastro__principal--vidro {
+/* Entrar e Criar conta: o formulário num painel de vidro, ao lado do painel de ajuda, também de vidro. O lado do
+   cadastro virou cartão sólido nas telas da conta (conta.css, L1); aqui ele espera o redesenho destas duas telas
+   (#163), para a página não ficar com um lado de vidro e o outro sólido. */
+.cadastro__principal--vidro,
+.cadastro:has(.cadastro__principal--vidro) > .cadastro__lado {
   padding: var(--respiro);
   border: 1px solid var(--vidro-borda);
   border-radius: var(--raio-cartao);
