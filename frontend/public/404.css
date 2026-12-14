@@ -1,0 +1,62 @@
+/* A página 404 do proxy (404.html, issue #169). Arquivo à parte, porque a CSP da tela proíbe estilo embutido. As
+   cores são as de src/estilo/tokens.css (fundo claro, cartão, texto); a fonte é a do sistema, porque as da tela
+   ficam em /assets com o nome que muda a cada build. */
+
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #111318;
+  background: #f6f7f9;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.nao-encontrada {
+  max-width: 28rem;
+  padding: 2rem;
+  border: 1px solid #dfe2e8;
+  border-radius: 1.25rem;
+  background: #ffffff;
+}
+
+.nao-encontrada__marca {
+  margin: 0 0 1rem;
+  font-weight: 600;
+  color: #545a66;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: #15171c;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+@media (forced-colors: active) {
+  .nao-encontrada {
+    border-color: CanvasText;
+  }
+}

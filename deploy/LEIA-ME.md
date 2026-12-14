@@ -7,7 +7,7 @@ Os dois motores, a API e o proxy (Caddy, com a tela) numa máquina só, com Dock
 | `compose.yml` | Os 4 serviços, as duas redes (a dos motores sem internet) e os volumes |
 | `api.Dockerfile` | A API no modo real, sem root, com o sistema de arquivos só de leitura |
 | `web.Dockerfile` | O build da tela e o Caddy, sem root |
-| `Caddyfile` | HTTPS, HSTS, `/api` para a API, o `index.html` nas rotas da tela, limite de corpo e sem log de acesso |
+| `Caddyfile` | HTTPS, HSTS, `/api` para a API, o `index.html` nas rotas da tela e 404 no resto, compressão e cache da tela, limite de corpo e sem log de acesso |
 | `.env.example` | As variáveis do deploy (copiar para `deploy/.env`, que fica fora do git) |
 | `backup.sh` | Cópia consistente dos bancos, sem parar a API |
 

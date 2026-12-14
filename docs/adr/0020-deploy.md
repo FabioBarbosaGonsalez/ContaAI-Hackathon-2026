@@ -23,7 +23,10 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
    v2.0, sem custo.
 2. **O proxy é o Caddy 2.11.9** (Apache-2.0, imagem oficial `caddy:2.11.9-alpine`). Ele pede e renova o certificado do
    Let's Encrypt sozinho. Também serve a tela (o build estático), manda `/api` para a API sem o prefixo (como o proxy
-   do Vite) e devolve o `index.html` nas rotas da tela.
+   do Vite) e devolve o `index.html` nas rotas da tela. Desde a L2 (#168–#170), comprime a tela (zstd e gzip; a API
+   não, por causa do BREACH), devolve 404 de verdade (com `frontend/public/404.html`) para o caminho que a tela não
+   tem e põe o cache imutável só nos arquivos de `/assets` que existem; a lista das rotas no `Caddyfile` é conferida
+   contra `frontend/src/shell/rotas.ts` pelo teste `proxy.test.ts`.
 3. **Os cabeçalhos da tela têm uma fonte só:** o build da imagem roda `frontend/scripts/cabecalhos-do-proxy.mjs`, que
    lê `cabecalhosDeSeguranca` de `frontend/csp.ts` (a mesma do `vite preview`) e grava o trecho que o `Caddyfile`
    importa. O HSTS (um ano, sem `includeSubDomains`) e a retirada do cabeçalho `Server` ficam no `Caddyfile`.
