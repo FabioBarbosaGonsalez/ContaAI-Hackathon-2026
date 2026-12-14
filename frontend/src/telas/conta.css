@@ -130,8 +130,8 @@
   min-width: 0;
 }
 
-/* O lado do cadastro é um cartão sólido, como o bloco: é conteúdo, não flutua (L1, ADR 0022, decisão 13). Em Entrar e
-   Criar conta ele ainda é de vidro, ao lado do formulário de vidro (publicas.css), até a #163. */
+/* O lado do cadastro é um cartão sólido, como o bloco: é conteúdo, não flutua (L1, ADR 0022, decisões 13 e 14), em
+   todas as telas da grade do cadastro, Entrar e Criar conta incluídas. */
 .cadastro__lado {
   display: flex;
   grid-column: span 5;
@@ -332,11 +332,6 @@
   counter-increment: codigo;
 }
 
-/* Em Entrar e Criar conta a placa fica sobre o vidro, e não sobre o cartão: lá ela guarda o contorno até a #163. */
-.cadastro__principal--vidro .codigos {
-  box-shadow: inset 0 0 0 1px var(--borda);
-}
-
 /* Entrar com um código de recuperação: só o código novo, sem número (não há lista para contar). */
 .codigos--um {
   grid-template-columns: max-content;
@@ -388,40 +383,41 @@
 }
 
 /* Medidor de força da senha: um terço vermelho (fraca), dois terços amarelo (média), inteiro verde (forte). A
-   palavra ao lado diz a força em tinta normal; a cor não é o único sinal (WCAG 1.4.1). */
+   palavra ao lado diz a força em tinta normal; a cor não é o único sinal (WCAG 1.4.1). A barra tem a largura do
+   trilho e desliza por dentro dele (transform, L1): só transform e opacity animam, e a ponta arredondada fica à vista.
+   A cor troca na hora. */
 .forca {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .forca__trilho {
-  flex: 0 1 200px;
-  height: 6px;
+  flex: 0 1 12.5rem;
+  height: 0.375rem;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--raio-pilula);
   background: var(--controle);
 }
 
 .forca__barra {
   display: block;
-  width: 33.333%;
+  width: 100%;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--raio-pilula);
   background: var(--forca-fraca);
-  transition:
-    width 0.2s ease,
-    background-color 0.2s ease;
+  transform: translateX(-66.667%);
+  transition: transform var(--duracao-media) var(--curva-padrao);
 }
 
 .forca[data-forca='media'] .forca__barra {
-  width: 66.667%;
   background: var(--forca-media);
+  transform: translateX(-33.333%);
 }
 
 .forca[data-forca='forte'] .forca__barra {
-  width: 100%;
   background: var(--forca-forte);
+  transform: none;
 }
 
 .forca__rotulo {
@@ -433,6 +429,13 @@
 @media (prefers-reduced-motion: reduce) {
   .forca__barra {
     transition: none;
+  }
+}
+
+/* Com mais contraste, o trilho vazio ganha contorno: o cinza dele quase some no cartão branco. */
+@media (prefers-contrast: more) {
+  .forca__trilho {
+    box-shadow: inset 0 0 0 1px var(--borda-campo);
   }
 }
 
@@ -635,10 +638,10 @@
 
 /* As seções da página são cartões sólidos (L1, ADR 0022, decisão 13): Sua conta, Configurações da empresa, Pessoas da
    organização, o convite, os novos termos e o formulário do cadastro da empresa. Só a seção solta na página ou na
-   coluna: dentro de um diálogo (arquivar um item, em Cadastro do item) e dentro do formulário de vidro de Criar conta,
-   ela continua sem caixa. */
+   coluna: dentro de um diálogo (arquivar um item, em Cadastro do item) e dentro do cartão do formulário de Entrar e
+   Criar conta (publicas.css), ela continua sem caixa. */
 :is(.conteudo, .cadastro__principal) > .conta__secao,
-.cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta) {
+.cadastro__principal:not(.cadastro__principal--cartao) > .passo:not(.porta__curta) {
   padding: var(--respiro);
   border-radius: var(--raio-cartao);
   background: var(--cartao);
@@ -648,7 +651,7 @@
 }
 
 /* O formulário do cadastro ocupa o cartão; os campos continuam na largura de leitura deles. */
-.cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta) {
+.cadastro__principal:not(.cadastro__principal--cartao) > .passo:not(.porta__curta) {
   max-width: none;
 }
 
@@ -673,8 +676,8 @@
 }
 
 /* Entre cartões, o vão dos blocos do app, e não o respiro de dentro deles. */
-.cadastro__principal:not(.cadastro__principal--vidro),
-.cadastro:not(:has(.cadastro__principal--vidro)) {
+.cadastro__principal:not(.cadastro__principal--cartao),
+.cadastro {
   gap: var(--espaco);
 }
 
@@ -684,7 +687,7 @@
 
 @media (max-width: 640px) {
   :is(.conteudo, .cadastro__principal) > .conta__secao,
-  .cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta),
+  .cadastro__principal:not(.cadastro__principal--cartao) > .passo:not(.porta__curta),
   .cadastro__lado {
     padding: 1rem;
   }
@@ -707,7 +710,7 @@
 @media (forced-colors: active) {
   .cadastro__lado,
   :is(.conteudo, .cadastro__principal) > .conta__secao,
-  .cadastro__principal:not(.cadastro__principal--vidro) > .passo:not(.porta__curta),
+  .cadastro__principal:not(.cadastro__principal--cartao) > .passo:not(.porta__curta),
   .codigos,
   .convite__link {
     outline: 1px solid CanvasText;

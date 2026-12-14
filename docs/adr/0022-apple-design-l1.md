@@ -95,11 +95,25 @@ todas as telas usam, para o resto ser só aplicar.
     Com mais contraste, as placas ganham o contorno; nas cores forçadas, os cartões e as placas ganham uma borda na cor
     do texto, porque o navegador apaga a sombra e o fundo deles. Os blocos das outras telas (`.bloco`) têm a mesma
     falta nas cores forçadas; fica para a issue de acessibilidade (#166).
+14. **A porta de entrada e as páginas públicas também são cartões sólidos** (#163 e #164). Em Entrar e Criar conta, o
+    formulário inteiro (os passos e o passo da vez) e o lado de ajuda eram dois painéis de vidro; agora são dois
+    cartões (`.cadastro__principal--cartao`, que trocou o nome de `--vidro`; o lado é o `.cadastro__lado` comum),
+    separados pelo vão dos blocos. Dentro do cartão, o passo continua sem caixa, e os códigos de recuperação perdem o
+    contorno, como em Sua conta. O medidor de força da senha animava a largura da barra; agora a barra tem a largura do
+    trilho e desliza dentro dele (`transform`), com a ponta arredondada à vista, e a cor troca na hora: só `transform`
+    e `opacity` animam. No Início, os quatro cartões das telas e, em Termos e Privacidade, o cartão do texto deixam o
+    vidro; o h1 do Início tem o espaço entre as letras da saudação e entrelinha curta; os tamanhos passam a rem, e o
+    texto corrido fica na largura de leitura (45rem). O HTML estático do `index.html` (para quem está sem JavaScript e
+    para os buscadores) acompanha a tipografia do Início pelo `base.css`, sem mudar uma palavra do HTML. Nas cores
+    forçadas, os cartões novos ganham a borda na cor do texto, como na decisão 13; com mais contraste, o trilho do
+    medidor e a imagem do Painel no Início ganham contorno. No celular, os links do índice dos termos têm alvo de 44 px.
+    A barra das páginas públicas (#154) não mudou; ela não fica presa ao rolar, por isso o índice preso dos termos
+    continua a 1,5rem do topo.
 
 ## Consequências
 
-- As telas ainda não redesenhadas (início, termos, entrar e criar conta) continuam com o vidro antigo no conteúdo; as
-  issues delas (#163 e #164) passam para os cartões sólidos.
+- Com a decisão 14, nenhuma tela usa mais vidro no conteúdo: `--vidro` e `--vidro-forte` sobram só como nomes antigos
+  dos materiais (decisão 2).
 - O "recuo" do fundo é o véu com desfoque, e não uma escala da página: escalar a página inteira, numa página rolada,
   deslocaria o que está à vista.
 - Sem dependência nova: tudo é CSS e um módulo de 70 linhas.
