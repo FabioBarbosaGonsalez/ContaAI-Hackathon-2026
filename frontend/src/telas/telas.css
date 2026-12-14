@@ -794,6 +794,190 @@ h3 {
   margin: 0;
 }
 
+/* "O que fazer agora" (etapa 8, #130): a imagem do produto e a frase, a barra do lucro contra a meta, o preço de hoje
+   ao lado do preço da meta, e o campo do novo preço com "Mudar o preço". */
+.agora__produto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espaco);
+}
+
+.agora__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agora__nome {
+  color: var(--texto-suave);
+}
+
+/* A imagem do produto: por enquanto, o ícone neutro num quadro de canto arredondado (as fotos do #133 ainda não
+   existem; nunca a foto de outro produto). */
+.produto-imagem {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--regua);
+  border-radius: 18px;
+  background: var(--superficie);
+  color: var(--texto-suave);
+}
+
+.produto-imagem svg {
+  width: 32px;
+  height: 32px;
+}
+
+.produto-imagem--pequena {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raio-controle);
+}
+
+.produto-imagem--pequena svg {
+  width: 20px;
+  height: 20px;
+}
+
+.barra-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barra-meta__grafico {
+  display: block;
+  width: 100%;
+  height: 12px;
+}
+
+.barra-meta__trilho {
+  fill: var(--controle);
+}
+
+.barra-meta__lucro {
+  fill: var(--grafico-tinta);
+}
+
+.barra-meta__lucro--abaixo {
+  fill: var(--negativo);
+}
+
+.barra-meta__alvo {
+  fill: var(--grafico-tinta);
+}
+
+.barra-meta__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px var(--espaco);
+  color: var(--texto-suave);
+}
+
+.barra-meta__legenda strong {
+  color: var(--texto);
+  font-weight: var(--peso-medio);
+}
+
+.barra-meta__legenda strong.negativo {
+  color: var(--negativo);
+}
+
+.agora__precos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-color: var(--regua);
+}
+
+.agora__precos .faixa__celula + .faixa__celula {
+  border-left-color: var(--regua);
+}
+
+.agora__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espaco) var(--respiro);
+}
+
+/* O campo do novo preço (etapa 8, #129) e o botão ao lado, na mesma linha quando cabe. */
+.novo-preco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px var(--espaco);
+}
+
+.novo-preco__meta {
+  flex-basis: 100%;
+}
+
+.novo-preco .gravar {
+  padding-top: 28px; /* alinha o botão ao campo, abaixo do rótulo */
+}
+
+.painel__alerta .novo-preco .botao-principal {
+  min-height: var(--altura-botao-grande);
+  padding: 0 32px;
+  font-size: var(--tamanho-botao-grande);
+}
+
+.painel__alerta .novo-preco .campo input {
+  min-height: var(--altura-botao-grande);
+  font-size: var(--tamanho-botao-grande);
+}
+
+/* "Meus produtos" (etapa 8, #132): imagem, nome com a bolinha e a frase embaixo, e o preço à direita. */
+.produtos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.produtos__linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.produtos__linha + .produtos__linha {
+  border-top: 1px solid var(--regua);
+}
+
+.produtos__texto {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.produtos__nome {
+  overflow: hidden;
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.produtos__situacao {
+  color: var(--texto-suave);
+  font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+}
+
+.produtos__preco {
+  flex: none;
+  font-weight: var(--peso-medio);
+}
+
 /* Premissas */
 
 .premissas {

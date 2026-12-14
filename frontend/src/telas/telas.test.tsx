@@ -94,13 +94,19 @@ async function montar(caminho: string, responder: (p: Request) => Promise<Respon
 const corpoDe = async (pedido: Request) => (await pedido.clone().json()) as Record<string, unknown>;
 
 describe('Painel', () => {
-  it('o alerta vem em "O que fazer agora": a frase, o preço sugerido e a margem abaixo do alvo', async () => {
+  it('o alerta vem em "O que fazer agora": a frase simples, a barra da meta e os dois preços (#130)', async () => {
     await montar('/painel', api(SAUDE_REAL));
     const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
-    await within(bloco).findByText(/A margem de cerveja de malte, lata 350 ml caiu de 24,12% para 11,19%/u);
-    expect(within(bloco).getByText('depois da nota 1002, de 16/03/2027.', { exact: false })).toBeDefined();
-    expect(within(bloco).getByText('Para voltar à sua meta:', { exact: false })).toBeDefined();
-    expect(within(bloco).getAllByText('R$ 3,97').length).toBeGreaterThan(0);
+    await within(bloco).findByText(
+      'O custo de cerveja de malte, lata 350 ml subiu de R$ 2,60 para R$ 3,05. Seu lucro caiu de 24,12% para 11,19%.',
+    );
+    expect(within(bloco).getByRole('heading', { level: 3, name: 'Cerveja de malte, lata 350 ml' })).toBeDefined();
+    expect(within(bloco).getByRole('img', { name: 'Lucro de 11,19% contra a meta de 15,00%' })).toBeDefined();
+    expect(within(bloco).getByText(/Nota 1002 de Atacado Exemplo Ltda \(fictício\), emitida em/u)).toBeDefined();
+    const preco = (rotulo: string) => within(bloco).getByText(rotulo).parentElement?.textContent;
+    expect(preco('Hoje você vende por')).toContain('R$ 3,79');
+    expect(preco('Para voltar à sua meta')).toContain('R$ 3,97');
+    expect(within(bloco).getByRole('button', { name: 'Por que esse preço?' })).toBeDefined();
     // Etapa 8, #129: o ContaAI só sugere; o campo começa vazio e nenhum botão grava o sugerido pronto.
     expect(within(bloco).getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
     expect(within(bloco).getByRole('button', { name: 'Mudar o preço' })).toBeDefined();
@@ -240,22 +246,48 @@ describe('Painel', () => {
     expect(within(bloco).queryByRole('button')).toBeNull();
   });
 
-  it('a faixa do topo: os números saem do mesmo cálculo da tabela e do mesmo catálogo da nota', async () => {
+  it('a faixa de situação (#131): três contagens do mesmo cálculo do Catálogo, cada uma com a bolinha', async () => {
     await montar('/painel', api(SAUDE_REAL));
-    const resumo = await screen.findByRole('region', { name: 'Resumo' });
+    const resumo = await screen.findByRole('region', { name: 'Situação dos produtos' });
     const celula = (rotulo: string) => {
       const dt = within(resumo).getByText(rotulo);
-      return within(dt.parentElement as HTMLElement);
+      return { dt, dentro: within(dt.parentElement as HTMLElement) };
     };
-    // A cerveja (11,19%, alvo 15%) é a única abaixo do alvo; a carne não é calculada e fica a corrigir.
+    // Arroz, chocolate e biscoito dão o lucro da meta; a cerveja (11,19%, meta 15%) precisa de preço novo; a carne não
+    // é calculada e fica com o cadastro incompleto.
     await waitFor(() => {
       expect(resumo.getAttribute('aria-busy')).toBe('false');
     });
-    expect(celula('Abaixo do alvo').getByText('1').className).toContain('negativo');
-    expect(celula('Menor margem').getByText('11,19%')).toBeDefined();
-    expect(celula('Menor margem').getByText('Cerveja de malte, lata 350 ml')).toBeDefined();
-    expect(celula('Cadastro a corrigir').getByText('1')).toBeDefined();
-    expect(celula('Última nota de compra').getByText('16/03/2027')).toBeDefined();
+    const ok = celula('Dão o lucro da meta');
+    expect(ok.dt.className).toContain('situacao--ok');
+    expect(ok.dentro.getByText('3')).toBeDefined();
+    expect(ok.dentro.getByText('de 5 produtos')).toBeDefined();
+    const alerta = celula('Precisam de preço novo');
+    expect(alerta.dt.className).toContain('situacao--alerta');
+    expect(alerta.dentro.getByText('1').className).toContain('negativo');
+    const incompleto = celula('Cadastro incompleto');
+    expect(incompleto.dt.className).toContain('situacao--incompleto');
+    expect(incompleto.dentro.getByText('1')).toBeDefined();
+    expect(incompleto.dentro.getByText('produto fora das contas')).toBeDefined();
+  });
+
+  it('"Meus produtos" (#132): o que precisa de preço primeiro, a frase do lucro contra a meta e "Ver todos"', async () => {
+    await montar('/painel', api(SAUDE_REAL));
+    const bloco = await screen.findByRole('region', { name: 'Meus produtos' });
+    const linhas = await within(bloco).findAllByRole('listitem');
+    expect(linhas.map((l) => l.querySelector('.produtos__nome')?.textContent)).toEqual([
+      'Cerveja de malte, lata 350 ml',
+      'Carne bovina desossada, resfriada (kg)',
+      'Arroz polido não parboilizado, pacote 5 kg',
+      'Chocolate não recheado, barra 90 g',
+      'Biscoito doce, pacote 140 g',
+    ]);
+    const [cerveja, carne, arroz] = linhas as [HTMLElement, HTMLElement, HTMLElement];
+    expect(within(cerveja).getByText('Lucro 11,19%, abaixo da meta').className).toContain('situacao--alerta');
+    expect(within(cerveja).getByText('R$ 3,79')).toBeDefined();
+    expect(within(carne).getByText('Falta completar o cadastro').className).toContain('situacao--incompleto');
+    expect(within(arroz).getByText('Lucro 21,76%, na meta').className).toContain('situacao--ok');
+    expect(within(bloco).getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe('/catalogo');
   });
 
   it('corrigir a classificação: as candidatas oficiais da NCM e a escolhida gravada', async () => {

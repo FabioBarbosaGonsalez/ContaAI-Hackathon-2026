@@ -14,15 +14,17 @@ interface PropsBloco {
   /** À direita do título: o período, a ação do bloco ou um link. */
   extra?: ReactNode;
   className?: string;
+  /** A classe do título: `titulo-bloco` deixa o título maior, no bloco principal da tela (etapa 8). */
+  classeDoTitulo?: string;
   children: ReactNode;
 }
 
-/** Um bloco da tela: cartão branco com borda de 1px, título em frase e conteúdo. */
-export function Bloco({ titulo, extra, className, children }: PropsBloco) {
+/** Um bloco da tela: cartão de vidro, título em frase e conteúdo. */
+export function Bloco({ titulo, extra, className, classeDoTitulo, children }: PropsBloco) {
   return (
     <section className={`bloco${className ? ` ${className}` : ''}`} aria-label={titulo}>
       <div className="bloco__cabecalho">
-        <h2>{titulo}</h2>
+        <h2 className={classeDoTitulo}>{titulo}</h2>
         {extra}
       </div>
       {children}
