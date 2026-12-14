@@ -147,7 +147,7 @@ test.describe('computador', () => {
     semErros();
   });
 
-  test('o chat não modal abre pelo botão, leva o foco para dentro, fecha com Esc e devolve o foco', async ({ page }) => {
+  test('o chat abaixo de 1900 px é modal: prende o foco, fecha com Esc e devolve o foco', async ({ page }) => {
     const semErros = escutarErros(page);
     await entrarNaDemonstracao(page);
     const botao = page.getByRole('banner').getByRole('button', { name: 'Chat', exact: true });
@@ -155,9 +155,13 @@ test.describe('computador', () => {
     await page.keyboard.press('Enter');
     const chat = page.getByRole('dialog', { name: 'Chat' });
     await expect(chat).toBeVisible();
-    // Não modal: a página atrás continua acessível ao teclado e ao leitor.
-    expect(await chat.evaluate((el) => el.matches(':modal'))).toBe(false);
+    // Modal (P14): a página atrás fica bloqueada, e nenhum foco cai nela escondido pelo chat (WCAG 2.2, 2.4.11).
+    expect(await chat.evaluate((el) => el.matches(':modal'))).toBe(true);
     await expect.poll(() => focoDentroDe(chat)).toBe(true);
+    for (let i = 0; i < 25; i += 1) {
+      await page.keyboard.press('Tab');
+      expect(await focoPresoEm(chat)).toBe(true);
+    }
     await page.keyboard.press('Escape');
     await expect(chat).toBeHidden();
     await expect(botao).toBeFocused();
@@ -221,6 +225,37 @@ test.describe('computador', () => {
       semErros();
     });
   }
+});
+
+test.describe('tela larga', () => {
+  test.use({ viewport: { width: 1920, height: 1000 } });
+
+  test('o chat a partir de 1900 px fica ao lado, e a página abre espaço: nada dela fica atrás dele', async ({ page }) => {
+    const semErros = escutarErros(page);
+    await entrarNaDemonstracao(page);
+    const botao = page.getByRole('banner').getByRole('button', { name: 'Chat', exact: true });
+    await tabAte(page, botao);
+    await page.keyboard.press('Enter');
+    const chat = page.getByRole('dialog', { name: 'Chat' });
+    await expect(chat).toBeVisible();
+    // Não modal: a página continua acessível ao teclado e ao leitor, e encolhe para o lado do chat (P14).
+    expect(await chat.evaluate((el) => el.matches(':modal'))).toBe(false);
+    await expect.poll(() => focoDentroDe(chat)).toBe(true);
+    const atras = await chat.evaluate((el) => {
+      const borda = el.getBoundingClientRect().left;
+      const alvos = Array.from(
+        document.querySelectorAll<HTMLElement>('.app__corpo a[href], .app__corpo button, .app__corpo input'),
+      );
+      return alvos
+        .filter((a) => !el.contains(a) && a.getBoundingClientRect().width > 0 && a.getBoundingClientRect().right > borda)
+        .map((a) => (a.getAttribute('aria-label') ?? a.textContent).trim().slice(0, 40));
+    });
+    expect(atras, atras.join('\n')).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(chat).toBeHidden();
+    await expect(botao).toBeFocused();
+    semErros();
+  });
 });
 
 test.describe('celular', () => {

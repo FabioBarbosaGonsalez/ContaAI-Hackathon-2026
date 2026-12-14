@@ -71,7 +71,8 @@ todas as telas usam, para o resto ser só aplicar.
     não o botão do navegador; a comparação tradicional × híbrido, na tela larga, põe o veredito e a tabela à esquerda e
     as notas à direita (CSS `:has`, sem mudar o documento nem a ordem de leitura); e no celular os valores quebram a
     linha dentro da meia coluna, em vez de passar por cima da coluna ao lado.
-12. **O chat não é modal no computador, e é no celular** (#159; decisão do usuário em 2026-12-13). Acima de 640 px o
+12. **O chat não é modal no computador, e é no celular** (#159; decisão do usuário em 2026-12-13; **revista na decisão
+    16**: hoje ele é modal até 1899 px). Acima de 640 px o
     painel abre com `show()`: fica solto das bordas, como a lateral do app (os quatro cantos arredondados, preso à
     janela), sem véu, e a página ao lado continua respondendo ao clique e ao teclado; o Esc de dentro dele o fecha, e o
     foco volta ao botão que o abriu. Até 640 px ele ocupa a tela e continua com `showModal()`, como antes. A escolha é
@@ -136,6 +137,19 @@ todas as telas usam, para o resto ser só aplicar.
     deixam de dizer que um clique aplica o preço, porque desde a #129 quem digita o preço é a pessoa. Os testes de
     ponta a ponta do teclado ficam em `frontend/e2e/teclado.spec.ts`.
 
+16. **O chat é modal até 1899 px e fica ao lado, com a página abrindo espaço, a partir de 1900 px** (P14; decisão do
+    usuário em 2026-12-14, a opção que juntava as duas saídas). A revisão de acessibilidade (#166) viu que o chat não
+    modal cobria a parte direita da página e que o foco de quem tabula podia cair inteiro atrás dele (WCAG 2.2, 2.4.11,
+    nível AA). Agora, ao lado, a página abre espaço para ele (`margin-right` no `.app__corpo` enquanto o chat está aberto
+    fora da camada de cima, por `:has()`), e nada dela fica atrás do chat. O ponto de 1900 px foi medido em
+    2026-12-14, com a página encolhida: as consultas de largura olham a janela, então a página encolhida continua com o
+    layout largo, e a tabela "CBS e IBS por item" do Catálogo pede uns 1050 px. Com a janela de 1600 px ela rolava
+    285 px de lado; com 1880 px, 5 px; com 1920 px, nada. Abaixo de 1900 px o chat é o painel lateral modal, com o véu
+    e a página recuada, como a explicação (o diálogo que bloqueia leva véu); no celular continua a tela inteira, sem
+    véu à vista. `CHAT_DO_CELULAR` virou `CHAT_MODAL` (`'(max-width: 1899px)'`). Os testes de teclado conferem os dois
+    modos: a 1440 px o chat prende o foco e o devolve ao fechar; a 1920 px nenhum botão, link ou campo da página fica
+    atrás dele.
+
 ## Consequências
 
 - Com a decisão 14, nenhuma tela usa mais vidro no conteúdo: `--vidro` e `--vidro-forte` sobram só como nomes antigos
@@ -143,12 +157,10 @@ todas as telas usam, para o resto ser só aplicar.
 - O "recuo" do fundo é o véu com desfoque, e não uma escala da página: escalar a página inteira, numa página rolada,
   deslocaria o que está à vista.
 - Sem dependência nova: tudo é CSS e um módulo de 70 linhas.
-- Com o chat aberto no computador, a página não abre espaço para ele: o painel cobre a parte direita da página, que
-  continua rolando e respondendo ao lado. Empurrar a página apertaria as grades (o Regime, com 7 e 5 colunas, ficaria
-  com uns 600 px em 1440 px); fica como ideia para depois, se fizer falta. A revisão de acessibilidade (#166) viu
-  que isso também falha a WCAG 2.2, 2.4.11 (foco não encoberto): o foco de quem tabula pela página pode cair inteiro
-  atrás do chat. A escolha entre abrir espaço (e apertar as grades) e voltar a modal em parte das larguras é do usuário
-  (C13 no PENDENCIAS.md).
+- O chat ao lado só existe a partir de 1900 px (decisão 16). Num notebook (1280 a 1536 px), quem conversa com o chat
+  não vê a página ao mesmo tempo: fecha o chat para voltar a ela. Os pontos de quebra olham a janela, e não o espaço ao
+  lado do chat; com consultas de contêiner, as telas se arrumariam no espaço que sobra, e o chat poderia ficar ao lado
+  em janelas menores. Fica como ideia para depois.
 - Os tamanhos estão em rem, mas os pontos de quebra (900 px, 640 px) continuam em px: com a letra do navegador muito
   aumentada, a lateral ocupa mais da janela antes de virar o layout do celular. A revisão do celular (#165) não mudou
   isso: passar as consultas a em mexe em todas as folhas de estilo; fica no C13.
