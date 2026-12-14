@@ -4,11 +4,24 @@
  */
 
 .lateral.chat {
-  width: min(520px, 100%);
+  width: min(32.5rem, 100%);
 }
 
 .lateral.chat[open] {
   gap: var(--espaco);
+}
+
+/* No computador o chat não é modal (Chat.tsx, chatModal; L1, #159): fora da camada de cima, ele se põe sobre a página
+   por conta própria. Fica solto das bordas, como a lateral do app, com os quatro cantos arredondados; a página ao lado
+   continua respondendo ao clique e ao teclado. */
+.lateral.chat:not(:modal) {
+  position: fixed;
+  inset: var(--espaco) var(--espaco) var(--espaco) auto;
+  z-index: 9;
+  width: min(32.5rem, 100% - 2 * var(--espaco));
+  height: auto;
+  margin: 0;
+  border-radius: var(--raio-cartao);
 }
 
 /* O chat é um painel paralelo à página (L1, Apple Design): sem véu, a página continua à vista e nítida ao lado; o
@@ -39,21 +52,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
+/* O aviso da IA e os cartões das ações: cartões sólidos dentro do painel de vidro (nunca vidro sobre vidro), com o
+   contorno e a sombra curta dos blocos da página. */
 .chat__aviso-ia {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--borda-campo);
+  gap: 0.5rem;
+  padding: 1rem;
   border-radius: var(--raio-controle);
-  background: var(--superficie);
+  background: var(--cartao);
+  box-shadow:
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
 }
 
 .chat__aviso-ia h3 {
   font-size: var(--tamanho-corpo);
+  line-height: var(--altura-corpo);
   font-weight: var(--peso-medio);
 }
 
@@ -67,7 +85,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -89,21 +107,26 @@
 .chat__mensagem {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   padding-bottom: var(--espaco);
   border-bottom: 1px solid var(--regua);
 }
 
-/* A pergunta da pessoa: o fundo de seleção, sem cor (o cromo não tem cor). */
+/* A pergunta da pessoa: um balão à direita, no fundo de seleção, sem cor (o cromo não tem cor); a resposta ocupa a
+   largura toda, separada da próxima pelo fio. */
 .chat__mensagem--pessoa {
-  padding: 12px 16px;
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.75rem 1rem;
   border-bottom: 0;
-  border-radius: var(--raio-controle);
+  border-radius: var(--raio-cartao) var(--raio-cartao) 0.375rem var(--raio-cartao);
   background: var(--elevado);
 }
 
 .chat__quem {
   font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
   font-weight: var(--peso-medio);
   color: var(--texto-suave);
 }
@@ -117,19 +140,21 @@
 .chat__resposta {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .chat__simulacao {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .chat__aviso,
 .chat__restantes,
 .chat__ia {
   font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
 }
 
 .chat__aviso {
@@ -140,7 +165,7 @@
 .chat__campo {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   padding-top: var(--espaco);
   border-top: 1px solid var(--regua);
 }
@@ -164,18 +189,19 @@
 .chat__acoes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
-/* O cartão da ação: sólido sobre a lateral de vidro, com o fio das linhas de vidro (ADR 0021, etapa 6). */
 .chat__acao {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--regua);
+  gap: 0.5rem;
+  padding: 1rem;
   border-radius: var(--raio-controle);
-  background: var(--superficie);
+  background: var(--cartao);
+  box-shadow:
+    0 0 0 1px var(--cartao-contorno),
+    var(--sombra-cartao);
 }
 
 .chat__acao__titulo {
@@ -188,12 +214,14 @@
 .chat__acao__dados {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px var(--espaco);
+  gap: 0.5rem var(--espaco);
   margin: 0;
 }
 
 .chat__acao__dados dt {
   font-size: var(--tamanho-pequeno);
+  line-height: var(--altura-pequeno);
+  letter-spacing: var(--tracking-pequeno);
   color: var(--texto-suave);
 }
 
@@ -204,7 +232,7 @@
 .chat__acao__formulario {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .chat__acao__feito {

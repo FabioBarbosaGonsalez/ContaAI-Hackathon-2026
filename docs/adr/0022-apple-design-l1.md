@@ -45,8 +45,8 @@ todas as telas usam, para o resto ser só aplicar.
    O navegador que ainda não lê `attr()` tipado usa o centro. Os menus e as dicas nascem do canto do botão, e a folha
    lateral entra pela direita.
 8. **Profundidade.** O diálogo que bloqueia leva o véu, que escurece e desfoca a página (ela recua para trás dele).
-   O chat é um painel paralelo: sem véu, separado pelo vidro e pela sombra. No comportamento, o chat continua modal
-   (`showModal`): a página ao lado fica à vista, mas não responde ao clique enquanto ele está aberto.
+   O chat é um painel paralelo: sem véu, separado pelo vidro e pela sombra. No computador ele também deixou de ser
+   modal (decisão 12).
 9. **Acessibilidade num lugar só.** Os três modos ficam no fim do `tokens.css`: com menos movimento, a escala e o
    deslizar viram 1 e 0 e sobra o esmaecer (a regra global do `base.css` só para as animações em laço); com menos
    transparência e com mais contraste, os materiais viram a superfície sólida, e com mais contraste o contorno vira
@@ -71,6 +71,15 @@ todas as telas usam, para o resto ser só aplicar.
     não o botão do navegador; a comparação tradicional × híbrido, na tela larga, põe o veredito e a tabela à esquerda e
     as notas à direita (CSS `:has`, sem mudar o documento nem a ordem de leitura); e no celular os valores quebram a
     linha dentro da meia coluna, em vez de passar por cima da coluna ao lado.
+12. **O chat não é modal no computador, e é no celular** (#159; decisão do usuário em 2026-12-13). Acima de 640 px o
+    painel abre com `show()`: fica solto das bordas, como a lateral do app (os quatro cantos arredondados, preso à
+    janela), sem véu, e a página ao lado continua respondendo ao clique e ao teclado; o Esc de dentro dele o fecha, e o
+    foco volta ao botão que o abriu. Até 640 px ele ocupa a tela e continua com `showModal()`, como antes. A escolha é
+    feita a cada abertura (`chatModal` em `Chat.tsx`, `useDialogo` em `Dialogos.tsx`). Na mesma issue: a pergunta da
+    pessoa vira um balão à direita; o aviso da IA e os cartões das ações são cartões sólidos (`--cartao`, contorno e
+    sombra curta), e não a superfície cinza com borda. No Regime (#158), os dois lados da régua deixam o vidro forte
+    com contorno (vidro sobre o cartão) e viram placas da superfície agrupada, sem contorno; o seletor de cliente tem
+    alvo de 44 px no celular; os tamanhos passam a rem, com o espaço entre as letras por tamanho.
 
 ## Consequências
 
@@ -79,5 +88,8 @@ todas as telas usam, para o resto ser só aplicar.
 - O "recuo" do fundo é o véu com desfoque, e não uma escala da página: escalar a página inteira, numa página rolada,
   deslocaria o que está à vista.
 - Sem dependência nova: tudo é CSS e um módulo de 70 linhas.
+- Com o chat aberto no computador, a página não abre espaço para ele: o painel cobre a parte direita da página, que
+  continua rolando e respondendo ao lado. Empurrar a página apertaria as grades (o Regime, com 7 e 5 colunas, ficaria
+  com uns 600 px em 1440 px); fica como ideia para depois, se fizer falta.
 - Os tamanhos estão em rem, mas os pontos de quebra (900 px, 640 px) continuam em px: com a letra do navegador muito
   aumentada, a lateral ocupa mais da janela antes de virar o layout do celular. Fica para a issue do celular (#165).

@@ -15,8 +15,16 @@ import { useSessao } from '../sessao/contexto.tsx';
 import { AvisoDeGravar, Carregando, DetalhesTecnicos, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Campo } from './formulario.tsx';
 
-export function useDialogo(aberto: boolean) {
+/**
+ * Abre e fecha o <dialog> conforme `aberto`. `modal` decide, a cada abertura, se ele bloqueia a página (showModal, o
+ * padrão) ou fica ao lado dela (show: o chat no computador, Chat.tsx).
+ */
+export function useDialogo(aberto: boolean, modal: () => boolean = () => true) {
   const ref = useRef<HTMLDialogElement>(null);
+  const refModal = useRef(modal);
+  useEffect(() => {
+    refModal.current = modal;
+  });
   useEffect(() => {
     const dialogo = ref.current;
     if (!dialogo) {
@@ -25,7 +33,11 @@ export function useDialogo(aberto: boolean) {
     if (aberto && !dialogo.open) {
       // O gatilho é quem tinha o foco antes de abrir; o diálogo nasce dele (estilo/origem.ts).
       const gatilho = document.activeElement;
-      dialogo.showModal();
+      if (refModal.current()) {
+        dialogo.showModal();
+      } else {
+        dialogo.show();
+      }
       marcarOrigem(dialogo, gatilho);
     } else if (!aberto && dialogo.open) {
       dialogo.close();
