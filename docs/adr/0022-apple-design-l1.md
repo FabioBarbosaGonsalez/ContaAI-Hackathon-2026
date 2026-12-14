@@ -52,6 +52,15 @@ todas as telas usam, para o resto ser só aplicar.
    transparência e com mais contraste, os materiais viram a superfície sólida, e com mais contraste o contorno vira
    borda de 3:1. No celular, os botões e a marca do cabeçalho têm alvo de 44 px, e o "?" das dicas também, em tela de
    toque. O `scroll-padding-top` da página deixa o que recebe o foco abaixo do cabeçalho preso (WCAG 2.2, 2.4.11).
+10. **A imagem do produto (#133) ainda não aparece.** A primeira tentativa, o Microsoft Fluent Emoji 3D (MIT, 102
+    imagens servidas pelo próprio site), foi feita no PR #224 e **recusada pelo usuário em 2026-12-13** por falta de
+    qualidade: as imagens saíram do site, e o Painel continua com o ícone neutro. Encontrar fotos de qualidade é uma
+    pendência. Do PR ficou só o que vale para qualquer fonte de fotos: `frontend/src/dados/tipoDoProduto.ts`, que dá o
+    tipo do produto (cerveja, arroz, carne...) pela NCM (o prefixo mais longo da tabela; só posições em que todo produto
+    é do mesmo tipo) e, sem NCM que case, pela primeira palavra conhecida da descrição; sem nada que case, nenhum tipo,
+    e o produto fica sem foto, nunca com a de outro. Fica registrado para as fotos novas: servir do próprio site (a CSP
+    é `img-src 'self'`), e a regra de lint do item 2 de docs/seguranca.md e o teste de XSS que procura `<img>` no
+    conteúdo pedem a imagem como fundo por classe, e não um `<img>` com endereço montado de um valor.
 
 ## Consequências
 
