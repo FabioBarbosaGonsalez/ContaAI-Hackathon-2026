@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- A página que o proxy do deploy devolve, com o status 404, para um caminho que a tela não tem (issue #169,
+         deploy/Caddyfile). O texto é o da página não encontrada da própria tela (src/shell/paginas.tsx). Sem script e
+         sem estilo embutido: a CSP é a da tela (style-src 'self'), e o estilo vem do 404.css. -->
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/404.css" />
+    <title>Página não encontrada · ContaAI</title>
+  </head>
+  <body>
+    <main class="nao-encontrada">
+      <p class="nao-encontrada__marca">ContaAI</p>
+      <h1>Página não encontrada</h1>
+      <p>Este endereço não existe. <a href="/">Voltar ao início</a></p>
+    </main>
+  </body>
+</html>

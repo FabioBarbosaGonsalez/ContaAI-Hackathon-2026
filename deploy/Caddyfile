@@ -39,14 +39,67 @@
 		reverse_proxy api:8000
 	}
 
-	# A tela: os arquivos do build, e o index.html para as rotas da tela (/painel, /catalogo...).
+	# A tela: os arquivos do build, o index.html só para as rotas da tela, e um 404 de verdade para o resto.
 	handle {
 		import /etc/caddy/cabecalhos.caddy
-		@arquivos path /assets/*
-		header @arquivos Cache-Control "public, max-age=31536000, immutable"
-		header Cache-Control "no-cache"
 		root * /srv/tela
-		try_files {path} /index.html
-		file_server
+
+		# Compressão (issue #168): o zstd para quem aceita, o gzip para o resto. O Caddy só comprime os tipos de
+		# texto (HTML, CSS, JS, SVG...), e não as fontes woff2 nem as imagens, que já vêm comprimidas. Só a tela, que
+		# é pública e igual para todos: as respostas da API levam dados da conta e códigos de convite junto de texto
+		# que vem de quem pede, e comprimi-las abriria espaço para adivinhar esses segredos pelo tamanho (BREACH).
+		encode zstd gzip
+
+		# Cache (issue #170): um ano, imutável, só para os arquivos que existem em /assets (o nome muda a cada build).
+		# Todo o resto, o 404 de /assets incluso, sai com no-cache. Os dois matchers são disjuntos: um cabeçalho não
+		# sobrescreve o outro.
+		@imutavel {
+			path /assets/*
+			file {
+				root /srv/tela
+			}
+		}
+		header @imutavel Cache-Control "public, max-age=31536000, immutable"
+		@revalidar not {
+			path /assets/*
+			file {
+				root /srv/tela
+			}
+		}
+		header @revalidar Cache-Control "no-cache"
+
+		# As rotas da tela (issue #169; frontend/src/shell/rotas.ts: ROTAS, ROTAS_PUBLICAS e as páginas da conta, da
+		# empresa, dos clientes, da organização e do convite), com e sem a barra final, como a tela aceita (rotas.ts,
+		# normalizar). O matcher path do Caddy não diferencia maiúsculas. O código do convite vem depois do # e não
+		# chega ao servidor. Uma rota nova na tela precisa entrar aqui também (o teste frontend/src/shell/proxy.test.ts
+		# confere); senão, o refresh nela dá 404. A lista fica numa linha só, que é a que o teste lê.
+		@rotas path / /painel /painel/ /catalogo /catalogo/ /regime /regime/ /notas /notas/ /contador /contador/ /entrar /entrar/ /criar-conta /criar-conta/ /termos /termos/ /privacidade /privacidade/ /conta /conta/ /empresa /empresa/ /empresa/nova /empresa/nova/ /clientes /clientes/ /organizacao /organizacao/ /convite /convite/
+		handle @rotas {
+			rewrite * /index.html
+			file_server
+		}
+
+		# Os arquivos do build (JS e CSS com hash, fontes, imagens): só o file_server, sem cair no index.html. Um
+		# arquivo que não existe dá 404, e nunca o index.html com o cache imutável.
+		handle /assets/* {
+			file_server
+		}
+
+		# Os outros arquivos de public/ que existem (robots.txt, sitemap.xml, llms.txt, favicon.svg, as imagens...).
+		@arquivo file {
+			root /srv/tela
+		}
+		handle @arquivo {
+			file_server
+		}
+
+		# O resto (um caminho que a tela não tem, um arquivo que não existe): 404, com uma página simples
+		# (frontend/public/404.html) que leva à inicial.
+		handle {
+			rewrite * /404.html
+			file_server {
+				status 404
+			}
+		}
 	}
 }
