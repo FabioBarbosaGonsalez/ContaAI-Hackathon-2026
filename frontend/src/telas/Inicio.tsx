@@ -5,6 +5,9 @@
 //   README. Nenhum número da demonstração fica escrito no texto: eles vêm da API, nas telas. A imagem do Painel
 //   (melhoria 8 do teste da demo) é uma foto da tela, com a legenda de dados fictícios.
 // - Criar conta e Entrar (C2b) vêm depois, e só quando as contas existem (modo real) e ninguém entrou.
+// - "Como funciona" e "Por que confiar" (issue #172) têm o mesmo texto do HTML estático do index.html, que é o que lê
+//   quem está sem JavaScript. Em "Por que confiar", só fatos que dá para conferir: as calculadoras oficiais, o código
+//   aberto, os testes de cada mudança (.github/workflows) e os dados fictícios. Nada de depoimento ou número.
 
 import { useConta, useContasLigadas, useModo } from '../sessao/ganchos.ts';
 import { BotaoDemonstracao, BotaoMinhaConta } from '../shell/demonstracao.tsx';
@@ -20,6 +23,49 @@ const TELAS = [
   { nome: 'Regime', texto: 'Tradicional ou híbrido para vender a empresas: o crédito do cliente e o caixa.' },
   { nome: 'Notas', texto: 'O que a nota de compra mudou no custo e na margem.' },
 ] as const;
+
+const PASSOS = [
+  { nome: 'Abra a demonstração', texto: 'Ela não pede cadastro.' },
+  { nome: 'Pergunte ao copiloto', texto: 'Fale de um item, de um preço ou da margem.' },
+  {
+    nome: 'Confira nas telas',
+    texto: 'Os números são conferidos antes de aparecer. Decida preço e regime com o seu contador.',
+  },
+] as const;
+
+const MOTIVOS = [
+  {
+    nome: 'Contas oficiais',
+    texto:
+      'As calculadoras da Reforma Tributária do Consumo são da Receita Federal, em código aberto sob licença MIT. O ContaAI usa o código oficial publicado, sem alterá-lo.',
+  },
+  {
+    nome: 'Código aberto',
+    texto: 'O código do ContaAI é público no GitHub, no repositório ContaAI-Hackathon-2026, sob licença MIT.',
+  },
+  {
+    nome: 'Testes a cada mudança',
+    texto:
+      'Toda mudança passa por testes automáticos e por análise de segurança. As que mexem nos motores ou no servidor passam também por testes de referência e de ponta a ponta.',
+  },
+  {
+    nome: 'Dados fictícios',
+    texto: 'Na demonstração, a distribuidora, os CNPJs e as notas são inventados.',
+  },
+] as const;
+
+function Cartoes({ itens, tres = false }: { itens: readonly { nome: string; texto: string }[]; tres?: boolean }) {
+  return (
+    <dl className={tres ? 'inicio__lista inicio__lista--tres' : 'inicio__lista'}>
+      {itens.map((item) => (
+        <div key={item.nome} className="inicio__item">
+          <dt>{item.nome}</dt>
+          <dd>{item.texto}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function ComoGravar() {
   const modo = useModo();
@@ -87,17 +133,20 @@ export function Inicio() {
           </figure>
         </div>
 
+        <section className="inicio__telas" aria-labelledby="inicio-como">
+          <h2 id="inicio-como">Como funciona</h2>
+          <Cartoes itens={PASSOS} tres />
+        </section>
+
         <section className="inicio__telas" aria-labelledby="inicio-telas">
           <h2 id="inicio-telas">O que a demonstração mostra</h2>
-          <dl className="inicio__lista">
-            {TELAS.map((tela) => (
-              <div key={tela.nome} className="inicio__item">
-                <dt>{tela.nome}</dt>
-                <dd>{tela.texto}</dd>
-              </div>
-            ))}
-          </dl>
+          <Cartoes itens={TELAS} />
           <ComoGravar />
+        </section>
+
+        <section className="inicio__telas" aria-labelledby="inicio-confiar">
+          <h2 id="inicio-confiar">Por que confiar</h2>
+          <Cartoes itens={MOTIVOS} />
         </section>
       </div>
     </Pagina>

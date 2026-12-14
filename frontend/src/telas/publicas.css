@@ -89,7 +89,8 @@
   }
 }
 
-/* O que a demonstração mostra: uma fileira de cartões sólidos, um por tela (eram de vidro: vidro só no que flutua). */
+/* As seções do Início (Como funciona e Por que confiar, issue #172, e O que a demonstração mostra): uma fileira de
+   cartões sólidos, um por item (eram de vidro: vidro só no que flutua). */
 .inicio__telas {
   display: flex;
   flex-direction: column;
@@ -106,6 +107,11 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espaco);
   margin: 0;
+}
+
+/* Como funciona: três passos, numa fileira de três. */
+.inicio__lista--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .inicio__item {
@@ -141,6 +147,11 @@
 @media (max-width: 1023px) {
   .inicio__lista {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Três cartões em duas colunas deixariam um sozinho: os passos ficam um embaixo do outro. */
+  .inicio__lista--tres {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
