@@ -292,7 +292,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
   let resultado: ReactNode = null;
   if (buscada !== null) {
     if (busca.erro !== undefined && busca.dados === undefined) {
-      resultado = <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} />;
+      resultado = <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} tentando={busca.carregando} />;
     } else if (busca.dados === undefined) {
       resultado = <Carregando linhas={2} />;
     } else if (candidatos.length === 0) {

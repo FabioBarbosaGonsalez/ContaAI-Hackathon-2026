@@ -189,7 +189,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
             <span className="num">{pedido.erro.codigo}</span>: {pedido.erro.titulo}
           </DetalhesTecnicos>
           {busca.erro !== undefined ? (
-            <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} />
+            <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} tentando={busca.carregando} />
           ) : busca.dados === undefined ? (
             <Carregando linhas={2} />
           ) : candidatas.length === 0 ? (

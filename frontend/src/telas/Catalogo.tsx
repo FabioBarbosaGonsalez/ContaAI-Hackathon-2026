@@ -43,7 +43,10 @@ import {
   Carregando,
   ComoCalculamos,
   Dica,
+  FalhaDaRecarga,
+  FalhaDasSugestoes,
   FalhaNoBloco,
+  SemCalculo,
   useBarreiraDeGravar,
 } from './comum.tsx';
 import { AlterarItem, CadastrarItem } from './CadastroDoItem.tsx';
@@ -54,6 +57,8 @@ import { Sugerir, SugestoesDoItem, type PedidoDeSugestao, type TipoDaSugestao } 
 import './telas.css';
 
 const REGIMES: Regime[] = ['simples_tradicional', 'simples_hibrido'];
+/** O bloco da tabela, onde fica a falha do cálculo; as premissas apontam para ele quando o cálculo falha. */
+const TITULO_DA_TABELA = 'CBS e IBS por item';
 
 /** Soma em centavos dos valores como a tela os mostra (app-screens §2.1: totais das partes exibidas). */
 function centavos(valor: string | null | undefined): number {
@@ -808,7 +813,7 @@ export function Catalogo() {
 
   let corpo;
   if (catalogo.erro !== undefined && catalogo.dados === undefined) {
-    corpo = <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} />;
+    corpo = <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} tentando={catalogo.carregando} />;
   } else if (vazio && catalogo.dados) {
     corpo = (
       <div className="vazio">
@@ -833,8 +838,8 @@ export function Catalogo() {
         </p>
       </div>
     );
-  } else if (calculo.erro !== undefined) {
-    corpo = <FalhaNoBloco erro={calculo.erro} aoTentar={calculo.recarregar} />;
+  } else if (calculo.erro !== undefined && calculo.dados === undefined) {
+    corpo = <FalhaNoBloco erro={calculo.erro} aoTentar={calculo.recarregar} tentando={calculo.carregando} />;
   } else if (catalogo.dados === undefined || calculo.dados === undefined) {
     corpo = <Carregando linhas={6} />;
   } else {
@@ -891,7 +896,11 @@ export function Catalogo() {
       {catalogo.dados && comparavel && !vazio && calculo.erro === undefined && (
         <Bloco titulo="Tradicional × híbrido" className="catalogo__comparacao">
           {outroCalculo.erro !== undefined ? (
-            <FalhaNoBloco erro={outroCalculo.erro} aoTentar={outroCalculo.recarregar} />
+            <FalhaNoBloco
+              erro={outroCalculo.erro}
+              aoTentar={outroCalculo.recarregar}
+              tentando={outroCalculo.carregando}
+            />
           ) : calculoTradicional.dados === undefined || calculoHibrido.dados === undefined ? (
             <Carregando linhas={3} />
           ) : (
@@ -904,7 +913,7 @@ export function Catalogo() {
         </Bloco>
       )}
       <Bloco
-        titulo="CBS e IBS por item"
+        titulo={TITULO_DA_TABELA}
         extra={
           catalogo.dados &&
           !vazio && (
@@ -937,19 +946,23 @@ export function Catalogo() {
           )
         }
       >
+        <FalhaDaRecarga recurso={catalogo} />
+        <FalhaDaRecarga recurso={calculo} />
         {corpo}
         {papelNasSugestoes !== 'nenhum' && sugestoes.erro !== undefined && (
-          <p className="gravar__motivo catalogo__motivo" role="alert">
-            Não foi possível carregar as sugestões do contador.{' '}
-            <button type="button" className="botao-texto" onClick={sugestoes.recarregar}>
-              Tentar de novo
-            </button>
-          </p>
+          <FalhaDasSugestoes sugestoes={sugestoes} className="gravar__motivo catalogo__motivo" />
         )}
       </Bloco>
       {!vazio && (
         <Bloco titulo="Premissas do cálculo" className="catalogo__premissas">
-          {calculo.dados === undefined ? <Carregando /> : <ComoCalculamos premissas={calculo.dados.premissas} />}
+          {calculo.dados !== undefined ? (
+            <ComoCalculamos premissas={calculo.dados.premissas} />
+          ) : calculo.erro !== undefined || (catalogo.erro !== undefined && catalogo.dados === undefined) ? (
+            // A falha (do cálculo, ou do catálogo de que ele depende) está na tabela: as premissas apontam para lá.
+            <SemCalculo onde={TITULO_DA_TABELA} />
+          ) : (
+            <Carregando />
+          )}
         </Bloco>
       )}
       <CadastrarItem

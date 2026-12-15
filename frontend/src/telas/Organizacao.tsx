@@ -26,7 +26,7 @@ import { useConta } from '../sessao/ganchos.ts';
 import { navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { INICIO_DO_APP, ROTA_DA_ORGANIZACAO } from '../shell/rotas.ts';
-import { Carregando, FalhaNoBloco } from './comum.tsx';
+import { Carregando, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
 import {
   AvisoDeFalha,
   BotaoCopiar,
@@ -227,10 +227,14 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
       recarregar(); // a lista de antes fica na tela até a nova chegar
     }
   }, [versao, recarregar]);
+  const espera = useEspera();
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
 
   const cancelar = async (convite: ConvitePendente) => {
+    if (cancelando !== null || espera.aguardando) {
+      return;
+    }
     setCancelando(convite.id);
     setFalha(null);
     try {
@@ -241,7 +245,11 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
       );
       aoMudar();
     } catch (e) {
-      setFalha(falhaDe(e).texto);
+      const { texto, esperaS } = falhaDe(e);
+      if (esperaS !== null) {
+        espera.iniciar(esperaS);
+      }
+      setFalha(texto);
     } finally {
       setCancelando(null);
     }
@@ -249,7 +257,9 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
 
   let corpo;
   if (convites.erro !== undefined && convites.dados === undefined) {
-    corpo = <FalhaNoBloco erro={convites.erro} aoTentar={convites.recarregar} />;
+    corpo = (
+      <FalhaNoBloco erro={convites.erro} aoTentar={convites.recarregar} tentando={convites.carregando} />
+    );
   } else if (convites.dados === undefined) {
     corpo = <Carregando linhas={2} />;
   } else if (convites.dados.convites.length === 0) {
@@ -268,10 +278,10 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
             <button
               type="button"
               className="botao-secundario"
-              disabled={cancelando !== null}
+              disabled={cancelando !== null || espera.aguardando}
               onClick={() => void cancelar(c)}
             >
-              {cancelando === c.id ? 'Cancelando…' : 'Cancelar o convite'}
+              {rotuloDoEnvio(cancelando === c.id, espera.restanteMs, 'Cancelando…', 'Cancelar o convite')}
             </button>
           </li>
         ))}
@@ -286,6 +296,7 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
         Cancelado, o link deixa de valer. O link não aparece de novo: para outro, crie um convite novo.
       </p>
       <AvisoDeFalha texto={falha} />
+      <FalhaDaRecarga recurso={convites} />
       {corpo}
     </section>
   );
@@ -343,7 +354,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
 
   let corpo;
   if (lista.erro !== undefined && lista.dados === undefined) {
-    corpo = <FalhaNoBloco erro={lista.erro} aoTentar={lista.recarregar} />;
+    corpo = <FalhaNoBloco erro={lista.erro} aoTentar={lista.recarregar} tentando={lista.carregando} />;
   } else if (lista.dados === undefined) {
     corpo = <Carregando linhas={3} />;
   } else {
@@ -434,6 +445,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
     <section className="conta__secao" aria-labelledby="org-integrantes">
       <h2 id="org-integrantes">Integrantes</h2>
       <AvisoDeFalha texto={falha} />
+      <FalhaDaRecarga recurso={lista} />
       {corpo}
     </section>
   );

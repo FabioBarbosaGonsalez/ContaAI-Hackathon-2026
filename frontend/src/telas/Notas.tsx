@@ -41,6 +41,7 @@ import {
 } from '../dados/formatar.ts';
 import { notasDeExemplo, type NotaDeExemplo } from '../dados/notasDeExemplo.ts';
 import type { Alerta, Catalogo, ItemCatalogo, LinhaSemPar, NotaImportada, ReciboNota } from '../dados/pedidos.ts';
+import type { EstadoRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { ArquivoParaBaixar, Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
@@ -50,6 +51,7 @@ import {
   Bloco,
   BotaoGravar,
   Carregando,
+  FalhaDaRecarga,
   FalhaNoBloco,
   ListaDePremissas,
   useBarreiraDeGravar,
@@ -214,7 +216,14 @@ function AlertaDoRecibo(props: {
         <Link para="/catalogo">Catálogo</Link>.
       </p>
     ) : (
-      <button type="button" className="botao-texto" disabled={aplicando} onClick={() => void desfazer()}>
+      // Sem o catálogo (ainda carregando, ou que falhou: o recibo diz isso), o "Desfazer" não tem como pedir o preço
+      // de volta (#183, I-3): fica desligado em vez de não fazer nada.
+      <button
+        type="button"
+        className="botao-texto"
+        disabled={aplicando || catalogo === undefined}
+        onClick={() => void desfazer()}
+      >
         {aplicando ? 'Desfazendo…' : 'Desfazer'}
       </button>
     );
@@ -419,17 +428,36 @@ function SemPar({
   );
 }
 
+/**
+ * O catálogo não carregou (#183, I-2): "Cadastrar este item" e "Desfazer" dependem dele e ficavam desligados sem dizer
+ * por quê. Aparece uma vez no recibo, com "Tentar de novo".
+ */
+function CatalogoQueFalhou({ recurso }: { recurso: EstadoRecurso<Catalogo> }) {
+  return (
+    <div className="recibo__secao">
+      <p className="texto-suave">
+        O catálogo não carregou: “Cadastrar este item” e “Desfazer” ficam desligados até ele carregar.
+      </p>
+      <FalhaNoBloco erro={recurso.erro} aoTentar={recurso.recarregar} tentando={recurso.carregando} />
+    </div>
+  );
+}
+
 interface PropsRecibo {
   recibo: ReciboNota;
   catalogo: Catalogo | undefined;
+  /** O recurso do catálogo, para o recibo dizer quando ele falhou. */
+  recursoDoCatalogo: EstadoRecurso<Catalogo>;
   /** Os ids dos alertas abertos agora, ou null sem a lista (aí quem decide é o backend, com 409). */
   abertos: ReadonlySet<string> | null;
   aoAplicado: () => void;
   aoCadastrar: (origem: OrigemDaNota) => void;
 }
 
-function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRecibo) {
+function Recibo({ recibo, catalogo, recursoDoCatalogo, abertos, aoAplicado, aoCadastrar }: PropsRecibo) {
   const { nota } = recibo;
+  const dependeDoCatalogo = recibo.alertas.length > 0 || recibo.itensSemPar.some((i) => !i.itemCadastrado);
+  const catalogoFalhou = catalogo === undefined && recursoDoCatalogo.erro !== undefined && dependeDoCatalogo;
   return (
     <Bloco
       titulo={`Recibo da nota ${nota.numero}`}
@@ -446,6 +474,7 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
         </p>
       )}
       <p className="achado">{achadoDoRecibo(recibo, catalogo)}</p>
+      {catalogoFalhou && <CatalogoQueFalhou recurso={recursoDoCatalogo} />}
       <dl className="recibo__dados">
         <div>
           <dt>Emitente</dt>
@@ -511,6 +540,17 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
 // ---------------------------------------------------------------------------
 // Envio do XML
 
+/** O que a nota de exemplo e o envio do arquivo compartilham: uma importação por vez (#183, I-5). */
+interface PropsDoExemplo {
+  aoImportada: (recibo: ReciboNota) => void;
+  /** Quem está importando agora: o arquivo da nota de exemplo, ou IMPORTANDO_O_ARQUIVO; null, ninguém. */
+  importando: string | null;
+  aoImportando: (quem: string | null) => void;
+}
+
+/** O valor de `importando` quando é o arquivo escolhido que está sendo importado (não tem nome de exemplo). */
+const IMPORTANDO_O_ARQUIVO = '(arquivo escolhido)';
+
 /**
  * As notas fictícias de data/demo/notas para baixar (C2c). Aparecem também na demonstração compartilhada e no
  * modo mock, onde ninguém importa: a pessoa baixa a nota e cria um espaço para importar. O link é um arquivo da
@@ -519,7 +559,7 @@ function Recibo({ recibo, catalogo, abertos, aoAplicado, aoCadastrar }: PropsRec
  * Na empresa da conta, não aparecem (C3, decisão 3): as notas são da Serra Azul, e a API recusa, com 422, a nota de
  * outro destinatário.
  */
-function NotasDeExemplo({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
+function NotasDeExemplo({ aoImportada, importando, aoImportando }: PropsDoExemplo) {
   const idTitulo = useId();
   const idDescricao = useId();
   const empresa = useEmpresaDaTela();
@@ -544,7 +584,7 @@ function NotasDeExemplo({ aoImportada }: { aoImportada: (recibo: ReciboNota) => 
               </span>
             </span>
             <span className="exemplos__acoes">
-              <TestarComNota nota={n} aoImportada={aoImportada} />
+              <TestarComNota nota={n} aoImportada={aoImportada} importando={importando} aoImportando={aoImportando} />
               <ArquivoParaBaixar
                 endereco={n.endereco}
                 nome={n.arquivo}
@@ -566,15 +606,18 @@ function NotasDeExemplo({ aoImportada }: { aoImportada: (recibo: ReciboNota) => 
  * "Baixar") e o envia como se a pessoa o tivesse escolhido. Na demonstração compartilhada, o BotaoGravar cria o espaço
  * antes e segue com a importação.
  */
-function TestarComNota({ nota, aoImportada }: { nota: NotaDeExemplo; aoImportada: (recibo: ReciboNota) => void }) {
+function TestarComNota({ nota, aoImportada, importando, aoImportando }: PropsDoExemplo & { nota: NotaDeExemplo }) {
   const { api } = useSessao();
   const gravacao = useGravacao();
   const idMotivo = useId();
-  const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
+  const enviando = importando === nota.arquivo;
 
   const testar = async () => {
-    setEnviando(true);
+    if (importando !== null) {
+      return;
+    }
+    aoImportando(nota.arquivo);
     setFalha(null);
     try {
       const resposta = await fetch(nota.endereco, { credentials: 'same-origin' });
@@ -587,7 +630,7 @@ function TestarComNota({ nota, aoImportada }: { nota: NotaDeExemplo; aoImportada
     } catch (erro) {
       setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota de exemplo.');
     } finally {
-      setEnviando(false);
+      aoImportando(null);
     }
   };
 
@@ -598,9 +641,13 @@ function TestarComNota({ nota, aoImportada }: { nota: NotaDeExemplo; aoImportada
       <button
         type="button"
         className="botao-secundario"
-        disabled={enviando}
+        // aria-disabled, e não disabled: o botão clicado fica desligado enquanto importa e não perde o foco.
+        aria-disabled={importando !== null || undefined}
         aria-describedby={barreira.tentou === false ? undefined : idMotivo}
         onClick={() => {
+          if (importando !== null) {
+            return;
+          }
           if (!barreira.barrar(undefined, () => void testar())) {
             void testar();
           }
@@ -628,7 +675,15 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [recusa, setRecusa] = useState<string | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
+  const [importando, setImportando] = useState<string | null>(null);
+  // Nota importada sem série: não há recibo para abrir, e a frase diz que ela entrou (#183, I-6).
+  const [semRecibo, setSemRecibo] = useState(false);
+  const enviando = importando === IMPORTANDO_O_ARQUIVO;
+
+  const importada = (recibo: ReciboNota) => {
+    setSemRecibo(chaveDaNota(recibo.nota) === null);
+    aoImportada(recibo);
+  };
 
   const escolher = (e: ChangeEvent<HTMLInputElement>) => {
     const escolhido = e.target.files?.[0] ?? null;
@@ -644,10 +699,11 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
   };
 
   const enviar = async () => {
-    if (arquivo === null) {
+    if (arquivo === null || importando !== null) {
       return;
     }
-    setEnviando(true);
+    setImportando(IMPORTANDO_O_ARQUIVO);
+    setSemRecibo(false);
     setFalha(null);
     try {
       const { dados } = await importarNota(api, arquivo);
@@ -655,11 +711,11 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
       if (refCampo.current) {
         refCampo.current.value = '';
       }
-      aoImportada(dados);
+      importada(dados);
     } catch (erro) {
       setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota.');
     } finally {
-      setEnviando(false);
+      setImportando(null);
     }
   };
 
@@ -685,7 +741,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
                 className="campo__arquivo"
                 aria-describedby={idAjuda}
                 aria-invalid={recusa !== null}
-                disabled={enviando}
+                disabled={importando !== null}
                 onChange={escolher}
               />
               <p id={idAjuda} className="campo__ajuda">
@@ -703,7 +759,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
             <BotaoGravar
               gravacao={gravacao}
               principal
-              ocupado={enviando || arquivo === null}
+              ocupado={importando !== null || arquivo === null}
               idMotivo={idMotivo}
               onClick={() => void enviar()}
             >
@@ -729,15 +785,31 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
           {recusa}
         </p>
       )}
-      <p className="so-leitor" role="status">
-        {enviando ? 'Importando a nota: calculando o crédito e a margem de cada item.' : ''}
+      {/* A região viva é uma só, sempre montada: avisa a importação do arquivo e a de uma nota de exemplo, e, no fim,
+          a nota que entrou sem recibo. Só ganha corpo visível quando há a frase de sucesso. */}
+      <p className={importando === null && semRecibo ? 'aviso-neutro' : 'so-leitor'} role="status">
+        {importando !== null
+          ? 'Importando a nota: calculando o crédito e a margem de cada item.'
+          : semRecibo
+            ? 'Nota importada. Ela já está na lista de notas importadas, abaixo; sem série, não há recibo para abrir.'
+            : ''}
       </p>
       {falha !== null && (
         <p className="dialogo__falha" role="alert">
           {falha}
         </p>
       )}
-      <NotasDeExemplo aoImportada={aoImportada} />
+      <NotasDeExemplo
+        aoImportada={importada}
+        importando={importando}
+        aoImportando={(quem) => {
+          // Uma importação nova apaga o "Nota importada" da anterior: se esta falhar, a frase não volta, falsa.
+          if (quem !== null) {
+            setSemRecibo(false);
+          }
+          setImportando(quem);
+        }}
+      />
     </Bloco>
   );
 }
@@ -813,17 +885,16 @@ function LinhaDaNota({ n, aberta, aoAbrir }: { n: NotaImportada; aberta: boolean
 }
 
 interface PropsImportadas {
-  notas: NotaImportada[] | undefined;
-  erro: unknown;
-  aoTentar: () => void;
+  recurso: ReturnType<typeof useNotas>;
   aberta: ChaveDaNota | null;
   aoAbrir: (chave: ChaveDaNota) => void;
 }
 
-function Importadas({ notas, erro, aoTentar, aberta, aoAbrir }: PropsImportadas) {
+function Importadas({ recurso, aberta, aoAbrir }: PropsImportadas) {
+  const notas = recurso.dados?.notas;
   let corpo;
-  if (erro !== undefined && notas === undefined) {
-    corpo = <FalhaNoBloco erro={erro} aoTentar={aoTentar} />;
+  if (recurso.erro !== undefined && notas === undefined) {
+    corpo = <FalhaNoBloco erro={recurso.erro} aoTentar={recurso.recarregar} tentando={recurso.carregando} />;
   } else if (notas === undefined) {
     corpo = <Carregando linhas={3} />;
   } else if (notas.length === 0) {
@@ -882,6 +953,7 @@ function Importadas({ notas, erro, aoTentar, aberta, aoAbrir }: PropsImportadas)
       className="notas__lista"
       extra={notas && notas.length > 0 ? <span className="bloco__meta">mais recentes primeiro</span> : undefined}
     >
+      <FalhaDaRecarga recurso={recurso} />
       {corpo}
     </Bloco>
   );
@@ -894,7 +966,7 @@ function Importadas({ notas, erro, aoTentar, aberta, aoAbrir }: PropsImportadas)
 function ReciboAberto(props: {
   chave: ChaveDaNota;
   doEnvio: ReciboNota | null;
-  catalogo: Catalogo | undefined;
+  catalogo: EstadoRecurso<Catalogo>;
   abertos: ReadonlySet<string> | null;
   aoAplicado: () => void;
   aoCadastrar: (origem: OrigemDaNota) => void;
@@ -905,18 +977,26 @@ function ReciboAberto(props: {
   if (recibo === undefined) {
     return (
       <Bloco titulo={`Recibo da nota ${chave.numero}`} className="notas__recibo">
-        {lido.erro !== undefined ? <FalhaNoBloco erro={lido.erro} aoTentar={lido.recarregar} /> : <Carregando linhas={4} />}
+        {lido.erro !== undefined ? (
+          <FalhaNoBloco erro={lido.erro} aoTentar={lido.recarregar} tentando={lido.carregando} />
+        ) : (
+          <Carregando linhas={4} />
+        )}
       </Bloco>
     );
   }
   return (
-    <Recibo
-      recibo={recibo}
-      catalogo={props.catalogo}
-      abertos={props.abertos}
-      aoAplicado={props.aoAplicado}
-      aoCadastrar={props.aoCadastrar}
-    />
+    <>
+      <FalhaDaRecarga recurso={lido} />
+      <Recibo
+        recibo={recibo}
+        catalogo={props.catalogo.dados}
+        recursoDoCatalogo={props.catalogo}
+        abertos={props.abertos}
+        aoAplicado={props.aoAplicado}
+        aoCadastrar={props.aoCadastrar}
+      />
+    </>
   );
 }
 
@@ -986,7 +1066,7 @@ export function Notas() {
               key={`${aberta.chave.cnpjEmitente}:${aberta.chave.serie}:${aberta.chave.numero}:${String(aberta.leitura)}`}
               chave={aberta.chave}
               doEnvio={aberta.doEnvio}
-              catalogo={catalogo.dados}
+              catalogo={catalogo}
               abertos={abertos}
               aoAplicado={recarregar}
               aoCadastrar={setOrigem}
@@ -1003,9 +1083,7 @@ export function Notas() {
           }}
         />
         <Importadas
-          notas={notas.dados?.notas}
-          erro={notas.erro}
-          aoTentar={notas.recarregar}
+          recurso={notas}
           aberta={aberta?.chave ?? null}
           aoAbrir={(chave) => {
             abrir(chave, null);

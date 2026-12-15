@@ -161,7 +161,7 @@ export function Explicacao({ pedido, aoFechar }: { pedido: PedidoDeExplicacao | 
         </button>
       </div>
       {recurso.erro !== undefined ? (
-        <FalhaNoBloco erro={recurso.erro} aoTentar={recurso.recarregar} />
+        <FalhaNoBloco erro={recurso.erro} aoTentar={recurso.recarregar} tentando={recurso.carregando} />
       ) : recurso.dados === undefined ? (
         <Carregando linhas={6} />
       ) : (

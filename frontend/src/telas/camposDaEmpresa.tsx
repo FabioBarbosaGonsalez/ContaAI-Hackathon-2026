@@ -31,12 +31,19 @@ export type Atividades = components['schemas']['AtividadesResposta'];
 type Ufs = components['schemas']['UfsResposta'];
 type Municipios = components['schemas']['MunicipiosResposta'];
 
+interface PropsFalhaDaLista {
+  rotulo: string;
+  erro: unknown;
+  aoTentar: () => void;
+  tentando?: boolean;
+}
+
 /** A lista de uma referência que não carregou: o nome do campo, a falha e o "Tentar de novo" (app-screens §11). */
-export function FalhaDaLista({ rotulo, erro, aoTentar }: { rotulo: string; erro: unknown; aoTentar: () => void }) {
+export function FalhaDaLista({ rotulo, erro, aoTentar, tentando = false }: PropsFalhaDaLista) {
   return (
     <div className="campo campo--formulario">
       <p className="campo__nome">{rotulo}</p>
-      <FalhaNoBloco erro={erro} aoTentar={aoTentar} />
+      <FalhaNoBloco erro={erro} aoTentar={aoTentar} tentando={tentando} />
     </div>
   );
 }
@@ -87,7 +94,7 @@ export function CamposDoLocal({
   return (
     <>
       {ufs.erro !== undefined && ufs.dados === undefined ? (
-        <FalhaDaLista rotulo="UF" erro={ufs.erro} aoTentar={ufs.recarregar} />
+        <FalhaDaLista rotulo="UF" erro={ufs.erro} aoTentar={ufs.recarregar} tentando={ufs.carregando} />
       ) : (
         <CampoDeLista
           ref={refUf}
@@ -110,7 +117,12 @@ export function CamposDoLocal({
         </CampoDeLista>
       )}
       {municipios.erro !== undefined && listaDeMunicipios.length === 0 ? (
-        <FalhaDaLista rotulo="Município" erro={municipios.erro} aoTentar={municipios.recarregar} />
+        <FalhaDaLista
+          rotulo="Município"
+          erro={municipios.erro}
+          aoTentar={municipios.recarregar}
+          tentando={municipios.carregando}
+        />
       ) : (
         <CampoDeLista
           ref={refMunicipio}
@@ -155,7 +167,14 @@ interface PropsAtividade {
 /** A atividade no Simples, entre as que o ContaAI calcula. */
 export function CampoDaAtividade({ refAtividade, atividades, valor, erro, aoEscolher }: PropsAtividade) {
   if (atividades.erro !== undefined && atividades.dados === undefined) {
-    return <FalhaDaLista rotulo="Atividade no Simples" erro={atividades.erro} aoTentar={atividades.recarregar} />;
+    return (
+      <FalhaDaLista
+        rotulo="Atividade no Simples"
+        erro={atividades.erro}
+        aoTentar={atividades.recarregar}
+        tentando={atividades.carregando}
+      />
+    );
   }
   if (atividades.dados === undefined) {
     return <Carregando linhas={3} />;

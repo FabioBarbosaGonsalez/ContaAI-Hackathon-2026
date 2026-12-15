@@ -57,9 +57,9 @@
     background-color var(--duracao-curta) var(--curva-padrao);
 }
 
-.botao-principal:active:not(:disabled),
-.botao-secundario:active:not(:disabled),
-.botao-perigo:active:not(:disabled) {
+.botao-principal:active:not(:disabled, [aria-disabled='true']),
+.botao-secundario:active:not(:disabled, [aria-disabled='true']),
+.botao-perigo:active:not(:disabled, [aria-disabled='true']) {
   transform: scale(var(--escala-toque));
 }
 
@@ -71,15 +71,20 @@
   line-height: var(--altura-destaque);
 }
 
+/* aria-disabled: o botão desligado que guarda o foco de quem clicou ("Tentando…", a nota de exemplo que importa). */
 .botao-principal:disabled,
+.botao-principal[aria-disabled='true'],
 .botao-secundario:disabled,
-.botao-perigo:disabled {
+.botao-secundario[aria-disabled='true'],
+.botao-perigo:disabled,
+.botao-perigo[aria-disabled='true'] {
   cursor: not-allowed;
   background: var(--acao-secundaria);
   color: var(--desligado-texto); /* 5,6:1 sobre --acao-secundaria: desligado, mas legível (app-screens §8.1) */
 }
 
-.botao-texto:disabled {
+.botao-texto:disabled,
+.botao-texto[aria-disabled='true'] {
   cursor: not-allowed;
   color: var(--texto-suave);
 }
@@ -1127,6 +1132,11 @@ h3 {
 
 .falha .botao-texto {
   color: var(--selo-negativo-tinta);
+}
+
+/* "Tentando…": desligado como os outros (6,1:1 sobre --selo-negativo-fundo). */
+.falha .botao-texto[aria-disabled='true'] {
+  color: var(--texto-suave);
 }
 
 /* Catálogo */

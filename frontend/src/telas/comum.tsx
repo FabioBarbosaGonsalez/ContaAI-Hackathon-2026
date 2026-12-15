@@ -36,14 +36,94 @@ function mensagemDeErro(erro: unknown): string {
   return erro instanceof ErroApi ? erro.message : 'Não foi possível carregar.';
 }
 
+/**
+ * "Tentar de novo", que diz "Tentando…" enquanto o pedido novo não volta (#183, K-1): sem isso, o clique não dava sinal
+ * e a pessoa clicava de novo. aria-disabled, e não disabled, para o botão não perder o foco de quem clicou.
+ */
+function BotaoTentar({ aoTentar, tentando }: { aoTentar: () => void; tentando: boolean }) {
+  return (
+    <button
+      type="button"
+      className="botao-texto"
+      aria-disabled={tentando || undefined}
+      onClick={() => {
+        if (!tentando) {
+          aoTentar();
+        }
+      }}
+    >
+      {tentando ? 'Tentando…' : 'Tentar de novo'}
+    </button>
+  );
+}
+
+interface PropsFalhaNoBloco {
+  erro: unknown;
+  aoTentar: () => void;
+  /** O pedido novo está a caminho (o `carregando` do recurso). */
+  tentando?: boolean;
+}
+
 /** Falha dentro do bloco que falhou, com "Tentar de novo" (app-screens §11), nunca uma faixa na tela toda. */
-export function FalhaNoBloco({ erro, aoTentar }: { erro: unknown; aoTentar: () => void }) {
+export function FalhaNoBloco({ erro, aoTentar, tentando = false }: PropsFalhaNoBloco) {
   return (
     <div className="falha" role="alert">
       <p>{mensagemDeErro(erro)}</p>
-      <button type="button" className="botao-texto" onClick={aoTentar}>
-        Tentar de novo
-      </button>
+      <BotaoTentar aoTentar={aoTentar} tentando={tentando} />
+    </div>
+  );
+}
+
+/**
+ * No lugar de um bloco que depende do cálculo, quando o cálculo falhou (#183, E-1): antes o bloco ficava em
+ * "Carregando" para sempre. A falha, com "Tentar de novo", aparece uma vez só, no bloco `onde`.
+ */
+export function SemCalculo({ onde }: { onde: string }) {
+  return <p className="texto-suave">Depende do cálculo, que não carregou: veja o aviso em “{onde}”.</p>;
+}
+
+/** O que as sugestões do contador precisam para dizer que não carregaram (o recurso de dados/sugestoes.ts). */
+interface RecursoDasSugestoes {
+  erro: unknown;
+  carregando: boolean;
+  recarregar: () => void;
+}
+
+/**
+ * As sugestões do contador não carregaram (#183, X-3): o mesmo aviso no Catálogo e no Painel. No Painel, antes, a
+ * falha sumia sem aviso, e o contador não sabia que havia sugestão por ver.
+ */
+export function FalhaDasSugestoes({ sugestoes, className }: { sugestoes: RecursoDasSugestoes; className: string }) {
+  return (
+    <p className={className} role="alert">
+      Não foi possível carregar as sugestões do contador.{' '}
+      <BotaoTentar aoTentar={sugestoes.recarregar} tentando={sugestoes.carregando} />
+    </p>
+  );
+}
+
+/** O que FalhaDaRecarga lê de um recurso (o `EstadoRecurso` de dados/recurso.ts). */
+interface RecursoQueRecarrega {
+  dados: unknown;
+  erro: unknown;
+  carregando: boolean;
+  recarregar: () => void;
+}
+
+/**
+ * A recarga falhou e a tela continua com os dados de antes (#183, K-2): o recurso guarda os dois (dados/recurso.ts), e
+ * sem este aviso a lista velha passava por nova (o item gravado que não aparece, a nota importada que não entra). Sem
+ * erro, ou sem dados (aí a tela mostra a FalhaNoBloco inteira), não aparece.
+ */
+export function FalhaDaRecarga({ recurso }: { recurso: RecursoQueRecarrega }) {
+  if (recurso.erro === undefined || recurso.dados === undefined) {
+    return null;
+  }
+  const causa = recurso.erro instanceof ErroApi ? ` ${recurso.erro.message}` : '';
+  return (
+    <div className="falha" role="alert">
+      <p>Não foi possível atualizar. Abaixo, os dados de antes.{causa}</p>
+      <BotaoTentar aoTentar={recurso.recarregar} tentando={recurso.carregando} />
     </div>
   );
 }

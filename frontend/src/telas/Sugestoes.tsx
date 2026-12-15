@@ -186,7 +186,7 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
                 do cenário.
               </p>
               {busca.erro !== undefined ? (
-                <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} />
+                <FalhaNoBloco erro={busca.erro} aoTentar={busca.recarregar} tentando={busca.carregando} />
               ) : busca.dados === undefined ? (
                 <Carregando linhas={2} />
               ) : candidatas.length === 0 ? (

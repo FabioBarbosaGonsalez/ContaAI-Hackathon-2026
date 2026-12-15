@@ -1,4 +1,4 @@
-// Barreira de erro por página: se uma tela quebra ao desenhar (uma resposta da API num formato que a tela
+// Barreira de erro por página: se uma tela quebra ao desenhar (um dado num formato que a tela
 // não esperava, por exemplo), só ela mostra o aviso. A barra, o menu e o rodapé continuam funcionando, e
 // trocar de página tenta de novo (o Shell troca a `key` a cada caminho).
 //
@@ -35,6 +35,23 @@ function AvisoDeErro({ titulo, children }: { titulo: string; children: ReactNode
   );
 }
 
+/** O mesmo botão nos dois avisos: só uma página nova baixa o arquivo de novo e desenha do zero. */
+function BotaoRecarregar() {
+  return (
+    <p>
+      <button
+        type="button"
+        className="botao-secundario"
+        onClick={() => {
+          window.location.reload();
+        }}
+      >
+        Recarregar a página
+      </button>
+    </p>
+  );
+}
+
 interface Props {
   children: ReactNode;
 }
@@ -65,17 +82,7 @@ export class BarreiraDeErro extends Component<Props, Estado> {
             A conexão pode ter caído, ou o ContaAI foi atualizado enquanto a página estava aberta. Recarregar a
             página tenta de novo.
           </p>
-          <p>
-            <button
-              type="button"
-              className="botao-secundario"
-              onClick={() => {
-                window.location.reload();
-              }}
-            >
-              Recarregar a página
-            </button>
-          </p>
+          <BotaoRecarregar />
         </AvisoDeErro>
       );
     }
@@ -83,9 +90,9 @@ export class BarreiraDeErro extends Component<Props, Estado> {
       return (
         <AvisoDeErro titulo="Não foi possível mostrar esta tela">
           <p className="pagina__subtitulo">
-            A API respondeu num formato que a tela não reconhece. As outras telas continuam disponíveis no menu;
-            recarregar a página tenta de novo.
+            Algo deu errado ao mostrar esta tela. As outras telas continuam no menu; recarregar a página tenta de novo.
           </p>
+          <BotaoRecarregar />
         </AvisoDeErro>
       );
     }

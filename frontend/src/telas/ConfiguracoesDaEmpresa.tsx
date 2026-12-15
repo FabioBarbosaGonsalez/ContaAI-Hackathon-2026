@@ -662,7 +662,11 @@ function ComEmpresa({ conta, cnpj, aoExcluir }: { conta: Conta; cnpj: string; ao
   const empresa = salva?.empresa ?? lida.dados;
 
   if (empresa === undefined) {
-    return lida.erro !== undefined ? <FalhaNoBloco erro={lida.erro} aoTentar={lida.recarregar} /> : <Carregando linhas={6} />;
+    return lida.erro !== undefined ? (
+      <FalhaNoBloco erro={lida.erro} aoTentar={lida.recarregar} tentando={lida.carregando} />
+    ) : (
+      <Carregando linhas={6} />
+    );
   }
   const aoSalvar = (nova: Empresa, frase: string) => {
     setSalva((s) => ({ empresa: nova, frase, vez: (s?.vez ?? 0) + 1 }));
