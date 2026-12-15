@@ -172,3 +172,12 @@
 		}
 	}
 }
+
+# Saúde do proxy (#177), só para o HEALTHCHECK do deploy/web.Dockerfile: escuta no loopback do container, fora das
+# portas publicadas pelo compose, e não depende do CONTAAI_ENDERECO (um domínio com HTTPS, "localhost" ou ":80"). A
+# resposta vem depois que o Caddy carregou a configuração inteira, o site acima incluso.
+http://:8090 {
+	bind 127.0.0.1
+	respond /saude 200
+	respond 404
+}

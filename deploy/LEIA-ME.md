@@ -48,7 +48,7 @@ cp deploy/.env.example deploy/.env
 #   e os segredos (ver os comentários do arquivo)
 chmod 600 deploy/.env
 CONTAAI_COMMIT=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
-docker compose -f deploy/compose.yml ps        # os quatro "healthy" ou "running"
+docker compose -f deploy/compose.yml ps        # os quatro "healthy" (o túnel, se ligado, "running")
 ```
 
 Depois de subir, rodar os testes de ponta a ponta contra o domínio (de qualquer máquina com o repositório):
