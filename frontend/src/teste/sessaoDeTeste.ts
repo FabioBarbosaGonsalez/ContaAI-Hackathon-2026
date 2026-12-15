@@ -10,7 +10,6 @@ import { middlewareDaSessao } from '../sessao/middleware.ts';
 import { AvisoDeMudanca } from '../sessao/mudancas.ts';
 import { SessaoModo } from '../sessao/modo.ts';
 import { SessaoOrientacao } from '../sessao/orientacao.ts';
-import { SessaoToken } from '../sessao/token.ts';
 import { VERSAO_TERMOS } from '../telas/legal.ts';
 
 export type Responder = (pedido: Request) => Response | Promise<Response>;
@@ -55,7 +54,6 @@ export const CONTA_DE_TESTE: Conta = {
 export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request[] } {
   const pedidos: Request[] = [];
   const espaco = new SessaoEspaco({ armazenamento: null });
-  const token = new SessaoToken();
   const conta = new SessaoConta();
   const api = criarCliente({
     baseUrl: 'http://api.teste',
@@ -64,11 +62,10 @@ export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request
       return Promise.resolve(responder(pedido));
     }) as typeof globalThis.fetch,
   });
-  api.use(middlewareDaSessao(espaco, token, conta));
+  api.use(middlewareDaSessao(espaco, conta));
   return {
     api,
     espaco,
-    token,
     modo: new SessaoModo(),
     conta,
     convite: new GuardaDoConvite(),

@@ -12,7 +12,6 @@ import {
   sessaoEspaco,
   sessaoModo,
   sessaoOrientacao,
-  sessaoToken,
 } from './sessao/instancias.ts';
 
 const raiz = document.getElementById('raiz');
@@ -28,7 +27,6 @@ createRoot(raiz).render(
       sessao={{
         api,
         espaco: sessaoEspaco,
-        token: sessaoToken,
         modo: sessaoModo,
         conta: sessaoConta,
         convite: guardaDoConvite,

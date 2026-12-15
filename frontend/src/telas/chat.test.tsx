@@ -7,6 +7,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { CABECALHO_ESPACO } from '../api/cliente.ts';
 import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import type { components } from '../api/esquema.gen.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
@@ -47,6 +48,8 @@ import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
 
 const CNPJ_DEMO = catalogoDaDemo.empresa.cnpj;
 const CNPJ_CONTA = catalogoDaConta.empresa.cnpj;
+/** O id de um espaço de avaliação (32 hexadecimais, o formato que a SessaoEspaco aceita). */
+const ID_ESPACO = 'a'.repeat(32);
 type AcaoDoPreco = components['schemas']['AcaoAplicarPreco'];
 
 /** A ação do preço de uma resposta gravada (o JSON importado tem `tipo: string`; a conferência é aqui). */
@@ -84,7 +87,9 @@ interface Pedido {
   rota: string;
   corpo: unknown;
   comCookie: boolean;
+  /** O header X-ContaAI-Token: a tela não o manda mais (issue #182), e os testes conferem que ele não sai. */
   token: string | null;
+  espaco: string | null;
 }
 
 type Rotas = Record<string, (pedido: Pedido) => Response>;
@@ -94,11 +99,15 @@ interface Opcoes {
   /** As respostas do POST /chat, na ordem; a última se repete. */
   chat?: Response[];
   saude?: unknown;
-  /** O token da demonstração já digitado nesta aba. */
-  token?: string;
+  /** A demonstração com o espaço próprio ativo: só nele a demonstração grava (issue #182). */
+  espaco?: boolean;
 }
 
-async function montar(caminho: string, conta: Conta | null, { rotas = {}, chat = [json(chatMargem)], saude = SAUDE_REAL, token }: Opcoes = {}) {
+async function montar(
+  caminho: string,
+  conta: Conta | null,
+  { rotas = {}, chat = [json(chatMargem)], saude = SAUDE_REAL, espaco = false }: Opcoes = {},
+) {
   history.replaceState(null, '', caminho);
   const pedidos: Pedido[] = [];
   let contaAtual = conta;
@@ -111,6 +120,7 @@ async function montar(caminho: string, conta: Conta | null, { rotas = {}, chat =
       corpo: texto === '' ? null : (JSON.parse(texto) as unknown),
       comCookie: req.credentials !== 'omit',
       token: req.headers.get('X-ContaAI-Token'),
+      espaco: req.headers.get(CABECALHO_ESPACO),
     };
     pedidos.push(pedido);
     const especial = rotas[pedido.rota];
@@ -149,8 +159,8 @@ async function montar(caminho: string, conta: Conta | null, { rotas = {}, chat =
         return json({ type: 'about:blank', title: 'Not Found', status: 404 }, 404);
     }
   });
-  if (token !== undefined) {
-    sessao.token.definir(token);
+  if (espaco) {
+    sessao.espaco.ativar({ id: ID_ESPACO, expiraEm: Date.now() + 3_600_000 });
   }
   render(<App sessao={sessao} />);
   await act(() => carregarSessao(sessao));
@@ -483,7 +493,7 @@ describe('o aviso do chat com IA (etapa 6)', () => {
 describe('os cartões das ações (etapa 7)', () => {
   it('aplicar o preço grava o que o cartão mostra, só com o clique, e a página pede o catálogo de novo', async () => {
     const { pedidos } = await montar('/catalogo', null, {
-      token: 'token-de-teste',
+      espaco: true,
       rotas: { 'POST /catalogo/chocolate-barra/preco': () => json(precoAplicadoDemo) },
     });
     await abrirChat();
@@ -501,16 +511,20 @@ describe('os cartões das ações (etapa 7)', () => {
     fireEvent.change(cartao.getByLabelText('Seu novo preço'), { target: { value: '5,79' } });
     fireEvent.click(cartao.getByRole('button', { name: 'Mudar o preço' }));
     expect(await cartao.findByText('Preço mudado: R$ 5,79 por UN.')).toBeDefined();
-    expect(deRota(pedidos, 'POST /catalogo/chocolate-barra/preco')[0]?.corpo).toEqual({
+    const [envio] = deRota(pedidos, 'POST /catalogo/chocolate-barra/preco');
+    expect(envio?.corpo).toEqual({
       cnpj: CNPJ_DEMO,
       valorUnitario: '5.79',
     });
+    // O pedido vai com o id do espaço, e nunca com o token da demonstração (issue #182).
+    expect(envio?.espaco).toBe(ID_ESPACO);
+    expect(envio?.token).toBeNull();
     await waitFor(() => {
       expect(deRota(pedidos, 'GET /catalogo').length).toBeGreaterThan(antes);
     });
   });
 
-  it('na demonstração sem espaço nem token, o botão diz por quê e, no clique, oferece o espaço (C6)', async () => {
+  it('na demonstração sem espaço próprio, o botão diz por quê e, no clique, oferece o espaço (C6)', async () => {
     const { pedidos } = await montar('/catalogo', null);
     await abrirChat();
     await perguntar('Quero 20% de margem no chocolate');
@@ -526,7 +540,7 @@ describe('os cartões das ações (etapa 7)', () => {
 
   it('corrigir a classificação grava a escolhida', async () => {
     const { pedidos } = await montar('/catalogo', null, {
-      token: 'token-de-teste',
+      espaco: true,
       chat: [json(chatCorrige)],
       rotas: { 'POST /catalogo/carne-bovina-kg/classificacao': () => json(precoAplicadoDemo) },
     });
@@ -548,7 +562,7 @@ describe('os cartões das ações (etapa 7)', () => {
   });
 
   it('confirmar a classificação abre o cadastro do item com a descrição, a NCM e a classificação', async () => {
-    await montar('/catalogo', null, { token: 'token-de-teste', chat: [json(chatCadastra)] });
+    await montar('/catalogo', null, { espaco: true, chat: [json(chatCadastra)] });
     await abrirChat();
     await perguntar('Cadastra arroz polido, cerveja de malte e chocolate não recheado');
     const p = painel();
@@ -573,7 +587,7 @@ describe('os cartões das ações (etapa 7)', () => {
   it('um item que saiu do catálogo não tem botão', async () => {
     // Mudança no teste: a ação aponta para um item que não está no catálogo gravado.
     const fora = { ...chatMargem, acoesPropostas: [{ ...ACAO_DEMO, itemId: 'item-que-saiu' }] };
-    await montar('/catalogo', null, { token: 'token-de-teste', chat: [json(fora)] });
+    await montar('/catalogo', null, { espaco: true, chat: [json(fora)] });
     await abrirChat();
     await perguntar('Quero 20% de margem no chocolate');
     expect(await painel().findByText(FRASE_ITEM_FORA)).toBeDefined();
@@ -639,7 +653,8 @@ describe('os cartões das ações (etapa 7)', () => {
 describe('os estados do chat (etapa 8)', () => {
   it('na demonstração, o chat não pede o token: a pergunta sai sem ele e não há campo de token', async () => {
     // 2026-11-30: todo visitante usa a IA da instalação, dentro da cota do dia (backend, app/agente/cota.py).
-    const { pedidos } = await montar('/catalogo', null, { token: 'token-de-teste' });
+    // Desde a issue #182, a tela nem tem mais o token: nenhum pedido o leva.
+    const { pedidos } = await montar('/catalogo', null);
     await abrirChat();
     await perguntar('Quero 20% de margem no chocolate');
     const p = painel();

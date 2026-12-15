@@ -1,17 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { CABECALHO_ESPACO, CABECALHO_TOKEN, chamar, criarCliente } from '../api/cliente.ts';
+import { CABECALHO_ESPACO, chamar, criarCliente } from '../api/cliente.ts';
 import { ErroApi } from '../api/problema.ts';
 import { criarEspaco, verificarEspaco } from './acoes.ts';
 import { CONTA_DE_TESTE as CONTA } from '../teste/sessaoDeTeste.ts';
 import { SessaoConta } from './conta.ts';
 import { SessaoEspaco } from './espaco.ts';
 import { PROBLEMA_ESPACO_INEXISTENTE, middlewareDaSessao } from './middleware.ts';
-import { SessaoToken } from './token.ts';
 
 const ID = '0123456789abcdef0123456789abcdef';
 const OUTRO_ID = 'fedcba9876543210fedcba9876543210';
 const CNPJ = '36817420000113';
+/** O header do token da demonstração: o contrato o tem, para quem integra a API, e a tela nunca o manda (#182). */
+const CABECALHO_TOKEN = 'X-ContaAI-Token';
 
 function json(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
@@ -20,7 +21,6 @@ function json(corpo: unknown, status = 200): Response {
 function montar(resposta: (pedido: Request) => Response = () => json({})) {
   const pedidos: Request[] = [];
   const espaco = new SessaoEspaco({ armazenamento: null });
-  const token = new SessaoToken();
   const conta = new SessaoConta();
   const cliente = criarCliente({
     baseUrl: 'http://api.teste',
@@ -29,8 +29,8 @@ function montar(resposta: (pedido: Request) => Response = () => json({})) {
       return Promise.resolve(resposta(pedido));
     }) as typeof globalThis.fetch,
   });
-  cliente.use(middlewareDaSessao(espaco, token, conta));
-  return { cliente, espaco, token, conta, pedidos };
+  cliente.use(middlewareDaSessao(espaco, conta));
+  return { cliente, espaco, conta, pedidos };
 }
 
 async function semFalha(promessa: Promise<unknown>): Promise<void> {
@@ -38,10 +38,9 @@ async function semFalha(promessa: Promise<unknown>): Promise<void> {
 }
 
 describe('middlewareDaSessao', () => {
-  it('põe o espaço e o token só nas rotas que os declaram', async () => {
-    const { cliente, espaco, token, pedidos } = montar();
+  it('põe o espaço só nas rotas que o declaram, e o token em nenhuma, nem nas que o contrato declara', async () => {
+    const { cliente, espaco, pedidos } = montar();
     espaco.ativar({ id: ID, expiraEm: Date.now() + 60_000 });
-    token.definir('token-da-demo');
 
     await chamar(cliente.GET('/catalogo', { params: { query: { cnpj: CNPJ } } }));
     await chamar(cliente.POST('/catalogo/{item_id}/preco', { params: { path: { item_id: 'cerveja' } }, body: { preco: '3.97' } as never }));
@@ -51,11 +50,11 @@ describe('middlewareDaSessao', () => {
 
     const headers = pedidos.map((p) => [p.headers.get(CABECALHO_ESPACO), p.headers.get(CABECALHO_TOKEN)]);
     expect(headers).toEqual([
-      [ID, null], // GET /catalogo: espaço, sem token
-      [ID, 'token-da-demo'], // POST de estado: os dois
+      [ID, null], // GET /catalogo: o espaço
+      [ID, null], // POST de estado: o espaço; o contrato aceita o token, mas a tela não o tem
       [null, null], // /saude
       [null, null], // /busca/ncm
-      [null, null], // POST /espacos: nem o espaço velho nem o token
+      [null, null], // POST /espacos: nem o espaço velho
     ]);
   });
 
@@ -103,7 +102,7 @@ describe('middlewareDaSessao', () => {
         return json({ type: PROBLEMA_ESPACO_INEXISTENTE, title: 'Espaço inexistente', status: 404 }, 404);
       }) as typeof globalThis.fetch,
     });
-    cliente.use(middlewareDaSessao(espaco, new SessaoToken(), new SessaoConta()));
+    cliente.use(middlewareDaSessao(espaco, new SessaoConta()));
 
     espaco.ativar({ id: ID, expiraEm: Date.now() + 60_000 });
     const pedido = chamar(cliente.GET('/contador/painel'));
@@ -115,17 +114,6 @@ describe('middlewareDaSessao', () => {
     liberar();
     await semFalha(pedido);
     expect(espaco.idAtual()).toBe(OUTRO_ID);
-  });
-
-  it('401 com token apaga o token; 401 sem token não mexe', async () => {
-    // O /chat não leva o token (2026-11-30): a rota de exemplo é uma das que mudam a demonstração.
-    const { cliente, token } = montar(() => json({ title: 'Unauthorized', status: 401 }, 401));
-    await semFalha(chamar(cliente.POST('/demo/restaurar')));
-    expect(token.temToken()).toBe(false);
-
-    token.definir('errado');
-    await semFalha(chamar(cliente.POST('/demo/restaurar')));
-    expect(token.temToken()).toBe(false);
   });
 });
 
@@ -198,9 +186,8 @@ describe('middlewareDaSessao e a conta (ADR 0016)', () => {
   });
 
   it('na conta, os pedidos de dados levam o cookie e nem o espaço nem o token', async () => {
-    const { cliente, espaco, token, conta, pedidos } = montar();
+    const { cliente, espaco, conta, pedidos } = montar();
     espaco.ativar({ id: ID, expiraEm: Date.now() + 60_000 });
-    token.definir('token-da-demo');
     await conectar(conta);
     await semFalha(chamar(cliente.GET('/catalogo', { params: { query: { cnpj: CNPJ } } })));
     await semFalha(chamar(cliente.POST('/chat', { body: { mensagem: 'oi' } as never })));
@@ -242,9 +229,8 @@ describe('middlewareDaSessao e a conta (ADR 0016)', () => {
   });
 
   it('as rotas da empresa da conta levam o cookie mesmo com a conta vendo a demonstração, sem o espaço (ADR 0018)', async () => {
-    const { cliente, espaco, token, conta, pedidos } = montar();
+    const { cliente, espaco, conta, pedidos } = montar();
     espaco.ativar({ id: ID, expiraEm: Date.now() + 60_000 });
-    token.definir('token-da-demo');
     await conectar(conta);
     conta.verDemonstracao();
     await semFalha(chamar(cliente.GET('/empresas/{cnpj}', { params: { path: { cnpj: CNPJ } } })));

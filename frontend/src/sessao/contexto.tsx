@@ -10,12 +10,10 @@ import type { SessaoEspaco } from './espaco.ts';
 import type { AvisoDeMudanca } from './mudancas.ts';
 import type { SessaoModo } from './modo.ts';
 import type { SessaoOrientacao } from './orientacao.ts';
-import type { SessaoToken } from './token.ts';
 
 export interface Sessao {
   api: ClienteApi;
   espaco: SessaoEspaco;
-  token: SessaoToken;
   modo: SessaoModo;
   conta: SessaoConta;
   /** O código do convite aberto nesta aba (3c-a), só na memória. */

@@ -11,10 +11,8 @@ import { middlewareDaSessao } from './middleware.ts';
 import { AvisoDeMudanca } from './mudancas.ts';
 import { SessaoModo } from './modo.ts';
 import { SessaoOrientacao } from './orientacao.ts';
-import { SessaoToken } from './token.ts';
 
 export const sessaoEspaco = new SessaoEspaco();
-export const sessaoToken = new SessaoToken();
 export const sessaoModo = new SessaoModo();
 // Outra aba mudou a conta (entrou, saiu, a empresa, os termos): esta aba pergunta de novo quem entrou. Só no modo
 // real e depois do /saude: antes disso, a abertura da página já vai pedir o GET /conta (iniciarSessao).
@@ -42,7 +40,7 @@ guardaDoConvite.lerDoEndereco(globalThis.location, globalThis.history);
 globalThis.addEventListener('hashchange', () => {
   guardaDoConvite.lerDoEndereco(globalThis.location, globalThis.history);
 });
-api.use(middlewareDaSessao(sessaoEspaco, sessaoToken, sessaoConta));
+api.use(middlewareDaSessao(sessaoEspaco, sessaoConta));
 
 /**
  * Ao abrir a página: lê o modo da API e, no modo real, pergunta quem entrou (GET /conta) e confere se o espaço

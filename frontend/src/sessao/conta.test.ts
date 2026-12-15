@@ -9,7 +9,6 @@ import { SessaoConta } from './conta.ts';
 import { SessaoEspaco } from './espaco.ts';
 import { middlewareDaSessao } from './middleware.ts';
 import { SessaoModo } from './modo.ts';
-import { SessaoToken } from './token.ts';
 
 function json(corpo: unknown, status = 200, headers: Record<string, string> = {}): Response {
   const tipo = status >= 400 ? 'application/problem+json' : 'application/json';
@@ -156,7 +155,6 @@ describe('SessaoConta', () => {
 function montarAcoes(respostas: Record<string, () => Response>) {
   const pedidos: { rota: string; credenciais: RequestCredentials; headers: Headers; corpo: string }[] = [];
   const espaco = new SessaoEspaco();
-  const token = new SessaoToken();
   const sessao = new SessaoConta();
   const cliente = criarCliente({
     baseUrl: 'http://api.teste',
@@ -170,8 +168,8 @@ function montarAcoes(respostas: Record<string, () => Response>) {
       return responder === undefined ? json({ title: 'Not Found', status: 404, detail: null }, 404) : responder();
     }) as typeof globalThis.fetch,
   });
-  cliente.use(middlewareDaSessao(espaco, token, sessao));
-  return { cliente, pedidos, sessao, token, modo: new SessaoModo() };
+  cliente.use(middlewareDaSessao(espaco, sessao));
+  return { cliente, pedidos, sessao, espaco, modo: new SessaoModo() };
 }
 
 type Montado = ReturnType<typeof montarAcoes>;
@@ -314,11 +312,11 @@ describe('SessaoConta: ações', () => {
     });
   });
 
-  it('quem via a demonstração e entra de novo passa a ver a conta; o token da demo não vai às rotas da conta', async () => {
+  it('quem via a demonstração e entra de novo vê a conta; o espaço não vai às rotas da conta', async () => {
     const m = montarAcoes({ 'GET /conta': NA_CONTA, 'POST /sessoes/codigo': ENTROU });
     await conectar(m);
     m.sessao.verDemonstracao();
-    m.token.definir('token-da-demo');
+    m.espaco.ativar({ id: '0123456789abcdef0123456789abcdef', expiraEm: Date.now() + 60_000 });
     await m.sessao.confirmarCodigo(m.cliente, { codigo: '123456' });
     expect(m.sessao.obter()).toMatchObject({ tipo: 'conectada', naDemo: false });
     const pedido = m.pedidos.at(-1);

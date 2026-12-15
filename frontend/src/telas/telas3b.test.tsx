@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
 import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
-import { CABECALHO_ESPACO, CABECALHO_TOKEN } from '../api/cliente.ts';
+import { CABECALHO_ESPACO } from '../api/cliente.ts';
 import { pedidoDeRegime, type Catalogo, type Comparacao, type ReciboNota } from '../dados/pedidos.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
 import alertas from '../teste/fixtures/alertas.json';
@@ -72,11 +72,12 @@ function api(saude: object, extra: Rota = () => undefined, dados: { catalogo?: o
   };
 }
 
-async function montar(caminho: string, responder: (p: Request) => Promise<Response>, comToken = false) {
+/** Monta a tela; com `comEspaco`, num espaço próprio ativo, onde a demonstração deixa gravar. */
+async function montar(caminho: string, responder: (p: Request) => Promise<Response>, comEspaco = false) {
   history.replaceState(null, '', caminho);
   const sessao = sessaoDeTeste(responder);
-  if (comToken) {
-    sessao.token.definir('token-de-teste');
+  if (comEspaco) {
+    sessao.espaco.ativar({ id: ID_ESPACO, expiraEm: Date.now() + 3_600_000 });
   }
   render(<App sessao={sessao} />);
   await act(() => sessao.modo.carregar(sessao.api));
@@ -118,7 +119,7 @@ describe('Notas', () => {
     expect(screen.getByText('Distribuidora Serra Azul EPP (fictícia)')).toBeDefined();
   });
 
-  it('sem espaço nem token, dá para escolher a nota, e importar diz por quê e oferece o espaço (C6)', async () => {
+  it('sem espaço, dá para escolher a nota, e importar diz por quê e oferece o espaço (C6)', async () => {
     const enviados: string[] = [];
     await montar(
       '/notas',
@@ -200,7 +201,7 @@ describe('Notas', () => {
     expect(pedidosA(sessao, 'POST', '/nfe/importar')).toHaveLength(0);
   });
 
-  it('importa com o token: o multipart leva o campo arquivo, e o recibo diz o que mudou no custo', async () => {
+  it('importa no espaço próprio: o multipart leva o campo arquivo, e o recibo diz o que mudou no custo', async () => {
     const sessao = await montar('/notas', api(SAUDE_REAL), true);
     await screen.findByRole('region', { name: 'Notas importadas' });
     const antes = pedidosA(sessao, 'GET', '/notas').length;
@@ -216,7 +217,8 @@ describe('Notas', () => {
 
     const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1002' });
     const [envio] = pedidosA(sessao, 'POST', '/nfe/importar');
-    expect(envio?.headers.get(CABECALHO_TOKEN)).toBe('token-de-teste');
+    expect(envio?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
+    expect(envio?.headers.has('X-ContaAI-Token')).toBe(false);
     expect(envio?.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/u);
     anexar.mockRestore();
     expect(anexados).toEqual([['arquivo', arquivo, 'nfe-compra-2.xml']]);
@@ -251,7 +253,7 @@ describe('Notas', () => {
     await screen.findByRole('region', { name: 'Recibo da nota 1002' });
     const [envio] = pedidosA(sessao, 'POST', '/nfe/importar');
     expect(envio?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
-    expect(envio?.headers.has(CABECALHO_TOKEN)).toBe(false);
+    expect(envio?.headers.has('X-ContaAI-Token')).toBe(false);
   });
 
   it('aplica o preço do alerta pelo recibo e depois diz o preço novo, com Desfazer (B5 e melhoria 4)', async () => {
@@ -283,7 +285,8 @@ describe('Notas', () => {
     expect(within(recibo).queryByText(/Preço de hoje/u)).toBeNull();
     expect(within(recibo).getByRole('button', { name: 'Desfazer' })).toBeDefined();
     const [aplicar] = pedidosA(sessao, 'POST', `/alertas/${reciboNota2.alertas[0]?.id ?? ''}/aplicar`);
-    expect(aplicar?.headers.get(CABECALHO_TOKEN)).toBe('token-de-teste');
+    expect(aplicar?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
+    expect(aplicar?.headers.has('X-ContaAI-Token')).toBe(false);
   });
 
   it('a mesma nota de novo mostra o recibo da primeira vez, sem gravar', async () => {
@@ -461,7 +464,7 @@ describe('Regime', () => {
       expect(linha.creditoCompraUnitario).toBe(item?.custoAtual?.creditoCompraUnitario);
     }
     // A venda vai ao cálculo sem o id do espaço nem o token (a rota não os declara).
-    expect(pedido?.headers.has(CABECALHO_TOKEN)).toBe(false);
+    expect(pedido?.headers.has('X-ContaAI-Token')).toBe(false);
   });
 
   it('o crédito que o motor calculou numa nota sem o grupo IBSCBS não vai como se fosse da nota', () => {

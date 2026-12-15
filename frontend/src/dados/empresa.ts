@@ -15,7 +15,7 @@ import { useEffect } from 'react';
 import { chamar, type ClienteApi, type Resposta } from '../api/cliente.ts';
 import type { Conta, Papel } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { useConta, useEspaco, useModo, useTemToken } from '../sessao/ganchos.ts';
+import { useConta, useEspaco, useModo } from '../sessao/ganchos.ts';
 import {
   pedidoDeRegime,
   pedidoDoCatalogo,
@@ -248,13 +248,12 @@ export type Gravacao = { pode: true } | { pode: false; motivo: string; espaco?: 
 /**
  * A tela grava (preço, classificação, alerta aplicado, nota importada) só no modo real:
  * - na conta, na empresa dela: só os papéis de PAPEIS_QUE_EDITAM (o dono e o membro; o contador só sugere);
- * - na demonstração, no espaço próprio ou com o token da demo (ADR 0010 e ADR 0011).
+ * - na demonstração, só no espaço próprio (ADR 0010).
  * Fora disso, o botão continua ativo e, no clique, diz por quê em destaque (C6; BotaoGravar e AvisoDeGravar).
  */
 export function useGravacao(): Gravacao {
   const modo = useModo();
   const espaco = useEspaco();
-  const temToken = useTemToken();
   const empresa = useEmpresaDaTela();
   if (modo.tipo !== 'pronto' || empresa.tipo === 'esperando') {
     return { pode: false, motivo: 'A API ainda não respondeu.' };
@@ -271,7 +270,7 @@ export function useGravacao(): Gravacao {
   if (modo.saude.modo === 'mock') {
     return { pode: false, motivo: 'Os dados de demonstração são só leitura: nada é gravado neste modo.' };
   }
-  if (espaco.tipo === 'ativo' || temToken) {
+  if (espaco.tipo === 'ativo') {
     return { pode: true };
   }
   return { pode: false, motivo: MOTIVO_DA_DEMONSTRACAO, espaco: true };

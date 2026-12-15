@@ -3,7 +3,7 @@
 // - A lista vem do GET /catalogo (`clientesB2B`): não há rota que liste só os clientes (achado no mapa da C3b). Cada
 //   cliente é uma venda mensal que o Regime compara nos dois regimes.
 // - Criar, alterar e excluir pelas rotas /clientes, com a mesma regra de gravação das outras telas (useGravacao): na
-//   conta, na demonstração com o token e no espaço de avaliação.
+//   conta e, na demonstração, no espaço de avaliação.
 // - O cliente é do regime regular: a comparação de regimes é feita na venda a um cliente do regime regular, e o
 //   backend recusa um cliente do Simples (422). A tela não oferece a escolha.
 // - A compra mensal usa os itens ativos do catálogo, cada um uma vez, com a quantidade por mês na unidade do item.

@@ -6,6 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.tsx';
+import { CABECALHO_ESPACO } from '../api/cliente.ts';
 import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import { carregarSessao } from '../sessao/acoes.ts';
 import type { Conta } from '../sessao/conta.ts';
@@ -44,6 +45,8 @@ const CNPJ = catalogoDaEmpresaNova.empresa.cnpj;
 const EMITENTE = importacao1001.nota.emitente.cnpj;
 const COM_EMPRESA: Conta = { ...CONTA_DE_TESTE, empresas: [CNPJ] };
 const RECIBO = `GET /notas/${EMITENTE}/1/1001`;
+/** O id de um espaço de avaliação (32 hexadecimais, o formato que a SessaoEspaco aceita). */
+const ID_ESPACO = 'a'.repeat(32);
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -69,6 +72,7 @@ interface Pedido {
   rota: string;
   busca: URLSearchParams;
   corpo: unknown;
+  headers: Headers;
 }
 
 /** Uma rota que o teste responde: devolve a resposta, ou undefined para seguir as respostas padrão. */
@@ -78,12 +82,16 @@ interface Opcoes {
   /** null: ninguém entrou (a demonstração). */
   conta?: Conta | null;
   saude?: object;
-  token?: boolean;
+  /** A demonstração com o espaço próprio ativo: só nele a demonstração grava (issue #182). */
+  espaco?: boolean;
   catalogo?: () => object;
   rotas?: Rotas;
 }
 
-async function montar(caminho: string, { conta = COM_EMPRESA, saude = SAUDE_REAL, token = false, catalogo, rotas = {} }: Opcoes = {}) {
+async function montar(
+  caminho: string,
+  { conta = COM_EMPRESA, saude = SAUDE_REAL, espaco = false, catalogo, rotas = {} }: Opcoes = {},
+) {
   history.replaceState(null, '', caminho);
   const pedidos: Pedido[] = [];
   const naConta = conta !== null;
@@ -94,6 +102,7 @@ async function montar(caminho: string, { conta = COM_EMPRESA, saude = SAUDE_REAL
       rota: `${req.method} ${url.pathname}`,
       busca: url.searchParams,
       corpo: texto === '' ? null : (req.headers.get('content-type') ?? '').includes('json') ? (JSON.parse(texto) as unknown) : texto,
+      headers: req.headers,
     };
     pedidos.push(pedido);
     const especial = rotas[pedido.rota];
@@ -126,8 +135,8 @@ async function montar(caminho: string, { conta = COM_EMPRESA, saude = SAUDE_REAL
         return json({ type: 'about:blank', title: 'Not Found', status: 404 }, 404);
     }
   });
-  if (token) {
-    sessao.token.definir('token-de-teste');
+  if (espaco) {
+    sessao.espaco.ativar({ id: ID_ESPACO, expiraEm: Date.now() + 3_600_000 });
   }
   render(<App sessao={sessao} />);
   await act(() => carregarSessao(sessao));
@@ -238,10 +247,10 @@ describe('cadastrar o item pelo Catálogo', () => {
     expect(d.getAllByText(FRASE_DO_SELETIVO).length).toBeGreaterThan(0);
   });
 
-  it('na demonstração com o token, o CNPJ fictício passa na tela; a recusa da API aparece no diálogo', async () => {
+  it('no espaço próprio, o CNPJ fictício passa na tela; a recusa da API aparece no diálogo', async () => {
     const { pedidos } = await montar('/catalogo', {
       conta: null,
-      token: true,
+      espaco: true,
       rotas: { 'POST /catalogo/itens': () => json(erroItemFornecedor, 422) },
     });
     fireEvent.click(await principal().findByRole('button', { name: 'Cadastrar item' }));
@@ -257,7 +266,11 @@ describe('cadastrar o item pelo Catálogo', () => {
     digitar(d.getByLabelText('Margem-alvo (%)'), '10');
     fireEvent.click(d.getByRole('button', { name: 'Cadastrar o item' }));
     expect(await d.findByRole('alert')).toHaveProperty('textContent', erroItemFornecedor.detail);
-    expect(deRota(pedidos, 'POST /catalogo/itens')[0]?.corpo).toMatchObject({ cnpj: catalogoDaDemo.empresa.cnpj, unidade: 'KG' });
+    const [envio] = deRota(pedidos, 'POST /catalogo/itens');
+    expect(envio?.corpo).toMatchObject({ cnpj: catalogoDaDemo.empresa.cnpj, unidade: 'KG' });
+    // O pedido vai com o id do espaço, e nunca com o token da demonstração (issue #182).
+    expect(envio?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
+    expect(envio?.headers.has('X-ContaAI-Token')).toBe(false);
   });
 
   it('o Painel da empresa sem itens leva ao cadastro no Catálogo', async () => {
@@ -286,7 +299,7 @@ describe('cadastrar o item pelo Catálogo', () => {
 
 describe('alterar e arquivar o item', () => {
   async function abrirArroz(rotas: Rotas = {}) {
-    const montado = await montar('/catalogo', { conta: null, token: true, rotas });
+    const montado = await montar('/catalogo', { conta: null, espaco: true, rotas });
     const nome = await principal().findByText('Arroz polido não parboilizado, pacote 5 kg', NO_CATALOGO);
     const linha = nome.closest('tr') as HTMLElement;
     fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
@@ -316,7 +329,7 @@ describe('alterar e arquivar o item', () => {
   it('arquivar pede a confirmação; o item na compra de um cliente não sai, e a tela leva aos clientes', async () => {
     const montado = await montar('/catalogo', {
       conta: null,
-      token: true,
+      espaco: true,
       rotas: { 'POST /catalogo/cerveja-lata/arquivar': () => json(erroItemEmUsoDemo, 409) },
     });
     const nome = await principal().findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO);
@@ -440,7 +453,7 @@ describe('a página "Clientes empresa"', () => {
     await within(linha).findByText('Porto Alegre · RS');
     expect(within(linha).getByText(/Biscoito doce.*\(2485 UN\)/u)).toBeTruthy();
     expect(principal().getByRole('link', { name: 'Comparar no Regime' }).getAttribute('href')).toBe('/regime');
-    // Sem o token nem o espaço, a demonstração não grava: o clique diz por quê e oferece o espaço (C6).
+    // Sem o espaço próprio, a demonstração não grava: o clique diz por quê e oferece o espaço (C6).
     fireEvent.click(principal().getByRole('button', { name: 'Cadastrar cliente' }));
     const aviso = await principal().findByRole('alert');
     expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);

@@ -173,10 +173,11 @@ As peças que atravessam tudo (o cliente da API, a sessão, o shell e as peças 
 
 ### 12. Modo demonstração e modo mock
 
-- **Tela:** `frontend/src/shell/demonstracao.tsx`, `StatusSessao.tsx`; `frontend/src/sessao/modo.ts`, `token.ts`
+- **Tela:** `frontend/src/shell/demonstracao.tsx`, `StatusSessao.tsx`; `frontend/src/sessao/modo.ts` (a sessão do
+  token saiu da tela no #182)
 - **API:** `GET /saude`, `POST /demo/restaurar` (`backend/app/api/rotas/operacao.py`)
 - **Backend:** `backend/app/mocks/*.json`, `backend/scripts/gerar_mocks.py`, `backend/app/seguranca.py` (token)
-- **Testes:** `frontend/src/sessao/token.test.ts`; `backend/tests/test_modo_mock.py`, `test_seguranca.py`;
+- **Testes:** `backend/tests/test_modo_mock.py`, `test_seguranca.py`;
   `frontend/e2e/demonstracao.spec.ts`
 - **Docs:** [ADR 0008](adr/0008-nfe-historico-e-alertas.md), [ADR 0010](adr/0010-espacos-de-avaliacao.md); P5
 
