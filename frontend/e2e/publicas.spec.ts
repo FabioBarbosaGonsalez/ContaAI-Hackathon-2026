@@ -87,6 +87,17 @@ test('a tela sai com a CSP, o HSTS e os cabeçalhos de segurança', async ({ req
   expect(cabecalhos['server']).toBeUndefined();
 });
 
+test('o security.txt fica no ar e nenhum arquivo do repositório escapa pelo proxy (#181)', async ({ request }) => {
+  const securityTxt = await request.get('/.well-known/security.txt');
+  expect(securityTxt.status()).toBe(200);
+  expect(securityTxt.headers()['content-type']).toBe('text/plain; charset=utf-8');
+  expect(await securityTxt.text()).toMatch(/^Contact: https:\/\/github\.com\/.+\/security\/advisories\/new$/m);
+  // A varredura de perímetro de 2026-12-15 (docs/seguranca.md): o que um git-dumper ou quem caça segredos pede.
+  for (const caminho of ['/.git/HEAD', '/.git/config', '/.env', '/deploy/.env', '/deploy/compose.yml', '/package.json']) {
+    expect((await request.get(caminho, { maxRedirects: 0 })).status(), caminho).toBe(404);
+  }
+});
+
 test('a API fica em /api, com os dois motores no ar e sem a documentação pública', async ({ request }) => {
   const saude = await request.get('/api/saude');
   expect(saude.status()).toBe(200);

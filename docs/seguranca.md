@@ -341,6 +341,8 @@ As páginas lidas não falam de custo. O recurso é oferecido aos donos de repos
 
 Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave de licença para organizações.
 
+**Varreduras.** A de 2026-12-15 (#181), no código inteiro e na borda, está em [varredura-de-seguranca-2026-12-15.md](varredura-de-seguranca-2026-12-15.md): nenhuma vulnerabilidade com confiança 8 ou mais. Ela pôs no ar o `/.well-known/security.txt` (RFC 9116), que aponta para o relato privado acima.
+
 ## Em aberto
 
 - **Sem opção resistente a phishing.** O TOTP não é resistente a phishing, e o AAL2 completo do NIST pede oferecer uma (passkey). Fica como implementação futura ([ADR 0015](adr/0015-contas.md)).
