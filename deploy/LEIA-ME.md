@@ -10,6 +10,7 @@ Os dois motores, a API e o proxy (Caddy, com a tela) numa máquina só, com Dock
 | `Caddyfile` | HTTPS, HSTS, `/api` para a API, o HTML próprio de cada página pública, o `index.html` nas rotas da tela (com `X-Robots-Tag: noindex` nas telas do app) e 404 no resto, 301 de `/termos.html` e da barra final para o endereço da página, compressão e cache da tela, limite de corpo e sem log de acesso |
 | `.env.example` | As variáveis do deploy (copiar para `deploy/.env`, que fica fora do git) |
 | `backup.sh` | Cópia consistente dos bancos, sem parar a API |
+| `restaurar.sh` | Põe um backup no lugar, com o estado atual guardado ao lado (seção "Backup e restauração") |
 
 ## Onde está no ar
 
@@ -129,22 +130,78 @@ Caddy só aceita esse cabeçalho do IP fixo do túnel (`172.28.0.254`, `trusted_
 ## Backup e restauração
 
 ```sh
-sh deploy/backup.sh       # grava deploy/backups/contaai-<data>.tar.gz e guarda os 7 últimos
+sh deploy/backup.sh                                            # grava deploy/backups/contaai-<data>.tar.gz e guarda os 7 últimos
+sh deploy/restaurar.sh deploy/backups/contaai-<data>.tar.gz    # põe um backup no lugar dos dados atuais
 ```
 
-Agendar uma vez por dia no `crontab` do servidor (a linha está no começo do roteiro). O arquivo tem dados das contas: fica só no servidor (ou numa cópia cifrada fora dele) e nunca vai para o git.
+Agendar o backup uma vez por dia no `crontab` do servidor (a linha está no começo do `backup.sh`). O arquivo tem dados das contas (o e-mail, o hash da senha e o segredo do segundo fator, cifrado): fica no servidor, com permissão só do dono, e nunca vai para o git.
 
-Para restaurar:
+Duas coisas precisam ficar **fora do servidor**:
+
+- **A `CONTAAI_CHAVE_TOTP`.** Sem ela, nenhum backup serve: o segredo do segundo fator está cifrado no `contas.db`, e a restauração recusa um backup que a chave do `deploy/.env` não decifra.
+- **Uma cópia dos backups.** Os 7 ficam no disco da própria máquina: eles cobrem um erro ou um banco corrompido, mas não a perda da máquina. Onde guardar a cópia (cifrada) ainda não foi decidido.
+
+### Restaurar no mesmo servidor
+
+Para voltar a um backup depois de um erro ou de um banco corrompido:
 
 ```sh
-docker compose -f deploy/compose.yml --env-file deploy/.env stop api
-docker run --rm -v contaai-deploy_dados:/dados -v "$PWD/deploy/backups:/b:ro" python:3.12.16-slim \
-  sh -c 'tar -xzf /b/contaai-<data>.tar.gz -C /dados && rm -f /dados/*.db-wal /dados/*.db-shm \
-         /dados/organizacoes/*.db-wal /dados/organizacoes/*.db-shm && chown -R 999:999 /dados'
-docker compose -f deploy/compose.yml --env-file deploy/.env start api
+sh deploy/restaurar.sh deploy/backups/contaai-<data>.tar.gz
 ```
 
-O `999:999` é o usuário `contaai` da imagem da API (`docker compose -f deploy/compose.yml exec api id` confirma).
+O script:
+
+1. confere o gzip do arquivo, antes de parar qualquer coisa;
+2. para a API;
+3. num container da imagem da API (o usuário `contaai`, sem root e sem outra imagem), extrai o backup numa pasta de preparo dentro do volume, aceitando só `contaai.db`, `contas.db` e `organizacoes/<id>.db`; exige o `contas.db` (sem ele, a API criaria um vazio e apagaria os bancos das organizações como órfãos); roda o `PRAGMA integrity_check` em cada banco; e confere que a `CONTAAI_CHAVE_TOTP` decifra o segundo fator do backup;
+4. põe o estado atual em `/dados/.antes-da-restauracao-<data>/` (permissão só do dono; nada é apagado, nem o WAL dos bancos antigos, que não pode ficar ao lado do banco restaurado) e o backup no lugar. O `contas.db` atual sai por último e o do backup entra primeiro: numa parada no meio, nunca ficam bancos de organização sem o `contas.db` deles, que a API apagaria como órfãos. Se uma renomeação falhar, as anteriores são desfeitas;
+5. sobe a pilha e espera ficar saudável.
+
+Uma recusa nos passos 1 e 3, ou uma troca que falhou e foi desfeita, deixa os dados como estavam e sobe a API de novo. Se o container morrer no meio da troca (ou a troca não puder ser desfeita), a API **fica parada**, com a mensagem "restauração INTERROMPIDA" ou "PAROU NO MEIO DA TROCA": conferir à mão as pastas `.antes-da-restauracao-*` e `.restauracao-*` do volume antes de subir (a próxima restauração apaga as `.restauracao-*` que sobraram). Rodar uma restauração de cada vez. Os espaços de avaliação (`espacos/`) não estão no backup e ficam como estão (vencem em 2 horas).
+
+Conferido o resultado, apagar a pasta de antes: ela tem dados pessoais, e o backup não a leva.
+
+```sh
+docker compose -f deploy/compose.yml --env-file deploy/.env exec api rm -rf /dados/.antes-da-restauracao-<data>
+```
+
+### Restaurar numa máquina nova
+
+Se a máquina se perdeu:
+
+1. Preparar a máquina nova como em "Subir no servidor", até o `deploy/.env`, com a **mesma** `CONTAAI_CHAVE_TOTP` da antiga. Usar o mesmo commit da antiga ou um mais novo: as migrações dos bancos rodam na subida da API e só andam para frente.
+2. Copiar o backup para `deploy/backups/` (com `chmod 600`).
+3. Construir as imagens, sem subir: `CONTAAI_COMMIT=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yml --env-file deploy/.env build`.
+4. `sh deploy/restaurar.sh deploy/backups/contaai-<data>.tar.gz`. O volume nasce vazio, e o script sobe a pilha inteira no fim.
+
+### O que a restauração desfaz
+
+Tudo o que mudou depois do backup volta ao que era:
+
+- **Contas excluídas depois do backup voltam,** inclusive as excluídas a pedido da pessoa (LGPD, art. 18 VI), e entram de novo com a senha e o segundo fator antigos. O script avisa quantas contas ativas voltaram (só o número; se o `contas.db` atual não abrir, avisa que não deu para contar). Não há comando de administração para excluir uma conta: hoje, quem tem acesso ao servidor precisa avisar a pessoa para excluir de novo. O risco está em `docs/seguranca.md`, "Em aberto".
+- Senhas trocadas e segundo fator refeito voltam ao antigo, e as sessões do backup que ainda não venceram voltam a valer, mesmo as que a pessoa encerrou depois.
+- Contas, organizações e dados criados depois do backup somem. O banco de cada organização nova fica na pasta de antes, até ser apagado.
+
+### O ensaio (2026-12-15, #178)
+
+Executado numa máquina de teste (primeiro com a versão inicial do script e de novo, caso a caso, com a final, depois da revisão de segurança e de código): Windows 11 com Docker Desktop 29.7.2 (Compose 5.4.0), a partir do commit `00d37c5` com o `restaurar.sh`, em pilhas separadas da que roda na máquina (outro nome de projeto, outra sub-rede e outros nomes de imagem). As contas foram criadas pela API, com o segundo fator, e "entra" quer dizer senha e código do aplicativo conferidos. **Não foi executado na VM da Azure** (Ubuntu): falta a chave SSH dela nesta máquina.
+
+| Caso | Resultado |
+| --- | --- |
+| No mesmo servidor: uma conta criada antes do backup e outra depois | 10 s. A de antes entra; a de depois não existe mais (401); o banco da organização dela ficou na pasta de antes |
+| Máquina nova: volume vazio, a mesma chave e o backup copiado | 43 s (sobe também os motores). A conta entra; o volume só tem os bancos do backup, sem `-wal` nem `-shm` |
+| O `contas.db` atual corrompido (o motivo de restaurar) | Restaura; avisa que não deu para contar as contas que voltaram; a conta do backup entra |
+| Conta excluída pela própria pessoa depois do backup | Volta e entra; o script avisou "1 conta(s) … voltaram" |
+| Arquivo truncado | Recusado antes de parar a API |
+| Um `../fora.db` dentro do arquivo | Recusado; nada foi gravado fora da pasta de preparo, que saiu |
+| Sem o `contas.db` | Recusado |
+| `contas.db` que não é um banco | Recusado no `integrity_check` |
+| Outra `CONTAAI_CHAVE_TOTP` no `deploy/.env` | Recusado antes da troca; os dados ficaram como estavam, e a API voltou depois que a chave certa foi posta de volta no `deploy/.env` |
+| `CONTAAI_CHAVE_TOTP` com menos de 32 caracteres | Recusado antes da troca, com a mensagem da chave |
+
+Não exercitados: a troca que falha no meio e é desfeita, e o container morto durante a troca (seguem pelo código, sem ensaio). O comando de apagar a pasta de antes também não foi rodado no ensaio.
+
+Desde então, o workflow "Ponta a ponta" (`.github/workflows/e2e.yml`) faz o backup e a restauração da pilha dos testes e confere que o retrato dos bancos (as linhas de cada tabela) sai igual.
 
 ## Logs
 
