@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- As páginas públicas do ContaAI (ROTAS_PUBLICAS em src/shell/rotas.ts); o teste src/shell/sitemap.test.ts confere. -->
+<!-- lastmod: o dia da última mudança no HTML ou no texto da página (o #234 deu HTML próprio a cada uma). -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/</loc></url>
-  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/entrar</loc></url>
-  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/criar-conta</loc></url>
-  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/termos</loc></url>
-  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/privacidade</loc></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/entrar</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/criar-conta</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/termos</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://contaai-demo.westus2.cloudapp.azure.com/privacidade</loc><lastmod>2026-12-14</lastmod></url>
 </urlset>

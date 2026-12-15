@@ -23,4 +23,17 @@ describe('sitemap.xml', () => {
     expect(publicado).toBeDefined();
     expect(enderecos).toEqual(ROTAS_PUBLICAS.map((rota) => `${String(publicado)}${rota.caminho}`));
   });
+
+  // Issue #175: cada URL diz quando mudou, numa data W3C (AAAA-MM-DD) que existe e não está no futuro.
+  it('dá um lastmod válido a cada URL', () => {
+    const urls = [...documento.getElementsByTagName('url')];
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      const lastmod = url.getElementsByTagName('lastmod').item(0)?.textContent.trim() ?? '';
+      expect(lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const dia = new Date(`${lastmod}T00:00:00Z`);
+      expect(dia.toISOString().slice(0, 10)).toBe(lastmod);
+      expect(dia.getTime()).toBeLessThanOrEqual(Date.now());
+    }
+  });
 });
