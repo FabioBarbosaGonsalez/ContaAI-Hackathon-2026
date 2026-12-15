@@ -12,6 +12,12 @@ Tentativas (NIST 3.2.2): falhas seguidas por conta, somando senha, código e có
 diante, espera crescente (30 s, dobrando, até 1 h); na 100ª, a conta é bloqueada e só um administrador
 desbloqueia (`python -m app.contas desbloquear <e-mail>`). Entrar com sucesso zera as falhas. Um e-mail sem conta
 tem o mesmo contador, só em memória, para que a resposta não diga se a conta existe.
+
+Origens conhecidas (#180): quem sabe o e-mail não faz a dona esperar onde ela já entrou. Uma origem (o IP, no IPv6 o
+bloco /64) fica conhecida depois de uma entrada completa (senha e código); de lá, a espera é a do par conta e origem,
+com a mesma curva. De qualquer outra origem, a espera continua a da conta inteira, como antes: a força bruta
+distribuída não ganha nada. O bloqueio em 100 é sempre da conta. As origens ficam só em memória, resumidas com chave
+aleatória, e se perdem ao reiniciar (aí vale a espera da conta). Supõem um processo só da API, como o deploy roda.
 """
 
 from __future__ import annotations
@@ -47,6 +53,10 @@ ESPERA_INICIAL_S = 30
 ESPERA_MAXIMA_S = 3600
 CODIGOS_RECUPERACAO = 10
 MAX_DESCONHECIDOS = 10_000
+# Origens conhecidas (#180): números nossos, sem norma por trás. Poucas por conta (casa, trabalho, celular) e um teto de
+# contas, como o dos e-mails sem conta, para a memória não crescer sem fim.
+MAX_ORIGENS_POR_CONTA = 5
+MAX_CONTAS_COM_ORIGEM = 10_000
 
 # Convites (3c-B, decisão D2): uso único, 7 dias, presos ao e-mail convidado. O teto de pessoas conta os convites
 # pendentes; é um número nosso, sem norma por trás, e segura uma organização que gere links sem parar.
@@ -332,11 +342,67 @@ class _FalhasDesconhecidas:
         return achado
 
 
-def _barrar(falhas: _Falhas, agora: datetime) -> None:
-    if falhas.bloqueada:
-        raise ContaBloqueada
+class _OrigensConhecidas:
+    """De onde cada conta já entrou (senha e código certos), com as falhas de cada origem (#180). Só em memória: a
+    origem vai resumida com uma chave aleatória deste processo, e nada vai ao disco. Poucas origens por conta (sai a
+    que entrou há mais tempo) e um teto de contas (sai a conta que entrou há mais tempo). Só uma entrada completa
+    acrescenta, então quem só erra senhas não consegue empurrar a origem da dona para fora."""
+
+    def __init__(self, por_conta: int = MAX_ORIGENS_POR_CONTA, contas: int = MAX_CONTAS_COM_ORIGEM) -> None:
+        self.por_conta = por_conta
+        self.contas = contas
+        self._chave = secrets.token_bytes(32)
+        self._vistas: OrderedDict[str, OrderedDict[str, _Falhas]] = OrderedDict()
+
+    def _resumo(self, origem: str) -> str:
+        return hashlib.blake2b(origem.encode(), key=self._chave, digest_size=16).hexdigest()
+
+    def de(self, usuario_id: str, origem: str | None) -> _Falhas | None:
+        """As falhas do par conta e origem, ou None se a origem não é conhecida para a conta."""
+        if origem is None:
+            return None
+        origens = self._vistas.get(usuario_id)
+        return None if origens is None else origens.get(self._resumo(origem))
+
+    def entrou(self, usuario_id: str, origem: str | None, agora: datetime) -> None:
+        """Entrada completa: a origem fica conhecida, e as falhas das origens da conta zeram, menos as de uma origem
+        com a espera correndo. Essa é a de quem divide a rede com a dona (o mesmo IP atrás de um NAT) e erra de lá
+        enquanto ela entra de outro lugar; zerar daria a ele 4 tentativas livres a cada entrada dela."""
+        antigas = self._vistas.pop(usuario_id, OrderedDict())
+        origens = OrderedDict(
+            (chave, f if f.espera_ate is not None and f.espera_ate > agora else _Falhas())
+            for chave, f in antigas.items()
+        )
+        if origem is not None:
+            chave = self._resumo(origem)
+            origens.pop(chave, None)
+            origens[chave] = _Falhas()
+            while len(origens) > self.por_conta:
+                origens.popitem(last=False)
+        if origens:
+            self._vistas[usuario_id] = origens
+            while len(self._vistas) > self.contas:
+                self._vistas.popitem(last=False)
+
+    def esquecer(self, usuario_id: str) -> None:
+        self._vistas.pop(usuario_id, None)
+
+    def tem(self, usuario_id: str) -> bool:
+        """Se a conta tem alguma origem conhecida (para os testes conferirem o teto e o esquecimento)."""
+        return usuario_id in self._vistas
+
+
+def _barrar_espera(falhas: _Falhas, agora: datetime) -> None:
     if falhas.espera_ate is not None and falhas.espera_ate > agora:
         raise AguardeParaTentar(max(1, int((falhas.espera_ate - agora).total_seconds()) + 1))
+
+
+def _barrar(falhas: _Falhas, agora: datetime, propria: _Falhas | None = None) -> None:
+    """O bloqueio (100 falhas) é sempre o da conta. A espera é a do par conta e origem quando a origem é conhecida
+    (`propria`, #180), e a da conta nos outros casos."""
+    if falhas.bloqueada:
+        raise ContaBloqueada
+    _barrar_espera(propria if propria is not None else falhas, agora)
 
 
 def _somar_falha(falhas: _Falhas, agora: datetime) -> None:
@@ -347,10 +413,14 @@ def _somar_falha(falhas: _Falhas, agora: datetime) -> None:
 
 @dataclass(frozen=True)
 class _Reserva:
-    """A falha somada antes de conferir a senha: a espera de antes e a que a reserva gravou (Contas._reservar_falha)."""
+    """A falha somada antes de conferir a senha: a espera de antes e a que a reserva gravou (Contas._reservar_falha),
+    na conta e, se a origem é conhecida, no par conta e origem (`propria`)."""
 
     espera_antes: datetime | None
     espera_reservada: datetime | None
+    propria: _Falhas | None = None
+    propria_antes: datetime | None = None
+    propria_reservada: datetime | None = None
 
 
 # -- serviço ----------------------------------------------------------------------------------------------
@@ -363,6 +433,7 @@ class Contas:
         self._cifra = Cifra(chave_totp)
         self._preparar_segredos()
         self._desconhecidos = _FalhasDesconhecidas()
+        self._origens = _OrigensConhecidas()
 
     def _preparar_segredos(self) -> None:
         """Na subida: com a chave, cifra os segredos do segundo fator que ainda estão em texto e confere que ela
@@ -401,26 +472,49 @@ class Contas:
             ),
         )
 
-    def _falhou(self, usuario_id: str, agora: datetime) -> None:
-        """Soma a falha numa transação própria: ela fica gravada mesmo com o erro que vem depois."""
-        with self.banco.transacao(escrita=True) as c:
-            falhas = self._falhas(c, usuario_id)
-            _somar_falha(falhas, agora)
-            self._gravar_falhas(c, usuario_id, falhas)
+    def _barrar_conta(self, c: sqlite3.Connection, usuario_id: str, origem: str | None, agora: datetime) -> None:
+        _barrar(self._falhas(c, usuario_id), agora, self._origens.de(usuario_id, origem))
 
-    def _reservar_falha(self, c: sqlite3.Connection, usuario_id: str, agora: datetime) -> _Reserva:
+    def _falhou(self, c: sqlite3.Connection, usuario_id: str, origem: str | None, agora: datetime) -> None:
+        """Soma a falha do código na mesma transação de escrita que conferiu a espera e o código: numa transação à
+        parte, uma rajada paralela passaria pela checagem antes de a primeira falha ser somada (a mesma corrida que o
+        #147 fechou na senha). Conta na conta e, se a origem é conhecida, no par conta e origem."""
+        falhas = self._falhas(c, usuario_id)
+        _somar_falha(falhas, agora)
+        self._gravar_falhas(c, usuario_id, falhas)
+        propria = self._origens.de(usuario_id, origem)
+        if propria is not None:
+            _somar_falha(propria, agora)
+
+    def _entrou(self, c: sqlite3.Connection, usuario_id: str, origem: str | None, agora: datetime) -> None:
+        """Entrada completa: zera as falhas das origens da conta (menos as de uma origem com a espera correndo), e a
+        origem fica conhecida (#180). As da conta zeram também, menos quando a espera dela está correndo: isso só acontece quando a pessoa entra de uma origem
+        conhecida enquanto alguém erra de fora, e zerar daria a quem erra 4 tentativas livres a cada entrada dela.
+        Antes do #180, durante a espera, nem a dona entrava."""
+        espera = self._falhas(c, usuario_id).espera_ate
+        if espera is None or espera <= agora:
+            c.execute("DELETE FROM tentativas WHERE usuario_id = ?", (usuario_id,))
+        self._origens.entrou(usuario_id, origem, agora)
+
+    def _reservar_falha(self, c: sqlite3.Connection, usuario_id: str, origem: str | None, agora: datetime) -> _Reserva:
         """Confere a espera e já soma a falha, na transação de escrita de quem chama, antes de conferir a senha (#147).
 
         O hash da senha é lento de propósito; conferir a espera, calcular o hash e só então somar deixava uma rajada
         paralela ler o mesmo contador em todos os pedidos e furar a espera. A transação não fica aberta durante o hash
         (ela seguraria a escrita no contas.db para todo mundo): a falha é reservada aqui e devolvida
-        (_devolver_falha) quando a senha está certa."""
+        (_devolver_falha) quando a senha está certa. O par conta e origem (em memória) segue a mesma regra: a transação
+        de escrita também põe uma reserva atrás da outra."""
         falhas = self._falhas(c, usuario_id)
-        _barrar(falhas, agora)
+        propria = self._origens.de(usuario_id, origem)
+        _barrar(falhas, agora, propria)
         antes = falhas.espera_ate
         _somar_falha(falhas, agora)
         self._gravar_falhas(c, usuario_id, falhas)
-        return _Reserva(antes, falhas.espera_ate)
+        if propria is None:
+            return _Reserva(antes, falhas.espera_ate)
+        propria_antes = propria.espera_ate
+        _somar_falha(propria, agora)
+        return _Reserva(antes, falhas.espera_ate, propria, propria_antes, propria.espera_ate)
 
     def _devolver_falha(self, c: sqlite3.Connection, usuario_id: str, reserva: _Reserva) -> None:
         """A senha estava certa: tira a falha reservada. A espera volta à de antes só se nenhuma outra falha a trocou
@@ -430,6 +524,11 @@ class Contas:
         if falhas.espera_ate == reserva.espera_reservada:
             falhas.espera_ate = reserva.espera_antes
         self._gravar_falhas(c, usuario_id, falhas)
+        propria = reserva.propria
+        if propria is not None:
+            propria.falhas = max(0, propria.falhas - 1)
+            if propria.espera_ate == reserva.propria_reservada:
+                propria.espera_ate = reserva.propria_antes
 
     # -- limpeza ----------------------------------------------------------------------------------------
 
@@ -447,7 +546,7 @@ class Contas:
     def _apagar_usuario(self, c: sqlite3.Connection, usuario_id: str) -> list[str]:
         """Apaga a pessoa e as organizações que ficariam sem ninguém que as segure (dono ou membro): as dela sozinha
         e as em que só sobrariam contadores, que perdem o acesso junto (o contador não segura a empresa do cliente).
-        Devolve os ids delas."""
+        Devolve os ids delas. As origens conhecidas dela saem da memória também (#180)."""
         sozinha = [
             r["organizacao_id"]
             for r in c.execute(
@@ -459,6 +558,7 @@ class Contas:
         ]
         c.execute("DELETE FROM usuarios WHERE id = ?", (usuario_id,))
         c.executemany("DELETE FROM organizacoes WHERE id = ?", [(o,) for o in sozinha])
+        self._origens.esquecer(usuario_id)
         return sozinha
 
     # -- cadastro e ativação ----------------------------------------------------------------------------
@@ -506,22 +606,27 @@ class Contas:
             )
         return Cadastro(passe, segredo, totp.endereco(segredo, email), expira)
 
-    def ativar(self, passe: str, codigo: str, agora: datetime) -> tuple[NovaSessao, list[str]]:
-        """Confirma o primeiro código: a conta passa a valer, nascem os códigos de recuperação e a sessão."""
+    def ativar(
+        self, passe: str, codigo: str, agora: datetime, *, origem: str | None = None
+    ) -> tuple[NovaSessao, list[str]]:
+        """Confirma o primeiro código: a conta passa a valer, nascem os códigos de recuperação e a sessão. `origem`: de
+        onde a pessoa chega (app.seguranca.origem_da_conexao), que fica conhecida (#180)."""
         usuario_id = self._usuario_do_passe(passe, "ativacao", agora)
         codigos = [_novo_codigo_recuperacao() for _ in range(CODIGOS_RECUPERACAO)]
         # Conferir e gravar o passo na mesma transação de escrita: duas requisições com o mesmo código não
         # passam as duas.
         with self.banco.transacao(escrita=True) as c:
-            _barrar(self._falhas(c, usuario_id), agora)
+            self._barrar_conta(c, usuario_id, origem, agora)
             fator = c.execute("SELECT segredo, ultimo_passo FROM segundo_fator WHERE usuario_id = ?", (usuario_id,))
             linha = fator.fetchone()
             segredo = self._cifra.decifrar(linha["segredo"], usuario_id)
             usado = totp.conferir(segredo, codigo, agora.timestamp(), linha["ultimo_passo"])
             if usado is not None:
                 sessao = self._ativar(c, usuario_id, usado, codigos, agora)
+                self._entrou(c, usuario_id, origem, agora)
+            else:
+                self._falhou(c, usuario_id, origem, agora)
         if usado is None:
-            self._falhou(usuario_id, agora)
             raise EntradaRecusada
         return sessao, codigos
 
@@ -538,19 +643,20 @@ class Contas:
             [(_resumo(x), usuario_id, _t(agora)) for x in codigos],
         )
         c.execute("DELETE FROM passes WHERE usuario_id = ?", (usuario_id,))
-        c.execute("DELETE FROM tentativas WHERE usuario_id = ?", (usuario_id,))
         return self._abrir_sessao(c, usuario_id, agora)
 
     # -- entrada ----------------------------------------------------------------------------------------
 
-    def entrar(self, email: str, senha: str, agora: datetime) -> Entrada:
+    def entrar(self, email: str, senha: str, agora: datetime, *, origem: str | None = None) -> Entrada:
         """Primeira etapa: confere a senha e devolve o passe para a segunda (o código).
 
         Conta pendente com a senha certa (o passe da ativação venceu antes do primeiro código): sai um passe novo
         de ativação, com um segredo novo, e a pessoa volta ao passo do QR. Sem isso, o e-mail ficaria preso até o
         cadastro pendente vencer (o cadastro de novo dá 409). A senha é exigida, então ninguém de fora assume o
         cadastro, e a resposta só difere depois da senha certa: a entrada continua sem dizer se o e-mail existe.
-        O segredo muda porque o antigo já foi entregue uma vez ("o segredo não aparece de novo")."""
+        O segredo muda porque o antigo já foi entregue uma vez ("o segredo não aparece de novo").
+
+        `origem`: de onde a pessoa chega. Se ela já entrou de lá, a espera é a do par conta e origem (#180)."""
         email = normalizar_email(email)
         with self.banco.transacao(escrita=True) as c:
             self._limpar(c, agora)
@@ -565,7 +671,7 @@ class Contas:
                 _barrar(desconhecido, agora)
                 _somar_falha(desconhecido, agora)
             else:
-                reserva = self._reservar_falha(c, linha["id"], agora)
+                reserva = self._reservar_falha(c, linha["id"], origem, agora)
         if linha is None:
             regras.confere(regras.hash_de_mentira(), senha)  # o mesmo trabalho de uma conta que existe
             raise EntradaRecusada
@@ -603,13 +709,13 @@ class Contas:
         return Entrada(passe, expira, Cadastro(passe, segredo, totp.endereco(segredo, email), expira))
 
     def confirmar_codigo(
-        self, passe: str, codigo: str | None, recuperacao: str | None, agora: datetime
+        self, passe: str, codigo: str | None, recuperacao: str | None, agora: datetime, *, origem: str | None = None
     ) -> tuple[NovaSessao, str | None]:
         """Segunda etapa: o código do aplicativo ou um código de recuperação. Com o de recuperação, ele deixa de
         valer, nasce outro no lugar (devolvido aqui, uma vez só) e a pessoa é avisada (NIST 4.2)."""
         usuario_id = self._usuario_do_passe(passe, "entrada", agora)
         with self.banco.transacao(escrita=True) as c:
-            _barrar(self._falhas(c, usuario_id), agora)
+            self._barrar_conta(c, usuario_id, origem, agora)
             novo = None
             if recuperacao is not None:
                 resumo = _resumo(normalizar_codigo_recuperacao(recuperacao))
@@ -638,10 +744,11 @@ class Contas:
                     c.execute("UPDATE segundo_fator SET ultimo_passo = ? WHERE usuario_id = ?", (usado, usuario_id))
             if certo:
                 c.execute("DELETE FROM passes WHERE usuario_id = ?", (usuario_id,))
-                c.execute("DELETE FROM tentativas WHERE usuario_id = ?", (usuario_id,))
                 sessao = self._abrir_sessao(c, usuario_id, agora)
+                self._entrou(c, usuario_id, origem, agora)
+            else:
+                self._falhou(c, usuario_id, origem, agora)
         if not certo:
-            self._falhou(usuario_id, agora)
             raise EntradaRecusada
         return sessao, novo
 
@@ -790,24 +897,24 @@ class Contas:
         with self.banco.transacao(escrita=True) as c:
             c.execute("DELETE FROM acessos_empresa WHERE organizacao_id = ? AND cnpj = ?", (organizacao_id, cnpj))
 
-    def conferir_senha(self, usuario_id: str, senha: str, agora: datetime) -> None:
+    def conferir_senha(self, usuario_id: str, senha: str, agora: datetime, *, origem: str | None = None) -> None:
         """A senha de novo, antes de uma ação definitiva (excluir a conta ou a empresa) ou de baixar os dados. A
         senha errada conta como falha de entrada: a mesma espera e o mesmo bloqueio da entrada (NIST 3.2.2)."""
         with self.banco.transacao(escrita=True) as c:
             linha = c.execute("SELECT senha_hash FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
             if linha is None:  # a pessoa saiu no meio tempo: não há contador para somar (a FK recusaria a linha)
                 raise EntradaRecusada("Senha incorreta.")
-            reserva = self._reservar_falha(c, usuario_id, agora)  # antes do hash, como na entrada (#147)
+            reserva = self._reservar_falha(c, usuario_id, origem, agora)  # antes do hash, como na entrada (#147)
         if not regras.confere(linha["senha_hash"], senha):
             raise EntradaRecusada("Senha incorreta.")
         with self.banco.transacao(escrita=True) as c:
             self._devolver_falha(c, usuario_id, reserva)
 
-    def excluir(self, sessao: SessaoAtiva, senha: str, agora: datetime) -> Exclusao:
+    def excluir(self, sessao: SessaoAtiva, senha: str, agora: datetime, *, origem: str | None = None) -> Exclusao:
         """Apaga a pessoa (LGPD, art. 18 VI). As organizações em que ela é a única integrante vão junto, todas (e
         não só a da sessão); se é a única dona de uma organização com outros membros, precisa passar a posse
         antes."""
-        self.conferir_senha(sessao.usuario_id, senha, agora)
+        self.conferir_senha(sessao.usuario_id, senha, agora, origem=origem)
         with self.banco.transacao(escrita=True) as c:
             # Presa: a única dona de uma organização com outro membro (que pode receber a posse). Com só contadores ao
             # lado, a organização sai junto (_apagar_usuario).

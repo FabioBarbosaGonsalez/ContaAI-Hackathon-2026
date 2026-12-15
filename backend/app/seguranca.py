@@ -70,6 +70,19 @@ def pessoa_do_ip(ip: str) -> str:
     return str(endereco)
 
 
+def origem_da_conexao(ip: str | None) -> str | None:
+    """De onde a pessoa chega, para a espera das tentativas de entrada (#180, app.contas.servico): o IP pela mesma
+    regra de `pessoa_do_ip` (no IPv6, o bloco /64). Sem um IP de verdade (conexão sem endereço, ou o cliente de teste),
+    None: aí vale a espera da conta inteira, a mais rígida."""
+    if ip is None:
+        return None
+    try:
+        ipaddress.ip_address(ip)
+    except ValueError:
+        return None
+    return pessoa_do_ip(ip)
+
+
 def token_confere(esperado: SecretStr | None, recebido: str | None) -> bool:
     """Sem token configurado, a demonstração compartilhada fica aberta (desenvolvimento). Comparação em tempo
     constante."""

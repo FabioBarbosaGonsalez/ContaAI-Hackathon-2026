@@ -83,8 +83,8 @@ O mapeamento achou três pontos que mudam o desenho:
 
 ### 5. Tentativas (S4)
 
-- **Um contador de falhas seguidas por conta**, no banco (o OWASP liga o contador à conta, e não ao IP). Ele soma a senha, o código e o código de recuperação.
-- **Espera crescente da 5ª falha em diante:** 30 s, dobrando, até 1 h. Durante a espera, nem a senha certa é conferida, e a resposta é 429 com `Retry-After`.
+- **Um contador de falhas seguidas por conta**, no banco (o OWASP liga o contador à conta, e não ao IP). Ele soma a senha, o código e o código de recuperação. Desde a L3 (#180), há também um contador por par conta e origem conhecida, só em memória.
+- **Espera crescente da 5ª falha em diante:** 30 s, dobrando, até 1 h. Durante a espera, nem a senha certa é conferida, e a resposta é 429 com `Retry-After`. Desde a L3 (#180), de uma origem onde a pessoa já entrou, a espera é a do par conta e origem (revisão de 2026-12-15, no fim deste ADR).
 - **Na 100ª falha, a conta é bloqueada** (§3.2.2), e só o administrador desbloqueia, no servidor: `uv run python -m app.contas desbloquear <e-mail>`. Não há rota HTTP para isso. Com a espera, chegar a 100 falhas leva dezenas de horas.
 - **Entrar com sucesso zera as falhas.**
 - **Um e-mail sem conta tem o mesmo contador**, em memória e com teto de 10.000 e-mails, e passa por um Argon2id de mentira. A resposta e o tempo não dizem se a conta existe.
@@ -275,3 +275,34 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
   era "única integrante". A única dona só precisa passar a posse se houver um membro (o contador não recebe a posse).
 - **O seletor:** a sessão troca de organização com um token novo e o mesmo limite total de 8 h.
 - **Termos:** a versão 2026-11-28 entrou, com o novo aceite (`POST /conta/termos`) e `termosAtuais` no `GET /conta`.
+
+## Revisão de 2026-12-15: travamento da conta por terceiros (L3, #180)
+
+- Código: `backend/app/contas/servico.py` (`_OrigensConhecidas`, `_barrar`, `_reservar_falha`, `_entrou`), `backend/app/seguranca.py` (`origem_da_conexao`), `backend/app/api/dependencias.py` (`OrigemDaConexao`) e as rotas que conferem senha ou código (`POST /sessoes`, `POST /sessoes/codigo`, `POST /contas/ativar`, `POST /conta/excluir`, `POST /conta/dados` e `POST /empresas/{cnpj}/excluir`).
+
+**O que estava errado:** a espera contava só a conta e valia também para a senha certa. Quem sabia o e-mail errava a senha 5 vezes, de qualquer lugar, e a dona esperava junto (até 1 h por vez, enquanto a pessoa de fora continuasse).
+
+**As duas saídas que a issue citava, e por que ficou a primeira:**
+- *O bloqueio só para a senha errada* (conferir a senha durante a espera e deixar passar a certa) foi descartado: durante a espera, a resposta diria se a senha tentada é a certa, e a força bruta seguiria sem freio, que é o contrário do que a espera faz.
+- *A espera por conta e IP* foi a escolhida, mas não sozinha: contar só o par daria a cada IP novo as suas 4 tentativas livres, e a força bruta distribuída (muitos IPs, ou muitos blocos /64 no IPv6) ficaria mais fácil do que antes.
+
+**O que mudou:**
+- **Origem conhecida:** a origem é o IP da conexão pela regra de `pessoa_do_ip` (no IPv6, o bloco /64; sem um IP de verdade, nenhuma origem). Ela fica conhecida para a conta depois de uma entrada completa (senha e código, ou a ativação). Só a senha certa não basta.
+- **De uma origem conhecida, a espera é a do par conta e origem**, com a mesma curva (da 5ª falha, 30 s dobrando até 1 h). Quem erra de outro lugar não faz a dona esperar onde ela já entrou.
+- **De qualquer outra origem, a espera continua a da conta inteira**, como antes. Para quem ataca de fora (de um IP ou de muitos), nada mudou: a defesa contra força bruta distribuída é a mesma.
+- **O bloqueio em 100 falhas continua sendo da conta** (o §3.2.2 conta as falhas por conta), de qualquer origem. As falhas de uma origem conhecida somam no par e na conta.
+- **Entrar de vez zera as falhas** das origens da conta e as da conta, menos as que estão com a espera correndo. Na origem, essa espera é a de quem divide a rede com a dona (o mesmo IP atrás de um NAT) e erra de lá enquanto ela entra de outro lugar. Na conta, a espera correndo só acontece quando a dona entra de uma origem conhecida enquanto alguém erra de fora. Nos dois casos, zerar daria a quem erra 4 tentativas livres a cada entrada dela (antes, durante a espera, nem ela entrava). A falha reservada antes do hash (#147) é devolvida no par também, e a rajada paralela de uma origem conhecida não fura a espera do par (a transação de escrita põe uma reserva atrás da outra, como antes).
+- **Só em memória, sem dado novo no disco:** a origem vai resumida (BLAKE2b com chave aleatória do processo), até 5 origens por conta (sai a usada há mais tempo) e até 10.000 contas (sai a que entrou há mais tempo). Os dois tetos são números nossos, sem norma por trás. Apagar a pessoa apaga as origens dela.
+- **A rajada de códigos também não fura a espera** (achado da revisão de segurança, anterior ao #180): a falha do código (em `POST /sessoes/codigo` e na ativação) era somada numa transação à parte, depois da checagem, e uma rajada paralela passava toda pela checagem antes de a primeira falha ser somada. Agora ela é somada na mesma transação de escrita que conferiu a espera e o código, como a senha desde o #147.
+- **Não revela se o e-mail existe:** de uma origem desconhecida, a conta e o e-mail sem conta seguem a mesma espera.
+
+**Limites conhecidos:**
+- As origens ficam na memória de um processo só, como o deploy roda a API (um uvicorn). Com mais de um processo, cada um teria as suas, e uma origem conhecida num seria desconhecida no outro (vale a espera da conta, a mais rígida).
+- Ao reiniciar a API, as origens se perdem, e até a pessoa entrar de novo vale a espera da conta (o comportamento de antes). O mesmo vale para quem entra de uma rede nova durante um ataque.
+- Quem divide a rede com a dona (o mesmo IPv4 atrás de um NAT, o mesmo /64) divide o par com ela e a faz esperar ali. Ela continua entrando das outras origens conhecidas.
+- Quem cria e ativa muitas contas (cerca de 10.000, cada uma com o próprio TOTP) empurra as origens das outras contas para fora do teto. Isso não dá tentativa a ninguém: a dona só volta à espera da conta, a de antes.
+- De uma origem conhecida, cada falha soma no par e na conta. Quem erra muito de casa também faz a espera da conta correr, e ela vale quando a dona entra de uma rede nova.
+- O bloqueio em 100 falhas continua ao alcance de quem sabe o e-mail, com as mesmas cerca de 89 horas de antes (`docs/seguranca.md`, "Em aberto").
+- O desbloqueio pelo administrador (`python -m app.contas desbloquear`) roda em outro processo e não alcança a memória da API: a espera de um par (até 1 h) pode continuar depois dele.
+
+**Testes:** `tests/test_tentativas_por_origem.py` (25 testes: intruso × origem conhecida, a dona entrar durante o ataque sem zerar a espera de quem erra nem a de quem divide a rede com ela, a rajada de códigos (no código e na ativação), origem desconhecida e muitos IPs, só a senha certa não basta, a espera do próprio par, o bloqueio em 100, zerar tudo, a reserva devolvida, a rajada, o código errado, o e-mail sem conta, o teto de origens, apagar a pessoa, `conferir_senha`, os dois tetos, entrar sem origem, e pela rota: `POST /sessoes` com IPv4 e com o /64 do IPv6, `POST /sessoes/codigo`, `POST /conta/dados` e `POST /conta/excluir`); `tests/test_seguranca.py::test_a_origem_so_existe_com_um_ip_de_verdade`.

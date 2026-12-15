@@ -17,6 +17,7 @@ from app.api.dependencias import (
     COOKIE_PASSE,
     COOKIE_SESSAO,
     Cfg,
+    OrigemDaConexao,
     PasseCookie,
     SessaoCookie,
     apagar_banco_da_organizacao,
@@ -181,12 +182,14 @@ async def cadastrar(cfg: Cfg, req: CadastroRequisicao, response: Response) -> Ca
 
 
 @rotas.post("/contas/ativar", response_model=AtivacaoResposta, responses=ENTRADA)
-async def ativar(cfg: Cfg, req: CodigoRequisicao, response: Response, passe: PasseCookie = None) -> AtivacaoResposta:
+async def ativar(
+    cfg: Cfg, req: CodigoRequisicao, response: Response, origem: OrigemDaConexao, passe: PasseCookie = None
+) -> AtivacaoResposta:
     """Confirma o primeiro código: a conta passa a valer, a sessão começa e saem os 10 códigos de recuperação."""
     so_no_modo_real(cfg)
     agora = agora_utc()
     try:
-        sessao, codigos = await asyncio.to_thread(contas(cfg).ativar, passe or "", req.codigo, agora)
+        sessao, codigos = await asyncio.to_thread(contas(cfg).ativar, passe or "", req.codigo, agora, origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
     conta = await asyncio.to_thread(_sessao_aberta, cfg, response, sessao, agora)
@@ -199,14 +202,16 @@ async def ativar(cfg: Cfg, req: CodigoRequisicao, response: Response, passe: Pas
 
 
 @rotas.post("/sessoes", response_model=RespostaDaEntrada, responses={**respostas.LIMITE, **ENTRADA})
-async def entrar(cfg: Cfg, req: EntrarRequisicao, response: Response) -> EntrarResposta | EntrarAtivacaoResposta:
+async def entrar(
+    cfg: Cfg, req: EntrarRequisicao, response: Response, origem: OrigemDaConexao
+) -> EntrarResposta | EntrarAtivacaoResposta:
     """Primeira etapa: e-mail e senha. Certos, o passe vai no cookie e falta o código (POST /sessoes/codigo).
     Numa conta que ainda não confirmou o primeiro código, sai um segredo novo (`etapa: "ativacao"`) e o próximo
     passo é POST /contas/ativar."""
     so_no_modo_real(cfg)
     agora = agora_utc()
     try:
-        feito = await asyncio.to_thread(contas(cfg).entrar, req.email, req.senha, agora)
+        feito = await asyncio.to_thread(contas(cfg).entrar, req.email, req.senha, agora, origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
     _gravar_cookie(response, COOKIE_PASSE, feito.passe, feito.expira_em, agora)
@@ -223,7 +228,7 @@ async def entrar(cfg: Cfg, req: EntrarRequisicao, response: Response) -> EntrarR
 
 @rotas.post("/sessoes/codigo", response_model=SegundaEtapaResposta, responses=ENTRADA)
 async def segunda_etapa(
-    cfg: Cfg, req: SegundaEtapaRequisicao, response: Response, passe: PasseCookie = None
+    cfg: Cfg, req: SegundaEtapaRequisicao, response: Response, origem: OrigemDaConexao, passe: PasseCookie = None
 ) -> SegundaEtapaResposta:
     """Segunda etapa: o código do aplicativo ou um código de recuperação. Certo, a sessão começa (token novo a
     cada entrada). O código de recuperação usado deixa de valer e outro entra no lugar."""
@@ -231,7 +236,7 @@ async def segunda_etapa(
     agora = agora_utc()
     try:
         sessao, novo = await asyncio.to_thread(
-            contas(cfg).confirmar_codigo, passe or "", req.codigo, req.codigoRecuperacao, agora
+            contas(cfg).confirmar_codigo, passe or "", req.codigo, req.codigoRecuperacao, agora, origem=origem
         )
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
@@ -281,13 +286,19 @@ def sair_de_todos(cfg: Cfg, response: Response, sessao_token: SessaoCookie = Non
         },
     },
 )
-async def excluir(cfg: Cfg, req: ExcluirContaRequisicao, response: Response, sessao_token: SessaoCookie = None) -> None:
+async def excluir(
+    cfg: Cfg,
+    req: ExcluirContaRequisicao,
+    response: Response,
+    origem: OrigemDaConexao,
+    sessao_token: SessaoCookie = None,
+) -> None:
     """Apaga a conta (LGPD, art. 18 VI), com a senha de novo. Se a pessoa é a única integrante da organização, a
     organização e os dados dela vão junto, inclusive o banco de estado."""
     so_no_modo_real(cfg)
     sessao = await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
     try:
-        feito = await asyncio.to_thread(contas(cfg).excluir, sessao, req.senha, agora_utc())
+        feito = await asyncio.to_thread(contas(cfg).excluir, sessao, req.senha, agora_utc(), origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
     except PosseNaoTransferida:
@@ -312,7 +323,7 @@ SENHA_DE_NOVO: respostas.Respostas = {
 
 @rotas.post("/conta/dados", response_model=ContaDadosResposta, responses=SENHA_DE_NOVO)
 async def baixar_dados(
-    cfg: Cfg, req: ContaDadosRequisicao, response: Response, sessao_token: SessaoCookie = None
+    cfg: Cfg, req: ContaDadosRequisicao, response: Response, origem: OrigemDaConexao, sessao_token: SessaoCookie = None
 ) -> ContaDadosResposta:
     """O arquivo com os dados da conta e das empresas das organizações dela (LGPD, arts. 18 II e V e 19), com a
     senha de novo. Vai como anexo (Content-Disposition) e sem cache. Não leva a senha, o segredo do segundo fator
@@ -322,7 +333,7 @@ async def baixar_dados(
     sessao = await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
     agora = agora_utc()
     try:
-        await asyncio.to_thread(contas(cfg).conferir_senha, sessao.usuario_id, req.senha, agora)
+        await asyncio.to_thread(contas(cfg).conferir_senha, sessao.usuario_id, req.senha, agora, origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
     arquivo = await asyncio.to_thread(

@@ -9,7 +9,7 @@ from pydantic import SecretStr
 from app.api import middlewares
 from app.config import Configuracao, configuracao
 from app.main import app
-from app.seguranca import LimitadorPorIp, pessoa_do_ip, token_confere
+from app.seguranca import LimitadorPorIp, origem_da_conexao, pessoa_do_ip, token_confere
 
 cliente = TestClient(app)
 PERGUNTA = {"mensagens": [{"papel": "usuario", "texto": "oi"}]}
@@ -70,6 +70,23 @@ def test_o_chat_nao_pede_o_token_e_a_demonstracao_sim(configurar) -> None:
 )
 def test_a_pessoa_e_o_ip_e_no_ipv6_o_bloco_64(ip: str, pessoa: str) -> None:
     assert pessoa_do_ip(ip) == pessoa
+
+
+@pytest.mark.parametrize(
+    ("ip", "origem"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2::10", "2001:db8:1:2::/64"),
+        (None, None),
+        ("", None),
+        ("testclient", None),
+        ("desconhecido", None),
+    ],
+)
+def test_a_origem_so_existe_com_um_ip_de_verdade(ip: str | None, origem: str | None) -> None:
+    """A espera das tentativas (#180): sem IP de verdade, nenhuma origem, e vale a espera da conta inteira."""
+    assert origem_da_conexao(ip) == origem
 
 
 def test_chat_responde_429_depois_do_limite(monkeypatch: pytest.MonkeyPatch) -> None:
