@@ -95,9 +95,11 @@
 		redir @html-das-paginas /{http.request.uri.path.file.base} 301
 
 		# A barra final leva ao caminho sem ela (revisão da L2): /termos/ e /termos seriam dois endereços da mesma
-		# página, e o canônico de todas é sem a barra (frontend/src/shell/canonico.ts). Vale para todo caminho da tela;
-		# a raiz "/" não casa (o .+ pede ao menos um caractere antes da barra).
-		@barra-final path_regexp barra ^(/.+)/$
+		# página, e o canônico de todas é sem a barra (frontend/src/shell/canonico.ts). Só casa um caminho feito de
+		# letras, números e hífen, como os da tela (/empresa/nova/): o destino vem do próprio caminho pedido, e um
+		# /%5Cevil.example/ viraria o Location "/\evil.example", que o navegador abre como //evil.example (outro site).
+		# A raiz "/" não casa. O resto cai no 404.
+		@barra-final path_regexp barra ^(/[A-Za-z0-9-]+(?:/[A-Za-z0-9-]+)*)/$
 		redir @barra-final {re.barra.1} 301
 
 		# As páginas públicas com o próprio HTML (issue #174, frontend/paginas.ts): o build gera um por página, com o

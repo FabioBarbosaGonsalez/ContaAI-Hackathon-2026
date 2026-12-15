@@ -66,6 +66,11 @@ test('cada página pública chega com o próprio título e canônico, sem JavaSc
   }
   // O 404.html pedido pelo nome é o 404 de verdade, e não uma página 200 que diz "não encontrada".
   expect((await request.get('/404.html')).status()).toBe(404);
+  // A barra final não vira redirecionamento aberto: com \ codificado, o Location seria "/\outro.site", que o navegador
+  // abre como //outro.site (revisão da L2). Fora do formato das rotas da tela, dá 404.
+  const desvio = await request.get('/%5Coutro.exemplo/', { maxRedirects: 0 });
+  expect(desvio.status()).toBe(404);
+  expect(desvio.headers()['location']).toBeUndefined();
 });
 
 test('a tela sai com a CSP, o HSTS e os cabeçalhos de segurança', async ({ request }) => {
