@@ -54,16 +54,19 @@ const MOTIVOS = [
   },
 ] as const;
 
-function Cartoes({ itens, tres = false }: { itens: readonly { nome: string; texto: string }[]; tres?: boolean }) {
-  return (
-    <dl className={tres ? 'inicio__lista inicio__lista--tres' : 'inicio__lista'}>
-      {itens.map((item) => (
-        <div key={item.nome} className="inicio__item">
-          <dt>{item.nome}</dt>
-          <dd>{item.texto}</dd>
-        </div>
-      ))}
-    </dl>
+// Cada cartão é um item de lista com um h3 (revisão da L2): o nome entra na navegação por títulos do leitor de tela.
+// Os passos de "Como funciona" têm ordem e vão numa lista numerada (ol); os outros, numa lista simples (ul).
+function Cartoes({ itens, passos = false }: { itens: readonly { nome: string; texto: string }[]; passos?: boolean }) {
+  const conteudo = itens.map((item) => (
+    <li key={item.nome} className="inicio__item">
+      <h3>{item.nome}</h3>
+      <p>{item.texto}</p>
+    </li>
+  ));
+  return passos ? (
+    <ol className="inicio__lista inicio__lista--tres">{conteudo}</ol>
+  ) : (
+    <ul className="inicio__lista">{conteudo}</ul>
   );
 }
 
@@ -135,7 +138,7 @@ export function Inicio() {
 
         <section className="inicio__telas" aria-labelledby="inicio-como">
           <h2 id="inicio-como">Como funciona</h2>
-          <Cartoes itens={PASSOS} tres />
+          <Cartoes itens={PASSOS} passos />
         </section>
 
         <section className="inicio__telas" aria-labelledby="inicio-telas">

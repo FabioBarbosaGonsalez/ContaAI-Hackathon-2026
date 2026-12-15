@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.tsx';
 import { AVISO_LEGAL } from './shell/aviso.ts';
@@ -59,7 +59,11 @@ describe('navegação', () => {
     expect(nav.getByRole('link', { name: 'Meu contador' }).getAttribute('aria-current')).toBe('page');
     expect(nav.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBeNull();
     expect(await screen.findByRole('heading', { level: 1, name: 'Contador' })).toBeDefined();
-    expect(document.title).toBe('Contador · ContaAI');
+    // O título da aba vem do efeito da Pagina, logo depois do h1 aparecer: espera, em vez de ler no meio (revisão da
+    // L2; falhava às vezes com a tela sob demanda, #171).
+    await waitFor(() => {
+      expect(document.title).toBe('Contador · ContaAI');
+    });
   });
 
   it('clique comum troca a página sem recarregar, põe o foco no título e o voltar funciona', async () => {

@@ -19,6 +19,27 @@ function nota(valor) {
   return typeof valor === 'number' ? String(Math.round(valor * 100)) : '—';
 }
 
+// As métricas com orçamento de aviso (revisão da L2), lidas do relatório de cada página.
+const METRICAS = [
+  ['largest-contentful-paint', 'LCP', (valor) => `${(valor / 1000).toFixed(1).replace('.', ',')} s`],
+  ['total-blocking-time', 'TBT', (valor) => `${String(Math.round(valor))} ms`],
+];
+
+function metrica(execucao, chave, formatar) {
+  const valor = JSON.parse(readFileSync(execucao.jsonPath, 'utf8')).audits[chave]?.numericValue;
+  return typeof valor === 'number' ? formatar(valor) : '—';
+}
+
+/** Um número com a vírgula decimal, como no resto da página. */
+function decimal(valor) {
+  return String(valor).replace('.', ',');
+}
+
+function orcamento(chave) {
+  const regra = config.ci.assert.assertions[chave];
+  return Array.isArray(regra) ? regra[1].maxNumericValue : undefined;
+}
+
 function limite(categoria) {
   const regra = config.ci.assert.assertions[`categories:${categoria}`];
   if (!Array.isArray(regra)) return 'sem limite';
@@ -29,16 +50,25 @@ function limite(categoria) {
 const linhas = [
   '## Lighthouse das páginas públicas',
   '',
-  `| Página | ${CATEGORIAS.map(([, nome]) => nome).join(' | ')} |`,
-  `| --- | ${CATEGORIAS.map(() => '---:').join(' | ')} |`,
+  `| Página | ${[...CATEGORIAS, ...METRICAS].map(([, nome]) => nome).join(' | ')} |`,
+  `| --- | ${[...CATEGORIAS, ...METRICAS].map(() => '---:').join(' | ')} |`,
   ...manifesto
     .filter((execucao) => execucao.isRepresentativeRun)
     .map((execucao) => {
       const pagina = new URL(execucao.url).pathname;
-      return `| \`${pagina}\` | ${CATEGORIAS.map(([chave]) => nota(execucao.summary[chave])).join(' | ')} |`;
+      const notas = CATEGORIAS.map(([chave]) => nota(execucao.summary[chave]));
+      const valores = METRICAS.map(([chave, , formatar]) => metrica(execucao, chave, formatar));
+      return `| \`${pagina}\` | ${[...notas, ...valores].join(' | ')} |`;
     }),
   '',
   `Limites: ${CATEGORIAS.map(([chave, nome]) => `${nome}, ${limite(chave)}`).join('; ')}.`,
+  [
+    'Orçamentos (só aviso):',
+    `LCP até ${decimal(orcamento('largest-contentful-paint') / 1000)} s,`,
+    `CLS até ${decimal(orcamento('cumulative-layout-shift'))},`,
+    `TBT até ${String(orcamento('total-blocking-time'))} ms`,
+    `e ${String(Math.round(orcamento('total-byte-weight') / 1000))} KB por página.`,
+  ].join(' '),
   'Os relatórios completos ficam no artefato `lighthouse` do job.',
   '',
 ];
