@@ -713,7 +713,7 @@
 }
 
 /* O link-botão responde no aperto, esmaecendo um pouco. */
-.botao-texto:active:not(:disabled) {
+.botao-texto:active:not(:disabled, [aria-disabled='true']) {
   opacity: 0.6;
 }
 

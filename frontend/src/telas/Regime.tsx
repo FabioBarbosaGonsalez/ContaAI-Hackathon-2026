@@ -29,7 +29,7 @@ import {
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
-import { Bloco, Carregando, ComoCalculamos, FalhaNoBloco } from './comum.tsx';
+import { Bloco, Carregando, ComoCalculamos, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
 import './telas.css';
 
 type ItemComparado = Comparacao['itens'][number];
@@ -464,7 +464,11 @@ function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
   if (comparacao.erro !== undefined && c === undefined) {
     return (
       <Bloco titulo={`A venda a ${cliente.nome}`} className="regime__regua">
-        <FalhaNoBloco erro={comparacao.erro} aoTentar={comparacao.recarregar} />
+        <FalhaNoBloco
+          erro={comparacao.erro}
+          aoTentar={comparacao.recarregar}
+          tentando={comparacao.carregando}
+        />
       </Bloco>
     );
   }
@@ -482,6 +486,7 @@ function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
   }
   return (
     <>
+      <FalhaDaRecarga recurso={comparacao} />
       <Bloco
         titulo={`A venda a ${c.cliente.nome}`}
         className="regime__regua"
@@ -536,7 +541,9 @@ export function Regime() {
 
   let corpo;
   if (catalogo.erro !== undefined && dados === undefined) {
-    corpo = <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} />;
+    corpo = (
+      <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} tentando={catalogo.carregando} />
+    );
   } else if (dados === undefined) {
     corpo = (
       <div className="grade">
@@ -573,6 +580,7 @@ export function Regime() {
   } else {
     corpo = (
       <>
+        <FalhaDaRecarga recurso={catalogo} />
         <SeletorDeCliente clientes={clientes} escolhido={cliente} aoEscolher={setCnpjEscolhido} />
         <div className="grade">
           <BlocosDaComparacao catalogo={dados} cliente={cliente} comparacao={comparacao} />

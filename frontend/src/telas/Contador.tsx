@@ -24,7 +24,7 @@ import { useTrocarOrganizacao } from '../shell/MenuDaConta.tsx';
 import { navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { INICIO_DO_APP } from '../shell/rotas.ts';
-import { Bloco, Carregando, FalhaNoBloco } from './comum.tsx';
+import { Bloco, Carregando, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
 import { AvisoDeFalha } from './formulario.tsx';
 import './telas.css';
 
@@ -147,7 +147,9 @@ export function Contador() {
 
   let corpo;
   if (carteira.erro !== undefined && carteira.dados === undefined) {
-    corpo = <FalhaNoBloco erro={carteira.erro} aoTentar={carteira.recarregar} />;
+    corpo = (
+      <FalhaNoBloco erro={carteira.erro} aoTentar={carteira.recarregar} tentando={carteira.carregando} />
+    );
   } else if (carteira.dados === undefined) {
     corpo = <Carregando linhas={4} />;
   } else if (carteira.dados.empresas.length === 0) {
@@ -252,6 +254,7 @@ export function Contador() {
           </span>
         }
       >
+        <FalhaDaRecarga recurso={carteira} />
         {corpo}
       </Bloco>
     </Pagina>

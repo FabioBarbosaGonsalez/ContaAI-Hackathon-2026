@@ -41,7 +41,12 @@ import carrinhoDaDemo from '../teste/fixtures/carrinho-simples_tradicional.json'
 import catalogoDaDemo from '../teste/fixtures/catalogo.json';
 import notasDaDemo from '../teste/fixtures/notas.json';
 import { SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { FRASE_CONTADOR_NAO_CADASTRA, FRASE_ITEM_FORA, motivoDoPreco } from './AcoesDoChat.tsx';
+import {
+  FRASE_ACOES_SEM_CATALOGO,
+  FRASE_CONTADOR_NAO_CADASTRA,
+  FRASE_ITEM_FORA,
+  motivoDoPreco,
+} from './AcoesDoChat.tsx';
 import { FRASE_IA_FORA, NOTA_RESPOSTA_SEGURA, perguntasEmPalavras, quemRespondeu } from './Chat.tsx';
 import { FRASE_IA_RETIRADA } from './Conta.tsx';
 import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
@@ -592,6 +597,36 @@ describe('os cartões das ações (etapa 7)', () => {
     await perguntar('Quero 20% de margem no chocolate');
     expect(await painel().findByText(FRASE_ITEM_FORA)).toBeDefined();
     expect(painel().queryByRole('button', { name: /^Aplicar/u })).toBeNull();
+  });
+
+  // #183, J-3: a frase "as ações aparecem quando o catálogo carregar" ficava para sempre se o catálogo tivesse falhado.
+  it('com o catálogo que falhou, o cartão diz isso, e um só "Tentar de novo" traz as ações', async () => {
+    let catalogoOk = false;
+    await montar('/notas', null, {
+      espaco: true,
+      rotas: {
+        'GET /catalogo': () =>
+          catalogoOk
+            ? json(catalogoDaDemo)
+            : json(
+                { type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'Catálogo fora do ar.' },
+                503,
+              ),
+      },
+    });
+    await abrirChat();
+    await perguntar('Quero 20% de margem no chocolate');
+    const p = painel();
+    expect(await p.findByText(FRASE_ACOES_SEM_CATALOGO)).toBeDefined();
+    expect(p.queryByText('As ações aparecem quando o catálogo carregar.')).toBeNull();
+    // Um "Tentar de novo" só, no topo do chat: o cartão da resposta só aponta para ele.
+    const tentar = p.getAllByRole('button', { name: 'Tentar de novo' });
+    expect(tentar).toHaveLength(1);
+    expect(tentar[0]?.closest('[role="log"]')).toBeNull();
+    catalogoOk = true;
+    fireEvent.click(p.getByRole('button', { name: 'Tentar de novo' }));
+    expect((await p.findAllByRole('heading', { name: /^Preço de venda · Chocolate/u })).length).toBeGreaterThan(0);
+    expect(p.queryByText(FRASE_ACOES_SEM_CATALOGO)).toBeNull();
   });
 
   it('o contador sugere ao dono no lugar de aplicar (POST /sugestoes), com o preço e o motivo da proposta', async () => {

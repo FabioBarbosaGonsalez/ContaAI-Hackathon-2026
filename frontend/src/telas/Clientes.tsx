@@ -23,7 +23,7 @@ import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { CamposDoLocal } from './camposDaEmpresa.tsx';
-import { AvisoDeGravar, Bloco, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
+import { AvisoDeGravar, Bloco, Carregando, FalhaDaRecarga, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Molde } from './Dialogos.tsx';
 import { AvisoDeFalha, Campo, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpjDeTerceiro, FRASE_DA_QUANTIDADE, lerQuantidade } from './regrasDoCatalogo.ts';
@@ -511,7 +511,9 @@ export function Clientes() {
 
   let corpo;
   if (catalogo.erro !== undefined && dados === undefined) {
-    corpo = <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} />;
+    corpo = (
+      <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} tentando={catalogo.carregando} />
+    );
   } else if (dados === undefined) {
     corpo = <Carregando linhas={4} />;
   } else if (dados.clientesB2B.length === 0) {
@@ -581,6 +583,7 @@ export function Clientes() {
           )
         }
       >
+        <FalhaDaRecarga recurso={catalogo} />
         {corpo}
         {dados && !gravacao.pode && (
           <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} className="catalogo__motivo" />

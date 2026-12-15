@@ -25,6 +25,24 @@ As 32 etapas passam pelas mesmas quatro checagens, nesta ordem:
 
 As peças que atravessam tudo (o cliente da API, a sessão, o shell e as peças comuns das telas) estão nas etapas 29 e 30.
 
+## A checagem 4 feita (#183, 2026-12-15)
+
+A varredura da checagem 4 (refatoração e UX) passou pelas 32 etapas em 2026-12-15 e achou 58 pontos. Eles saem em cinco
+PRs por tema, e não um por categoria, porque vários atravessam categorias:
+
+1. **Estados de carregamento e erro** (feito no PR 1): o "Tentar de novo" diz "Tentando…" enquanto o pedido novo não
+   volta; a recarga que falha com os dados antigos na tela avisa (`FalhaDaRecarga`), em vez de a lista velha passar por
+   nova; no Painel e no Catálogo, os blocos que dependem do cálculo dizem isso quando ele falha (`SemCalculo`), em vez de
+   ficarem em "Carregando"; as sugestões do contador que não carregaram avisam também no Painel; em Notas, uma
+   importação por vez, a nota sem série avisa que entrou e o recibo diz por que "Cadastrar este item" e "Desfazer" ficam
+   desligados sem o catálogo; no chat, as ações dizem que o catálogo não carregou; a tela que quebra tem o botão de
+   recarregar; cancelar um convite respeita a espera do 429. Peças em `frontend/src/telas/comum.tsx`.
+2. **Foco e anúncios** (leitor de tela e teclado).
+3. **Duplicação na tela.**
+4. **Textos** (tela e API): o jargão técnico sai do que a pessoa lê, e a meta de lucro fica com um nome só
+   ("margem" e "meta").
+5. **Refatoração do backend**, sem mudar a API.
+
 ## Resumo
 
 | # | Etapa | Categoria |
@@ -344,7 +362,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
   `Rodape.tsx`, `aviso.ts`, `BarreiraDeErro.tsx`, `shell.css`; `frontend/src/telas/comum.tsx`, `telas.css`;
   `frontend/src/estilo/tokens.css`, `base.css`, `estilo.ts`; `frontend/src/App.tsx`, `main.tsx`, `index.html`
 - **Testes:** `frontend/src/shell/navegacao.test.tsx`, `frontend/src/estilo/tokens.test.ts`,
-  `frontend/src/App.test.tsx`
+  `frontend/src/App.test.tsx`, `frontend/src/telas/comum.test.tsx` (as peças de falha)
 - **Docs:** [ADR 0012](adr/0012-fundacao-do-frontend.md); `.taste-skill/app/` (direção e críticas das telas); F1
 
 ### 30. API transversal e cliente da API

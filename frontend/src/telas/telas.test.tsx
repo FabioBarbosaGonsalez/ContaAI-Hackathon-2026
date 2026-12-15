@@ -731,6 +731,57 @@ describe('Catálogo', () => {
   });
 });
 
+describe('estados de falha (#183)', () => {
+  const falhaDoMotor = {
+    type: '/problemas/motor-indisponivel',
+    title: 'Motor oficial indisponível',
+    status: 503,
+    detail: 'x',
+  };
+  const calculoFalha = api(SAUDE_REAL, (pedido) =>
+    pedido.url.endsWith('/carrinho/calcular') ? json(falhaDoMotor, 503) : undefined,
+  );
+  const SEM_CALCULO = /^Depende do cálculo, que não carregou: veja o aviso em/u;
+
+  it('E-1: no Painel, sem o cálculo, os blocos que dependem dele dizem isso em vez de carregar', async () => {
+    await montar('/painel', calculoFalha);
+    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
+    const falha = await within(margens).findByRole('alert');
+    expect(within(falha).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    for (const nome of ['Meus produtos', 'Cadastro a corrigir', 'Premissas da simulação']) {
+      const bloco = screen.getByRole('region', { name: nome });
+      expect(within(bloco).getByText(SEM_CALCULO)).toBeDefined();
+      expect(within(bloco).queryByRole('status')).toBeNull(); // nenhum "Carregando…"
+    }
+    // A faixa de números some: sem o cálculo, não há número para mostrar.
+    expect(screen.queryByRole('region', { name: 'Situação dos produtos' })).toBeNull();
+    // A falha é dita uma vez só.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('E-1: no Catálogo, as premissas apontam para a falha da tabela', async () => {
+    await montar('/catalogo', calculoFalha);
+    const premissas = await screen.findByRole('region', { name: 'Premissas do cálculo' });
+    expect(await within(premissas).findByText(/“CBS e IBS por item”\.$/u)).toBeDefined();
+  });
+
+  it('K-1: "Tentar de novo" diz "Tentando…" enquanto o pedido novo não volta', async () => {
+    const normal = api(SAUDE_REAL);
+    let calculos = 0;
+    await montar('/painel', (pedido) => {
+      if (!pedido.url.endsWith('/carrinho/calcular')) {
+        return normal(pedido);
+      }
+      calculos += 1;
+      // O primeiro cálculo falha; o seguinte fica a caminho (a resposta nunca chega neste teste).
+      return calculos === 1 ? Promise.resolve(json(falhaDoMotor, 503)) : new Promise<Response>(() => undefined);
+    });
+    const alerta = await screen.findByRole('alert');
+    fireEvent.click(within(alerta).getByRole('button', { name: 'Tentar de novo' }));
+    expect(await within(alerta).findByRole('button', { name: 'Tentando…' })).toBeDefined();
+  });
+});
+
 describe('barreira de erro', () => {
   it('resposta fora do formato quebra só a página: a barra e o rodapé continuam', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

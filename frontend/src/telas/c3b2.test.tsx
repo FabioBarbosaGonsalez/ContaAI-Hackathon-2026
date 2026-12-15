@@ -76,7 +76,7 @@ interface Pedido {
 }
 
 /** Uma rota que o teste responde: devolve a resposta, ou undefined para seguir as respostas padrão. */
-type Rotas = Record<string, (pedido: Pedido) => Response>;
+type Rotas = Record<string, (pedido: Pedido) => Response | Promise<Response>>;
 
 interface Opcoes {
   /** null: ninguém entrou (a demonstração). */
@@ -107,7 +107,7 @@ async function montar(
     pedidos.push(pedido);
     const especial = rotas[pedido.rota];
     if (especial) {
-      return especial(pedido);
+      return await especial(pedido);
     }
     switch (pedido.rota) {
       case 'GET /saude':
@@ -507,6 +507,49 @@ describe('a página "Clientes empresa"', () => {
       compraMensal: [{ itemId: catalogoComItens.itens[0]?.id, quantidade: '300' }],
     });
     await principal().findByText('Mercado Exemplo Ltda');
+  });
+
+  it('cadastrado, se a lista não recarrega, avisa que a de antes continua na tela (#183)', async () => {
+    let cadastrou = false;
+    await montar(ROTA_DOS_CLIENTES.caminho, {
+      rotas: {
+        'POST /clientes': () => {
+          cadastrou = true;
+          return json(clienteCadastrado, 201);
+        },
+        'GET /catalogo': () =>
+          cadastrou
+            ? json({ type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'Fora do ar.' }, 503)
+            : json(catalogoComItens),
+      },
+    });
+    fireEvent.click(await principal().findByRole('button', { name: 'Cadastrar cliente' }));
+    const d = dialogo('Cadastrar cliente');
+    digitar(d.getByLabelText('CNPJ do cliente'), '11.222.333/0001-81');
+    digitar(d.getByLabelText('Razão social'), 'Mercado Exemplo Ltda');
+    fireEvent.change(await d.findByLabelText('UF'), { target: { value: 'RS' } });
+    await d.findByRole('option', { name: 'Porto Alegre' });
+    fireEvent.change(d.getByLabelText('Município'), { target: { value: '4314902' } });
+    digitar(d.getByLabelText('Chocolate ao leite 90 g'), '300');
+    fireEvent.click(d.getByRole('button', { name: 'Cadastrar o cliente' }));
+    expect(await principal().findByText(/Não foi possível atualizar\./u)).toBeTruthy();
+    expect(principal().getByRole('button', { name: 'Cadastrar cliente' })).toBeTruthy();
+  });
+
+  it('"Tentar de novo" com o catálogo a caminho mostra "Tentando…" (#183)', async () => {
+    let lidas = 0;
+    await montar(ROTA_DOS_CLIENTES.caminho, {
+      rotas: {
+        'GET /catalogo': () => {
+          lidas += 1;
+          return lidas === 1
+            ? json({ type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'Fora do ar.' }, 503)
+            : new Promise<Response>(() => undefined);
+        },
+      },
+    });
+    fireEvent.click(await principal().findByRole('button', { name: 'Tentar de novo' }));
+    expect(await principal().findByRole('button', { name: 'Tentando…' })).toBeTruthy();
   });
 
   it('a recusa da API (cliente repetido) aparece no diálogo', async () => {

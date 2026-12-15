@@ -358,13 +358,29 @@ function chaveDaAcao(acao: Acao): string {
   return acao.tipo === 'confirmar_classificacao' ? `${acao.tipo}:${acao.itemDescricao}` : `${acao.tipo}:${acao.itemId}`;
 }
 
-export function AcoesDaResposta({ acoes, catalogo }: { acoes: readonly Acao[]; catalogo: Catalogo | undefined }) {
+export const FRASE_ACOES_SEM_CATALOGO =
+  'As ações não aparecem porque o catálogo não carregou: “Tentar de novo” fica no topo do chat.';
+
+interface PropsAcoesDaResposta {
+  acoes: readonly Acao[];
+  catalogo: Catalogo | undefined;
+  /**
+   * O catálogo falhou (#183, J-3): sem isso, ele ficava igual ao que ainda carrega, e a frase prometia para sempre. O
+   * "Tentar de novo" fica uma vez só, no topo do chat, e não em cada resposta.
+   */
+  catalogoFalhou?: boolean;
+}
+
+export function AcoesDaResposta({ acoes, catalogo, catalogoFalhou = false }: PropsAcoesDaResposta) {
   const sessao = useSessao();
   const [sugestao, setSugestao] = useState<PedidoDeSugestao | null>(null);
   const [cadastro, setCadastro] = useState<ItemDoChat | null>(null);
   const [frase, setFrase] = useState<string | null>(null);
 
   if (catalogo === undefined) {
+    if (catalogoFalhou) {
+      return <p className="texto-suave">{FRASE_ACOES_SEM_CATALOGO}</p>;
+    }
     return <p className="texto-suave">As ações aparecem quando o catálogo carregar.</p>;
   }
 

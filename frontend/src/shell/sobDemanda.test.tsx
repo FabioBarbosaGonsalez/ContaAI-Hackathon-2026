@@ -57,7 +57,7 @@ describe('a tela que não carrega', () => {
     expect(screen.queryByText(/Failed to fetch/u)).toBeNull();
   });
 
-  it('o erro de desenho continua com o aviso de antes', async () => {
+  it('o erro de desenho diz algo neutro, sem jargão, e oferece recarregar a página (#183, K-3)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const Quebra = sobDemanda<object>(() =>
       Promise.resolve(() => {
@@ -73,6 +73,9 @@ describe('a tela que não carrega', () => {
     );
     const titulo = 'Não foi possível mostrar esta tela';
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeDefined();
+    expect(screen.getByText(/Algo deu errado ao mostrar esta tela\./u)).toBeDefined();
+    expect(screen.queryByText(/API/u)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Recarregar a página' })).toBeDefined();
   });
 
   // Revisão da L2: a aba diz o que aconteceu, e quem chegou navegando recebe o foco no título do aviso.

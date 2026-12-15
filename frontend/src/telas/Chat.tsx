@@ -31,7 +31,7 @@ import { useConta, useModo } from '../sessao/ganchos.ts';
 import { Link, useCaminho } from '../shell/navegacao.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
 import { AcoesDaResposta } from './AcoesDoChat.tsx';
-import { ListaDePremissas } from './comum.tsx';
+import { FalhaNoBloco, ListaDePremissas } from './comum.tsx';
 import { useDialogo } from './Dialogos.tsx';
 import { AvisoDeFalha, CaixaDeMarcar, falhaDe, formatarRestante, useEspera } from './formulario.tsx';
 import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
@@ -120,7 +120,15 @@ export function BotaoDoChat({ aoAbrir }: { aoAbrir: () => void }) {
 // ---------------------------------------------------------------------------
 // Uma resposta
 
-function Resposta({ entrada, catalogo }: { entrada: Extract<EntradaDaConversa, { papel: 'assistente' }>; catalogo: Catalogo | undefined }) {
+function Resposta({
+  entrada,
+  catalogo,
+  catalogoFalhou,
+}: {
+  entrada: Extract<EntradaDaConversa, { papel: 'assistente' }>;
+  catalogo: Catalogo | undefined;
+  catalogoFalhou: boolean;
+}) {
   const { resposta } = entrada;
   return (
     <div className="chat__resposta">
@@ -134,7 +142,9 @@ function Resposta({ entrada, catalogo }: { entrada: Extract<EntradaDaConversa, {
           {resposta.premissas.length > 0 && <ListaDePremissas premissas={resposta.premissas} compacta />}
         </div>
       )}
-      {resposta.acoesPropostas.length > 0 && <AcoesDaResposta acoes={resposta.acoesPropostas} catalogo={catalogo} />}
+      {resposta.acoesPropostas.length > 0 && (
+        <AcoesDaResposta acoes={resposta.acoesPropostas} catalogo={catalogo} catalogoFalhou={catalogoFalhou} />
+      )}
       <p className="chat__aviso">{resposta.aviso}</p>
       {resposta.perguntasRestantes !== null && resposta.perguntasRestantes !== undefined && (
         <p className="chat__restantes texto-suave">{perguntasEmPalavras(resposta.perguntasRestantes)}</p>
@@ -389,7 +399,13 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
       </div>
 
       {aceite.tipo !== 'sem-ia' && chave !== null && <AvisoDaIa aceite={aceite} chave={chave} />}
-      {semCatalogo && <p className="aviso-neutro">{FRASE_SEM_CONTEXTO}</p>}
+      {semCatalogo && (
+        <>
+          <p className="aviso-neutro">{FRASE_SEM_CONTEXTO}</p>
+          {/* O único "Tentar de novo" do catálogo no chat (#183, J-3): as respostas só apontam para cá. */}
+          <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} tentando={catalogo.carregando} />
+        </>
+      )}
 
       <section className="chat__conversa" aria-labelledby={idTitulo}>
         <h3 id={idTitulo} className="so-leitor">
@@ -431,7 +447,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
                     <p className="chat__texto">{entrada.texto}</p>
                   </>
                 ) : (
-                  <Resposta entrada={entrada} catalogo={catalogo.dados} />
+                  <Resposta entrada={entrada} catalogo={catalogo.dados} catalogoFalhou={semCatalogo} />
                 )}
               </li>
             ))}

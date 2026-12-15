@@ -66,8 +66,11 @@ import {
   Carregando,
   ComoCalculamos,
   escalaDeMargens,
+  FalhaDaRecarga,
+  FalhaDasSugestoes,
   FalhaNoBloco,
   MargemContraAlvo,
+  SemCalculo,
 } from './comum.tsx';
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
 import { EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
@@ -304,7 +307,14 @@ function PrecoAplicado({
             <span className="num">{reais(aplicado.anterior)}</span>).{' '}
             <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
           </p>
-          <button type="button" className="botao-texto" disabled={desfazendo} onClick={() => void desfazer()}>
+          {/* Sem o catálogo, desfazer não tem o CNPJ para gravar: o botão espera, em vez de não fazer nada
+              (#183, I-3). */}
+          <button
+            type="button"
+            className="botao-texto"
+            disabled={desfazendo || catalogo === undefined}
+            onClick={() => void desfazer()}
+          >
             {desfazendo ? 'Desfazendo…' : 'Desfazer'}
           </button>
         </>
@@ -321,6 +331,7 @@ function PrecoAplicado({
 function BlocoAlerta(props: {
   alertas: Alerta[] | undefined;
   erro: unknown;
+  tentando: boolean;
   aoTentar: () => void;
   aoAplicado: (aplicado: Aplicado) => void;
   aoExplicar: (p: PedidoDeExplicacao) => void;
@@ -328,10 +339,10 @@ function BlocoAlerta(props: {
   catalogo: Catalogo | undefined;
   aoMudarAplicado: (aplicado: Aplicado) => void;
 }) {
-  const { alertas, erro, aoTentar } = props;
+  const { alertas, erro, tentando, aoTentar } = props;
   let corpo;
   if (erro !== undefined) {
-    corpo = <FalhaNoBloco erro={erro} aoTentar={aoTentar} />;
+    corpo = <FalhaNoBloco erro={erro} aoTentar={aoTentar} tentando={tentando} />;
   } else if (alertas === undefined) {
     corpo = <Carregando linhas={4} />;
   } else if (alertas.length === 0) {
@@ -369,7 +380,7 @@ function BlocoNota({ catalogo }: { catalogo: Catalogo | undefined }) {
   const daLista = notas.dados?.notas[0];
   let semCusto;
   if (notas.erro !== undefined && notas.dados === undefined) {
-    semCusto = <FalhaNoBloco erro={notas.erro} aoTentar={notas.recarregar} />;
+    semCusto = <FalhaNoBloco erro={notas.erro} aoTentar={notas.recarregar} tentando={notas.carregando} />;
   } else if (notas.dados === undefined) {
     semCusto = <Carregando linhas={2} />;
   } else if (daLista === undefined) {
@@ -413,16 +424,20 @@ function BlocoNota({ catalogo }: { catalogo: Catalogo | undefined }) {
 function BlocoPendencias({
   catalogo,
   calculo,
+  semCalculo,
   aoCorrigir,
 }: {
   catalogo: Catalogo | undefined;
   calculo: Carrinho | undefined;
+  semCalculo: boolean;
   aoCorrigir: (p: PedidoDeCorrecao) => void;
 }) {
   const pendentes = calculo?.itens.filter(precisaCorrigirClassificacao) ?? [];
   return (
     <Bloco titulo="Cadastro a corrigir" className="painel__lado">
-      {catalogo === undefined || calculo === undefined ? (
+      {semCalculo ? (
+        <SemCalculo onde={TITULO_MARGENS} />
+      ) : catalogo === undefined || calculo === undefined ? (
         <Carregando linhas={2} />
       ) : pendentes.length === 0 ? (
         <p className="texto-suave">Nenhum item com o cadastro fiscal a corrigir.</p>
@@ -677,12 +692,12 @@ const ORDEM_DA_SITUACAO: Record<SituacaoDoItem, number> = { alerta: 0, incomplet
  * novo, depois o cadastro incompleto e por fim o que está na meta, na ordem do catálogo dentro de cada grupo.
  * "Ver todos" leva ao Catálogo.
  */
-function BlocoProdutos({ catalogo, calculo }: PropsResumo) {
+function BlocoProdutos({ catalogo, calculo, semCalculo }: PropsResumo & { semCalculo: boolean }) {
   const extra = <Link para="/catalogo">Ver todos</Link>;
   if (catalogo === undefined || calculo === undefined) {
     return (
       <Bloco titulo="Meus produtos" className="painel__lado" extra={extra}>
-        <Carregando linhas={3} />
+        {semCalculo ? <SemCalculo onde={TITULO_MARGENS} /> : <Carregando linhas={3} />}
       </Bloco>
     );
   }
@@ -713,6 +728,9 @@ export function SugestoesPendentes() {
   const papel = usePapelNasSugestoes();
   const sugestoes = useSugestoes();
   const quantas = quantasPendentes(sugestoes.dados);
+  if (papel !== 'nenhum' && sugestoes.erro !== undefined && sugestoes.dados === undefined) {
+    return <FalhaDasSugestoes sugestoes={sugestoes} className="painel__sugestoes" />;
+  }
   if (papel === 'nenhum' || quantas === 0) {
     return null;
   }
@@ -876,10 +894,13 @@ export function Painel() {
   if (catalogo.erro !== undefined && catalogo.dados === undefined) {
     return (
       <Pagina {...cabecalho}>
-        <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} />
+        <FalhaNoBloco erro={catalogo.erro} aoTentar={catalogo.recarregar} tentando={catalogo.carregando} />
       </Pagina>
     );
   }
+  // O cálculo falhou e não há um anterior (#183, E-1): a falha fica em Margens; os outros blocos dizem que dependem
+  // dele.
+  const semCalculo = calculo.erro !== undefined && calculo.dados === undefined;
   if (catalogo.dados !== undefined && catalogoVazio(catalogo.dados)) {
     // Sem cálculo, a frase de simulação é a descrição do cenário da empresa (como no Regime antes da resposta).
     return (
@@ -897,11 +918,15 @@ export function Painel() {
     <Pagina {...cabecalho} {...(subtitulo ? { subtitulo } : {})} {...acao}>
       <SugestoesPendentes />
       {tipoDaEmpresa === 'demonstracao' && <PrimeirosPassos />}
-      <ResumoDoPainel catalogo={catalogo.dados} calculo={calculo.dados} />
+      <FalhaDaRecarga recurso={catalogo} />
+      <FalhaDaRecarga recurso={calculo} />
+      {/* Sem o cálculo, a faixa não tem número nenhum para mostrar: some, em vez de ficar em "Carregando". */}
+      {!semCalculo && <ResumoDoPainel catalogo={catalogo.dados} calculo={calculo.dados} />}
       <div className="grade">
         <BlocoAlerta
           alertas={alertas.dados?.alertas}
           erro={alertas.erro}
+          tentando={alertas.carregando}
           aoTentar={alertas.recarregar}
           aoAplicado={(a) => {
             setAplicado(a);
@@ -916,19 +941,26 @@ export function Painel() {
           }}
         />
         <div className="painel__coluna">
-          <BlocoProdutos catalogo={catalogo.dados} calculo={calculo.dados} />
+          <BlocoProdutos catalogo={catalogo.dados} calculo={calculo.dados} semCalculo={semCalculo} />
           <BlocoNota catalogo={catalogo.dados} />
-          <BlocoPendencias catalogo={catalogo.dados} calculo={calculo.dados} aoCorrigir={setCorrecao} />
+          <BlocoPendencias
+            catalogo={catalogo.dados}
+            calculo={calculo.dados}
+            semCalculo={semCalculo}
+            aoCorrigir={setCorrecao}
+          />
         </div>
-        {calculo.erro !== undefined ? (
+        {semCalculo ? (
           <Bloco titulo={TITULO_MARGENS} className="painel__margens">
-            <FalhaNoBloco erro={calculo.erro} aoTentar={calculo.recarregar} />
+            <FalhaNoBloco erro={calculo.erro} aoTentar={calculo.recarregar} tentando={calculo.carregando} />
           </Bloco>
         ) : (
           <BlocoMargens catalogo={catalogo.dados} calculo={calculo.dados} aoCorrigir={setCorrecao} />
         )}
         <Bloco titulo="Premissas da simulação" className="painel__premissas">
-          {calculo.dados === undefined ? (
+          {semCalculo ? (
+            <SemCalculo onde={TITULO_MARGENS} />
+          ) : calculo.dados === undefined ? (
             <Carregando />
           ) : (
             <>

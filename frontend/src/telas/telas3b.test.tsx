@@ -378,6 +378,195 @@ describe('Notas', () => {
     expect(screen.getByText(/Importe a primeira nota de compra no bloco acima/u)).toBeDefined();
   });
 
+  // ---- #183: estados de carregamento e erro ----
+
+  const FORA_DO_AR = (detalhe: string) =>
+    json({ type: 'about:blank', title: 'Service Unavailable', status: 503, detail: detalhe }, 503);
+  const ehPost = (p: Request, caminho: string) => p.method === 'POST' && new URL(p.url).pathname === caminho;
+
+  it('a lista que falha mostra "Tentar de novo", que diz "Tentando…" até o pedido novo voltar (K-1)', async () => {
+    let chamadas = 0;
+    let soltar: () => void = () => undefined;
+    await montar(
+      '/notas',
+      api(SAUDE_REAL, (p) => {
+        if (p.method !== 'GET' || new URL(p.url).pathname !== '/notas') {
+          return undefined;
+        }
+        chamadas += 1;
+        if (chamadas === 1) {
+          return FORA_DO_AR('Lista fora do ar.');
+        }
+        return new Promise<Response>((resolver) => {
+          soltar = () => {
+            resolver(json(notas));
+          };
+        });
+      }),
+    );
+    const bloco = await screen.findByRole('region', { name: 'Notas importadas' });
+    fireEvent.click(await within(bloco).findByRole('button', { name: 'Tentar de novo' }));
+    const tentando = await within(bloco).findByRole('button', { name: 'Tentando…' });
+    expect(tentando.getAttribute('aria-disabled')).toBe('true');
+    act(() => {
+      soltar();
+    });
+    expect(await within(bloco).findByRole('table')).toBeDefined();
+  });
+
+  it('depois de importar, se a lista não recarregar, avisa que são os dados de antes (K-2)', async () => {
+    let importou = false;
+    await montar(
+      '/notas',
+      api(SAUDE_REAL, (p) => {
+        if (ehPost(p, '/nfe/importar')) {
+          importou = true;
+        }
+        if (importou && p.method === 'GET' && new URL(p.url).pathname === '/notas') {
+          return FORA_DO_AR('Lista fora do ar.');
+        }
+        return undefined;
+      }),
+      true,
+    );
+    const lista = await screen.findByRole('region', { name: 'Notas importadas' });
+    await within(lista).findByRole('table');
+    expect(within(lista).queryByText(/Não foi possível atualizar/u)).toBeNull();
+    await escolherArquivo(arquivoXml());
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    await screen.findByRole('region', { name: 'Recibo da nota 1002' });
+    const aviso = await within(lista).findByRole('alert');
+    expect(aviso.textContent).toContain('Não foi possível atualizar. Abaixo, os dados de antes.');
+    expect(within(aviso).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    // A lista de antes continua à vista.
+    expect(within(lista).getByRole('table')).toBeDefined();
+  });
+
+  it('com o catálogo que falhou, o recibo diz por que "Cadastrar este item" está desligado (I-2)', async () => {
+    let catalogoOk = false;
+    await montar(
+      '/notas',
+      api(SAUDE_REAL, (p) => {
+        if (ehPost(p, '/nfe/importar')) {
+          return json(reciboSemPar);
+        }
+        if (new URL(p.url).pathname === '/catalogo' && !catalogoOk) {
+          return FORA_DO_AR('Catálogo fora do ar.');
+        }
+        return undefined;
+      }),
+      true,
+    );
+    await escolherArquivo(arquivoXml('nfe-item-sem-par.xml'));
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1003' });
+    const falha = await within(recibo).findByText(/O catálogo não carregou/u);
+    const botoes = within(recibo).getAllByRole<HTMLButtonElement>('button', { name: 'Cadastrar este item' });
+    expect(botoes.length).toBeGreaterThan(0);
+    expect(botoes.every((b) => b.disabled)).toBe(true);
+    expect(falha.closest('div')).not.toBeNull();
+    catalogoOk = true;
+    fireEvent.click(within(recibo).getByRole('button', { name: 'Tentar de novo' }));
+    await waitFor(() => {
+      expect(within(recibo).queryByText(/O catálogo não carregou/u)).toBeNull();
+    });
+    const cadastrar = within(recibo).getAllByRole<HTMLButtonElement>('button', { name: 'Cadastrar este item' });
+    expect(cadastrar[0]?.disabled).toBe(false);
+  });
+
+  it('sem o catálogo, "Desfazer" fica desligado em vez de não fazer nada (I-3)', async () => {
+    await montar(
+      '/notas',
+      api(SAUDE_REAL, (p) => {
+        const url = new URL(p.url);
+        if (p.method === 'POST' && url.pathname.startsWith('/alertas/')) {
+          return json({ alerta: reciboNota2.alertas[0], precoAnterior: '3.79', precoNovo: '3.97' });
+        }
+        return url.pathname === '/catalogo' ? FORA_DO_AR('Catálogo fora do ar.') : undefined;
+      }),
+      true,
+    );
+    await escolherArquivo(arquivoXml());
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1002' });
+    fireEvent.change(await within(recibo).findByLabelText('Seu novo preço'), { target: { value: '3,97' } });
+    fireEvent.click(within(recibo).getByRole('button', { name: 'Mudar o preço' }));
+    await within(recibo).findByText(/^Preço aplicado:/u);
+    expect(within(recibo).getByRole<HTMLButtonElement>('button', { name: 'Desfazer' }).disabled).toBe(true);
+    expect(within(recibo).getByText(/O catálogo não carregou/u)).toBeDefined();
+  });
+
+  it('uma importação por vez: enquanto uma nota importa, os outros botões ficam desligados (I-5)', async () => {
+    let soltar: () => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolver) => {
+            soltar = () => {
+              resolver(new Response('<NFe/>'));
+            };
+          }),
+      ),
+    );
+    try {
+      await montar('/notas', api(SAUDE_REAL), true);
+      const secao = await screen.findByRole('region', { name: 'Notas de exemplo (fictícias)' });
+      const testar = within(secao).getAllByRole<HTMLButtonElement>('button', { name: 'Testar com esta nota' });
+      expect(testar).toHaveLength(3);
+      fireEvent.click(testar[0] as HTMLButtonElement);
+      expect(await within(secao).findByRole('button', { name: 'Importando…' })).toBeDefined();
+      const outros = within(secao).getAllByRole<HTMLButtonElement>('button', { name: 'Testar com esta nota' });
+      expect(outros).toHaveLength(2);
+      // aria-disabled, e não disabled: o botão que tinha o foco não o perde. O clique num outro não importa nada.
+      expect(outros.every((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true);
+      fireEvent.click(outros[0] as HTMLButtonElement);
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' }).disabled).toBe(true);
+      expect(screen.getByLabelText<HTMLInputElement>('Arquivo XML da NF-e').disabled).toBe(true);
+      expect(screen.getAllByRole('status').some((r) => r.textContent.startsWith('Importando'))).toBe(true);
+      act(() => {
+        soltar();
+      });
+      await screen.findByRole('region', { name: 'Recibo da nota 1002' });
+      await waitFor(() => {
+        const testar = within(secao).getAllByRole<HTMLButtonElement>('button', { name: 'Testar com esta nota' });
+        expect(testar.every((b) => !b.hasAttribute('aria-disabled'))).toBe(true);
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('o "Nota importada" de antes não volta depois de uma nota de exemplo que falhou (I-6)', async () => {
+    const semSerie = { ...reciboNota2, nota: { ...reciboNota2.nota, serie: null } };
+    await montar('/notas', api(SAUDE_REAL, (p) => (ehPost(p, '/nfe/importar') ? json(semSerie) : undefined)), true);
+    await escolherArquivo(arquivoXml());
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    await screen.findByText(/^Nota importada\./u);
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('sem rede'))));
+    try {
+      const secao = screen.getByRole('region', { name: 'Notas de exemplo (fictícias)' });
+      const testar = within(secao).getAllByRole('button', { name: 'Testar com esta nota' });
+      fireEvent.click(testar[0] as HTMLElement);
+      expect(await within(secao).findByRole('alert')).toBeDefined();
+      expect(screen.queryByText(/^Nota importada\./u)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a nota importada sem série não abre recibo, mas diz que foi importada e onde ela está (I-6)', async () => {
+    const semSerie = { ...reciboNota2, nota: { ...reciboNota2.nota, serie: null } };
+    await montar('/notas', api(SAUDE_REAL, (p) => (ehPost(p, '/nfe/importar') ? json(semSerie) : undefined)), true);
+    await escolherArquivo(arquivoXml());
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    const frase = await screen.findByText(/^Nota importada\./u);
+    expect(frase.closest('[role="status"]')).not.toBeNull();
+    expect(frase.textContent).toContain('lista');
+    expect(screen.queryByRole('region', { name: /^Recibo da nota/u })).toBeNull();
+  });
+
   it('a importação vem em três passos: escolher a nota, importar e conferir o recibo', async () => {
     await montar('/notas', api(SAUDE_REAL));
     const envio = await screen.findByRole('region', { name: 'Importar nota de compra' });

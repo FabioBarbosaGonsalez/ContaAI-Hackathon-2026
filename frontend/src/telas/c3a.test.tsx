@@ -80,7 +80,7 @@ interface Pedido {
   comCookie: boolean;
 }
 
-type Rotas = Record<string, (pedido: Pedido) => Response>;
+type Rotas = Record<string, (pedido: Pedido) => Response | Promise<Response>>;
 
 interface Opcoes {
   rotas?: Rotas;
@@ -106,7 +106,7 @@ async function montar(caminho: string, conta: Conta | null, { rotas = {}, convit
     pedidos.push(pedido);
     const especial = rotas[pedido.rota];
     if (especial) {
-      const resposta = especial(pedido);
+      const resposta = await especial(pedido);
       if (resposta.ok && ['POST /conta/organizacao', 'POST /convites/aceitar', 'POST /organizacao/sair'].includes(pedido.rota)) {
         contaAtual = (await resposta.clone().json()) as Conta;
       }
@@ -634,10 +634,102 @@ describe('as sugestões do contador (etapa 9)', () => {
     expect(await principal().findByText(/2 sugestões suas esperam o dono ou um membro decidir\./u)).toBeDefined();
   });
 
+  it('X-3 (#183): no Painel, as sugestões que não carregaram avisam, como no Catálogo', async () => {
+    const falha = { type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'Fora do ar.' };
+    await montar('/painel', contaDona as Conta, { rotas: { 'GET /sugestoes': () => json(falha, 503) } });
+    const aviso = await principal().findByText(/^Não foi possível carregar as sugestões do contador\./u);
+    expect(aviso.getAttribute('role')).toBe('alert');
+    expect(within(aviso).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+  });
+
   it('na demonstração, nenhuma sugestão é pedida', async () => {
     const { pedidos } = await montar('/catalogo', null);
     await principal().findByRole('table', { name: /^Catálogo no/u });
     expect(rotas(pedidos)).not.toContain('GET /sugestoes');
     expect(principal().queryByRole('button', { name: 'Sugerir preço' })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// #183: a nova tentativa dá sinal, a recarga que falhou não fica escondida, a espera do 429 vale ao cancelar
+
+const foraDoAr = () =>
+  json({ type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'O serviço está fora do ar.' }, 503);
+
+describe('estados de falha das telas (#183)', () => {
+  it('Organização: o convite cancelado e a recarga que falha avisam, com a lista de antes na tela', async () => {
+    const id = convitesPendentes.convites[0]?.id ?? '';
+    let lidas = 0;
+    await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/convites/${id}/cancelar`]: () => new Response(null, { status: 204 }),
+        'GET /organizacao/convites': () => {
+          lidas += 1;
+          return lidas === 1 ? json(convitesPendentes) : foraDoAr();
+        },
+      },
+    });
+    const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
+    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite' }));
+    expect(await pendentes.findByText(/Não foi possível atualizar\./u)).toBeDefined();
+    expect(pendentes.getByText('contadora@exemplo.test')).toBeDefined();
+  });
+
+  it('Organização: cancelar o convite com 429 espera o Retry-After e desliga o botão', async () => {
+    const id = convitesPendentes.convites[0]?.id ?? '';
+    const { pedidos } = await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/convites/${id}/cancelar`]: () =>
+          json({ type: 'about:blank', title: 'Too Many Requests', status: 429, detail: 'Muitas tentativas.' }, 429, {
+            'Retry-After': '30',
+          }),
+      },
+    });
+    const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
+    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite' }));
+    expect(await pendentes.findByText('Muitas tentativas.')).toBeDefined();
+    const botao = pendentes.getByRole<HTMLButtonElement>('button', { name: /^Aguarde \d+ s$/u });
+    expect(botao.disabled).toBe(true);
+    fireEvent.click(botao);
+    expect(deRota(pedidos, `POST /organizacao/convites/${id}/cancelar`)).toHaveLength(1);
+  });
+
+  it('Organização: "Tentar de novo" com o pedido a caminho mostra "Tentando…"', async () => {
+    let lidas = 0;
+    let liberar: (r: Response) => void = () => undefined;
+    await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        'GET /organizacao/convites': () => {
+          lidas += 1;
+          return lidas === 1
+            ? foraDoAr()
+            : new Promise<Response>((resolver) => {
+                liberar = resolver;
+              });
+        },
+      },
+    });
+    const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
+    fireEvent.click(await pendentes.findByRole('button', { name: 'Tentar de novo' }));
+    expect(await pendentes.findByRole('button', { name: 'Tentando…' })).toBeDefined();
+    await act(async () => {
+      liberar(json(convitesPendentes));
+      await Promise.resolve();
+    });
+    expect(await pendentes.findByText('contadora@exemplo.test')).toBeDefined();
+  });
+
+  it('Contador: "Tentar de novo" com o pedido a caminho mostra "Tentando…"', async () => {
+    let lidas = 0;
+    await montar('/contador', contaContadora as Conta, {
+      rotas: {
+        'GET /contador/painel': () => {
+          lidas += 1;
+          return lidas === 1 ? foraDoAr() : new Promise<Response>(() => undefined);
+        },
+      },
+    });
+    fireEvent.click(await principal().findByRole('button', { name: 'Tentar de novo' }));
+    expect(await principal().findByRole('button', { name: 'Tentando…' })).toBeDefined();
   });
 });
