@@ -46,7 +46,9 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
    golden passa), 768 MB para a API e 256 MB para o Caddy.
 9. **O banco continua no SQLite** (decisão B da E6). O backup (`deploy/backup.sh`) copia cada banco com a API de backup
    do SQLite, sem parar a API, um por vez e no volume `/dados` (não no `/tmp` de 64 MB; S6), num `.tar.gz` em `deploy/backups/` (fora do git) e guarda os 7 últimos. A restauração
-   do `LEIA-ME` foi testada.
+   é o `deploy/restaurar.sh` (L3, #178): confere o arquivo, os nomes, a integridade de cada banco e a chave do segundo
+   fator antes de trocar, e guarda o estado atual ao lado em vez de apagá-lo. Ensaiada em 2026-12-15 (no mesmo
+   servidor, numa máquina nova e nos casos de recusa, no `LEIA-ME`) e repetida pelo workflow "Ponta a ponta".
 10. **O plano B** é a máquina do time atrás do Quick Tunnel da Cloudflare (`cloudflared`, Apache-2.0), com o Caddy em
     HTTP (`CONTAAI_ENDERECO=:80`). O endereço muda a cada vez e serve para testes; o ContaAI não usa SSE, que o Quick
     Tunnel não aceita. **Revisão por funcionalidade, S5 (2026-11-29):** o `cloudflared` roda como o serviço `tunel` do

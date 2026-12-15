@@ -52,6 +52,33 @@ jobs:
       - name: Testes de ponta a ponta
         working-directory: frontend
         run: npm run e2e
+      # O backup e a restauração (#178) na pilha que os testes acabaram de usar: o retrato dos bancos (as linhas de
+      # cada tabela de cada banco) tem que sair igual depois de restaurar, e a pilha tem que voltar saudável (o
+      # restaurar.sh espera). O ensaio completo, com a máquina nova e os casos de recusa, está em deploy/LEIA-ME.md.
+      - name: Backup e restauração
+        # shell: bash liga o pipefail: uma falha do backup.sh não se perde no sed.
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/retrato.py" <<'PY'
+          import pathlib, sqlite3
+
+          dados = pathlib.Path("/dados")
+          for banco in [*sorted(dados.glob("*.db")), *sorted(dados.glob("organizacoes/*.db"))]:
+              conexao = sqlite3.connect(f"file:{banco}?mode=ro", uri=True)
+              for (tabela,) in conexao.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"):
+                  linhas = conexao.execute(f'SELECT count(*) FROM "{tabela}"').fetchone()[0]
+                  print(banco.relative_to(dados), tabela, linhas)
+              conexao.close()
+          PY
+          retrato() {
+            docker compose -f deploy/compose.yml --env-file deploy/.env exec -T api python - < "$RUNNER_TEMP/retrato.py"
+          }
+          arquivo=$(sh deploy/backup.sh | sed -n 's/^backup gravado: //p')
+          retrato > "$RUNNER_TEMP/antes.txt"
+          sh deploy/restaurar.sh "$arquivo"
+          retrato > "$RUNNER_TEMP/depois.txt"
+          grep -q "^contas.db usuarios " "$RUNNER_TEMP/antes.txt"
+          diff "$RUNNER_TEMP/antes.txt" "$RUNNER_TEMP/depois.txt"
       - name: Logs da pilha (se falhar)
         if: failure()
         run: docker compose -f deploy/compose.yml --env-file deploy/.env logs --no-color --tail 200
