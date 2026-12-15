@@ -11,6 +11,6 @@
     "medir": "lhci autorun"
   },
   "devDependencies": {
-    "@lhci/cli": "0.16.1"
+    "@lhci/cli": "0.17.0"
   }
 }
