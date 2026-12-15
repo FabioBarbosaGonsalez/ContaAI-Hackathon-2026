@@ -140,7 +140,11 @@ export function destinoDepoisDeEntrar(convitePendente: boolean): Caminho {
   return convitePendente ? ROTA_DO_CONVITE.caminho : INICIO_DO_APP;
 }
 
-function normalizar(pathname: string): string {
+/**
+ * O caminho como a tela o compara: sem a barra final e em minúsculas (a raiz fica "/"). O canônico usa a mesma
+ * regra (canonico.ts), para os dois não divergirem.
+ */
+export function normalizar(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '').toLowerCase() : pathname;
 }
 

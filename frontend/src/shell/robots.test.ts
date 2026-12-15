@@ -13,7 +13,7 @@ import {
   ROTA_DOS_CLIENTES,
 } from './rotas.ts';
 
-// O robots.txt (issue #86) é texto fixo em public/; este teste o mantém em dia com as rotas da tela.
+// O robots.txt (issue #86) é texto fixo em public/; este teste o mantém em dia com as rotas da tela e com o proxy.
 const FRONTEND = join(import.meta.dirname, '..', '..');
 const robots = readFileSync(join(FRONTEND, 'public', 'robots.txt'), 'utf8');
 const linhas = robots.split('\n').map((linha) => linha.trim());
@@ -31,7 +31,9 @@ describe('robots.txt', () => {
     expect(bloqueado('/api/catalogo')).toBe(true);
   });
 
-  it('bloqueia todas as telas do app', () => {
+  // Revisão da L2: as telas do app ficam fora do índice pelo noindex do proxy, que o buscador só vê se puder
+  // rastreá-las.
+  it('não bloqueia as telas do app, e o proxy as marca com noindex', () => {
     const doApp = [
       ...ROTAS.map((rota) => rota.caminho),
       ROTA_DA_CONTA.caminho,
@@ -41,7 +43,10 @@ describe('robots.txt', () => {
       ROTA_DA_ORGANIZACAO.caminho,
       ROTA_DO_CONVITE.caminho,
     ];
-    expect(doApp.filter((caminho) => !bloqueado(caminho))).toEqual([]);
+    expect(doApp.filter((caminho) => bloqueado(caminho))).toEqual([]);
+    const caddyfile = readFileSync(join(FRONTEND, '..', 'deploy', 'Caddyfile'), 'utf8');
+    expect(caddyfile).toContain('@app-fora-do-indice not path /');
+    expect(caddyfile).toContain('header @app-fora-do-indice X-Robots-Tag "noindex"');
   });
 
   it('libera todas as páginas públicas', () => {
