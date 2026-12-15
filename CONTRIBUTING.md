@@ -60,6 +60,8 @@ O frontend usa Node 24 (`^24.15.0`). O `frontend/.npmrc` faz o npm:
 
 Para adicionar um pacote, rode `npm install <pacote>` dentro de `frontend/` e versione o `package-lock.json` junto. A tela de desenvolvimento roda em http://127.0.0.1:3000 (`npm run dev`), a origem liberada no CORS do backend.
 
+Se mudou o texto ou o HTML de uma página pública (a inicial, Entrar, Criar conta, Termos ou Privacidade: o `index.html`, o `frontend/paginas.ts` ou a tela dela), ponha a data do dia no `<lastmod>` dela em `frontend/public/sitemap.xml`. O teste só confere que a data é válida e não está no futuro; que ela acompanhe a mudança depende de quem muda.
+
 Se mexeu na integração com os motores, rode também os testes de referência com os motores de pé:
 
 ```bash

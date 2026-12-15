@@ -110,6 +110,23 @@ for (const arquivo of PAGINAS_DO_BUILD) {
   }
 }
 
+// A página 404 (#169) não tem a CSP no <meta>: vale a do cabeçalho do proxy (deploy/Caddyfile, cabecalhos.caddy). Por
+// isso ela fica sem script nenhum e só referencia o próprio estilo e o ícone (revisão da L2): se um dia for servida
+// sem os cabeçalhos, continua sem nada a executar.
+try {
+  const pagina404 = readFileSync(join(DIST, '404.html'), 'utf8');
+  if (/<script\b/i.test(pagina404)) {
+    problemas.push('dist/404.html: <script> na página 404, que não tem a CSP no <meta> (item 3)');
+  }
+  const referencias = [...pagina404.matchAll(/\b(?:href|src)\s*=\s*["']?([^"'\s>]+)/gi)].map((ref) => ref[1]);
+  const fora = referencias.filter((ref) => !['/', '/404.css', '/favicon.svg'].includes(ref));
+  if (fora.length > 0) {
+    problemas.push(`dist/404.html: referência além de /, /404.css e /favicon.svg: ${fora.join(', ')} (item 6)`);
+  }
+} catch {
+  problemas.push('dist/404.html: a página 404 não saiu no build (public/404.html)');
+}
+
 for (const arquivo of saida) {
   const nome = rel(arquivo);
   const ext = extname(arquivo);

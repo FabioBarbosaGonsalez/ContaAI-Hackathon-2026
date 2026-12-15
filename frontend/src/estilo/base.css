@@ -209,15 +209,20 @@ textarea {
   line-height: var(--altura-lead);
 }
 
-.pagina-estatica dl {
+.pagina-estatica ol,
+.pagina-estatica ul {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.pagina-estatica dt {
+.pagina-estatica h3 {
+  margin: 0;
+  font-size: inherit;
   font-weight: var(--peso-medio);
 }
 
-.pagina-estatica dd {
+.pagina-estatica li p {
   margin: 0 0 0.5rem;
 }
 
@@ -226,6 +231,20 @@ textarea {
 }
 
 .pagina-estatica__aviso {
+  color: var(--texto-suave);
+}
+
+/* Os links entre as páginas, numa linha, separados por um ponto que é só desenho (o leitor de tela lê a lista). */
+.pagina-estatica__links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.pagina-estatica__links li + li::before {
+  content: '·';
+  content: '·' / '';
+  margin-right: 0.75rem;
   color: var(--texto-suave);
 }
 

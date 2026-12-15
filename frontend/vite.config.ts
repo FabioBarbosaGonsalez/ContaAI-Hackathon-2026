@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { cabecalhosDeSeguranca, politicaDeSeguranca } from './csp.ts';
-import { PAGINAS_COM_HTML_PROPRIO, arquivoDaPagina, htmlDaPagina } from './paginas.ts';
+import { PAGINAS_COM_HTML_PROPRIO, arquivoDaPagina, comFontesPrecarregadas, htmlDaPagina } from './paginas.ts';
 
 // A tela roda em http://127.0.0.1:3000, uma origem da lista do backend (Origin nos POST, ADR 0011).
 // strictPort: se a porta estiver ocupada, falha em vez de subir em outra porta, que o backend recusaria.
@@ -69,6 +69,8 @@ function paginasPublicas(): Plugin {
       if (indice?.type !== 'asset' || typeof indice.source !== 'string') {
         throw new Error('o build não gerou o index.html antes das páginas públicas');
       }
+      // O preload das fontes da primeira tela (revisão da L2), no index.html e, por cópia, em cada página pública.
+      indice.source = comFontesPrecarregadas(indice.source, Object.keys(bundle));
       for (const pagina of PAGINAS_COM_HTML_PROPRIO) {
         this.emitFile({
           type: 'asset',
