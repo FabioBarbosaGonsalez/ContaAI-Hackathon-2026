@@ -64,7 +64,9 @@
     <!-- A página inicial em HTML (issue #90): o texto chega no HTML para rastreadores e para quem está sem JavaScript.
          O React troca tudo ao montar a tela (createRoot substitui o conteúdo do #raiz). Como este index.html serve
          todas as rotas, o bloco só aparece se a tela não montar em 1,5 s (src/estilo/base.css, .pagina-estatica): com
-         JavaScript, ninguém o vê piscar no /painel. Os textos são os de src/telas/Inicio.tsx e do README. -->
+         JavaScript, ninguém o vê piscar no /painel. Os textos são os de src/telas/Inicio.tsx (o teste
+         src/telas/inicioEstatico.test.tsx confere) e do README. As outras páginas públicas saem do build com um corpo
+         próprio (paginas.ts, issue #174). -->
     <div id="raiz">
       <main class="pagina-estatica">
         <p class="pagina-estatica__marca">ContaAI</p>
@@ -74,12 +76,20 @@
           sujeitos a ele), que preço mantém a margem e se vale o Simples híbrido para vender a empresas.
         </p>
 
-        <h2>Como funciona</h2>
         <p>
-          O dono de uma ME ou EPP do Simples conversa com o copiloto sobre o que vende. Toda conta vem das calculadoras
-          oficiais da Receita Federal; a IA só interpreta e explica. De 2027 em diante, as alíquotas são premissas, e
+          As contas vêm das calculadoras oficiais da Receita Federal. De 2027 em diante, as alíquotas são premissas, e
           cada resultado mostra que é simulação.
         </p>
+
+        <h2>Como funciona</h2>
+        <dl>
+          <dt>Abra a demonstração</dt>
+          <dd>Ela não pede cadastro.</dd>
+          <dt>Pergunte ao copiloto</dt>
+          <dd>Fale de um item, de um preço ou da margem.</dd>
+          <dt>Confira nas telas</dt>
+          <dd>Os números são conferidos antes de aparecer. Decida preço e regime com o seu contador.</dd>
+        </dl>
 
         <h2>O que a demonstração mostra</h2>
         <dl>
@@ -94,14 +104,25 @@
         </dl>
 
         <h2>Por que confiar</h2>
-        <p>
-          As calculadoras da Reforma Tributária do Consumo são da Receita Federal, publicadas como código aberto sob
-          licença MIT. O ContaAI usa o código oficial publicado, sem alterá-lo. A
-          demonstração não pede cadastro e usa uma distribuidora fictícia.
-        </p>
+        <dl>
+          <dt>Contas oficiais</dt>
+          <dd>
+            As calculadoras da Reforma Tributária do Consumo são da Receita Federal, em código aberto sob licença MIT. O
+            ContaAI usa o código oficial publicado, sem alterá-lo.
+          </dd>
+          <dt>Código aberto</dt>
+          <dd>O código do ContaAI é público no GitHub, no repositório ContaAI-Hackathon-2026, sob licença MIT.</dd>
+          <dt>Testes a cada mudança</dt>
+          <dd>
+            Toda mudança passa por testes automáticos e por análise de segurança. As que mexem nos motores ou no
+            servidor passam também por testes de referência e de ponta a ponta.
+          </dd>
+          <dt>Dados fictícios</dt>
+          <dd>Na demonstração, a distribuidora, os CNPJs e as notas são inventados.</dd>
+        </dl>
 
         <p class="pagina-estatica__aviso">A demonstração roda no navegador e precisa de JavaScript ligado.</p>
-        <p><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a></p>
+        <p class="pagina-estatica__links"><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a></p>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>

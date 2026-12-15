@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PAGINAS_COM_HTML_PROPRIO, arquivoDaPagina } from '../../paginas.ts';
 import * as rotas from './rotas.ts';
 
 // O proxy do deploy (deploy/Caddyfile, issue #169) só devolve o index.html nas rotas da tela, numa lista fixa; o resto
@@ -34,6 +35,19 @@ describe('rotas da tela no proxy do deploy', () => {
     const esperado = caminhosDaTela().flatMap((caminho) => (caminho === '/' ? ['/'] : [caminho, `${caminho}/`]));
     expect(esperado.length).toBeGreaterThan(10);
     expect([...caminhosDoProxy()].sort()).toEqual([...esperado].sort());
+  });
+
+  it('cada página pública com HTML próprio (paginas.ts, issue #174) tem a sua rota, e o .html leva a ela', () => {
+    const redirecionados = /^\s*@html-das-paginas path (.+)$/m.exec(caddyfile)?.[1]?.trim().split(/\s+/);
+    expect(redirecionados).toEqual(PAGINAS_COM_HTML_PROPRIO.map((p) => `/${arquivoDaPagina(p.caminho)}`));
+    for (const { caminho } of PAGINAS_COM_HTML_PROPRIO) {
+      const nome = caminho.slice(1);
+      const bloco = new RegExp(
+        `@pagina-${nome} path ${caminho} ${caminho}/\\s+handle @pagina-${nome} \\{\\s+` +
+          `rewrite \\* /${arquivoDaPagina(caminho).replace('.', '\\.')}\\s+file_server`,
+      );
+      expect(caddyfile, caminho).toMatch(bloco);
+    }
   });
 
   it('o 404 do proxy aponta para uma página que existe em public/', () => {
