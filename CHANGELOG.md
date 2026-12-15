@@ -23,6 +23,13 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
   em cartões sólidos e o vidro só no que flutua (#209).
 - Dependências atualizadas de uma vez: os PRs #58 a #67 do Dependabot, juntos (#66).
 
+### Corrigido
+
+- **Revisão da L2 (site no ar):** um título só para a inicial; as telas do app fora dos buscadores (`noindex`); a barra
+  final e o `/404.html` com a resposta certa; o "Carregando…" anunciado ao leitor de tela; o aviso de tela que não
+  carregou com título e foco; os cartões da inicial em listas com títulos; preload das fontes; a tela baixada quando
+  a pessoa aponta para o link; cache de um dia para as imagens; e testes que falhavam às vezes desde o #171.
+
 ### Documentação
 
 - README reorganizado, com badges, diagrama da arquitetura e o time por frentes (#137, #139, #140, #141); o guia de

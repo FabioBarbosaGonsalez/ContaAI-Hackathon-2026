@@ -74,4 +74,37 @@ describe('a tela que não carrega', () => {
     const titulo = 'Não foi possível mostrar esta tela';
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeDefined();
   });
+
+  // Revisão da L2: a aba diz o que aconteceu, e quem chegou navegando recebe o foco no título do aviso.
+  it('o aviso troca o título da aba e, depois de navegar, recebe o foco', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    act(() => {
+      navegar('/catalogo');
+    });
+    const Tela = sobDemanda<object>(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module')));
+    render(
+      <BarreiraDeErro>
+        <Suspense fallback={<p>esperando</p>}>
+          <Tela />
+        </Suspense>
+      </BarreiraDeErro>,
+    );
+    const titulo = await screen.findByRole('heading', { level: 1, name: 'Não foi possível carregar esta tela' });
+    expect(document.title).toBe('Não foi possível carregar esta tela · ContaAI');
+    expect(document.activeElement).toBe(titulo);
+  });
+
+  it('sem navegação, o aviso não move o foco', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const Tela = sobDemanda<object>(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module')));
+    render(
+      <BarreiraDeErro>
+        <Suspense fallback={<p>esperando</p>}>
+          <Tela />
+        </Suspense>
+      </BarreiraDeErro>,
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Não foi possível carregar esta tela' });
+    expect(document.activeElement).toBe(document.body);
+  });
 });

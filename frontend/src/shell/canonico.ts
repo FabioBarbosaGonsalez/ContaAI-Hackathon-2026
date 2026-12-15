@@ -12,10 +12,15 @@
 // o canônico das duas é /termos. A raiz continua /. Nenhum caminho da tela tem parte que diferencie maiúsculas (o
 // código do convite vem depois do #); se um dia tiver (um id no caminho), a minúscula precisa ficar só no resto.
 
-/** O caminho canônico: em minúsculas e sem a barra final; a raiz (e só barras) vira "/". */
+import { normalizar } from './rotas.ts';
+
+/**
+ * O caminho canônico: o mesmo normalizar das rotas (rotas.ts: minúsculas, sem a barra final). Só barras ("//")
+ * viram "" ali, e "/" aqui: o canônico precisa de um caminho.
+ */
 export function caminhoCanonico(caminho: string): string {
-  const semBarraFinal = caminho.replace(/\/+$/, '');
-  return semBarraFinal === '' ? '/' : semBarraFinal.toLowerCase();
+  const normalizado = normalizar(caminho);
+  return normalizado === '' ? '/' : normalizado;
 }
 
 export function atualizarEnderecoCanonico(caminho: string): void {

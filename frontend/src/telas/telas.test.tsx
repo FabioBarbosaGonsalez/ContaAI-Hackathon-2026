@@ -745,7 +745,8 @@ describe('o carregamento anunciado (UX-P10)', () => {
     try {
       render(<Carregando linhas={2} />);
       const status = screen.getByRole('status');
-      expect(status.getAttribute('aria-busy')).toBe('true');
+      // Sem aria-busy, que seguraria o anúncio da região viva (revisão da L2).
+      expect(status.hasAttribute('aria-busy')).toBe(false);
       expect(status.textContent).toBe('');
       act(() => {
         vi.advanceTimersByTime(ESPERA_DO_ANUNCIO_MS);

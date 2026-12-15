@@ -46,6 +46,38 @@ export const PAGINAS_COM_HTML_PROPRIO: readonly PaginaComHtmlProprio[] = [
   },
 ];
 
+/**
+ * As fontes da primeira tela de toda página (revisão da L2): a Geist do texto e a Newsreader dos títulos (h1 e h2,
+ * base.css), só no alfabeto latino, que é o que o português usa. Sem o preload, o navegador só as descobre depois de
+ * baixar e ler o CSS. O nome do arquivo leva o hash do build, por isso o preload sai do próprio build.
+ */
+export const FONTES_DA_PRIMEIRA_TELA: readonly RegExp[] = [
+  /^assets\/geist-latin-wght-normal-[\w-]+\.woff2$/,
+  /^assets\/newsreader-latin-opsz-normal-[\w-]+\.woff2$/,
+];
+
+/**
+ * O HTML com o preload das fontes logo depois do <meta> da CSP (que precisa vir antes de qualquer recurso). Cada fonte
+ * de FONTES_DA_PRIMEIRA_TELA precisa estar entre os arquivos do build, uma vez só; senão, o build falha, em vez de
+ * sair sem o preload. O crossorigin é obrigatório no preload de fonte, mesmo do próprio endereço.
+ */
+export function comFontesPrecarregadas(html: string, arquivosDoBuild: readonly string[]): string {
+  const links = FONTES_DA_PRIMEIRA_TELA.map((padrao) => {
+    const achados = arquivosDoBuild.filter((arquivo) => padrao.test(arquivo));
+    const [arquivo] = achados;
+    if (achados.length !== 1) {
+      throw new Error(`o build precisa ter exatamente uma fonte ${String(padrao)} (achou ${String(achados.length)})`);
+    }
+    return `    <link rel="preload" href="/${arquivo}" as="font" type="font/woff2" crossorigin />`;
+  });
+  return trocarUmaVez(
+    html,
+    /<meta http-equiv="Content-Security-Policy"[^>]*>/,
+    (a) => `${a[0]}\n${links.join('\n')}`,
+    '<meta> da CSP',
+  );
+}
+
 /** O nome do produto depois do título da página, como na aba (src/shell/Pagina.tsx). */
 export const SUFIXO_DO_TITULO = ' · ContaAI';
 
@@ -75,16 +107,22 @@ function trocarAtributo(html: string, tag: 'meta' | 'link', chave: string, alvo:
 }
 
 function corpoDaPagina(pagina: PaginaComHtmlProprio): string {
-  const outras = PAGINAS_COM_HTML_PROPRIO.filter((outra) => outra.caminho !== pagina.caminho)
-    .map((outra) => `<a href="${outra.caminho}">${escapar(outra.titulo)}</a>`)
-    .join(' · ');
+  // Os links numa lista dentro de um nav (revisão da L2), como no index.html; o ponto entre eles é desenho do CSS
+  // (base.css, .pagina-estatica__links), e não texto que o leitor de tela lê.
+  const links = [{ caminho: '/', titulo: 'Início' }, ...PAGINAS_COM_HTML_PROPRIO]
+    .filter((outra) => outra.caminho !== pagina.caminho)
+    .map((outra) => `            <li><a href="${outra.caminho}">${escapar(outra.titulo)}</a></li>`);
   return [
     '<main class="pagina-estatica">',
     '        <p class="pagina-estatica__marca">ContaAI</p>',
     `        <h1>${escapar(pagina.titulo)}</h1>`,
     `        <p>${escapar(pagina.descricao)}</p>`,
     '        <p class="pagina-estatica__aviso">Esta página roda no navegador e precisa de JavaScript ligado.</p>',
-    `        <p class="pagina-estatica__links"><a href="/">Início</a> · ${outras}</p>`,
+    '        <nav class="pagina-estatica__links" aria-label="Páginas do ContaAI">',
+    '          <ul>',
+    ...links,
+    '          </ul>',
+    '        </nav>',
     '      </main>',
   ].join('\n');
 }

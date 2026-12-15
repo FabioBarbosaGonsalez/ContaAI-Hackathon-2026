@@ -7,8 +7,33 @@
 //
 // O texto do erro não é exibido: pode trazer detalhes internos, e a pessoa não tem o que fazer com ele.
 
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from 'react';
+import { houveNavegacao } from './navegacao.tsx';
+import { tituloDoDocumento } from './Pagina.tsx';
 import { FalhaAoCarregarTela } from './telasSobDemanda.ts';
+
+/**
+ * O aviso no lugar da tela (revisão da L2): a aba passa a dizer o que aconteceu, e quem chegou navegando (teclado,
+ * leitor de tela) recebe o foco no título do aviso, como numa página nova (Pagina.tsx). Quem abriu a página direto
+ * fica com o foco onde o navegador o pôs; o role="alert" anuncia o aviso nos dois casos.
+ */
+function AvisoDeErro({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const refTitulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    document.title = tituloDoDocumento(titulo);
+    if (houveNavegacao()) {
+      refTitulo.current?.focus({ preventScroll: true });
+    }
+  }, [titulo]);
+  return (
+    <div className="pagina__cabecalho" role="alert">
+      <h1 ref={refTitulo} tabIndex={-1}>
+        {titulo}
+      </h1>
+      {children}
+    </div>
+  );
+}
 
 interface Props {
   children: ReactNode;
@@ -35,8 +60,7 @@ export class BarreiraDeErro extends Component<Props, Estado> {
   override render(): ReactNode {
     if (this.state.naoCarregou) {
       return (
-        <div className="pagina__cabecalho" role="alert">
-          <h1>Não foi possível carregar esta tela</h1>
+        <AvisoDeErro titulo="Não foi possível carregar esta tela">
           <p className="pagina__subtitulo">
             A conexão pode ter caído, ou o ContaAI foi atualizado enquanto a página estava aberta. Recarregar a
             página tenta de novo.
@@ -52,18 +76,17 @@ export class BarreiraDeErro extends Component<Props, Estado> {
               Recarregar a página
             </button>
           </p>
-        </div>
+        </AvisoDeErro>
       );
     }
     if (this.state.quebrou) {
       return (
-        <div className="pagina__cabecalho" role="alert">
-          <h1>Não foi possível mostrar esta tela</h1>
+        <AvisoDeErro titulo="Não foi possível mostrar esta tela">
           <p className="pagina__subtitulo">
             A API respondeu num formato que a tela não reconhece. As outras telas continuam disponíveis no menu;
             recarregar a página tenta de novo.
           </p>
-        </div>
+        </AvisoDeErro>
       );
     }
     return this.props.children;

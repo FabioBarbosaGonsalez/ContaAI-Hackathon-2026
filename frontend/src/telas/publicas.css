@@ -107,6 +107,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espaco);
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* Como funciona: três passos, numa fileira de três. */
@@ -126,7 +128,8 @@
     var(--sombra-cartao);
 }
 
-.inicio__item dt {
+.inicio__item h3 {
+  margin: 0;
   font-family: var(--fonte-titulo);
   font-size: var(--tamanho-secao);
   line-height: var(--altura-secao);
@@ -134,7 +137,7 @@
   letter-spacing: var(--tracking-secao);
 }
 
-.inicio__item dd {
+.inicio__item p {
   margin: 0;
   color: var(--texto-suave);
 }
