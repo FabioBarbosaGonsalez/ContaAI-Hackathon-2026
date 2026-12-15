@@ -324,6 +324,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 | Cobertura mínima de 90% no `app/` | CI | coverage.py (Apache-2.0) |
 | Dependências do frontend travadas, sem scripts de instalação e com 7 dias de publicação | CI, `npm ci`; `frontend/.npmrc` | npm (Artistic-2.0) |
 | Vulnerabilidades e assinaturas das dependências do frontend | CI, job "Frontend": `npm audit --audit-level=low` e `npm audit signatures` | npm, banco do registro público, sem conta |
+| Dependências do Lighthouse CI (#79), num lock à parte em `frontend/lighthouse` | CI, job "Lighthouse": `npm ci`, `npm audit --audit-level=high` e `npm audit signatures` | npm; "high" porque o `@lhci/cli` 0.16.1 traz um alerta moderado do `glob` (GHSA-c6wh-w8c3-cv3g) que não se aplica ao uso; a 0.17.0 o tira e passa na espera de 7 dias em 2026-12-16 |
 | Regras de segurança da tela (XSS, CSP, endereços, segredos) | CI, job "Frontend": ESLint e `npm run seguranca` | ESLint (MIT) e roteiro próprio |
 | Atualizações | Dependabot semanal (Actions, uv, npm com espera de 7 dias, imagens dos motores) e alertas de segurança | GitHub |
 | Relato privado de vulnerabilidades | GitHub, ligado nas configurações (ver [SECURITY.md](../SECURITY.md)) | GitHub (recurso de repositório público) |
