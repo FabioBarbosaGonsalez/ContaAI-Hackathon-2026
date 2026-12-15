@@ -106,7 +106,9 @@ describe('Entrar e Criar conta, para quem não entrou', () => {
     for (const caminho of ['/entrar', '/criar-conta', '/conta']) {
       cleanup();
       const sessao = await montar(caminho, { saude: SAUDE_MOCK });
-      expect(principal().getByText(/as contas não existem/u)).toBeDefined();
+      // A /conta chega sob demanda (#171): espera a tela, como empresa.test.tsx, em vez de procurar antes de o arquivo
+      // carregar (falhava às vezes com a máquina ocupada, também na main).
+      expect(await principal().findByText(/as contas não existem/u)).toBeDefined();
       expect(principal().getByRole('link', { name: 'Explorar a demonstração' }).getAttribute('href')).toBe('/painel');
       expect(principal().queryByRole('link', { name: 'Criar conta' })).toBeNull();
       expect(screen.queryByRole('textbox')).toBeNull();

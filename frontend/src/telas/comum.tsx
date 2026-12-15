@@ -71,6 +71,9 @@ export const TEXTO_CARREGANDO = 'Carregando…';
  * O leitor de tela ouve "Carregando…" (UX-P10): a região `role="status"` (aria-live polite) nasce vazia e só ganha o
  * texto depois de montada, porque uma região viva que já nasce com o texto nem sempre é lida. O texto espera
  * ESPERA_DO_ANUNCIO_MS: o dado que chega antes não é anunciado. As barras são só desenho (aria-hidden).
+ *
+ * Sem aria-busy (revisão da L2): numa região viva, aria-busy="true" pede ao leitor de tela que segure os anúncios
+ * dela, e o "Carregando…" podia nunca ser lido. Desde o #171, é também o aviso de espera de cada tela sob demanda.
  */
 export function Carregando({ linhas = 3 }: { linhas?: number }) {
   const [anunciar, setAnunciar] = useState(false);
@@ -83,7 +86,7 @@ export function Carregando({ linhas = 3 }: { linhas?: number }) {
     };
   }, []);
   return (
-    <div className="carregando" role="status" aria-busy="true">
+    <div className="carregando" role="status">
       <span className="so-leitor">{anunciar ? TEXTO_CARREGANDO : ''}</span>
       {Array.from({ length: linhas }, (_, i) => (
         <span key={i} className="carregando__barra" aria-hidden="true" />

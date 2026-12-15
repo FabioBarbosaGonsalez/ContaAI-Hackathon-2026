@@ -3,8 +3,15 @@
 // - O endereço é a única fonte da página atual: voltar e avançar do navegador funcionam.
 // - O id do espaço e o token nunca entram no endereço (docs/seguranca.md, regras da interface, item 5).
 
-import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import {
+  useSyncExternalStore,
+  type AnchorHTMLAttributes,
+  type FocusEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import type { Caminho } from './rotas.ts';
+import { precarregarTela } from './telasSobDemanda.ts';
 
 const EVENTO = 'contaai:navegou';
 
@@ -68,8 +75,17 @@ type PropsLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { para:
  * seguem o comportamento normal do navegador (abrir em nova aba). Com `target="_blank"` (os termos, abertos do
  * meio do cadastro sem perder o que foi digitado), o navegador abre a outra aba, sem `opener`.
  */
-export function Link({ para, onClick, children, ...resto }: PropsLink) {
+export function Link({ para, onClick, onFocus, onPointerEnter, children, ...resto }: PropsLink) {
   const novaAba = resto.target === '_blank';
+  // A intenção de abrir (o ponteiro em cima, o foco do teclado, o toque) já baixa o arquivo da tela (revisão da L2).
+  const aoFocar = (evento: FocusEvent<HTMLAnchorElement>) => {
+    precarregarTela(para);
+    onFocus?.(evento);
+  };
+  const aoApontar = (evento: PointerEvent<HTMLAnchorElement>) => {
+    precarregarTela(para);
+    onPointerEnter?.(evento);
+  };
   const aoClicar = (evento: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(evento);
     if (
@@ -87,7 +103,14 @@ export function Link({ para, onClick, children, ...resto }: PropsLink) {
     navegar(para);
   };
   return (
-    <a {...resto} rel={novaAba ? 'noopener noreferrer' : resto.rel} href={para} onClick={aoClicar}>
+    <a
+      {...resto}
+      rel={novaAba ? 'noopener noreferrer' : resto.rel}
+      href={para}
+      onClick={aoClicar}
+      onFocus={aoFocar}
+      onPointerEnter={aoApontar}
+    >
       {children}
     </a>
   );

@@ -6,6 +6,11 @@ import { houveNavegacao, reiniciarNavegacao, useCaminho } from './navegacao.tsx'
 
 const PRODUTO = 'ContaAI';
 
+/** O nome na aba: o da página e o do produto (o build gera o mesmo nas páginas públicas, paginas.ts). */
+export function tituloDoDocumento(nome: string): string {
+  return `${nome} · ${PRODUTO}`;
+}
+
 interface PropsPagina {
   titulo: string;
   /** Uma frase cinza sobre os dados da página (opcional). */
@@ -36,7 +41,7 @@ export function Pagina({ titulo, subtitulo, acao, tituloDaAba, classeDoTitulo, a
   }, [caminho]);
 
   useEffect(() => {
-    document.title = `${tituloDaAba ?? titulo} · ${PRODUTO}`;
+    document.title = tituloDoDocumento(tituloDaAba ?? titulo);
     if (primeiraPagina) {
       primeiraPagina = false;
       if (!houveNavegacao()) {
