@@ -13,6 +13,8 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
 - **O ContaAI sugere o preço, e quem digita o preço novo é a pessoa:** a tela mostra a sugestão sem aplicar (#143).
 - **Encontrável nos buscadores:** descrição, endereço canônico e Open Graph na página (#119), dados estruturados
   (#120), página inicial legível sem JavaScript (#121), `robots.txt` (#122), `sitemap.xml` (#123) e `llms.txt` (#124).
+- **Lighthouse em todo PR:** SEO e acessibilidade das páginas públicas medidos no CI, com check vermelho se caírem
+  (#79); `lastmod` no `sitemap.xml` e `llms.txt` com o que o produto faz hoje (#175).
 
 ### Alterado
 

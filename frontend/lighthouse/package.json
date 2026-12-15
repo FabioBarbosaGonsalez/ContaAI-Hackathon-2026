@@ -1,0 +1,16 @@
+{
+  "name": "contaai-lighthouse",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Lighthouse CI das páginas públicas (issue #79), com lock próprio, fora das dependências da tela.",
+  "license": "MIT",
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "scripts": {
+    "medir": "lhci autorun"
+  },
+  "devDependencies": {
+    "@lhci/cli": "0.16.1"
+  }
+}

@@ -38,6 +38,15 @@ updates:
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
 
+  # Lighthouse CI (#79): lock próprio em frontend/lighthouse, com a mesma espera de 7 dias.
+  - package-ecosystem: npm
+    directory: /frontend/lighthouse
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels: [dependencias]
+
   # Imagens base dos motores (eclipse-temurin). A versão dos motores da Receita é fixada
   # por tag + SHA nos Dockerfiles e só muda em PR próprio com make golden verde (P5).
   - package-ecosystem: docker

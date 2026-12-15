@@ -125,6 +125,55 @@ jobs:
       - name: Segurança da tela
         run: npm run seguranca
 
+  # Lighthouse CI (issue #79): mede as páginas públicas do build (SEO, acessibilidade, boas práticas e desempenho).
+  # SEO ou acessibilidade abaixo do limite de frontend/lighthouse/lighthouserc.json deixa o check vermelho; boas
+  # práticas e desempenho só avisam (o tempo no runner varia, e sem API o /api/saude dá 404 no console). As notas vão
+  # para o resumo do job e os relatórios para o artefato "lighthouse"; nada sai para serviço de fora.
+  lighthouse:
+    name: Lighthouse (páginas públicas)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend/lighthouse/package-lock.json
+      - name: Build (Vite)
+        run: |
+          npm ci
+          npx vite build
+      # O @lhci/cli (Apache-2.0) fica num lock próprio, fora das dependências da tela: a 0.16.1 traz o glob antigo do
+      # rimraf (alerta moderado GHSA-c6wh-w8c3-cv3g, só com padrão ignore absoluto num caminho com chaves, que o
+      # Lighthouse não usa), e a 0.17.0, que o tira, só passa na regra dos 7 dias do .npmrc em 2026-12-16. Por isso o
+      # audit daqui barra de "high" para cima; a assinatura do registro é conferida do mesmo jeito.
+      - name: Instalar o Lighthouse CI (lock próprio)
+        working-directory: frontend/lighthouse
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm audit signatures
+      - name: Medir as páginas públicas
+        working-directory: frontend/lighthouse
+        run: npm run medir
+      - name: Notas do Lighthouse
+        if: always()
+        run: |
+          if [ -f lighthouse/relatorios/manifest.json ]; then node scripts/resumo-lighthouse.mjs; fi
+      - name: Guardar os relatórios
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: frontend/lighthouse/relatorios/
+          if-no-files-found: ignore
+          retention-days: 14
+
   compose:
     name: Docker Compose (validação)
     runs-on: ubuntu-latest
@@ -150,7 +199,7 @@ jobs:
   ci-ok:
     name: CI
     if: always()
-    needs: [python, auditoria, segredos, frontend, compose]
+    needs: [python, auditoria, segredos, frontend, lighthouse, compose]
     runs-on: ubuntu-latest
     steps:
       - name: Todos os jobs passaram

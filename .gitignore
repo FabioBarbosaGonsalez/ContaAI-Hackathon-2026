@@ -54,3 +54,7 @@ deploy/backups/
 # Saídas do Playwright (E6d)
 frontend/test-results/
 frontend/playwright-report/
+
+# Saídas do Lighthouse CI (#79): os relatórios vão como artefato do CI
+frontend/lighthouse/.lighthouseci/
+frontend/lighthouse/relatorios/
