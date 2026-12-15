@@ -7,6 +7,11 @@
 # - só o proxy publica portas; os motores (sem autenticação) ficam numa rede interna, sem saída para a internet;
 # - a API e o proxy rodam sem root, com o sistema de arquivos só de leitura (o estado fica nos volumes);
 # - nenhum container ganha privilégio novo (no-new-privileges) nem capacidade do Linux além das do Caddy.
+#
+# Saúde (#177): os healthchecks ficam nos Dockerfiles (motores, API e proxy), junto do que cada imagem sabe
+# responder, e a ordem de subida sai deles: a API espera os motores, o proxy espera a API e o túnel espera o proxy,
+# todos saudáveis.
+# As imagens de terceiros ficam fixadas pelo digest (#176), como nos Dockerfiles.
 
 name: contaai-deploy
 
@@ -110,7 +115,7 @@ services:
   # fixo é o único em que o Caddy confia para ler o X-Forwarded-For (trusted_proxies no deploy/Caddyfile, S5).
   tunel:
     <<: *endurecido
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
     profiles: [tunel]
     command: tunnel --no-autoupdate --url http://web:80
     read_only: true
@@ -120,7 +125,8 @@ services:
       borda:
         ipv4_address: 172.28.0.254
     depends_on:
-      - web
+      web:
+        condition: service_healthy
 
 networks:
   motores:
