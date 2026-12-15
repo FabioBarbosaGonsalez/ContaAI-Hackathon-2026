@@ -3,7 +3,6 @@
 //
 // O cliente só manda cada header às rotas que o declaram:
 // - o id do espaço não vai a rotas que não precisam dele;
-// - o token não vai a nenhuma rota fora destas;
 // - o cookie da sessão da conta só vai às rotas da conta, às da empresa da conta e, na conta, às rotas de dados
 //   (ADR 0015, ADR 0016 e ADR 0018), às da organização e às das sugestões (ADR 0019).
 
@@ -32,21 +31,6 @@ export const ROTAS_COM_ESPACO: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
   'GET /espacos/atual',
   'GET /explicar/{item_id}',
   'POST /chat',
-  'POST /demo/restaurar',
-]);
-
-/** Rotas com o header X-ContaAI-Token (ADR 0006 e ADR 0008). */
-export const ROTAS_COM_TOKEN: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
-  'POST /nfe/importar',
-  'POST /alertas/{alerta_id}/aplicar',
-  'POST /catalogo/{item_id}/preco',
-  'POST /catalogo/{item_id}/classificacao',
-  'POST /catalogo/itens',
-  'PATCH /catalogo/{item_id}',
-  'POST /catalogo/{item_id}/arquivar',
-  'POST /clientes',
-  'PATCH /clientes/{cnpj_cliente}',
-  'POST /clientes/{cnpj_cliente}/excluir',
   'POST /demo/restaurar',
 ]);
 

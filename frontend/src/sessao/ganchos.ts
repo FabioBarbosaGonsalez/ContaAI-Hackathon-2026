@@ -31,12 +31,6 @@ export function useContasLigadas(): boolean {
   return modo.tipo === 'pronto' && modo.saude.modo === 'real';
 }
 
-/** Só diz se há token; o valor nunca passa pelos componentes. */
-export function useTemToken(): boolean {
-  const { token } = useSessao();
-  return useSyncExternalStore(token.assinar, token.temToken);
-}
-
 /** O código do convite guardado nesta aba (3c-a), ou null. Só a página do convite o usa. */
 export function useCodigoDoConvite(): string | null {
   const { convite } = useSessao();

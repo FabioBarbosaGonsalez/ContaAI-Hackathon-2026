@@ -3,6 +3,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CABECALHO_ESPACO } from '../api/cliente.ts';
 import { App } from '../App.tsx';
 import { MOTIVO_DA_DEMONSTRACAO } from '../dados/empresa.ts';
 import { reiniciarFocoDePagina } from '../shell/Pagina.tsx';
@@ -80,11 +81,14 @@ function api(saude: object, extra: Rota = () => undefined) {
   };
 }
 
-async function montar(caminho: string, responder: (p: Request) => Promise<Response>, comToken = false) {
+const ID_ESPACO = '0123456789abcdef0123456789abcdef';
+
+/** Monta a tela; com `comEspaco`, num espaço próprio ativo, onde a demonstração deixa gravar. */
+async function montar(caminho: string, responder: (p: Request) => Promise<Response>, comEspaco = false) {
   history.replaceState(null, '', caminho);
   const sessao = sessaoDeTeste(responder);
-  if (comToken) {
-    sessao.token.definir('token-de-teste');
+  if (comEspaco) {
+    sessao.espaco.ativar({ id: ID_ESPACO, expiraEm: Date.now() + 3_600_000 });
   }
   render(<App sessao={sessao} />);
   await act(() => sessao.modo.carregar(sessao.api));
@@ -124,7 +128,7 @@ describe('Painel', () => {
     expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
   });
 
-  it('sem espaço nem token, o Mudar o preço fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
+  it('sem espaço, o Mudar o preço fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
     const aplicados: string[] = [];
     await montar(
       '/painel',
@@ -188,7 +192,8 @@ describe('Painel', () => {
     await screen.findByText('Nenhum item com a margem abaixo do alvo.');
     expect(aplicados).toEqual([`/alertas/${alertas.alertas[0]?.id ?? ''}/aplicar`]);
     const aplicar = sessao.pedidos.find((p) => p.url.endsWith('/aplicar'));
-    expect(aplicar?.headers.get('X-ContaAI-Token')).toBe('token-de-teste');
+    expect(aplicar?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
+    expect(aplicar?.headers.has('X-ContaAI-Token')).toBe(false);
     expect(aplicar && (await corpoDe(aplicar))).toEqual({ valorUnitario: '3.89' });
   });
 

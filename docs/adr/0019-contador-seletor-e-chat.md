@@ -310,7 +310,8 @@ responde só pelo roteiro; e os limites saem de uma conta feita com esse crédit
   é a medida do custo por pergunta que faltava (P10), sem gastar a mais.
 - **A tela:** o campo do token do chat saiu (era o único lugar da tela que pedia o token). Com isso, a sessão do token
   da tela ficou sem entrada; tirá-la (18 arquivos, a maioria testes) ficou na pendência C4. Na demonstração, a tela
-  grava pelo espaço de avaliação, como já indicava.
+  grava pelo espaço de avaliação, como já indicava. **Feito em 2026-12-15 (#182):** a sessão do token, o
+  `useTemToken`, o token no middleware e a liberação de gravar com ele saíram da tela; ver a revisão no ADR 0012.
 - **A Privacidade** diz que, sem conta, a cota do dia é contada pelo IP, só na memória, com o resumo que muda a cada
   dia.
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import contrato from '../../../docs/contrato/openapi.json';
-import { CABECALHO_ESPACO, CABECALHO_TOKEN } from './cliente.ts';
+import { CABECALHO_ESPACO } from './cliente.ts';
 import {
   ROTAS_COM_ESPACO,
-  ROTAS_COM_TOKEN,
   ROTAS_DA_CONTA,
   ROTAS_DA_EMPRESA,
   ROTAS_DA_ORGANIZACAO,
@@ -46,13 +45,15 @@ function rotasComHeader(nome: string): string[] {
   return rotas.sort();
 }
 
+/**
+ * As rotas que aceitam o token da demonstração, tiradas do contrato (para quem integra a API). Não é mais uma lista
+ * da tela: ela não manda o token (#182).
+ */
+const ROTAS_COM_TOKEN: ReadonlySet<string> = new Set(rotasComHeader('X-ContaAI-Token'));
+
 describe('rotas com headers da sessão', () => {
   it('a lista do espaço é a do contrato', () => {
     expect([...ROTAS_COM_ESPACO].sort()).toEqual(rotasComHeader(CABECALHO_ESPACO));
-  });
-
-  it('a lista do token é a do contrato', () => {
-    expect([...ROTAS_COM_TOKEN].sort()).toEqual(rotasComHeader(CABECALHO_TOKEN));
   });
 });
 

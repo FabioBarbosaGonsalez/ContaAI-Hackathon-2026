@@ -14,7 +14,6 @@ import { SessaoConta, type Conta } from './conta.ts';
 import { SessaoEspaco } from './espaco.ts';
 import { middlewareDaSessao } from './middleware.ts';
 import { SessaoModo } from './modo.ts';
-import { SessaoToken } from './token.ts';
 
 const CODIGO = 'C0nv1te-de-teste_' + 'a'.repeat(26);
 
@@ -57,7 +56,7 @@ async function conectada(conta: Conta, responder: Responder) {
       return responder(rota);
     }) as typeof globalThis.fetch,
   });
-  cliente.use(middlewareDaSessao(new SessaoEspaco({ armazenamento: null }), new SessaoToken(), sessao));
+  cliente.use(middlewareDaSessao(new SessaoEspaco({ armazenamento: null }), sessao));
   const modo = new SessaoModo();
   await modo.carregar(cliente);
   await sessao.carregar(cliente, modo);

@@ -209,10 +209,10 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
      A tabela completa está no ADR 0012.
 4. **Segredos fora do código da tela.**
    - Toda variável de ambiente do Vite (`VITE_*`) vai para o navegador e é pública. Só `src/api/config.ts` lê o ambiente, e só o endereço da API; o lint barra o resto.
-   - O token da demonstração fica só na memória da aba. Não vai ao armazenamento do navegador, a cookie nem ao endereço (testado). A tela o pedia num campo do chat; desde 2026-11-30 o chat não o pede, e nenhuma tela o pede (a sessão do token sai da tela na pendência C4).
+   - A tela não tem o token da demonstração: ele é um segredo do servidor, para quem integra a API. A tela o pedia num campo do chat e o guardava só na memória da aba; desde 2026-11-30 o chat não o pede, e a sessão do token saiu da tela em 2026-12-15 (#182). Nenhum pedido da tela leva o `X-ContaAI-Token`, nem às rotas que o contrato declara (testado); na demonstração, a tela grava só pelo espaço de avaliação.
 5. **A conta (C2a, [ADR 0016](adr/0016-telas-de-entrada.md)):**
    - a tela só sabe da conta pelo `GET /conta`; o cookie da sessão é `HttpOnly`, e nada da conta vai ao armazenamento do navegador nem ao endereço (testado);
-   - o cookie só vai às rotas da conta e, quando a tela mostra a conta, às rotas de dados. Fora disso, o pedido sai com `credentials: 'omit'`; na conta, o espaço e o token não vão;
+   - o cookie só vai às rotas da conta e, quando a tela mostra a conta, às rotas de dados. Fora disso, o pedido sai com `credentials: 'omit'`; na conta, o espaço não vai;
    - um 401 com o cookie, fora das rotas de entrada, encerra a sessão na tela;
    - o nome da organização é mostrado como texto (testado com `<img onerror>`).
    - **C2b:** o segredo do segundo fator e os códigos de recuperação voltam só a quem chamou a ação e ficam na memória do componente. Não entram no estado da sessão nem no armazenamento do navegador (testado);
@@ -229,7 +229,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
      - a conversa e o rascunho ficam só na memória da aba (`src/sessao/conversa.ts`), presos à origem dos dados e ao CNPJ: trocar de empresa, entrar, sair ou o aviso de outra aba apagam tudo e descartam a resposta que ainda vinha (testado). Nada vai ao armazenamento do navegador, a cookie nem ao endereço (conferido no Chrome com o build e a API real);
      - a pergunta e a resposta da IA aparecem como texto, nunca como HTML nem link (testado com `<img onerror>` na resposta);
      - o aceite do envio à Anthropic só é pedido quando a IA existe na instalação (`chatComIa` do `/saude`); na conta, ele é gravado no backend; sem conta, vale só na conversa aberta;
-     - as ações do chat só gravam com o clique, pelas mesmas rotas e regras da tela (o papel, o espaço, o token); o contador só sugere;
+     - as ações do chat só gravam com o clique, pelas mesmas rotas e regras da tela (o papel, o espaço); o contador só sugere;
      - o 503 do provedor de IA aparece como uma frase fixa: o `detail` desse tipo fala com quem opera o servidor (o nome da variável da chave).
    - **Medidor de força da senha (Criar conta):** a estimativa roda no navegador, com o zxcvbn-ts (`@zxcvbn-ts/core` 4.2.0 e `@zxcvbn-ts/language-common` 4.1.3, MIT, versões fixas, sem chamada de rede nem `eval` no código, `npm audit` 0). A senha não sai da página. A biblioteca é um arquivo à parte no build, baixado do próprio endereço só quando a pessoa digita a senha (conferido no Chrome: nenhum pedido a terceiros e nenhuma violação da CSP). O medidor só orienta; quem aceita ou recusa a senha é o backend.
 6. **O id do espaço fica no navegador (`localStorage`), nunca no endereço da página.**

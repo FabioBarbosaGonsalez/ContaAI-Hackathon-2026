@@ -249,3 +249,12 @@ Os PRs #232 a #235 passaram por cinco revisores (código, segurança, SEO, desem
 **Fora desta revisão (decisões ou riscos, no `PENDENCIAS.md`):** dividir o CSS por tela (desfaz a decisão do #233 de manter o CSS idêntico e mexe na cascata de todas as telas); o texto dos termos e da privacidade no HTML estático (pediria gerá-lo no build a partir das telas ou manter duas cópias); trocar a Newsreader com eixo óptico (132 KB) pela sem ele (58 KB), que muda o visual; títulos mais longos para Entrar e Criar conta; o `lastmod` automático (por ora, uma regra no `CONTRIBUTING.md`).
 
 **Verificação:** lint, tipos, os 1052 testes do Vitest (quatro execuções seguidas sem falha depois dos consertos), `vite build`, `npm run seguranca` (com uma página 404 estragada de propósito, a checagem acusa), o Caddyfile no Caddy 2.11.9 sobre o `dist/` (cada rota com o status, o cache e o `X-Robots-Tag` esperados), o Lighthouse nas cinco páginas (SEO e acessibilidade 100) e o navegador (Playwright sobre o `vite preview`: o arquivo do Painel só é pedido quando o ponteiro chega em "Explorar a demonstração"). O e2e de `publicas.spec.ts` foi atualizado, mas precisa da pilha do deploy e roda no CI.
+
+## Revisão de 2026-12-15: a sessão do token sai da tela (#182, pendência C4)
+
+Desde 2026-11-30 nenhuma tela pedia o token da demonstração (o campo do chat era o único, ADR 0019), e a sessão do token ficou sem entrada. Saíram `src/sessao/token.ts` (e o teste), o `useTemToken`, o campo `token` da sessão, a lista `ROTAS_COM_TOKEN` e o `CABECALHO_TOKEN` do cliente, o token no middleware (pôr o header e apagá-lo no 401) e a liberação de gravar com ele no `useGravacao`.
+
+- **Na demonstração, a tela grava só no espaço de avaliação**, como já fazia na prática: sem o token, o `useGravacao` só olha o espaço. Os testes que gravavam "com o token" passaram a gravar no espaço próprio.
+- **Nenhum pedido da tela leva o `X-ContaAI-Token`**, nem às rotas que o contrato declara: o teste do middleware confere. O contrato e a API não mudaram; o token continua valendo para quem integra a API (ADR 0006 e ADR 0008), e o `rotas.test.ts` tira a lista do token do próprio contrato para conferir que as rotas da organização, das sugestões e da empresa não o aceitam.
+- **O 401** só tem agora o efeito da conta (fora das rotas de entrada, com o cookie, encerra a sessão); o ramo "token errado, apagar" saiu com o token.
+- As decisões de 2026-11-25 sobre o token (memória da aba, formato, 401 apaga) ficam acima como registro.
