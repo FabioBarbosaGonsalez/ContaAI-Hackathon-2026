@@ -3,7 +3,7 @@
 
 FROM ghcr.io/astral-sh/uv:0.13.15 AS uv
 
-FROM python:3.12.16-slim AS dependencias
+FROM python:3.15.3-slim AS dependencias
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /srv/backend
@@ -12,7 +12,7 @@ WORKDIR /srv/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 
-FROM python:3.12.16-slim
+FROM python:3.15.3-slim
 RUN groupadd --system contaai \
  && useradd --system --gid contaai --no-create-home --shell /usr/sbin/nologin contaai \
  && mkdir /dados && chown contaai:contaai /dados
