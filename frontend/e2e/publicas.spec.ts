@@ -37,7 +37,11 @@ test('as rotas da tela abrem direto pelo endereço (o proxy devolve o index.html
 
 test('cada página pública chega com o próprio título e canônico, sem JavaScript (issue #174)', async ({ request }) => {
   for (const { caminho, titulo } of PAGINAS_COM_HTML_PROPRIO) {
-    for (const endereco of [caminho, `${caminho}/`, caminho.toUpperCase()]) {
+    // A barra final leva ao endereço sem ela (revisão da L2).
+    const comBarra = await request.get(`${caminho}/`, { maxRedirects: 0 });
+    expect(comBarra.status(), `${caminho}/`).toBe(301);
+    expect(new URL(comBarra.headers()['location'] ?? '', 'https://x').pathname).toBe(caminho);
+    for (const endereco of [caminho, caminho.toUpperCase()]) {
       const resposta = await request.get(endereco);
       expect(resposta.status(), endereco).toBe(200);
       const html = await resposta.text();
@@ -51,9 +55,17 @@ test('cada página pública chega com o próprio título e canônico, sem JavaSc
   }
   const indice = await request.get('/index.html', { maxRedirects: 0 });
   expect(indice.status()).toBe(301);
-  // As telas do app continuam com o index.html.
-  const painel = await (await request.get('/painel')).text();
-  expect(painel).toContain('<title>ContaAI: preço e margem na reforma tributária</title>');
+  // As telas do app continuam com o index.html, fora do índice dos buscadores (revisão da L2); a inicial e as páginas
+  // públicas, não.
+  const painel = await request.get('/painel');
+  expect(await painel.text()).toContain('<title>Preço e margem na reforma tributária · ContaAI</title>');
+  expect(painel.headers()['x-robots-tag']).toBe('noindex');
+  expect((await request.get('/PAINEL')).headers()['x-robots-tag']).toBe('noindex');
+  for (const publica of ['/', ...PAGINAS_COM_HTML_PROPRIO.map((pagina) => pagina.caminho)]) {
+    expect((await request.get(publica)).headers()['x-robots-tag'], publica).toBeUndefined();
+  }
+  // O 404.html pedido pelo nome é o 404 de verdade, e não uma página 200 que diz "não encontrada".
+  expect((await request.get('/404.html')).status()).toBe(404);
 });
 
 test('a tela sai com a CSP, o HSTS e os cabeçalhos de segurança', async ({ request }) => {

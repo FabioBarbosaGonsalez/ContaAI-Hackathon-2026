@@ -50,9 +50,9 @@
 		# que vem de quem pede, e comprimi-las abriria espaço para adivinhar esses segredos pelo tamanho (BREACH).
 		encode zstd gzip
 
-		# Cache (issue #170): um ano, imutável, só para os arquivos que existem em /assets (o nome muda a cada build).
-		# Todo o resto, o 404 de /assets incluso, sai com no-cache. Os dois matchers são disjuntos: um cabeçalho não
-		# sobrescreve o outro.
+		# Cache (issue #170): um ano, imutável, só para os arquivos que existem em /assets (o nome muda a cada build);
+		# um dia para as imagens de public/ (abaixo). Todo o resto, o 404 de /assets incluso, sai com no-cache. Os três
+		# matchers são disjuntos: um cabeçalho não sobrescreve o outro (conferido com o Caddy 2.11.9, revisão da L2).
 		@imutavel {
 			path /assets/*
 			file {
@@ -60,10 +60,30 @@
 			}
 		}
 		header @imutavel Cache-Control "public, max-age=31536000, immutable"
-		@revalidar not {
-			path /assets/*
+		# As imagens de public/ (a foto do Painel no Início, a prévia dos links, o ícone) guardam o nome entre um build e
+		# outro, então não podem ser imutáveis; um dia de cache poupa a revalidação a cada visita (revisão da L2). Uma
+		# imagem trocada pode levar até um dia para chegar a quem já a tinha.
+		@imagem-publica {
+			not path /assets/*
+			path *.webp *.jpg *.png *.svg
 			file {
 				root /srv/tela
+			}
+		}
+		header @imagem-publica Cache-Control "public, max-age=86400"
+		@revalidar {
+			not {
+				path /assets/*
+				file {
+					root /srv/tela
+				}
+			}
+			not {
+				not path /assets/*
+				path *.webp *.jpg *.png *.svg
+				file {
+					root /srv/tela
+				}
 			}
 		}
 		header @revalidar Cache-Control "no-cache"
@@ -73,6 +93,12 @@
 		redir /index.html / 301
 		@html-das-paginas path /entrar.html /criar-conta.html /termos.html /privacidade.html
 		redir @html-das-paginas /{http.request.uri.path.file.base} 301
+
+		# A barra final leva ao caminho sem ela (revisão da L2): /termos/ e /termos seriam dois endereços da mesma
+		# página, e o canônico de todas é sem a barra (frontend/src/shell/canonico.ts). Vale para todo caminho da tela;
+		# a raiz "/" não casa (o .+ pede ao menos um caractere antes da barra).
+		@barra-final path_regexp barra ^(/.+)/$
+		redir @barra-final {re.barra.1} 301
 
 		# As páginas públicas com o próprio HTML (issue #174, frontend/paginas.ts): o build gera um por página, com o
 		# título, a descrição e o canônico dela, para quem lê a página sem rodar o JavaScript (buscadores, prévias de
@@ -106,6 +132,11 @@
 		# confere); senão, o refresh nela dá 404. A lista fica numa linha só, que é a que o teste lê.
 		@rotas path / /painel /painel/ /catalogo /catalogo/ /regime /regime/ /notas /notas/ /contador /contador/ /entrar /entrar/ /criar-conta /criar-conta/ /termos /termos/ /privacidade /privacidade/ /conta /conta/ /empresa /empresa/ /empresa/nova /empresa/nova/ /clientes /clientes/ /organizacao /organizacao/ /convite /convite/
 		handle @rotas {
+			# As telas do app (Painel, Catálogo, a conta...) ficam fora dos buscadores (revisão da L2): o robots.txt só
+			# barra o rastreio, e um endereço achado num link de fora ainda podia entrar no índice. As páginas públicas
+			# com HTML próprio já saíram nos handle de cima; aqui, só a inicial (/) fica indexável.
+			@app-fora-do-indice not path /
+			header @app-fora-do-indice X-Robots-Tag "noindex"
 			rewrite * /index.html
 			file_server
 		}
@@ -117,8 +148,13 @@
 		}
 
 		# Os outros arquivos de public/ que existem (robots.txt, sitemap.xml, llms.txt, favicon.svg, as imagens...).
-		@arquivo file {
-			root /srv/tela
+		# O 404.html pedido pelo nome não entra (revisão da L2): ele cai no handle do fim e sai com o status 404, e não
+		# como uma página 200 que diz "não encontrada".
+		@arquivo {
+			file {
+				root /srv/tela
+			}
+			not path /404.html
 		}
 		handle @arquivo {
 			file_server
