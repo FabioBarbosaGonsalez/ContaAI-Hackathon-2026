@@ -27,6 +27,7 @@ from app.api.dependencias import (
     Dados,
     EspacoId,
     Motores,
+    OrigemDaConexao,
     SessaoCookie,
     Token,
     abrir_estado,
@@ -249,7 +250,7 @@ EXCLUIR_EMPRESA: respostas.Respostas = {
 
 @rotas.post("/empresas/{cnpj}/excluir", status_code=204, response_class=Response, responses=EXCLUIR_EMPRESA)
 async def excluir_empresa(
-    cfg: Cfg, cnpj: CnpjCaminho, req: EmpresaExcluirRequisicao, sessao: SessaoCookie = None
+    cfg: Cfg, cnpj: CnpjCaminho, req: EmpresaExcluirRequisicao, origem: OrigemDaConexao, sessao: SessaoCookie = None
 ) -> None:
     """Exclui a empresa de vez, sem excluir a conta: o catálogo, as notas, os custos, os preços, os alertas e os
     clientes dela saem juntos, e o contador deixa de alcançá-la. Só o dono, com a senha de novo e o CNPJ digitado
@@ -260,7 +261,7 @@ async def excluir_empresa(
     if req.cnpjConfirmacao != cnpj:
         raise cadastro.Recusado("O CNPJ digitado não é o desta empresa.")
     try:
-        await asyncio.to_thread(contas(cfg).conferir_senha, quem.usuario_id, req.senha, agora_utc())
+        await asyncio.to_thread(contas(cfg).conferir_senha, quem.usuario_id, req.senha, agora_utc(), origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
     await asyncio.to_thread(cadastro.excluir_empresa, repo, contas(cfg), quem.organizacao_id, cnpj)

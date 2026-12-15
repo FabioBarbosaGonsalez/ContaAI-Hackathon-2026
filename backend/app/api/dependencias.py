@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Annotated
 
 import httpx
-from fastapi import Cookie, Depends, Header, HTTPException, Response
+from fastapi import Cookie, Depends, Header, HTTPException, Request, Response
 from pydantic import SecretStr
 
 from app.config import Configuracao, configuracao
@@ -26,7 +26,7 @@ from app.nfe.importacao import agora_utc
 from app.persistencia.banco import Banco
 from app.persistencia.espacos import PADRAO_ID, Espaco, Espacos
 from app.persistencia.repositorio import Repositorio
-from app.seguranca import token_confere
+from app.seguranca import origem_da_conexao, token_confere
 
 Cfg = Annotated[Configuracao, Depends(configuracao)]
 Token = Annotated[str | None, Header(alias="X-ContaAI-Token")]
@@ -56,6 +56,15 @@ COOKIE_SESSAO = "__Host-contaai_sessao"
 COOKIE_PASSE = "__Host-contaai_passe"
 SessaoCookie = Annotated[str | None, Cookie(alias=COOKIE_SESSAO, include_in_schema=False)]
 PasseCookie = Annotated[str | None, Cookie(alias=COOKIE_PASSE, include_in_schema=False)]
+
+
+def _origem(request: Request) -> str | None:
+    """De onde a pessoa chega, para a espera das tentativas (#180, app.contas.servico). No deploy, o uvicorn já trocou
+    o IP da conexão pelo do X-Forwarded-For do nosso proxy (app.seguranca)."""
+    return origem_da_conexao(request.client.host if request.client else None)
+
+
+OrigemDaConexao = Annotated[str | None, Depends(_origem)]
 _ID_ORGANIZACAO = re.compile(r"^[0-9a-f]{32}$")
 # O banco da organização e os arquivos que o SQLite cria ao lado dele (WAL, memória compartilhada e diário).
 _ARQUIVO_DA_ORGANIZACAO = re.compile(r"^([0-9a-f]{32})\.db(-wal|-shm|-journal)?$")
