@@ -126,6 +126,9 @@ describe('Painel', () => {
     expect(linha && within(linha).getByText('11,19%').className).toContain('negativo');
     const carne = within(margens).getByText('Carne bovina desossada, resfriada (kg)').closest('tr');
     expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
+    // #183, F-1: o "Corrigir" da linha diz de qual item é.
+    const nomeDaCarne = 'Carne bovina desossada, resfriada (kg)';
+    expect(carne && within(carne).getByRole('button', { name: 'Corrigir', description: nomeDaCarne })).toBeTruthy();
   });
 
   it('sem espaço, o Mudar o preço fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
@@ -222,6 +225,9 @@ describe('Painel', () => {
           aberto = false;
           return json({ alerta: alertas.alertas[0], precoAnterior: '3.79', precoNovo: '3.97' });
         }
+        if (pedido.method === 'POST' && url.pathname.endsWith('/preco')) {
+          return json({}); // o "Desfazer" (a resposta não é lida)
+        }
         if (url.pathname === '/alertas' && !aberto) {
           return json({ alertas: [] });
         }
@@ -238,6 +244,16 @@ describe('Painel', () => {
     expect(sessao.espaco.obter().tipo).toBe('ativo');
     const aplicar = sessao.pedidos.find((p) => p.url.endsWith('/aplicar'));
     expect(aplicar?.headers.get('X-ContaAI-Espaco')).toBe('0123456789abcdef0123456789abcdef');
+
+    // #183: desfeito, o botão some; o foco vai ao quadro do preço, que diz que o preço voltou, e não ao body.
+    const desfazer = screen.getByRole('button', { name: 'Desfazer' });
+    desfazer.focus();
+    fireEvent.click(desfazer);
+    await waitFor(() => {
+      const quadro = document.querySelector('.painel__aplicado');
+      expect(quadro?.textContent).toContain('de volta a R$ 3,79');
+      expect(document.activeElement).toBe(quadro);
+    });
   });
 
   it('sem alerta aberto, "O que fazer agora" diz isso e leva a importar a próxima nota', async () => {
@@ -309,6 +325,10 @@ describe('Painel', () => {
       true,
     );
     const bloco = await screen.findByRole('region', { name: 'Cadastro a corrigir' });
+    // #183, F-1: o "Corrigir" de cada pendência diz de qual item é.
+    expect(
+      await within(bloco).findByRole('button', { name: 'Corrigir', description: /^Carne bovina desossada/u }),
+    ).toBeDefined();
     fireEvent.click(await within(bloco).findByRole('button', { name: 'Corrigir' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Corrigir a classificação' });
     const opcoes = await within(dialogo).findAllByRole('radio');
@@ -514,6 +534,9 @@ describe('Catálogo', () => {
       const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
       expect(acoes).toEqual(['Corrigir', 'Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
       expect(within(linha).getByRole('button', { name: 'Corrigir' }).className).toBe('botao-secundario');
+      // #183, F-1: com uma linha por item, cada ação diz de qual item é (a descrição), e o nome fica o texto visível.
+      const doItem = within(linha).getAllByRole('button', { description: 'Carne bovina desossada, resfriada (kg)' });
+      expect(doItem).toHaveLength(acoes.length);
     }
   });
 
@@ -708,7 +731,7 @@ describe('Catálogo', () => {
       ),
     );
     const alerta = await screen.findByRole('alert');
-    expect(within(alerta).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    expect(within(alerta.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
     // A falha do regime da tabela não se repete na comparação (UX-P2).
     expect(screen.queryByRole('region', { name: 'Tradicional × híbrido' })).toBeNull();
   });
@@ -725,7 +748,7 @@ describe('Catálogo', () => {
     );
     const bloco = await screen.findByRole('region', { name: 'Tradicional × híbrido' });
     const alerta = await within(bloco).findByRole('alert');
-    expect(within(alerta).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    expect(within(alerta.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getByRole('table', { name: /^Catálogo no Simples tradicional/u })).toBeDefined();
   });
@@ -747,7 +770,7 @@ describe('estados de falha (#183)', () => {
     await montar('/painel', calculoFalha);
     const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
     const falha = await within(margens).findByRole('alert');
-    expect(within(falha).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    expect(within(falha.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
     for (const nome of ['Meus produtos', 'Cadastro a corrigir', 'Premissas da simulação']) {
       const bloco = screen.getByRole('region', { name: nome });
       expect(within(bloco).getByText(SEM_CALCULO)).toBeDefined();
@@ -757,6 +780,23 @@ describe('estados de falha (#183)', () => {
     expect(screen.queryByRole('region', { name: 'Situação dos produtos' })).toBeNull();
     // A falha é dita uma vez só.
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('no Painel, com várias falhas juntas, só a do cálculo interrompe; as outras são lidas na fila', async () => {
+    await montar(
+      '/painel',
+      api(SAUDE_REAL, (pedido) =>
+        pedido.url.endsWith('/carrinho/calcular') || new URL(pedido.url).pathname.endsWith('/alertas')
+          ? json(falhaDoMotor, 503)
+          : undefined,
+      ),
+    );
+    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
+    const alerta = await screen.findByRole('region', { name: 'O que fazer agora' });
+    expect(await within(alerta).findByText('x')).toBeDefined();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(within(margens).getByRole('alert')).toBeDefined();
+    expect(within(alerta).getByText('x').closest('[role="status"]')).not.toBeNull();
   });
 
   it('E-1: no Catálogo, as premissas apontam para a falha da tabela', async () => {
@@ -777,8 +817,8 @@ describe('estados de falha (#183)', () => {
       return calculos === 1 ? Promise.resolve(json(falhaDoMotor, 503)) : new Promise<Response>(() => undefined);
     });
     const alerta = await screen.findByRole('alert');
-    fireEvent.click(within(alerta).getByRole('button', { name: 'Tentar de novo' }));
-    expect(await within(alerta).findByRole('button', { name: 'Tentando…' })).toBeDefined();
+    fireEvent.click(within(alerta.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' }));
+    expect(await within(alerta.parentElement as HTMLElement).findByRole('button', { name: 'Tentando…' })).toBeDefined();
   });
 });
 

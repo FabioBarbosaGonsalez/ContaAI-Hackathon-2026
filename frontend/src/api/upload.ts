@@ -28,7 +28,7 @@ export function conferirArquivoDaNota(arquivo: Pick<File, 'name' | 'size' | 'typ
     return { ok: false, motivo: 'O arquivo está vazio.' };
   }
   if (arquivo.size > TAMANHO_MAX_NOTA_BYTES) {
-    return { ok: false, motivo: 'O arquivo passa de 1 MB, maior que qualquer XML de NF-e de compra comum.' };
+    return { ok: false, motivo: 'O arquivo passa de 1 MB. Escolha o XML da nota, que costuma ser bem menor.' };
   }
   return { ok: true };
 }

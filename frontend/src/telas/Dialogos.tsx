@@ -12,7 +12,14 @@ import { alcanceDaClassificacao, recusaEmPalavras, type Candidata, type Catalogo
 import { useRecurso } from '../dados/recurso.ts';
 import { marcarOrigem } from '../estilo/origem.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { AvisoDeGravar, Carregando, DetalhesTecnicos, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
+import {
+  AvisoDeGravar,
+  Carregando,
+  ComRegiaoVivaPropria,
+  DetalhesTecnicos,
+  FalhaNoBloco,
+  useBarreiraDeGravar,
+} from './comum.tsx';
 import { Campo } from './formulario.tsx';
 
 /**
@@ -65,7 +72,7 @@ export function Molde({ aberto, titulo, aoFechar, children, largo = false }: Pro
   return (
     <dialog ref={ref} className={largo ? 'dialogo dialogo--largo' : 'dialogo'} aria-labelledby={idTitulo} onClose={aoFechar}>
       <h2 id={idTitulo}>{titulo}</h2>
-      {aberto && children}
+      <ComRegiaoVivaPropria>{aberto && children}</ComRegiaoVivaPropria>
     </dialog>
   );
 }

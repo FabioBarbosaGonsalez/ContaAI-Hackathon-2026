@@ -660,6 +660,7 @@ function ComEmpresa({ conta, cnpj, aoExcluir }: { conta: Conta; cnpj: string; ao
   // A resposta do PATCH é a empresa nova: ela vale até a próxima leitura (que só sai ao abrir a página de novo).
   const [salva, setSalva] = useState<{ empresa: Empresa; frase: string; vez: number } | null>(null);
   const empresa = salva?.empresa ?? lida.dados;
+  const refConfirmacao = useRef<HTMLParagraphElement>(null);
 
   if (empresa === undefined) {
     return lida.erro !== undefined ? (
@@ -670,17 +671,26 @@ function ComEmpresa({ conta, cnpj, aoExcluir }: { conta: Conta; cnpj: string; ao
   }
   const aoSalvar = (nova: Empresa, frase: string) => {
     setSalva((s) => ({ empresa: nova, frase, vez: (s?.vez ?? 0) + 1 }));
+    // O formulário recomeça (a chave muda) e o botão que tinha o foco some: o foco vai à confirmação, que entra na
+    // vista de quem salvou lá embaixo, nas alíquotas (#183, C-1).
+    setTimeout(() => {
+      refConfirmacao.current?.focus();
+    }, 0);
   };
   // Os formulários recomeçam com os valores gravados depois de cada gravação (a chave muda).
   const chave = String(salva?.vez ?? 0);
   return (
     <div className="cadastro conta">
       <div className="cadastro__principal">
-        {salva !== null && (
-          <p className="conta__salvo" role="status">
-            {salva.frase}
-          </p>
-        )}
+        {/* A região já está na tela antes da frase: uma região viva que nasce com o texto nem sempre é lida (C-1). */}
+        <p
+          ref={refConfirmacao}
+          className={salva === null ? 'so-leitor conta__confirmacao' : 'conta__salvo conta__confirmacao'}
+          role="status"
+          tabIndex={-1}
+        >
+          {salva?.frase}
+        </p>
         {dono ? (
           <>
             <FormularioDosDados key={`dados-${chave}`} empresa={empresa} atividades={atividades} cnpj={cnpj} aoSalvar={aoSalvar} />

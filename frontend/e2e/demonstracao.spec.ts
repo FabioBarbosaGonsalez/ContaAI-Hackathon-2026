@@ -51,7 +51,7 @@ test('o Catálogo calcula pelos motores e explica um item', async ({ page }) => 
 test('o Regime compara o tradicional e o híbrido para o cliente empresa', async ({ page }) => {
   const semErros = escutarErros(page);
   await abrir(page, 'Regime');
-  await expect(page.getByRole('heading', { name: 'A venda a Mercado Bom Preço Ltda (fictício)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A venda a este cliente' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'O caixa da empresa' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Preço de empate no tradicional' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Premissas da comparação' })).toBeVisible();

@@ -275,6 +275,7 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const comIa = modo.tipo === 'pronto' && modo.saude.chatComIa;
   const { aceiteIa } = conta;
+  const refTitulo = useRef<HTMLHeadingElement>(null);
 
   const retirar = async () => {
     setRetirando(true);
@@ -282,6 +283,10 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
     try {
       await sessao.conta.retirarIa(sessao.api);
       setAviso(FRASE_IA_RETIRADA);
+      // O botão some com o aceite: o foco vai ao título da seção, e não ao body (#183, A-1).
+      setTimeout(() => {
+        refTitulo.current?.focus();
+      }, 0);
     } catch (e) {
       setFalha(falhaDe(e, 'Não foi possível retirar o aceite. Tente de novo.').texto);
     } finally {
@@ -291,7 +296,9 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
 
   return (
     <section className="conta__secao" aria-labelledby="conta-ia">
-      <h2 id="conta-ia">Chat com IA</h2>
+      <h2 ref={refTitulo} id="conta-ia" tabIndex={-1}>
+        Chat com IA
+      </h2>
       {aceiteIa === null ? (
         <p>
           Sem aceite: o chat responde pelo roteiro do ContaAI, sem IA, e nada sai do ContaAI.
@@ -444,6 +451,7 @@ function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => vo
             ajuda="A senha de novo, para confirmar que é você."
             onChange={(e) => {
               setSenha(e.target.value);
+              setErros((x) => ({ ...x, senha: null })); // #183, C-2: como no BaixarDados
             }}
           />
           <CaixaDeMarcar
@@ -453,6 +461,7 @@ function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => vo
             erro={erros.entendi}
             onChange={(e) => {
               setEntendi(e.target.checked);
+              setErros((x) => ({ ...x, entendi: null }));
             }}
           >
             Entendo que a exclusão não pode ser desfeita.

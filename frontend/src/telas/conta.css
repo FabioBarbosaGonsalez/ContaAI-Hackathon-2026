@@ -538,6 +538,11 @@
   color: var(--selo-positivo-tinta);
 }
 
+/* A confirmação recebe o foco pelo programa, para entrar na vista (#183, C-1): é um aviso, não um controle. */
+.conta__confirmacao:focus {
+  outline: none;
+}
+
 /* As pessoas da organização (3c-a): uma linha por pessoa ou convite, com as ações à direita (embaixo no celular). */
 .org__lista {
   display: flex;

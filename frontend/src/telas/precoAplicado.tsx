@@ -8,7 +8,7 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { useCalculo, useGravacao } from '../dados/empresa.ts';
 import { porcentagem, reais } from '../dados/formatar.ts';
 import type { Alerta, Catalogo } from '../dados/pedidos.ts';
-import { BotaoGravar } from './comum.tsx';
+import { BotaoGravar, useFocoAoSumir } from './comum.tsx';
 import { lerPreco } from './Dialogos.tsx';
 import { Campo } from './formulario.tsx';
 
@@ -122,5 +122,42 @@ export function NovoPreco({ sugerido, aoGravar, principal = false, semMeta = fal
         {gravando ? 'Mudando…' : 'Mudar o preço'}
       </BotaoGravar>
     </form>
+  );
+}
+
+/** O pai do botão: o quadro do preço aplicado (Painel) ou a linha do alerta (recibo da nota). */
+function quadroEmVolta(botao: HTMLElement): HTMLElement | null {
+  return botao.parentElement;
+}
+
+interface PropsBotaoDesfazer {
+  desfazendo: boolean;
+  /** Sem o catálogo, desfazer não tem o CNPJ para gravar: o botão fica desligado em vez de não fazer nada (I-3). */
+  semCatalogo: boolean;
+  aoDesfazer: () => void;
+}
+
+/**
+ * "Desfazer" do preço aplicado, no Painel e no recibo da nota (#183). Enquanto desfaz, aria-disabled, e não
+ * disabled, para não perder o foco; desfeito, o botão some, e o foco vai ao quadro em volta, que diz que o preço
+ * voltou, e não ao body.
+ */
+export function BotaoDesfazer({ desfazendo, semCatalogo, aoDesfazer }: PropsBotaoDesfazer) {
+  const ref = useFocoAoSumir<HTMLButtonElement>(quadroEmVolta);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="botao-texto"
+      disabled={semCatalogo}
+      aria-disabled={desfazendo || undefined}
+      onClick={() => {
+        if (!desfazendo) {
+          aoDesfazer();
+        }
+      }}
+    >
+      {desfazendo ? 'Desfazendo…' : 'Desfazer'}
+    </button>
   );
 }

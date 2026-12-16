@@ -26,7 +26,7 @@ import { useConta } from '../sessao/ganchos.ts';
 import { navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { INICIO_DO_APP, ROTA_DA_ORGANIZACAO } from '../shell/rotas.ts';
-import { Carregando, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
+import { Carregando, FalhaDaRecarga, FalhaNoBloco, useFocoAoSumir } from './comum.tsx';
 import {
   AvisoDeFalha,
   BotaoCopiar,
@@ -70,7 +70,9 @@ function Resumo({ conta }: { conta: Conta }) {
   const { organizacao } = conta;
   return (
     <section className="conta__secao" aria-labelledby="org-resumo">
-      <h2 id="org-resumo">A organização</h2>
+      <h2 id="org-resumo" tabIndex={-1}>
+        A organização
+      </h2>
       <dl className="lado__lista">
         <div className="lado__item">
           <dt>Nome</dt>
@@ -87,11 +89,18 @@ function Resumo({ conta }: { conta: Conta }) {
   );
 }
 
-/** O link do convite, mostrado uma vez só. */
+/**
+ * O link do convite, mostrado uma vez só. O botão "Criar o convite", que tinha o foco, some quando o link aparece: o
+ * foco vai a "Copiar o link" (#183, B-1), e a frase de que foi criado entra na região de status do Convidar.
+ */
 function LinkCriado({ convite, aoConcluir }: { convite: ConviteCriado; aoConcluir: () => void }) {
   const link = linkDoConvite(globalThis.location.origin, convite.codigo);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, []);
   return (
-    <div className="convite__criado" role="status">
+    <div ref={ref} className="convite__criado">
       <p>
         Convite para <span translate="no">{convite.email}</span> como {NOME_DO_PAPEL[convite.papel].toLowerCase()}. Vale
         até {instante(convite.expiraEm)}.
@@ -163,6 +172,10 @@ function Convidar({ aoConvidar }: { aoConvidar: () => void }) {
         uma vez, por {String(REGRAS_DA_CONTA.diasDoConvite)} dias, e só para a conta com o e-mail convidado. A
         organização tem até {String(REGRAS_DA_CONTA.maxIntegrantes)} pessoas, contando os convites pendentes.
       </p>
+      {/* Montada antes da frase, para o leitor de tela a ler (uma região que nasce com o texto nem sempre é lida). */}
+      <p className="so-leitor" role="status">
+        {criado !== null ? `Convite criado para ${criado.email}. Copie o link e mande à pessoa.` : ''}
+      </p>
       {criado !== null ? (
         <LinkCriado
           convite={criado}
@@ -181,7 +194,9 @@ function Convidar({ aoConvidar }: { aoConvidar: () => void }) {
             rotulo="E-mail da pessoa"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="off"
+            autoCapitalize="off"
             spellCheck={false}
             maxLength={EMAIL_MAXIMO}
             value={email}
@@ -213,6 +228,37 @@ function Convidar({ aoConvidar }: { aoConvidar: () => void }) {
         </form>
       )}
     </section>
+  );
+}
+
+/**
+ * Um convite pendente. O botão fica com aria-disabled enquanto cancela, e não disabled, para não perder o foco de quem
+ * clicou; quando a linha some, o foco vai ao título da lista (#183).
+ */
+function LinhaDoConvite(props: { convite: ConvitePendente; ocupado: boolean; rotulo: string; aoCancelar: () => void }) {
+  const { convite, ocupado } = props;
+  const ref = useFocoAoSumir<HTMLLIElement>();
+  return (
+    <li ref={ref} className="org__linha">
+      <span className="org__quem">
+        <span translate="no">{convite.email}</span>
+        <span className="campo__ajuda">
+          {NOME_DO_PAPEL[convite.papel]} · vale até {instante(convite.expiraEm)}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="botao-secundario"
+        aria-disabled={ocupado || undefined}
+        onClick={() => {
+          if (!ocupado) {
+            props.aoCancelar();
+          }
+        }}
+      >
+        {props.rotulo}
+      </button>
+    </li>
   );
 }
 
@@ -268,22 +314,13 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
     corpo = (
       <ul className="org__lista">
         {convites.dados.convites.map((c) => (
-          <li key={c.id} className="org__linha">
-            <span className="org__quem">
-              <span translate="no">{c.email}</span>
-              <span className="campo__ajuda">
-                {NOME_DO_PAPEL[c.papel]} · vale até {instante(c.expiraEm)}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="botao-secundario"
-              disabled={cancelando !== null || espera.aguardando}
-              onClick={() => void cancelar(c)}
-            >
-              {rotuloDoEnvio(cancelando === c.id, espera.restanteMs, 'Cancelando…', 'Cancelar o convite')}
-            </button>
-          </li>
+          <LinhaDoConvite
+            key={c.id}
+            convite={c}
+            ocupado={cancelando !== null || espera.aguardando}
+            rotulo={rotuloDoEnvio(cancelando === c.id, espera.restanteMs, 'Cancelando…', 'Cancelar o convite')}
+            aoCancelar={() => void cancelar(c)}
+          />
         ))}
       </ul>
     );
@@ -304,6 +341,60 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
 
 type Confirmacao = { tipo: 'tirar' | 'posse'; integrante: Integrante } | null;
 
+const PERGUNTA_DA_CONFIRMACAO = {
+  tirar:
+    'O acesso desta pessoa à organização e as sessões dela aqui acabam na hora. Ela pode voltar com um convite novo.',
+  posse:
+    'A pessoa passa ao papel de dono, e você passa ao de membro: deixa de convidar, de tirar pessoas e de passar a ' +
+    'posse.',
+} as const;
+
+interface PropsConfirmacaoNaLinha {
+  tipo: 'tirar' | 'posse';
+  ocupado: boolean;
+  rotulo: string;
+  aoConfirmar: () => void;
+  aoCancelar: () => void;
+}
+
+/**
+ * A confirmação de tirar alguém ou passar a posse, na linha (#183, B-2). Os botões que a abrem somem, então o foco vai
+ * à pergunta, e não ao botão que confirma: um Enter sem querer não tira ninguém. Cancelar devolve o foco ao botão que
+ * abriu; depois de tirar, a linha some e o foco vai ao título da lista.
+ */
+function ConfirmacaoNaLinha({ tipo, ocupado, rotulo, aoConfirmar, aoCancelar }: PropsConfirmacaoNaLinha) {
+  const id = useId();
+  const refPergunta = useRef<HTMLParagraphElement>(null);
+  const ref = useFocoAoSumir<HTMLDivElement>();
+  useEffect(() => {
+    refPergunta.current?.focus();
+  }, []);
+  return (
+    <div ref={ref} className="org__confirmacao" role="group" aria-labelledby={id}>
+      <p ref={refPergunta} id={id} tabIndex={-1}>
+        {PERGUNTA_DA_CONFIRMACAO[tipo]}
+      </p>
+      <p className="conta__acoes">
+        <button
+          type="button"
+          className={tipo === 'tirar' ? 'botao-perigo' : 'botao-principal'}
+          aria-disabled={ocupado || undefined}
+          onClick={() => {
+            if (!ocupado) {
+              aoConfirmar();
+            }
+          }}
+        >
+          {rotulo}
+        </button>
+        <button type="button" className="botao-secundario" disabled={ocupado} onClick={aoCancelar}>
+          Cancelar
+        </button>
+      </p>
+    </div>
+  );
+}
+
 function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; versao: number; aoMudar: () => void }) {
   const sessao = useSessao();
   const lista = useRecurso(`integrantes:${organizacao}`, (sinal) =>
@@ -319,7 +410,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const espera = useEspera();
-  const idConfirmacao = useId();
+  const refLista = useRef<HTMLUListElement>(null);
 
   const confirmar = async () => {
     if (confirmando === null || enviando || espera.aguardando) {
@@ -338,8 +429,12 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
         setConfirmando(null);
         aoMudar();
       } else {
-        // Quem passou vira membro: a conta é lida de novo, e a página deixa de mostrar esta lista.
+        // Quem passou vira membro: a conta é lida de novo, e a página deixa de mostrar esta lista. A lista sai com o
+        // foco: ele vai ao título que fica, "A organização" (#183, B-2).
         await sessao.conta.transferirPosse(sessao.api, integrante.id);
+        setTimeout(() => {
+          document.getElementById('org-resumo')?.focus();
+        }, 0);
       }
     } catch (e) {
       const { texto, esperaS } = falhaDe(e);
@@ -359,7 +454,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
     corpo = <Carregando linhas={3} />;
   } else {
     corpo = (
-      <ul className="org__lista">
+      <ul ref={refLista} className="org__lista">
         {lista.dados.integrantes.map((i) => {
           const aqui = confirmando?.integrante.id === i.id ? confirmando : null;
           return (
@@ -377,6 +472,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
                     <button
                       type="button"
                       className="botao-secundario"
+                      data-abre={`posse-${i.id}`}
                       disabled={confirmando !== null}
                       onClick={() => {
                         setFalha(null);
@@ -389,6 +485,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
                   <button
                     type="button"
                     className="botao-secundario"
+                    data-abre={`tirar-${i.id}`}
                     disabled={confirmando !== null}
                     onClick={() => {
                       setFalha(null);
@@ -400,39 +497,26 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
                 </span>
               )}
               {aqui !== null && (
-                <div className="org__confirmacao" role="group" aria-labelledby={idConfirmacao}>
-                  <p id={idConfirmacao}>
-                    {aqui.tipo === 'tirar'
-                      ? 'O acesso desta pessoa à organização e as sessões dela aqui acabam na hora. Ela pode voltar com um convite novo.'
-                      : 'A pessoa passa ao papel de dono, e você passa ao de membro: deixa de convidar, de tirar pessoas e de passar a posse.'}
-                  </p>
-                  <p className="conta__acoes">
-                    <button
-                      type="button"
-                      className={aqui.tipo === 'tirar' ? 'botao-perigo' : 'botao-principal'}
-                      disabled={enviando || espera.aguardando}
-                      onClick={() => void confirmar()}
-                    >
-                      {rotuloDoEnvio(
-                        enviando,
-                        espera.restanteMs,
-                        'Gravando…',
-                        aqui.tipo === 'tirar' ? 'Tirar da organização' : 'Passar a posse',
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="botao-secundario"
-                      disabled={enviando}
-                      onClick={() => {
-                        setConfirmando(null);
-                        setFalha(null);
-                      }}
-                    >
-                      Cancelar
-                    </button>
-                  </p>
-                </div>
+                <ConfirmacaoNaLinha
+                  tipo={aqui.tipo}
+                  ocupado={enviando || espera.aguardando}
+                  rotulo={rotuloDoEnvio(
+                    enviando,
+                    espera.restanteMs,
+                    'Gravando…',
+                    aqui.tipo === 'tirar' ? 'Tirar da organização' : 'Passar a posse',
+                  )}
+                  aoConfirmar={() => void confirmar()}
+                  aoCancelar={() => {
+                    const { tipo, integrante } = aqui;
+                    setConfirmando(null);
+                    setFalha(null);
+                    // O foco volta ao botão que abriu a confirmação, que reaparece na linha.
+                    setTimeout(() => {
+                      refLista.current?.querySelector<HTMLElement>(`[data-abre="${tipo}-${integrante.id}"]`)?.focus();
+                    }, 0);
+                  }}
+                />
               )}
             </li>
           );
