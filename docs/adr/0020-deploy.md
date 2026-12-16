@@ -167,3 +167,24 @@ tela, o `X-Forwarded-For` só do nosso proxy e o log do proxy sem dado pessoal.
 
 **Verificação:** tela com 746 testes, lint e `tsc -b`; o inspetor da skill com 0 FAIL e 0 WARN na Privacidade (1440,
 768 e 390 px), e a captura olhada.
+
+## Revisão 2026-12-16: as imagens do Docker Hub pelo espelho no CI
+
+**Contexto:** depois do merge do #252, o job "Docker Compose (validação)" falhou na main três vezes seguidas sem nada
+ter mudado no deploy: o Docker Hub respondeu `429 Too Many Requests: too many failed login attempts for username or IP
+address` ao pedir as imagens base (python, node, caddy). O Docker Hub limita os pedidos anônimos por IP, e os runners
+do GitHub dividem IPs; o mesmo build tinha passado meia hora antes, no PR.
+
+**Decisão:** os jobs que constroem imagens (o `compose` do `ci.yml`, o `e2e.yml` e o `golden.yml`) chamam antes a ação
+`.github/actions/espelho-do-docker-hub`, que põe o `mirror.gcr.io` (o cache público do Google, gratuito) como
+`registry-mirrors` no `/etc/docker/daemon.json` do runner. Os Dockerfiles e o `deploy/compose.yml` não mudam: as
+imagens continuam fixadas pelo digest, e o digest garante que a imagem do espelho é a mesma do Docker Hub. Se o espelho
+falhar, o Docker busca no Docker Hub, como antes. A VM não muda.
+
+**Descartado:** entrar no Docker Hub com um token nos segredos do repositório (depende de uma conta do time e de um
+segredo a mais para guardar e girar); trocar o `FROM` dos Dockerfiles pelo endereço do espelho (o deploy da VM passaria
+a depender do Google).
+
+**Verificação:** as seis imagens fixadas por digest (python, node, caddy, eclipse-temurin JDK e JRE, cloudflared)
+respondem 200 no `mirror.gcr.io` com o digest exato (2026-12-16); o CI deste PR roda o build com o espelho.
+

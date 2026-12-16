@@ -16,6 +16,8 @@ on:
       - "deploy/**"
       - ".dockerignore"
       - "frontend/e2e/**"
+      - ".github/workflows/e2e.yml"
+      - ".github/actions/espelho-do-docker-hub/**"
       - "frontend/playwright.config.ts"
 
 permissions:
@@ -37,6 +39,7 @@ jobs:
       CONTAAI_TOKEN_DEMO: so-para-o-ci-de-ponta-a-ponta-nao-e-segredo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/espelho-do-docker-hub
       - name: Subir a pilha do deploy
         run: |
           cp deploy/.env.example deploy/.env
