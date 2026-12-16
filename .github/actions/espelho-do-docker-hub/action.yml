@@ -1,0 +1,16 @@
+name: Docker Hub pelo espelho do Google
+description: >-
+  Faz o Docker do runner buscar as imagens do Docker Hub pelo mirror.gcr.io (o cache público do Google, gratuito).
+  O Docker Hub recusa pedidos anônimos de alguns IPs dos runners do GitHub (429 "too many failed login attempts"), e o
+  CI ficava vermelho sem nada ter mudado no código. Se o espelho falhar, o próprio Docker busca no Docker Hub.
+runs:
+  using: composite
+  steps:
+    - name: Usar o mirror.gcr.io para o Docker Hub
+      shell: bash
+      run: |
+        arquivo=/etc/docker/daemon.json
+        atual=$(sudo cat "$arquivo" 2>/dev/null || echo '{}')
+        echo "$atual" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' | sudo tee "$arquivo" > /dev/null
+        sudo systemctl restart docker
+        docker info --format 'Espelhos do Docker Hub: {{.RegistryConfig.Mirrors}}'
