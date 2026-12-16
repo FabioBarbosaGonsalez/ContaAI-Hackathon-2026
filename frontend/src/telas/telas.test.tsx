@@ -128,7 +128,7 @@ describe('Painel', () => {
     expect(carne && within(carne).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
     // #183, F-1: o "Corrigir" da linha diz de qual item é.
     const nomeDaCarne = 'Carne bovina desossada, resfriada (kg)';
-    expect(carne && within(carne).getByRole('button', { name: 'Corrigir', description: nomeDaCarne })).toBeTruthy();
+    expect(carne && within(carne).getByRole('button', { name: `Corrigir, ${nomeDaCarne}` })).toBeTruthy();
   });
 
   it('sem espaço, o Mudar o preço fica ativo e, no clique, diz por quê e oferece o espaço (C6)', async () => {
@@ -327,9 +327,9 @@ describe('Painel', () => {
     const bloco = await screen.findByRole('region', { name: 'Cadastro a corrigir' });
     // #183, F-1: o "Corrigir" de cada pendência diz de qual item é.
     expect(
-      await within(bloco).findByRole('button', { name: 'Corrigir', description: /^Carne bovina desossada/u }),
+      await within(bloco).findByRole('button', { name: /^Corrigir, Carne bovina desossada/u }),
     ).toBeDefined();
-    fireEvent.click(await within(bloco).findByRole('button', { name: 'Corrigir' }));
+    fireEvent.click(await within(bloco).findByRole('button', { name: /^Corrigir, /u }));
     const dialogo = await screen.findByRole('dialog', { name: 'Corrigir a classificação' });
     const opcoes = await within(dialogo).findAllByRole('radio');
     expect(opcoes.map((o) => (o as HTMLInputElement).value)).toEqual(['200003', '000001']);
@@ -510,7 +510,7 @@ describe('Catálogo', () => {
     if (!linha || !reducao) {
       throw new Error('sem linha ou sem premissa');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Por que esse valor\?, /u }));
     const lateral = await screen.findByRole('dialog', { name: 'Arroz polido não parboilizado, pacote 5 kg' });
     const topo = await within(lateral).findByRole('region', { name: 'Premissa a validar' });
     // B3 do teste da demo: a premissa abre dizendo por que a lei diz zero e a conta cobra.
@@ -531,12 +531,14 @@ describe('Catálogo', () => {
     if (linha) {
       expect(within(linha).getByText('A NCM não combina com a classificação tributária')).toBeDefined();
       // UX-P6: o Corrigir é a ação principal da linha com erro, a primeira das ações, e as outras dizem o que fazem.
+      // #183, F-1: com uma linha por item, cada ação diz de qual item é. O item vai num texto só para o leitor de
+      // tela, depois do texto visível: o nome é "Corrigir, Carne…", e a lista de botões do leitor os distingue.
+      const carne = 'Carne bovina desossada, resfriada (kg)';
       const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
-      expect(acoes).toEqual(['Corrigir', 'Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
-      expect(within(linha).getByRole('button', { name: 'Corrigir' }).className).toBe('botao-secundario');
-      // #183, F-1: com uma linha por item, cada ação diz de qual item é (a descrição), e o nome fica o texto visível.
-      const doItem = within(linha).getAllByRole('button', { description: 'Carne bovina desossada, resfriada (kg)' });
-      expect(doItem).toHaveLength(acoes.length);
+      expect(acoes).toEqual(
+        ['Corrigir', 'Por que esse valor?', 'Mudar preço', 'Editar cadastro'].map((a) => `${a}, ${carne}`),
+      );
+      expect(within(linha).getByRole('button', { name: `Corrigir, ${carne}` }).className).toBe('botao-secundario');
     }
   });
 
@@ -547,7 +549,8 @@ describe('Catálogo', () => {
       throw new Error('sem linha');
     }
     const acoes = within(linha).getAllByRole('button').map((b) => b.textContent);
-    expect(acoes).toEqual(['Por que esse valor?', 'Mudar preço', 'Editar cadastro']);
+    const cerveja = 'Cerveja de malte, lata 350 ml';
+    expect(acoes).toEqual(['Por que esse valor?', 'Mudar preço', 'Editar cadastro'].map((a) => `${a}, ${cerveja}`));
   });
 
   it('os cabeçalhos têm a dica do termo, que abre no clique e fecha com Esc (UX-P7)', async () => {
@@ -667,7 +670,7 @@ describe('Catálogo', () => {
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Por que esse valor?' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Por que esse valor\?, /u }));
     const lateral = await screen.findByRole('dialog', { name: 'Cerveja de malte, lata 350 ml' });
     await within(lateral).findByRole('heading', { name: 'Memória de cálculo oficial' });
     // C7: o texto da calculadora (com os termos dela) fica recolhido para quem confere a conta.
@@ -694,7 +697,7 @@ describe('Catálogo', () => {
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Mudar preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Mudar preço, /u }));
     const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
     fireEvent.change(within(dialogo).getByLabelText('Novo preço por unidade'), { target: { value: '3,99' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar o preço' }));
@@ -709,7 +712,7 @@ describe('Catálogo', () => {
     if (!linha) {
       throw new Error('sem linha');
     }
-    fireEvent.click(within(linha).getByRole('button', { name: 'Mudar preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Mudar preço, /u }));
     const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
     const campo = within(dialogo).getByLabelText('Novo preço por unidade');
     fireEvent.change(campo, { target: { value: '3,999' } });

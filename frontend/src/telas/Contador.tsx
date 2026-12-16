@@ -24,7 +24,7 @@ import { useTrocarOrganizacao } from '../shell/MenuDaConta.tsx';
 import { navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { INICIO_DO_APP } from '../shell/rotas.ts';
-import { Bloco, Carregando, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
+import { Bloco, Carregando, DoItem, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
 import { AvisoDeFalha } from './formulario.tsx';
 import './telas.css';
 
@@ -127,7 +127,6 @@ export function Contador() {
   const carteira = useRecurso(chave, (sinal) => chamar(sessao.api.GET('/contador/painel', { signal: sinal })));
   const { trocar, trocando, erro } = useTrocarOrganizacao();
   const [abrindo, setAbrindo] = useState<string | null>(null);
-  const idDaTabela = useId();
 
   const abrir = async (linha: Linha) => {
     if (conta !== null && linha.organizacao !== undefined && linha.organizacao !== null) {
@@ -181,17 +180,13 @@ export function Contador() {
             </tr>
           </thead>
           <tbody>
-            {carteira.dados.empresas.map((linha, i) => {
+            {carteira.dados.empresas.map((linha) => {
               const { empresa } = linha;
               const abre = abreNaTela(linha, conta);
-              // O botão diz de qual empresa é (#183, J-2): eram N "Abrir o Painel" iguais para o leitor de tela.
-              const idDoNome = `${idDaTabela}-empresa-${String(i)}`;
               return (
                 <tr key={`${linha.organizacao ?? ''}:${empresa.cnpj}`}>
                   <th scope="row" className="tabela__item">
-                    <span className="tabela__nome" id={idDoNome}>
-                      {empresa.razaoSocial}
-                    </span>
+                    <span className="tabela__nome">{empresa.razaoSocial}</span>
                     <span className="tabela__sub">
                       <span className="num">{cnpj(empresa.cnpj)}</span> · {empresa.municipioNome} · {empresa.uf} ·{' '}
                       {NOME_REGIME[empresa.regimeAtual]}
@@ -223,11 +218,12 @@ export function Contador() {
                       <button
                         type="button"
                         className="botao-secundario"
-                        aria-describedby={idDoNome}
                         disabled={trocando !== null}
                         onClick={() => void abrir(linha)}
                       >
                         {abrindo === empresa.cnpj ? 'Abrindo…' : 'Abrir o Painel'}
+                        {/* De qual empresa é (#183, J-2): eram N "Abrir o Painel" iguais para o leitor de tela. */}
+                        <DoItem nome={empresa.razaoSocial} />
                       </button>
                     ) : (
                       <span className="tabela__sub tabela__sub--texto">

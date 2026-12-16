@@ -29,6 +29,16 @@ interface PropsBloco {
   children: ReactNode;
 }
 
+/**
+ * De qual item é o botão repetido numa lista (#183, F-1/J-2), só para o leitor de tela: o nome do botão vira
+ * "Mudar preço, Arroz 5 kg", e a lista de botões do leitor de tela distingue um do outro. É o padrão do texto
+ * escondido dentro do botão (GOV.UK Design System): o nome começa pelo texto visível, então o comando de voz pelo
+ * texto continua valendo (WCAG 2.5.3), e a tradução automática da página leva o item junto.
+ */
+export function DoItem({ nome }: { nome: string }) {
+  return <span className="so-leitor">, {nome}</span>;
+}
+
 /** Um bloco da tela: cartão de vidro, título em frase e conteúdo. */
 export function Bloco({ titulo, extra, className, classeDoTitulo, children }: PropsBloco) {
   return (

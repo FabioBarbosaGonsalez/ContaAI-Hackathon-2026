@@ -65,6 +65,7 @@ import {
   Bloco,
   Carregando,
   ComoCalculamos,
+  DoItem,
   escalaDeMargens,
   FalhaDaRecarga,
   FalhaDasSugestoes,
@@ -429,8 +430,6 @@ function BlocoPendencias({
   aoCorrigir: (p: PedidoDeCorrecao) => void;
 }) {
   const pendentes = calculo?.itens.filter(precisaCorrigirClassificacao) ?? [];
-  // O "Corrigir" de cada pendência diz de qual item é (#183, F-1).
-  const idDaLista = useId();
   return (
     <Bloco titulo="Cadastro a corrigir" className="painel__lado">
       {semCalculo ? (
@@ -447,19 +446,19 @@ function BlocoPendencias({
             return (
               <li key={p.id} className="pendencia">
                 <span className="pendencia__texto">
-                  <span id={`${idDaLista}-${p.id}`}>{p.descricao}</span>
+                  <span>{p.descricao}</span>
                   <span className="pendencia__motivo">{estadoEmPalavras(p)}</span>
                 </span>
                 {item && erro && (
                   <button
                     type="button"
                     className="botao-secundario"
-                    aria-describedby={`${idDaLista}-${p.id}`}
                     onClick={() => {
                       aoCorrigir({ item, erro });
                     }}
                   >
                     Corrigir
+                    <DoItem nome={p.descricao} />
                   </button>
                 )}
               </li>
@@ -511,8 +510,6 @@ function LegendaDasMargens() {
 
 function BlocoMargens({ catalogo, calculo, aoCorrigir }: PropsMargens) {
   const classe = 'painel__margens';
-  // O "Corrigir" de cada linha diz de qual item é (#183, F-1).
-  const idDaTabela = useId();
   if (catalogo === undefined || calculo === undefined) {
     return (
       <Bloco titulo={TITULO_MARGENS} className={classe}>
@@ -547,9 +544,7 @@ function BlocoMargens({ catalogo, calculo, aoCorrigir }: PropsMargens) {
             return (
               <tr key={item.id}>
                 <th scope="row" className="tabela__item">
-                  <span className="tabela__nome" id={`${idDaTabela}-${item.id}`}>
-                    {item.descricao}
-                  </span>
+                  <span className="tabela__nome">{item.descricao}</span>
                   {linha && margem === null && <span className="tabela__sub">{estadoEmPalavras(linha)}</span>}
                 </th>
                 <td className="tabela__grafico">
@@ -558,12 +553,12 @@ function BlocoMargens({ catalogo, calculo, aoCorrigir }: PropsMargens) {
                       <button
                         type="button"
                         className="botao-secundario"
-                        aria-describedby={`${idDaTabela}-${item.id}`}
                         onClick={() => {
                           aoCorrigir({ item, erro });
                         }}
                       >
                         Corrigir
+                        <DoItem nome={item.descricao} />
                       </button>
                     )
                   ) : (

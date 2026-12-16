@@ -462,13 +462,13 @@ describe('o painel do contador (etapa 8)', () => {
     const { pedidos } = await montar('/contador', null, { modo: 'mock' });
     const tabela = within(await principal().findByRole('table'));
     expect(tabela.getAllByRole('row')).toHaveLength(1 + carteiraMock.empresas.length);
-    expect(tabela.getAllByRole('button', { name: 'Abrir o Painel' })).toHaveLength(1);
+    expect(tabela.getAllByRole('button', { name: /^Abrir o Painel, /u })).toHaveLength(1);
     // #183, J-2: o botão diz de qual empresa é, para quem lista os botões com o leitor de tela.
     expect(
-      tabela.getByRole('button', { name: 'Abrir o Painel', description: 'Distribuidora Serra Azul EPP (fictícia)' }),
+      tabela.getByRole('button', { name: 'Abrir o Painel, Distribuidora Serra Azul EPP (fictícia)' }),
     ).toBeDefined();
     const serraAzul = tabela.getByText('Distribuidora Serra Azul EPP (fictícia)').closest('tr') as HTMLElement;
-    fireEvent.click(within(serraAzul).getByRole('button', { name: 'Abrir o Painel' }));
+    fireEvent.click(within(serraAzul).getByRole('button', { name: /^Abrir o Painel, /u }));
     expect(location.pathname).toBe('/painel');
     expect(deRota(pedidos, 'GET /contador/painel')[0]?.comCookie).toBe(false);
   });
@@ -501,7 +501,7 @@ describe('o painel do contador (etapa 8)', () => {
       rotas: { 'POST /conta/organizacao': () => json(contaContadora) },
     });
     const tabela = within(await principal().findByRole('table'));
-    fireEvent.click(tabela.getByRole('button', { name: 'Abrir o Painel' }));
+    fireEvent.click(tabela.getByRole('button', { name: /^Abrir o Painel, /u }));
     await waitFor(() => {
       expect(location.pathname).toBe('/painel');
     });
@@ -512,7 +512,7 @@ describe('o painel do contador (etapa 8)', () => {
 
   it('na mesma organização, abre sem trocar', async () => {
     const { pedidos } = await montar('/contador', contaContadora as Conta);
-    fireEvent.click(await principal().findByRole('button', { name: 'Abrir o Painel' }));
+    fireEvent.click(await principal().findByRole('button', { name: /^Abrir o Painel, /u }));
     expect(location.pathname).toBe('/painel');
     expect(rotas(pedidos)).not.toContain('POST /conta/organizacao');
   });
@@ -542,7 +542,7 @@ describe('as sugestões do contador (etapa 9)', () => {
   it('sugerir o preço confere o motivo e o preço, e envia com o CNPJ e o item', async () => {
     const { pedidos } = await montar('/catalogo', contaContadora as Conta);
     const linha = (await principal().findByText(CHOCOLATE.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
-    fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir preço' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Sugerir preço, /u }));
     const dialogo = within(screen.getByRole('dialog', { name: 'Sugerir o preço de venda' }));
     fireEvent.click(dialogo.getByRole('button', { name: 'Enviar a sugestão' }));
     expect(dialogo.getByText(FRASE_DO_MOTIVO)).toBeDefined();
@@ -569,7 +569,7 @@ describe('as sugestões do contador (etapa 9)', () => {
   it('sugerir a classificação oferece só as válidas para a NCM e envia a escolhida', async () => {
     const { pedidos } = await montar('/catalogo', contaContadora as Conta);
     const linha = (await principal().findByText(ARROZ.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
-    fireEvent.click(within(linha).getByRole('button', { name: 'Sugerir classificação' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Sugerir classificação, /u }));
     const dialogo = within(screen.getByRole('dialog', { name: 'Sugerir a classificação' }));
     const opcoes = await dialogo.findAllByRole('radio');
     const validas = buscaArroz.candidatos[0]?.classificacoes.map((c) => c.cClassTrib) ?? [];
@@ -655,7 +655,7 @@ describe('as sugestões do contador (etapa 9)', () => {
     const { pedidos } = await montar('/catalogo', null);
     await principal().findByRole('table', { name: /^Catálogo no/u });
     expect(rotas(pedidos)).not.toContain('GET /sugestoes');
-    expect(principal().queryByRole('button', { name: 'Sugerir preço' })).toBeNull();
+    expect(principal().queryByRole('button', { name: /^Sugerir preço, /u })).toBeNull();
   });
 });
 

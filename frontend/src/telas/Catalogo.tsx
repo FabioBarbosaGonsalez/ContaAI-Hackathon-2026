@@ -43,6 +43,7 @@ import {
   Carregando,
   ComoCalculamos,
   Dica,
+  DoItem,
   FalhaDaRecarga,
   FalhaDasSugestoes,
   FalhaNoBloco,
@@ -470,14 +471,12 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
   const ok = linha !== undefined && calculado(linha);
   const impacto = impactoDaLinha(item, linha);
   // Cada ação da linha diz de qual item é (#183, F-1): com 10 itens, eram 10 "Mudar preço" iguais para quem lista os
-  // botões com o leitor de tela. O nome continua o texto visível; o item vai na descrição.
-  const idDoNome = `${idDaLinha}-nome`;
+  // botões com o leitor de tela (DoItem).
+  const doItem = <DoItem nome={item.descricao} />;
   return (
     <tr className={ok ? undefined : 'tabela__linha--pendente'}>
       <th scope="row" className="tabela__item" id={idDaLinha} tabIndex={-1}>
-        <span className="tabela__nome" id={idDoNome}>
-          {item.descricao}
-        </span>
+        <span className="tabela__nome">{item.descricao}</span>
         <span className="tabela__sub">
           NCM <span className="num">{ncm(item.ncm)}</span> · classificação <span className="num">{item.cClassTrib}</span>
         </span>
@@ -543,7 +542,7 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
           <button
             type="button"
             className="botao-secundario"
-            aria-describedby={idDoNome}
+           
             onClick={
               aoSugerir
                 ? () => {
@@ -553,44 +552,50 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
             }
           >
             {aoSugerir ? 'Sugerir a correção' : 'Corrigir'}
+            {doItem}
           </button>
         )}
-        <button type="button" className="botao-texto" aria-describedby={idDoNome} onClick={aoExplicar}>
+        <button type="button" className="botao-texto" onClick={aoExplicar}>
           {ACAO_EXPLICAR}
+          {doItem}
         </button>
         {aoSugerir ? (
           <>
             <button
               type="button"
               className="botao-texto"
-              aria-describedby={idDoNome}
+             
               onClick={() => {
                 aoSugerir('preco');
               }}
             >
               Sugerir preço
+              {doItem}
             </button>
             {/* Na linha com erro, "Sugerir a correção" já é a sugestão da classificação. */}
             {!aoCorrigir && (
               <button
                 type="button"
                 className="botao-texto"
-                aria-describedby={idDoNome}
+               
                 onClick={() => {
                   aoSugerir('classificacao');
                 }}
               >
                 Sugerir classificação
+                {doItem}
               </button>
             )}
           </>
         ) : (
-          <button type="button" className="botao-texto" aria-describedby={idDoNome} onClick={aoAlterarPreco}>
+          <button type="button" className="botao-texto" onClick={aoAlterarPreco}>
             {ACAO_MUDAR_PRECO}
+            {doItem}
           </button>
         )}
-        <button type="button" className="botao-texto" aria-describedby={idDoNome} onClick={aoAlterar}>
+        <button type="button" className="botao-texto" onClick={aoAlterar}>
           {ACAO_EDITAR_CADASTRO}
+          {doItem}
         </button>
       </td>
     </tr>

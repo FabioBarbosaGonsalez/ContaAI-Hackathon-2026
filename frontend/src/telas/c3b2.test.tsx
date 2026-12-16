@@ -302,7 +302,7 @@ describe('alterar e arquivar o item', () => {
     const montado = await montar('/catalogo', { conta: null, espaco: true, rotas });
     const nome = await principal().findByText('Arroz polido não parboilizado, pacote 5 kg', NO_CATALOGO);
     const linha = nome.closest('tr') as HTMLElement;
-    fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Editar cadastro, /u }));
     return { ...montado, d: dialogo('Editar o cadastro do item') };
   }
 
@@ -338,7 +338,7 @@ describe('alterar e arquivar o item', () => {
     });
     const nome = await principal().findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO);
     const linha = nome.closest('tr') as HTMLElement;
-    fireEvent.click(within(linha).getByRole('button', { name: 'Editar cadastro' }));
+    fireEvent.click(within(linha).getByRole('button', { name: /^Editar cadastro, /u }));
     const d = dialogo('Editar o cadastro do item');
     expect(d.getByText(/Arquivar não tem volta/u)).toBeTruthy();
     fireEvent.click(d.getByRole('button', { name: 'Arquivar o item…' }));
