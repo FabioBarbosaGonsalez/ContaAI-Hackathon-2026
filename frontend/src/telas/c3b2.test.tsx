@@ -320,9 +320,13 @@ describe('alterar e arquivar o item', () => {
 
   it('salva só o que mudou e diz que salvou', async () => {
     const { d, pedidos } = await abrirArroz({ 'PATCH /catalogo/arroz-5kg': () => json(itemAlteradoDemo) });
+    // A região da confirmação já está na tela, vazia, antes da frase (#183): a que nasce com o texto nem sempre é lida.
+    const regiao = document.querySelector('.catalogo__salvo');
+    expect(regiao?.getAttribute('role')).toBe('status');
+    expect(regiao?.textContent).toBe('');
     digitar(d.getByLabelText('Margem-alvo (%)'), '20');
     fireEvent.click(d.getByRole('button', { name: 'Salvar o item' }));
-    await principal().findByText(`Item salvo: ${itemAlteradoDemo.item.descricao}.`);
+    expect(await principal().findByText(`Item salvo: ${itemAlteradoDemo.item.descricao}.`)).toBe(regiao);
     expect(deRota(pedidos, 'PATCH /catalogo/arroz-5kg')[0]?.corpo).toEqual({ cnpj: catalogoDaDemo.empresa.cnpj, margemAlvoPct: '20' });
   });
 
@@ -612,6 +616,47 @@ describe('a página "Clientes empresa"', () => {
     await principal().findByText('Cliente excluído: Mercado Exemplo Ltda.');
     expect(deRota(pedidos, 'POST /clientes/11222333000181/excluir')[0]?.corpo).toEqual({ cnpj: CNPJ });
     await principal().findByText('Nenhum cliente empresa cadastrado.');
+  });
+
+  it('a confirmação entra numa região de status que já estava na tela (#183, C-3)', async () => {
+    let excluiu = false;
+    await montar(ROTA_DOS_CLIENTES.caminho, {
+      catalogo: () => (excluiu ? catalogoComItens : catalogoComCliente),
+      rotas: {
+        'POST /clientes/11222333000181/excluir': () => {
+          excluiu = true;
+          return json(clienteExcluido);
+        },
+      },
+    });
+    const botao = await principal().findByRole('button', { name: 'Excluir Mercado Exemplo Ltda' });
+    const regiao = principal()
+      .getAllByRole('status')
+      .find((s) => s.textContent === '');
+    expect(regiao).toBeDefined();
+    fireEvent.click(botao);
+    fireEvent.click(dialogo('Excluir o cliente').getByRole('button', { name: 'Excluir Mercado Exemplo Ltda' }));
+    expect(await principal().findByText('Cliente excluído: Mercado Exemplo Ltda.')).toBe(regiao);
+  });
+
+  it('excluir com 429 espera o Retry-After e segura o botão (#183, C-3)', async () => {
+    const { pedidos } = await montar(ROTA_DOS_CLIENTES.caminho, {
+      catalogo: () => catalogoComCliente,
+      rotas: {
+        'POST /clientes/11222333000181/excluir': () =>
+          json({ type: 'about:blank', title: 'Too Many Requests', status: 429, detail: 'Muitas tentativas.' }, 429, {
+            'Retry-After': '30',
+          }),
+      },
+    });
+    fireEvent.click(await principal().findByRole('button', { name: 'Excluir Mercado Exemplo Ltda' }));
+    const d = dialogo('Excluir o cliente');
+    fireEvent.click(d.getByRole('button', { name: 'Excluir Mercado Exemplo Ltda' }));
+    expect(await d.findByText('Muitas tentativas.')).toBeTruthy();
+    const aguarde = d.getByRole<HTMLButtonElement>('button', { name: /^Aguarde \d+ s$/u });
+    expect(aguarde.disabled).toBe(true);
+    fireEvent.click(aguarde);
+    expect(deRota(pedidos, 'POST /clientes/11222333000181/excluir')).toHaveLength(1);
   });
 
   it('a conta sem empresa vê a primeira vez, como nas páginas da barra', async () => {

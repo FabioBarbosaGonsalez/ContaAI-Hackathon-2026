@@ -451,19 +451,26 @@ interface PropsBlocos {
   comparacao: EstadoRecurso<Comparacao>;
 }
 
+/**
+ * O título do bloco da venda, o mesmo enquanto carrega, com a falha e pronto (#183, H-1): antes, ele mudava de "ao
+ * cliente" para o nome dele, e quem navega pelos títulos com o leitor de tela ouvia nomes diferentes para o mesmo
+ * bloco. O nome do cliente está no seletor, logo acima.
+ */
+const TITULO_DA_VENDA = 'A venda a este cliente';
+
 function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
   const c = comparacao.dados;
 
   if (pedidoDeRegime(catalogo, cliente) === null) {
     return (
-      <Bloco titulo="A venda a este cliente" className="regime__regua">
+      <Bloco titulo={TITULO_DA_VENDA} className="regime__regua">
         <p>Um item da compra mensal deste cliente não está no catálogo: não há venda para comparar.</p>
       </Bloco>
     );
   }
   if (comparacao.erro !== undefined && c === undefined) {
     return (
-      <Bloco titulo={`A venda a ${cliente.nome}`} className="regime__regua">
+      <Bloco titulo={TITULO_DA_VENDA} className="regime__regua">
         <FalhaNoBloco
           erro={comparacao.erro}
           aoTentar={comparacao.recarregar}
@@ -475,7 +482,7 @@ function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
   if (c === undefined) {
     return (
       <>
-        <Bloco titulo={`A venda a ${cliente.nome}`} className="regime__regua">
+        <Bloco titulo={TITULO_DA_VENDA} className="regime__regua">
           <Carregando linhas={5} />
         </Bloco>
         <Bloco titulo="O caixa da empresa" className="regime__caixa">
@@ -488,7 +495,7 @@ function BlocosDaComparacao({ catalogo, cliente, comparacao }: PropsBlocos) {
     <>
       <FalhaDaRecarga recurso={comparacao} />
       <Bloco
-        titulo={`A venda a ${c.cliente.nome}`}
+        titulo={TITULO_DA_VENDA}
         className="regime__regua"
         extra={
           <span className="bloco__meta">
@@ -547,7 +554,7 @@ export function Regime() {
   } else if (dados === undefined) {
     corpo = (
       <div className="grade">
-        <Bloco titulo="A venda ao cliente" className="regime__regua">
+        <Bloco titulo={TITULO_DA_VENDA} className="regime__regua">
           <Carregando linhas={5} />
         </Bloco>
         <Bloco titulo="O caixa da empresa" className="regime__caixa">

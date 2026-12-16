@@ -1,12 +1,20 @@
 // As peças comuns de falha (checagem 4 da revisão por funcionalidade, #183): a nova tentativa dá sinal, e a falha de
 // uma recarga com os dados antigos na tela não fica escondida.
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ErroApi } from '../api/problema.ts';
-import { FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
+import { Bloco, DentroDeRegiaoViva, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
+import { Molde } from './Dialogos.tsx';
 
 afterEach(cleanup);
+
+beforeAll(() => {
+  // O jsdom não implementa showModal do <dialog> (o mesmo de telas.test.tsx).
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+});
 
 const erroDaApi = () =>
   new ErroApi({
@@ -38,6 +46,84 @@ describe('FalhaNoBloco', () => {
     fireEvent.click(botao);
     expect(aoTentar).not.toHaveBeenCalled();
   });
+
+  it('o "Tentando de novo…" entra numa região de status que já estava na tela, vazia (#183)', () => {
+    const { rerender } = render(<FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} />);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('');
+    rerender(<FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} tentando />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status.textContent).toBe('Tentando de novo…');
+  });
+
+  it('a tentativa que falha de novo traz um alerta novo, para a falha ser lida outra vez (#183)', () => {
+    const { rerender } = render(<FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} />);
+    const primeiro = screen.getByRole('alert');
+    rerender(<FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} tentando />);
+    expect(screen.getByRole('alert')).toBe(primeiro); // enquanto tenta, o alerta não se repete
+    rerender(<FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} />);
+    const segundo = screen.getByRole('alert');
+    expect(segundo).not.toBe(primeiro);
+    expect(segundo.textContent).toContain('O motor demorou.');
+  });
+
+  it('se a nova tentativa dá certo e a falha some com o foco nela, o foco vai ao título do bloco (#183)', async () => {
+    const Tela = ({ falhou }: { falhou: boolean }) => (
+      <Bloco titulo="Margens">{falhou ? <FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} /> : <p>Pronto</p>}</Bloco>
+    );
+    const { rerender } = render(<Tela falhou />);
+    screen.getByRole('button', { name: 'Tentar de novo' }).focus();
+    rerender(<Tela falhou={false} />);
+    const titulo = screen.getByRole('heading', { name: 'Margens' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(titulo);
+    });
+  });
+
+  it('a falha que some sem o foco dentro não mexe no foco', async () => {
+    const Tela = ({ falhou }: { falhou: boolean }) => (
+      <>
+        <input aria-label="Outro campo" />
+        <Bloco titulo="Margens">{falhou ? <FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} /> : null}</Bloco>
+      </>
+    );
+    const { rerender } = render(<Tela falhou />);
+    const campo = screen.getByRole('textbox', { name: 'Outro campo' });
+    campo.focus();
+    rerender(<Tela falhou={false} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.activeElement).toBe(campo);
+  });
+
+  it('dentro de uma região que já anuncia (o log do chat), a falha não abre outra região viva (#183)', () => {
+    render(
+      <ol role="log">
+        <DentroDeRegiaoViva>
+          <li>
+            <FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} />
+          </li>
+        </DentroDeRegiaoViva>
+      </ol>,
+    );
+    expect(screen.getByText('O motor demorou.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('um diálogo aberto de dentro do log volta a ter as regiões vivas dele (#183)', () => {
+    render(
+      <ol role="log">
+        <DentroDeRegiaoViva>
+          <li>
+            <Molde aberto titulo="Sugerir preço" aoFechar={vi.fn()}>
+              <FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} />
+            </Molde>
+          </li>
+        </DentroDeRegiaoViva>
+      </ol>,
+    );
+    expect(screen.getByRole('alert').textContent).toBe('O motor demorou.');
+  });
 });
 
 describe('FalhaDaRecarga', () => {
@@ -64,6 +150,12 @@ describe('FalhaDaRecarga', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     rerender(<FalhaDaRecarga recurso={recurso({ dados: undefined })} />);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('polida, é lida na fila (role="status"): no Painel, a do cálculo é que interrompe (#183)', () => {
+    render(<FalhaDaRecarga recurso={recurso({})} polida />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(/^Não foi possível atualizar\./u).getAttribute('role')).toBe('status');
   });
 
   it('enquanto tenta, o botão diz "Tentando…"', () => {

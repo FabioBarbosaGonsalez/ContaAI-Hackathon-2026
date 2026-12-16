@@ -163,6 +163,14 @@ textarea {
   outline-offset: var(--foco-afastamento);
 }
 
+/*
+ * O título que recebe o foco pelo programa (o do bloco ou da seção quando o botão que tinha o foco some, #183) não é
+ * um controle: sem o anel, como o h1 da página (shell.css). O leitor de tela lê o título do mesmo jeito.
+ */
+:is(h2, h3, h4)[tabindex='-1']:focus {
+  outline: none;
+}
+
 /* Texto só para leitor de tela. */
 .so-leitor {
   position: absolute;

@@ -230,6 +230,23 @@ describe('a página "Configurações da empresa"', () => {
     expect(principal().queryByRole('button', { name: 'Voltar aos valores da simulação' })).toBeNull();
   });
 
+  it('salvas as alíquotas, a confirmação do topo, já na tela, recebe a frase e o foco (#183, C-1)', async () => {
+    await montar('/empresa', { extra: (p) => (p.method === 'PATCH' ? json(empresaDasInformado) : undefined) });
+    await formularioPronto();
+    const confirmacao = principal()
+      .getAllByRole('status')
+      .find((s) => s.classList.contains('conta__confirmacao'));
+    expect(confirmacao?.textContent).toBe('');
+    fireEvent.change(principal().getByLabelText('CBS no DAS (%)'), { target: { value: '1,2' } });
+    fireEvent.change(principal().getByLabelText('IBS no DAS (%)'), { target: { value: '0,1' } });
+    fireEvent.click(principal().getByRole('button', { name: 'Salvar as alíquotas' }));
+    const frase = await principal().findByText(FRASE_SALVO);
+    expect(frase).toBe(confirmacao);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(confirmacao);
+    });
+  });
+
   it('informar as alíquotas e voltar aos valores da simulação', async () => {
     let resposta: object = empresaDasInformado;
     const { pedidos } = await montar('/empresa', {

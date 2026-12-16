@@ -3,7 +3,7 @@
 // Lê GET /explicar/{itemId} no regime pedido: a redução, a fundamentação legal dos dados abertos, a memória
 // de cálculo do motor oficial e as premissas. Nada aqui é escrito pela tela: só rótulos.
 
-import { useEffect, useRef } from 'react';
+import { useId } from 'react';
 import { chamar } from '../api/cliente.ts';
 import { useCnpjDaTela, useOrigemDosDados } from '../dados/empresa.ts';
 import { porcentagem } from '../dados/formatar.ts';
@@ -18,6 +18,7 @@ import {
 import { useRecurso } from '../dados/recurso.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Carregando, DetalhesTecnicos, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import { useDialogo } from './Dialogos.tsx';
 
 const NOME_MEMORIA: Record<string, string> = {
   cbs: 'CBS',
@@ -124,7 +125,10 @@ export function Explicacao({ pedido, aoFechar }: { pedido: PedidoDeExplicacao | 
   const { api } = useSessao();
   const origem = useOrigemDosDados();
   const cnpj = useCnpjDaTela();
-  const ref = useRef<HTMLDialogElement>(null);
+  // O mesmo abrir e fechar dos outros diálogos (#183, G-1), e o título com um id próprio: com um fixo, duas
+  // explicações na mesma página teriam o id repetido.
+  const ref = useDialogo(pedido !== null);
+  const idTitulo = useId();
 
   const chave =
     pedido && origem && cnpj !== null ? `explicar:${pedido.itemId}:${pedido.regime}:${cnpj}:${origem}` : null;
@@ -140,22 +144,10 @@ export function Explicacao({ pedido, aoFechar }: { pedido: PedidoDeExplicacao | 
     );
   });
 
-  useEffect(() => {
-    const dialogo = ref.current;
-    if (!dialogo) {
-      return;
-    }
-    if (pedido && !dialogo.open) {
-      dialogo.showModal();
-    } else if (!pedido && dialogo.open) {
-      dialogo.close();
-    }
-  }, [pedido]);
-
   return (
-    <dialog ref={ref} className="lateral" aria-labelledby="lateral-titulo" onClose={aoFechar}>
+    <dialog ref={ref} className="lateral" aria-labelledby={idTitulo} onClose={aoFechar}>
       <div className="lateral__topo">
-        <h2 id="lateral-titulo">{pedido?.descricao ?? 'Explicação'}</h2>
+        <h2 id={idTitulo}>{pedido?.descricao ?? 'Explicação'}</h2>
         <button type="button" className="botao-secundario" onClick={aoFechar}>
           Fechar
         </button>

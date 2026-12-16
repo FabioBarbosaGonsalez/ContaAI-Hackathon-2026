@@ -20,7 +20,7 @@ import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatal
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoItem.tsx';
-import { AvisoDeGravar, DetalhesTecnicos, useBarreiraDeGravar } from './comum.tsx';
+import { AvisoDeGravar, DetalhesTecnicos, useBarreiraDeGravar, usePapelVivo } from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
 import { NovoPreco } from './precoAplicado.tsx';
 import { falhaDe } from './formulario.tsx';
@@ -59,17 +59,20 @@ function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
+// Feito e Falha ficam dentro do role="log" da conversa, que já os lê quando entram: sem região viva própria lá (#183).
 function Feito({ texto }: { texto: string }) {
+  const papel = usePapelVivo('status');
   return (
-    <p className="chat__acao__feito" role="status">
+    <p className="chat__acao__feito" role={papel}>
       {texto}
     </p>
   );
 }
 
 function Falha({ texto }: { texto: string | null }) {
+  const papel = usePapelVivo('alert');
   return texto === null ? null : (
-    <p className="dialogo__falha" role="alert">
+    <p className="dialogo__falha" role={papel}>
       {texto}
     </p>
   );

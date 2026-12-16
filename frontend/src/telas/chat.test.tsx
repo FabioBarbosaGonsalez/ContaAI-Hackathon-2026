@@ -516,6 +516,8 @@ describe('os cartões das ações (etapa 7)', () => {
     fireEvent.change(cartao.getByLabelText('Seu novo preço'), { target: { value: '5,79' } });
     fireEvent.click(cartao.getByRole('button', { name: 'Mudar o preço' }));
     expect(await cartao.findByText('Preço mudado: R$ 5,79 por UN.')).toBeDefined();
+    // O "Preço mudado" é lido pelo role="log" da conversa, sem outra região viva dentro dele (#183).
+    expect(p.getByRole('log').querySelectorAll('[role="alert"], [role="status"]')).toHaveLength(0);
     const [envio] = deRota(pedidos, 'POST /catalogo/chocolate-barra/preco');
     expect(envio?.corpo).toEqual({
       cnpj: CNPJ_DEMO,
@@ -537,9 +539,12 @@ describe('os cartões das ações (etapa 7)', () => {
     expect((botao as HTMLButtonElement).disabled).toBe(false);
     expect(painel().getAllByText(MOTIVO_DA_DEMONSTRACAO).length).toBeGreaterThan(0);
     fireEvent.click(botao);
-    const aviso = await painel().findByRole('alert');
+    const criar = await painel().findByRole('button', { name: 'Criar meu espaço' });
+    const aviso = criar.closest('.gravar__aviso') as HTMLElement;
     expect(aviso.textContent).toContain(MOTIVO_DA_DEMONSTRACAO);
-    expect(within(aviso).getByRole('button', { name: 'Criar meu espaço' })).toBeTruthy();
+    // Dentro da conversa, o aviso não abre outra região viva (#183): o role="log" já lê o que entra nele.
+    expect(aviso.closest('[role="log"]')).not.toBeNull();
+    expect(painel().getByRole('log').querySelectorAll('[role="alert"], [role="status"]')).toHaveLength(0);
     expect(pedidos.filter((p) => p.rota.endsWith('/preco'))).toHaveLength(0);
   });
 
@@ -757,6 +762,10 @@ describe('o aceite em Sua conta (etapa 9)', () => {
     expect(secao.getByText(/aviso de 28\/11\/2026/u)).toBeDefined();
     fireEvent.click(secao.getByRole('button', { name: 'Retirar o aceite' }));
     expect(await secao.findByText(FRASE_IA_RETIRADA)).toBeDefined();
+    // O botão some com o aceite: o foco vai ao título da seção, e não ao body (#183, A-1).
+    await waitFor(() => {
+      expect(document.activeElement).toBe(secao.getByRole('heading', { name: 'Chat com IA' }));
+    });
     expect(secao.getByText(/Sem aceite: o chat responde pelo roteiro/u)).toBeDefined();
     expect(deRota(pedidos, 'POST /conta/ia/retirar')).toHaveLength(1);
     expect(deRota(pedidos, 'POST /conta/ia/retirar')[0]?.comCookie).toBe(true);

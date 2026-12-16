@@ -213,6 +213,20 @@ describe('Criar conta, passo 1: os dados e o aceite', () => {
     expect(corpos).toEqual([]);
   });
 
+  it('o erro de cada campo some quando ele é corrigido (#183, C-2)', async () => {
+    await montar();
+    await enviar('Continuar');
+    fireEvent.change(campo('E-mail'), { target: { value: 'ana@exemplo.test' } });
+    expect(campo('E-mail').getAttribute('aria-invalid')).toBeNull();
+    fireEvent.change(campo('Senha'), { target: { value: 'uma senha comprida' } });
+    expect(campo('Senha').getAttribute('aria-invalid')).toBeNull();
+    fireEvent.change(campo('Organização'), { target: { value: 'Mercado da Ana' } });
+    expect(campo('Organização').getAttribute('aria-invalid')).toBeNull();
+    fireEvent.click(principal().getByRole('checkbox'));
+    expect(principal().getByRole('checkbox').getAttribute('aria-invalid')).toBeNull();
+    expect(principal().queryByText(FRASE_DOS_TERMOS)).toBeNull();
+  });
+
   it('só falta o aceite: o foco vai à caixa', async () => {
     const { corpos } = await montar();
     preencher({ aceite: false });

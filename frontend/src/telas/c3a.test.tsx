@@ -334,6 +334,10 @@ describe('as pessoas da organização (etapa 6)', () => {
     expect(await principal().findByText('Só o dono da organização convida, vê e tira as pessoas e passa a posse.')).toBeDefined();
     expect(deRota(pedidos, 'POST /organizacao/posse')[0]?.corpo).toEqual({ integrante: membro.id });
     expect(principal().queryByRole('region', { name: 'Integrantes' })).toBeNull();
+    // A lista some com a confirmação: o foco vai ao título que fica, "A organização", e não ao body (#183, B-2).
+    await waitFor(() => {
+      expect(document.activeElement).toBe(principal().getByRole('heading', { name: 'A organização' }));
+    });
   });
 
   it('quem não é dono não pede as listas e vê quem administra', async () => {
@@ -459,6 +463,10 @@ describe('o painel do contador (etapa 8)', () => {
     const tabela = within(await principal().findByRole('table'));
     expect(tabela.getAllByRole('row')).toHaveLength(1 + carteiraMock.empresas.length);
     expect(tabela.getAllByRole('button', { name: 'Abrir o Painel' })).toHaveLength(1);
+    // #183, J-2: o botão diz de qual empresa é, para quem lista os botões com o leitor de tela.
+    expect(
+      tabela.getByRole('button', { name: 'Abrir o Painel', description: 'Distribuidora Serra Azul EPP (fictícia)' }),
+    ).toBeDefined();
     const serraAzul = tabela.getByText('Distribuidora Serra Azul EPP (fictícia)').closest('tr') as HTMLElement;
     fireEvent.click(within(serraAzul).getByRole('button', { name: 'Abrir o Painel' }));
     expect(location.pathname).toBe('/painel');
@@ -638,8 +646,9 @@ describe('as sugestões do contador (etapa 9)', () => {
     const falha = { type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'Fora do ar.' };
     await montar('/painel', contaDona as Conta, { rotas: { 'GET /sugestoes': () => json(falha, 503) } });
     const aviso = await principal().findByText(/^Não foi possível carregar as sugestões do contador\./u);
-    expect(aviso.getAttribute('role')).toBe('alert');
-    expect(within(aviso).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    // No Painel, lida na fila (role="status"): a falha que interrompe é a do cálculo (#183).
+    expect(aviso.getAttribute('role')).toBe('status');
+    expect(within(aviso.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
   });
 
   it('na demonstração, nenhuma sugestão é pedida', async () => {
@@ -689,7 +698,8 @@ describe('estados de falha das telas (#183)', () => {
     fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite' }));
     expect(await pendentes.findByText('Muitas tentativas.')).toBeDefined();
     const botao = pendentes.getByRole<HTMLButtonElement>('button', { name: /^Aguarde \d+ s$/u });
-    expect(botao.disabled).toBe(true);
+    // aria-disabled, e não disabled: o botão não perde o foco de quem clicou (#183).
+    expect(botao.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(botao);
     expect(deRota(pedidos, `POST /organizacao/convites/${id}/cancelar`)).toHaveLength(1);
   });
@@ -731,5 +741,104 @@ describe('estados de falha das telas (#183)', () => {
     });
     fireEvent.click(await principal().findByRole('button', { name: 'Tentar de novo' }));
     expect(await principal().findByRole('button', { name: 'Tentando…' })).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// #183, parte 2: o foco não se perde quando o botão some, e o que aparece é anunciado
+
+describe('foco e anúncios na Organização (#183)', () => {
+  it('B-1: criado o convite, o foco vai a "Copiar o link", e a região já na tela diz que foi criado', async () => {
+    await montar('/organizacao', contaDona as Conta);
+    const secao = within(principal().getByRole('region', { name: 'Convidar alguém' }));
+    const status = secao.getByRole('status');
+    expect(status.textContent).toBe('');
+    fireEvent.change(secao.getByLabelText('E-mail da pessoa'), { target: { value: 'contadora@exemplo.test' } });
+    fireEvent.click(secao.getByRole('radio', { name: /^Contador/u }));
+    fireEvent.click(secao.getByRole('button', { name: 'Criar o convite' }));
+    const copiar = await secao.findByRole('button', { name: 'Copiar o link' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(copiar);
+    });
+    expect(secao.getAllByRole('status')).toContain(status);
+    expect(status.textContent).toMatch(/^Convite criado/u);
+  });
+
+  it('M-1: o e-mail do convite tem o teclado de e-mail e não começa com maiúscula', async () => {
+    await montar('/organizacao', contaDona as Conta);
+    const campo = principal().getByLabelText('E-mail da pessoa');
+    expect(campo.getAttribute('inputmode')).toBe('email');
+    expect(campo.getAttribute('autocapitalize')).toBe('off');
+  });
+
+  it('B-2: a confirmação de tirar recebe o foco; Cancelar o devolve ao botão que a abriu', async () => {
+    await montar('/organizacao', contaDona as Conta);
+    const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
+    fireEvent.click(await lista.findByRole('button', { name: 'Tirar da organização…' }));
+    const pergunta = lista.getByText(/O acesso desta pessoa à organização/u);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(pergunta);
+    });
+    fireEvent.click(lista.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(lista.getByRole('button', { name: 'Tirar da organização…' }));
+    });
+  });
+
+  it('B-2: tirada a pessoa, o foco vai ao título "Integrantes"', async () => {
+    const contadora = integrantes.integrantes.find((i) => !i.voce);
+    const semEla = { integrantes: integrantes.integrantes.filter((i) => i.voce) };
+    let tirada = false;
+    await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/integrantes/${contadora?.id ?? ''}/remover`]: () => {
+          tirada = true;
+          return new Response(null, { status: 204 });
+        },
+        'GET /organizacao/integrantes': () => json(tirada ? semEla : integrantes),
+      },
+    });
+    const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
+    fireEvent.click(await lista.findByRole('button', { name: 'Tirar da organização…' }));
+    const tirar = lista.getByRole('button', { name: 'Tirar da organização' });
+    tirar.focus();
+    fireEvent.click(tirar);
+    const titulo = lista.getByRole('heading', { name: 'Integrantes' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(titulo);
+    });
+  });
+
+  it('cancelar o convite: o botão guarda o foco enquanto cancela, e o título o recebe quando a linha sai', async () => {
+    const id = convitesPendentes.convites[0]?.id ?? '';
+    let cancelado = false;
+    let liberar: () => void = () => undefined;
+    await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/convites/${id}/cancelar`]: () =>
+          new Promise<Response>((resolver) => {
+            liberar = () => {
+              cancelado = true;
+              resolver(new Response(null, { status: 204 }));
+            };
+          }),
+        'GET /organizacao/convites': () => json(cancelado ? { convites: [] } : convitesPendentes),
+      },
+    });
+    const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
+    const botao = await pendentes.findByRole('button', { name: 'Cancelar o convite' });
+    botao.focus();
+    fireEvent.click(botao);
+    const cancelando = await pendentes.findByRole('button', { name: 'Cancelando…' });
+    expect(cancelando.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(cancelando);
+    await act(async () => {
+      liberar();
+      await Promise.resolve();
+    });
+    const titulo = pendentes.getByRole('heading', { name: 'Convites pendentes' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(titulo);
+    });
   });
 });

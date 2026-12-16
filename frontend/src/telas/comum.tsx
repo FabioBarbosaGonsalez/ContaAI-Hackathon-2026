@@ -2,7 +2,17 @@
 //
 // Todo texto vindo da API é exibido como texto do React, nunca como HTML (docs/seguranca.md).
 
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { ErroApi } from '../api/problema.ts';
 import { DESCRICAO_ESPACO, useCriarEspaco } from '../shell/StatusSessao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
@@ -36,6 +46,131 @@ function mensagemDeErro(erro: unknown): string {
   return erro instanceof ErroApi ? erro.message : 'Não foi possível carregar.';
 }
 
+const RegiaoViva = createContext(false);
+
+/**
+ * O que está dentro de uma região que já anuncia o que entra nela (o `role="log"` do chat). As peças de falha e de
+ * aviso daqui não abrem outra região viva lá dentro (#183): aninhadas, a mesma frase podia ser lida duas vezes.
+ */
+export function DentroDeRegiaoViva({ children }: { children: ReactNode }) {
+  return <RegiaoViva.Provider value>{children}</RegiaoViva.Provider>;
+}
+
+/**
+ * Um diálogo aberto de dentro do log (o "Sugerir" e o "Cadastrar" do chat) não faz parte do que o log lê: as peças
+ * dele voltam a ter as próprias regiões vivas, e a falha de gravar ali é anunciada (#183).
+ */
+export function ComRegiaoVivaPropria({ children }: { children: ReactNode }) {
+  return <RegiaoViva.Provider value={false}>{children}</RegiaoViva.Provider>;
+}
+
+/** O papel de região viva da peça, ou nenhum dentro de uma região que já anuncia (DentroDeRegiaoViva). */
+export function usePapelVivo<P extends 'alert' | 'status'>(papel: P): P | undefined {
+  return useContext(RegiaoViva) ? undefined : papel;
+}
+
+/** O primeiro título da seção (ou do diálogo) em volta do nó: aonde o foco vai quando o que o tinha some. */
+function tituloEmVolta(no: HTMLElement): HTMLElement | null {
+  return no.parentElement?.closest('section, dialog')?.querySelector<HTMLElement>('h1, h2, h3, h4') ?? null;
+}
+
+/**
+ * O foco não se perde quando o elemento que o tinha some (#183): se o foco estava dentro dele, vai ao `destino`
+ * (por padrão, o título da seção em volta). Sem isso, o foco caía no body, e quem usa teclado ou leitor de tela
+ * voltava ao topo da página. A limpeza do efeito de layout roda antes de o React tirar o nó da página: é ali que dá
+ * para saber se o foco estava dentro.
+ */
+export function useFocoAoSumir<T extends HTMLElement>(destino: (no: T) => HTMLElement | null = tituloEmVolta) {
+  const ref = useRef<T>(null);
+  const refDestino = useRef(destino);
+  useLayoutEffect(() => {
+    refDestino.current = destino;
+  });
+  useLayoutEffect(() => {
+    const no = ref.current;
+    return () => {
+      if (no === null || !no.contains(document.activeElement)) {
+        return;
+      }
+      const alvo = refDestino.current(no);
+      setTimeout(() => {
+        const ativo = document.activeElement;
+        if (alvo?.isConnected && (ativo === null || ativo === document.body)) {
+          if (!alvo.hasAttribute('tabindex') && !alvo.matches('a[href], button, input, select, textarea')) {
+            alvo.tabIndex = -1;
+          }
+          alvo.focus();
+        }
+      }, 0);
+    };
+  }, []);
+  return ref;
+}
+
+/**
+ * Quantas tentativas terminaram de novo em falha: a chave do alerta, para ele nascer outra vez e a falha repetida ser
+ * lida (#183). Sem isso, a mesma frase voltava ao mesmo alerta e o leitor de tela ficava calado.
+ */
+function useRodadaDaFalha(tentando: boolean): number {
+  const [rodada, setRodada] = useState(0);
+  const [tentavaAntes, setTentavaAntes] = useState(tentando);
+  if (tentando !== tentavaAntes) {
+    setTentavaAntes(tentando);
+    if (!tentando) {
+      setRodada((r) => r + 1);
+    }
+  }
+  return rodada;
+}
+
+interface PropsFalha {
+  texto: string;
+  aoTentar: () => void;
+  tentando: boolean;
+  /** A falha numa frase só (`<p>`), no meio de um bloco; sem ela, a falha que ocupa o bloco (`.falha`). */
+  classeEmLinha?: string;
+  /** Ver PropsFalhaNoBloco.polida. */
+  polida?: boolean;
+}
+
+/**
+ * A falha com "Tentar de novo" (#183). A frase é o alerta, que nasce de novo a cada tentativa que falha; o
+ * "Tentando de novo…" entra numa região de status que já estava na tela, vazia, porque uma região viva que nasce com o
+ * texto nem sempre é lida (o mesmo motivo do Carregando). Se a tentativa dá certo e a falha some com o foco dentro, o
+ * foco vai ao título do bloco.
+ */
+function Falha({ texto, aoTentar, tentando, classeEmLinha, polida = false }: PropsFalha) {
+  const alerta = usePapelVivo(polida ? 'status' : 'alert');
+  const status = usePapelVivo('status');
+  const rodada = useRodadaDaFalha(tentando);
+  const ref = useFocoAoSumir<HTMLElement>();
+  const anuncio = status && (
+    <span className="so-leitor" role={status}>
+      {tentando ? 'Tentando de novo…' : ''}
+    </span>
+  );
+  if (classeEmLinha !== undefined) {
+    return (
+      <p ref={ref as RefObject<HTMLParagraphElement>} className={classeEmLinha}>
+        <span key={rodada} role={alerta}>
+          {texto}
+        </span>{' '}
+        <BotaoTentar aoTentar={aoTentar} tentando={tentando} />
+        {anuncio}
+      </p>
+    );
+  }
+  return (
+    <div ref={ref as RefObject<HTMLDivElement>} className="falha">
+      <p key={rodada} role={alerta}>
+        {texto}
+      </p>
+      <BotaoTentar aoTentar={aoTentar} tentando={tentando} />
+      {anuncio}
+    </div>
+  );
+}
+
 /**
  * "Tentar de novo", que diz "Tentando…" enquanto o pedido novo não volta (#183, K-1): sem isso, o clique não dava sinal
  * e a pessoa clicava de novo. aria-disabled, e não disabled, para o botão não perder o foco de quem clicou.
@@ -62,16 +197,17 @@ interface PropsFalhaNoBloco {
   aoTentar: () => void;
   /** O pedido novo está a caminho (o `carregando` do recurso). */
   tentando?: boolean;
+  /**
+   * A falha de um bloco secundário, lida na fila (role="status") e não como alerta (#183): numa tela com várias falhas
+   * juntas (o Painel), cada alerta cortava a leitura do anterior. Fica como alerta a falha do que a tela existe para
+   * mostrar.
+   */
+  polida?: boolean;
 }
 
 /** Falha dentro do bloco que falhou, com "Tentar de novo" (app-screens §11), nunca uma faixa na tela toda. */
-export function FalhaNoBloco({ erro, aoTentar, tentando = false }: PropsFalhaNoBloco) {
-  return (
-    <div className="falha" role="alert">
-      <p>{mensagemDeErro(erro)}</p>
-      <BotaoTentar aoTentar={aoTentar} tentando={tentando} />
-    </div>
-  );
+export function FalhaNoBloco({ erro, aoTentar, tentando = false, polida = false }: PropsFalhaNoBloco) {
+  return <Falha texto={mensagemDeErro(erro)} aoTentar={aoTentar} tentando={tentando} polida={polida} />;
 }
 
 /**
@@ -93,12 +229,16 @@ interface RecursoDasSugestoes {
  * As sugestões do contador não carregaram (#183, X-3): o mesmo aviso no Catálogo e no Painel. No Painel, antes, a
  * falha sumia sem aviso, e o contador não sabia que havia sugestão por ver.
  */
-export function FalhaDasSugestoes({ sugestoes, className }: { sugestoes: RecursoDasSugestoes; className: string }) {
+export function FalhaDasSugestoes(props: { sugestoes: RecursoDasSugestoes; className: string; polida?: boolean }) {
+  const { sugestoes, className, polida = false } = props;
   return (
-    <p className={className} role="alert">
-      Não foi possível carregar as sugestões do contador.{' '}
-      <BotaoTentar aoTentar={sugestoes.recarregar} tentando={sugestoes.carregando} />
-    </p>
+    <Falha
+      texto="Não foi possível carregar as sugestões do contador."
+      aoTentar={sugestoes.recarregar}
+      tentando={sugestoes.carregando}
+      classeEmLinha={className}
+      polida={polida}
+    />
   );
 }
 
@@ -115,16 +255,18 @@ interface RecursoQueRecarrega {
  * sem este aviso a lista velha passava por nova (o item gravado que não aparece, a nota importada que não entra). Sem
  * erro, ou sem dados (aí a tela mostra a FalhaNoBloco inteira), não aparece.
  */
-export function FalhaDaRecarga({ recurso }: { recurso: RecursoQueRecarrega }) {
+export function FalhaDaRecarga({ recurso, polida = false }: { recurso: RecursoQueRecarrega; polida?: boolean }) {
   if (recurso.erro === undefined || recurso.dados === undefined) {
     return null;
   }
   const causa = recurso.erro instanceof ErroApi ? ` ${recurso.erro.message}` : '';
   return (
-    <div className="falha" role="alert">
-      <p>Não foi possível atualizar. Abaixo, os dados de antes.{causa}</p>
-      <BotaoTentar aoTentar={recurso.recarregar} tentando={recurso.carregando} />
-    </div>
+    <Falha
+      texto={`Não foi possível atualizar. Abaixo, os dados de antes.${causa}`}
+      aoTentar={recurso.recarregar}
+      tentando={recurso.carregando}
+      polida={polida}
+    />
   );
 }
 
@@ -390,13 +532,24 @@ export function useBarreiraDeGravar(gravacao: Gravacao) {
 /** O botão de criar o espaço dentro do aviso, com o erro da criação logo abaixo. */
 function CriarEspacoNoAviso() {
   const { criar, criando, erro } = useCriarEspaco();
+  const alerta = usePapelVivo('alert');
+  // aria-disabled enquanto cria, como o botão da barra (#183, K-6): o botão não perde o foco de quem clicou.
   return (
     <>
-      <button type="button" className="botao-principal" disabled={criando} onClick={() => void criar()}>
+      <button
+        type="button"
+        className="botao-principal"
+        aria-disabled={criando || undefined}
+        onClick={() => {
+          if (!criando) {
+            void criar();
+          }
+        }}
+      >
         {criando ? 'Criando o espaço…' : 'Criar meu espaço'}
       </button>
       {erro !== null && (
-        <p className="gravar__nota" role="alert">
+        <p className="gravar__nota" role={alerta}>
           {erro}
         </p>
       )}
@@ -419,17 +572,19 @@ export function AvisoDeGravar({
   id?: string;
   className?: string;
 }) {
+  const alerta = usePapelVivo('alert');
+  const status = usePapelVivo('status');
   const extra = className ? ` ${className}` : '';
   if (tentou === 'criando') {
     return (
-      <p id={id} className={`gravar__motivo${extra}`} role="status">
+      <p id={id} className={`gravar__motivo${extra}`} role={status}>
         Criando o seu espaço de teste…
       </p>
     );
   }
   if (tentou === 'criado') {
     return (
-      <p id={id} className={`gravar__aviso gravar__aviso--pronto${extra}`} role="status">
+      <p id={id} className={`gravar__aviso gravar__aviso--pronto${extra}`} role={status}>
         Seu espaço está pronto: {DESCRICAO_ESPACO.charAt(0).toLowerCase() + DESCRICAO_ESPACO.slice(1)} Clique de novo
         para gravar.
       </p>
@@ -440,7 +595,7 @@ export function AvisoDeGravar({
   }
   if (typeof tentou === 'object') {
     return (
-      <div id={id} className={`gravar__aviso${extra}`} role="alert">
+      <div id={id} className={`gravar__aviso${extra}`} role={alerta}>
         <p className="gravar__aviso-texto">{gravacao.motivo}</p>
         <p className="gravar__nota">Não foi possível criar o seu espaço de teste sozinho. {tentou.erro}</p>
         <CriarEspacoNoAviso />
@@ -455,7 +610,7 @@ export function AvisoDeGravar({
     );
   }
   return (
-    <div id={id} className={`gravar__aviso${extra}`} role="alert">
+    <div id={id} className={`gravar__aviso${extra}`} role={alerta}>
       <p className="gravar__aviso-texto">{gravacao.motivo}</p>
       {gravacao.espaco && <CriarEspacoNoAviso />}
     </div>
@@ -471,7 +626,11 @@ interface PropsBotaoGravar {
   idMotivo: string;
 }
 
-/** Botão que grava. Sem poder gravar, ele continua ativo e, no clique, diz por quê em destaque (C6). */
+/**
+ * Botão que grava. Sem poder gravar, ele continua ativo e, no clique, diz por quê em destaque (C6). Ocupado, fica com
+ * aria-disabled, e não disabled (#183): o botão clicado guarda o foco enquanto grava ("Importar nota"), em vez de o
+ * foco cair no body.
+ */
 export function BotaoGravar({ gravacao, ocupado = false, principal = false, onClick, children, idMotivo }: PropsBotaoGravar) {
   const { tentou, barrar } = useBarreiraDeGravar(gravacao);
   return (
@@ -479,9 +638,12 @@ export function BotaoGravar({ gravacao, ocupado = false, principal = false, onCl
       <button
         type="button"
         className={principal ? 'botao-principal' : 'botao-secundario'}
-        disabled={ocupado}
+        aria-disabled={ocupado || undefined}
         aria-describedby={gravacao.pode ? undefined : idMotivo}
         onClick={() => {
+          if (ocupado) {
+            return;
+          }
           if (!barrar(undefined, onClick)) {
             onClick();
           }

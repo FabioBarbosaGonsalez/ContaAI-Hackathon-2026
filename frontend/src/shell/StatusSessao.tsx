@@ -154,14 +154,19 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
           {espaco.tipo === 'expirado' ? 'Seu espaço venceu.' : 'Demonstração compartilhada'}
           {ficticios}
         </span>
+        {/* aria-disabled, e não disabled, enquanto cria: o botão não perde o foco de quem clicou (#183, K-6). */}
         <button
           type="button"
           className="botao-secundario"
-          disabled={criando}
+          aria-disabled={criando || undefined}
           aria-describedby={idDescricao}
-          onClick={() => void criar()}
+          onClick={() => {
+            if (!criando) {
+              void criar();
+            }
+          }}
         >
-          {espaco.tipo === 'expirado' ? 'Criar outro espaço' : 'Criar meu espaço'}
+          {criando ? 'Criando o espaço…' : espaco.tipo === 'expirado' ? 'Criar outro espaço' : 'Criar meu espaço'}
         </button>
       </>
     );
@@ -189,7 +194,12 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
           {DESCRICAO_ESPACO}
         </p>
       )}
-      {erro !== null && <p className="status__nota">{erro}</p>}
+      {/* Fora do role="status" da linha: a falha de criar o espaço é anunciada como alerta (#183, D-1). */}
+      {erro !== null && (
+        <p className="status__nota" role="alert">
+          {erro}
+        </p>
+      )}
     </div>
   );
 }

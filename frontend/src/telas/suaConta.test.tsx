@@ -270,6 +270,15 @@ describe('Sua conta: excluir', () => {
     expect(pedidos.map((p) => p.rota)).not.toContain('POST /conta/excluir');
   });
 
+  it('o erro da senha e o da confirmação somem quando são corrigidos (#183, C-2)', async () => {
+    await abrirExclusao();
+    await clicar('Excluir a conta');
+    fireEvent.change(principal().getByLabelText('Senha'), { target: { value: 'a senha' } });
+    expect(principal().getByLabelText('Senha').getAttribute('aria-invalid')).toBeNull();
+    fireEvent.click(principal().getByRole('checkbox', { name: /^Entendo que a exclusão/u }));
+    expect(principal().queryByText(FRASE_DA_CONFIRMACAO)).toBeNull();
+  });
+
   it('só falta a confirmação: o foco vai à caixa', async () => {
     await abrirExclusao();
     fireEvent.change(principal().getByLabelText('Senha'), { target: { value: 'a senha' } });

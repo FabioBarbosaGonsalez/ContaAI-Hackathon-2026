@@ -368,8 +368,12 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
   const barreira = useBarreiraDeGravar(gravacao);
   const [falha, setFalha] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const espera = useEspera();
 
   const excluir = async () => {
+    if (enviando || espera.aguardando) {
+      return;
+    }
     setEnviando(true);
     setFalha(null);
     try {
@@ -378,7 +382,12 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
       );
       aoExcluido();
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível excluir o cliente. Tente de novo.').texto);
+      // O 429 segura o botão até o Retry-After, como no formulário do cliente (#183, C-3).
+      const { texto, esperaS } = falhaDe(e, 'Não foi possível excluir o cliente. Tente de novo.');
+      if (esperaS !== null) {
+        espera.iniciar(esperaS);
+      }
+      setFalha(texto);
       setEnviando(false);
     }
   };
@@ -398,14 +407,14 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
         <button
           type="button"
           className="botao-perigo"
-          disabled={enviando}
+          disabled={enviando || espera.aguardando}
           onClick={() => {
             if (!barreira.barrar()) {
               void excluir();
             }
           }}
         >
-          {enviando ? 'Excluindo…' : `Excluir ${cliente.nome}`}
+          {rotuloDoEnvio(enviando, espera.restanteMs, 'Excluindo…', `Excluir ${cliente.nome}`)}
         </button>
       </div>
     </div>
@@ -554,11 +563,10 @@ export function Clientes() {
       {...(subtitulo ? { subtitulo } : {})}
       acao={<Link para="/regime">Comparar no Regime</Link>}
     >
-      {salvo !== null && (
-        <p className="conta__salvo" role="status">
-          {salvo}
-        </p>
-      )}
+      {/* Já na tela antes da frase: uma região viva que nasce com o texto nem sempre é lida (#183, C-3). */}
+      <p className={salvo === null ? 'so-leitor' : 'conta__salvo'} role="status">
+        {salvo}
+      </p>
       <Bloco
         titulo="Clientes"
         extra={

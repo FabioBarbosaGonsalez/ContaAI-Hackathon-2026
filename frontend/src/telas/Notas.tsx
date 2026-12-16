@@ -56,7 +56,7 @@ import {
   ListaDePremissas,
   useBarreiraDeGravar,
 } from './comum.tsx';
-import { EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
+import { BotaoDesfazer, EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
 import { ACAO_MUDAR_PRECO, cadastravelDaNota, type OrigemDaNota } from './regrasDoCatalogo.ts';
 import './telas.css';
 
@@ -218,14 +218,7 @@ function AlertaDoRecibo(props: {
     ) : (
       // Sem o catálogo (ainda carregando, ou que falhou: o recibo diz isso), o "Desfazer" não tem como pedir o preço
       // de volta (#183, I-3): fica desligado em vez de não fazer nada.
-      <button
-        type="button"
-        className="botao-texto"
-        disabled={aplicando || catalogo === undefined}
-        onClick={() => void desfazer()}
-      >
-        {aplicando ? 'Desfazendo…' : 'Desfazer'}
-      </button>
+      <BotaoDesfazer desfazendo={aplicando} semCatalogo={catalogo === undefined} aoDesfazer={() => void desfazer()} />
     );
   } else if (alerta.precoSugerido === null) {
     acao = <p className="texto-suave">{alerta.motivoSemPreco ?? 'Não há preço que alcance a margem-alvo.'}</p>;
@@ -545,7 +538,9 @@ interface PropsDoExemplo {
   aoImportada: (recibo: ReciboNota) => void;
   /** Quem está importando agora: o arquivo da nota de exemplo, ou IMPORTANDO_O_ARQUIVO; null, ninguém. */
   importando: string | null;
-  aoImportando: (quem: string | null) => void;
+  /** Reserva a vez de importar; false quando outra importação já tem a vez (ver Envio). */
+  reservar: (quem: string) => boolean;
+  liberar: () => void;
 }
 
 /** O valor de `importando` quando é o arquivo escolhido que está sendo importado (não tem nome de exemplo). */
@@ -559,7 +554,7 @@ const IMPORTANDO_O_ARQUIVO = '(arquivo escolhido)';
  * Na empresa da conta, não aparecem (C3, decisão 3): as notas são da Serra Azul, e a API recusa, com 422, a nota de
  * outro destinatário.
  */
-function NotasDeExemplo({ aoImportada, importando, aoImportando }: PropsDoExemplo) {
+function NotasDeExemplo({ aoImportada, importando, reservar, liberar }: PropsDoExemplo) {
   const idTitulo = useId();
   const idDescricao = useId();
   const empresa = useEmpresaDaTela();
@@ -584,7 +579,13 @@ function NotasDeExemplo({ aoImportada, importando, aoImportando }: PropsDoExempl
               </span>
             </span>
             <span className="exemplos__acoes">
-              <TestarComNota nota={n} aoImportada={aoImportada} importando={importando} aoImportando={aoImportando} />
+              <TestarComNota
+                nota={n}
+                aoImportada={aoImportada}
+                importando={importando}
+                reservar={reservar}
+                liberar={liberar}
+              />
               <ArquivoParaBaixar
                 endereco={n.endereco}
                 nome={n.arquivo}
@@ -606,7 +607,8 @@ function NotasDeExemplo({ aoImportada, importando, aoImportando }: PropsDoExempl
  * "Baixar") e o envia como se a pessoa o tivesse escolhido. Na demonstração compartilhada, o BotaoGravar cria o espaço
  * antes e segue com a importação.
  */
-function TestarComNota({ nota, aoImportada, importando, aoImportando }: PropsDoExemplo & { nota: NotaDeExemplo }) {
+function TestarComNota(props: PropsDoExemplo & { nota: NotaDeExemplo }) {
+  const { nota, aoImportada, importando, reservar, liberar } = props;
   const { api } = useSessao();
   const gravacao = useGravacao();
   const idMotivo = useId();
@@ -614,10 +616,11 @@ function TestarComNota({ nota, aoImportada, importando, aoImportando }: PropsDoE
   const enviando = importando === nota.arquivo;
 
   const testar = async () => {
-    if (importando !== null) {
+    // A vez é conferida na hora, e não pelo `importando` do clique: na demonstração, o espaço é criado antes, e
+    // outra importação pode ter começado nesse meio tempo (#183).
+    if (!reservar(nota.arquivo)) {
       return;
     }
-    aoImportando(nota.arquivo);
     setFalha(null);
     try {
       const resposta = await fetch(nota.endereco, { credentials: 'same-origin' });
@@ -630,7 +633,7 @@ function TestarComNota({ nota, aoImportada, importando, aoImportando }: PropsDoE
     } catch (erro) {
       setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota de exemplo.');
     } finally {
-      aoImportando(null);
+      liberar();
     }
   };
 
@@ -670,15 +673,36 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
   const gravacao = useGravacao();
   const idCampo = useId();
   const idAjuda = useId();
+  const idRecusa = useId();
   const idMotivo = useId();
   const refCampo = useRef<HTMLInputElement>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [recusa, setRecusa] = useState<string | null>(null);
+  // Cada recusa é um alerta novo: outro arquivo com o mesmo motivo é dito de novo (#183).
+  const [vezDaRecusa, setVezDaRecusa] = useState(0);
   const [falha, setFalha] = useState<string | null>(null);
   const [importando, setImportando] = useState<string | null>(null);
+  // A vez de importar, lida na hora: o `importando` de um clique antigo pode estar velho (#183).
+  const refImportando = useRef<string | null>(null);
   // Nota importada sem série: não há recibo para abrir, e a frase diz que ela entrou (#183, I-6).
   const [semRecibo, setSemRecibo] = useState(false);
   const enviando = importando === IMPORTANDO_O_ARQUIVO;
+
+  /** Uma importação por vez (I-5): a do arquivo escolhido ou a de uma nota de exemplo. */
+  const reservar = (quem: string): boolean => {
+    if (refImportando.current !== null) {
+      return false;
+    }
+    refImportando.current = quem;
+    // Uma importação nova apaga o "Nota importada" da anterior: se esta falhar, a frase não volta, falsa.
+    setSemRecibo(false);
+    setImportando(quem);
+    return true;
+  };
+  const liberar = () => {
+    refImportando.current = null;
+    setImportando(null);
+  };
 
   const importada = (recibo: ReciboNota) => {
     setSemRecibo(chaveDaNota(recibo.nota) === null);
@@ -696,14 +720,16 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
     const conferencia = conferirArquivoDaNota(escolhido);
     setArquivo(conferencia.ok ? escolhido : null);
     setRecusa(conferencia.ok ? null : conferencia.motivo);
+    if (!conferencia.ok) {
+      e.target.value = ''; // o campo não fica com o nome do arquivo recusado (#183, I-4)
+      setVezDaRecusa((v) => v + 1);
+    }
   };
 
   const enviar = async () => {
-    if (arquivo === null || importando !== null) {
+    if (arquivo === null || !reservar(IMPORTANDO_O_ARQUIVO)) {
       return;
     }
-    setImportando(IMPORTANDO_O_ARQUIVO);
-    setSemRecibo(false);
     setFalha(null);
     try {
       const { dados } = await importarNota(api, arquivo);
@@ -715,7 +741,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
     } catch (erro) {
       setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota.');
     } finally {
-      setImportando(null);
+      liberar();
     }
   };
 
@@ -739,7 +765,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
                 type="file"
                 accept={ACEITA_NOTA}
                 className="campo__arquivo"
-                aria-describedby={idAjuda}
+                aria-describedby={recusa === null ? idAjuda : `${idAjuda} ${idRecusa}`}
                 aria-invalid={recusa !== null}
                 disabled={importando !== null}
                 onChange={escolher}
@@ -747,6 +773,12 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
               <p id={idAjuda} className="campo__ajuda">
                 O arquivo .xml da NF-e de compra (modelo 55), o que o fornecedor envia (ou deixa baixar) com a nota. Até 1 MB.
               </p>
+              {/* A recusa fica junto do campo, e não depois do passo 3, e o campo a lê junto da ajuda (#183, I-4). */}
+              {recusa !== null && (
+                <p key={vezDaRecusa} id={idRecusa} className="dialogo__falha" role="alert">
+                  {recusa}
+                </p>
+              )}
             </div>
           </div>
         </li>
@@ -780,11 +812,6 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
           </div>
         </li>
       </ol>
-      {recusa !== null && (
-        <p className="dialogo__falha" role="alert">
-          {recusa}
-        </p>
-      )}
       {/* A região viva é uma só, sempre montada: avisa a importação do arquivo e a de uma nota de exemplo, e, no fim,
           a nota que entrou sem recibo. Só ganha corpo visível quando há a frase de sucesso. */}
       <p className={importando === null && semRecibo ? 'aviso-neutro' : 'so-leitor'} role="status">
@@ -802,13 +829,8 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
       <NotasDeExemplo
         aoImportada={importada}
         importando={importando}
-        aoImportando={(quem) => {
-          // Uma importação nova apaga o "Nota importada" da anterior: se esta falhar, a frase não volta, falsa.
-          if (quem !== null) {
-            setSemRecibo(false);
-          }
-          setImportando(quem);
-        }}
+        reservar={reservar}
+        liberar={liberar}
       />
     </Bloco>
   );

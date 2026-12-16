@@ -135,7 +135,7 @@ describe('Notas', () => {
     expect(screen.getByText(MOTIVO_DA_DEMONSTRACAO)).toBeDefined();
     await escolherArquivo(arquivoXml('nfe-compra-2.xml', '<NFe>conteúdo da nota</NFe>'));
     const botao = screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' });
-    expect(botao.disabled).toBe(false);
+    expect(botao.getAttribute('aria-disabled')).toBeNull();
 
     fireEvent.click(botao);
     const aviso = await screen.findByRole('alert');
@@ -169,8 +169,8 @@ describe('Notas', () => {
     expect(links[0]?.getAttribute('aria-describedby')).not.toBeNull();
     const descricao = document.getElementById(links[0]?.getAttribute('aria-describedby') ?? '');
     expect(descricao?.textContent).toBe('A cerveja sobe de R$ 2,60 para R$ 3,05 e gera um alerta de margem.');
-    // Sem espaço, importar fica desligado, mas baixar continua valendo: a pessoa baixa e cria o espaço.
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' }).disabled).toBe(true);
+    // Sem arquivo, importar fica desligado (aria-disabled, #183), mas baixar continua valendo.
+    expect(screen.getByRole('button', { name: 'Importar nota' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('no modo mock, as notas de exemplo também aparecem', async () => {
@@ -191,14 +191,23 @@ describe('Notas', () => {
     [
       'um arquivo maior que 1 MB',
       arquivoXml('nota.xml', 'x'.repeat(1_000_001)),
-      'O arquivo passa de 1 MB, maior que qualquer XML de NF-e de compra comum.',
+      'O arquivo passa de 1 MB. Escolha o XML da nota, que costuma ser bem menor.',
     ],
   ])('recusa na hora %s, sem chamar a API', async (_caso, arquivo, motivo) => {
     const sessao = await montar('/notas', api(SAUDE_REAL), true);
     await escolherArquivo(arquivo);
-    expect(screen.getByRole('alert').textContent).toBe(motivo);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' }).disabled).toBe(true);
+    const recusa = screen.getByRole('alert');
+    expect(recusa.textContent).toBe(motivo);
+    // #183, I-4: a recusa fica logo abaixo do campo, no passo 1, e o campo a lê junto (aria-describedby).
+    const campo = screen.getByLabelText('Arquivo XML da NF-e');
+    expect(campo.getAttribute('aria-describedby')?.split(' ')).toContain(recusa.id);
+    expect(recusa.closest('li')).toBe(campo.closest('li'));
+    expect(screen.getByRole('button', { name: 'Importar nota' }).getAttribute('aria-disabled')).toBe('true');
     expect(pedidosA(sessao, 'POST', '/nfe/importar')).toHaveLength(0);
+    // Outro arquivo com a mesma recusa traz um alerta novo, para ela ser lida de novo (#183).
+    await escolherArquivo(arquivo);
+    expect(screen.getByRole('alert')).not.toBe(recusa);
+    expect(screen.getByRole('alert').textContent).toBe(motivo);
   });
 
   it('importa no espaço próprio: o multipart leva o campo arquivo, e o recibo diz o que mudou no custo', async () => {
@@ -266,6 +275,9 @@ describe('Notas', () => {
           aberto = false;
           return json({ alerta: reciboNota2.alertas[0], precoAnterior: '3.79', precoNovo: '3.97' });
         }
+        if (pedido.method === 'POST' && url.pathname.endsWith('/preco')) {
+          return json({}); // o "Desfazer" (a resposta não é lida)
+        }
         if (url.pathname === '/alertas') {
           return json({ alertas: aberto ? reciboNota2.alertas : [] });
         }
@@ -283,7 +295,15 @@ describe('Notas', () => {
     expect(efeito.textContent).toContain('(era R$ 3,79)');
     // B5: a linha não diz mais "a margem fica em 11,19%… preço de hoje".
     expect(within(recibo).queryByText(/Preço de hoje/u)).toBeNull();
-    expect(within(recibo).getByRole('button', { name: 'Desfazer' })).toBeDefined();
+    const desfazer = within(recibo).getByRole('button', { name: 'Desfazer' });
+    // #183: desfeito, o botão some; o foco vai à linha do alerta, que diz que o preço voltou, e não ao body.
+    desfazer.focus();
+    fireEvent.click(desfazer);
+    await waitFor(() => {
+      const linha = within(recibo).getByText(/Para mudar de novo/u).closest('li');
+      expect(linha?.textContent).toContain('Preço de volta a R$ 3,79');
+      expect(document.activeElement).toBe(linha);
+    });
     const [aplicar] = pedidosA(sessao, 'POST', `/alertas/${reciboNota2.alertas[0]?.id ?? ''}/aplicar`);
     expect(aplicar?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
     expect(aplicar?.headers.has('X-ContaAI-Token')).toBe(false);
@@ -345,12 +365,16 @@ describe('Notas', () => {
       true,
     );
     await escolherArquivo(arquivoXml());
-    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    const botao = screen.getByRole('button', { name: 'Importar nota' });
+    botao.focus();
+    fireEvent.click(botao);
     const alerta = await screen.findByRole('alert');
     expect(alerta.textContent).toBe(problema.detail);
     expect(screen.queryByRole('region', { name: /Recibo da nota/u })).toBeNull();
     // O arquivo continua escolhido: dá para tentar de novo sem escolher outra vez.
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' }).disabled).toBe(false);
+    expect(botao.getAttribute('aria-disabled')).toBeNull();
+    // #183: enquanto importava, o botão ficou com aria-disabled, e não disabled: o foco não caiu no body.
+    expect(document.activeElement).toBe(botao);
   });
 
   it('um corpo de erro fora do formato nunca vai para a tela', async () => {
@@ -437,7 +461,7 @@ describe('Notas', () => {
     await screen.findByRole('region', { name: 'Recibo da nota 1002' });
     const aviso = await within(lista).findByRole('alert');
     expect(aviso.textContent).toContain('Não foi possível atualizar. Abaixo, os dados de antes.');
-    expect(within(aviso).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    expect(within(aviso.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
     // A lista de antes continua à vista.
     expect(within(lista).getByRole('table')).toBeDefined();
   });
@@ -463,7 +487,7 @@ describe('Notas', () => {
     const falha = await within(recibo).findByText(/O catálogo não carregou/u);
     const botoes = within(recibo).getAllByRole<HTMLButtonElement>('button', { name: 'Cadastrar este item' });
     expect(botoes.length).toBeGreaterThan(0);
-    expect(botoes.every((b) => b.disabled)).toBe(true);
+    expect(botoes.every((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(falha.closest('div')).not.toBeNull();
     catalogoOk = true;
     fireEvent.click(within(recibo).getByRole('button', { name: 'Tentar de novo' }));
@@ -522,7 +546,7 @@ describe('Notas', () => {
       expect(outros.every((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true);
       fireEvent.click(outros[0] as HTMLButtonElement);
       expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar nota' }).disabled).toBe(true);
+      expect(screen.getByRole('button', { name: 'Importar nota' }).getAttribute('aria-disabled')).toBe('true');
       expect(screen.getByLabelText<HTMLInputElement>('Arquivo XML da NF-e').disabled).toBe(true);
       expect(screen.getAllByRole('status').some((r) => r.textContent.startsWith('Importando'))).toBe(true);
       act(() => {
@@ -533,6 +557,56 @@ describe('Notas', () => {
         const testar = within(secao).getAllByRole<HTMLButtonElement>('button', { name: 'Testar com esta nota' });
         expect(testar.every((b) => !b.hasAttribute('aria-disabled'))).toBe(true);
       });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('na demonstração, dois "Testar" enquanto o espaço é criado importam uma nota só (#183)', async () => {
+    const soltarEspacos: (() => void)[] = [];
+    const xmls = vi.fn(() => Promise.resolve(new Response('<NFe/>')));
+    vi.stubGlobal('fetch', xmls);
+    try {
+      const sessao = await montar(
+        '/notas',
+        api(SAUDE_REAL, (pedido) =>
+          pedido.method === 'POST' && new URL(pedido.url).pathname === '/espacos'
+            ? new Promise<Response>((resolver) => {
+                soltarEspacos.push(() => {
+                  const agora = Date.now();
+                  resolver(
+                    json(
+                      {
+                        id: ID_ESPACO,
+                        criadoEm: new Date(agora).toISOString(),
+                        expiraEm: new Date(agora + 3_600_000).toISOString(),
+                        aviso: 'Espaço criado.',
+                      },
+                      201,
+                    ),
+                  );
+                });
+              })
+            : undefined,
+        ),
+      );
+      const secao = await screen.findByRole('region', { name: 'Notas de exemplo (fictícias)' });
+      const [a, b] = within(secao).getAllByRole('button', { name: 'Testar com esta nota' });
+      fireEvent.click(a as HTMLElement);
+      fireEvent.click(b as HTMLElement);
+      // Cada botão pede o seu espaço: os dois respondem.
+      await waitFor(() => {
+        expect(soltarEspacos).toHaveLength(2);
+      });
+      await act(async () => {
+        for (const soltar of soltarEspacos) {
+          soltar();
+        }
+        await Promise.resolve();
+      });
+      await screen.findByRole('region', { name: /^Recibo da nota/u });
+      expect(xmls).toHaveBeenCalledTimes(1);
+      expect(pedidosA(sessao, 'POST', '/nfe/importar')).toHaveLength(1);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -630,10 +704,22 @@ describe('achado do recibo', () => {
 // ---------------------------------------------------------------------------
 // Regime
 
+const TITULO_DA_VENDA = 'A venda a este cliente';
+
 describe('Regime', () => {
+  it('o bloco da venda tem o mesmo título enquanto carrega e depois (#183, H-1)', async () => {
+    await montar('/regime', api(SAUDE_REAL));
+    // Antes do catálogo, enquanto a comparação carrega e com ela pronta: quem navega pelos títulos ouve um nome só.
+    expect(screen.getByRole('region', { name: TITULO_DA_VENDA })).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: TITULO_DA_VENDA }).querySelector('.carregando')).toBeNull();
+    });
+    expect(screen.queryByRole('region', { name: /^A venda a(o)? (?!este cliente)/u })).toBeNull();
+  });
+
   it('monta a venda só com o catálogo: a compra mensal do cliente, o preço e o custo atuais e a operação', async () => {
     const sessao = await montar('/regime', api(SAUDE_REAL));
-    await screen.findByRole('region', { name: 'A venda a Mercado Bom Preço Ltda (fictício)' });
+    await screen.findByRole('region', { name: TITULO_DA_VENDA });
     const [pedido] = pedidosA(sessao, 'POST', '/regime/comparar');
     const corpo = (await pedido?.clone().json()) as Record<string, unknown>;
     const { operacao } = catalogo.cenario;
@@ -678,7 +764,7 @@ describe('Regime', () => {
 
   it('o achado: o crédito do cliente em cada regime e o custo no caixa, sem dizer qual escolher', async () => {
     await montar('/regime', api(SAUDE_REAL));
-    const bloco = await screen.findByRole('region', { name: 'A venda a Mercado Bom Preço Ltda (fictício)' });
+    const bloco = await screen.findByRole('region', { name: TITULO_DA_VENDA });
     // Melhoria 1 do teste da demo: o veredito, com o custo para a empresa, o ganho do cliente e quando vale.
     expect(
       within(bloco).getByText(
@@ -820,7 +906,7 @@ describe('Regime', () => {
     );
     const falha = await screen.findByRole('alert');
     expect(falha.textContent).toContain('Informe custoUnitario dos itens cerveja-lata');
-    expect(within(falha).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+    expect(within(falha.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
   });
 
   it('com dois clientes, troca a venda pelo seletor', async () => {
@@ -830,7 +916,7 @@ describe('Regime', () => {
     }
     const outro = { ...bomPreco, cnpj: '11222333000181', nome: 'Outro Cliente Ltda (fictício)', compraMensal: bomPreco.compraMensal.slice(0, 1) };
     const sessao = await montar('/regime', api(SAUDE_REAL, () => undefined, { catalogo: { ...catalogo, clientesB2B: [bomPreco, outro] } }));
-    await screen.findByRole('region', { name: 'A venda a Mercado Bom Preço Ltda (fictício)' });
+    await screen.findByRole('region', { name: TITULO_DA_VENDA });
     fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: outro.cnpj } });
     await waitFor(() => {
       expect(pedidosA(sessao, 'POST', '/regime/comparar')).toHaveLength(2);

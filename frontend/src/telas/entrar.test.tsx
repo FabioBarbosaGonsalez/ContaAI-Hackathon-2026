@@ -125,6 +125,16 @@ describe('Entrar, passo 1: e-mail e senha', () => {
     expect(corpos).toEqual([]);
   });
 
+  it('o erro de um campo some quando ele é corrigido, e o do outro fica (#183, C-2)', async () => {
+    await montar();
+    await enviar('Continuar');
+    fireEvent.change(campo('E-mail'), { target: { value: 'ana@exemplo.test' } });
+    expect(campo('E-mail').getAttribute('aria-invalid')).toBeNull();
+    expect(campo('Senha').getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(campo('Senha'), { target: { value: 'a senha' } });
+    expect(campo('Senha').getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('só falta a senha: o foco vai à senha. Qualquer senha vai à API (a regra de tamanho é do cadastro)', async () => {
     const { corpos } = await montar({ '/sessoes': pedeCodigo });
     fireEvent.change(campo('E-mail'), { target: { value: ' pessoa@exemplo.test ' } });
@@ -221,6 +231,9 @@ describe('Entrar, passo 2: o código', () => {
     await enviar('Entrar');
     expect(campo('Código do aplicativo').getAttribute('aria-invalid')).toBe('true');
     expect(corpos.filter((c) => c.rota === '/sessoes/codigo')).toEqual([]);
+    // #183, C-2: o erro some quando o código é corrigido.
+    fireEvent.change(campo('Código do aplicativo'), { target: { value: '123456' } });
+    expect(campo('Código do aplicativo').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('401: a frase da API, o campo limpo e o passo fica', async () => {

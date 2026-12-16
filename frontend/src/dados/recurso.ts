@@ -60,6 +60,9 @@ export function useRecurso<T>(
     );
     return () => {
       controle.abort();
+      // A chave que sai deixa de estar pronta: se ela voltar depois de um null (A → null → A), o pedido refeito
+      // aparece como carregando, e não como pronto com o resultado antigo (#183).
+      setPronta(null);
     };
     // `carregar` muda a cada render; a chave é que diz quando o dado é outro.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -133,6 +133,7 @@ function Credenciais({ emailInicial, aviso, aoPedirCodigo, aoPedirAtivacao }: Pr
           erro={erros.email}
           onChange={(e) => {
             setEmail(e.target.value);
+            setErros((x) => ({ ...x, email: null }));
           }}
         />
         <CampoSenha
@@ -144,6 +145,7 @@ function Credenciais({ emailInicial, aviso, aoPedirCodigo, aoPedirAtivacao }: Pr
           erro={erros.senha}
           onChange={(e) => {
             setSenha(e.target.value);
+            setErros((x) => ({ ...x, senha: null }));
           }}
         />
         <p>
@@ -229,6 +231,7 @@ function SegundaEtapa({ email, recebidoEm, aoEntrar, aoVencer }: PropsCodigo) {
     erro,
     onChange: (e: { target: { value: string } }) => {
       setCodigo(e.target.value);
+      setErro(null); // o erro some quando o código é corrigido (#183, C-2)
     },
   };
 

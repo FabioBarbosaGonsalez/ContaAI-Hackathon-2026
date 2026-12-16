@@ -247,6 +247,24 @@ describe('estado da sessão na barra', () => {
     });
     await barra().findByText(/Tente de novo em 10 min/);
     expect(barra().getByText('Todos os espaços de avaliação estão em uso. Tente de novo em 10 min.')).toBeDefined();
+    // A falha é anunciada (#183, D-1): antes, ela ficava fora de qualquer região viva.
+    expect(barra().getByRole('alert').textContent).toBe(
+      'Todos os espaços de avaliação estão em uso. Tente de novo em 10 min.',
+    );
+  });
+
+  it('enquanto cria, o botão diz "Criando o espaço…" e guarda o foco (#183, K-6)', async () => {
+    await montar((pedido) =>
+      new URL(pedido.url).pathname === '/espacos' ? new Promise<Response>(() => undefined) : json(SAUDE_REAL),
+    );
+    const botao = barra().getByRole('button', { name: 'Criar meu espaço' });
+    botao.focus();
+    act(() => {
+      fireEvent.click(botao);
+    });
+    const criando = await barra().findByRole('button', { name: 'Criando o espaço…' });
+    expect(criando.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(criando);
   });
 
   it('espaço vencido: diz e oferece criar outro', async () => {

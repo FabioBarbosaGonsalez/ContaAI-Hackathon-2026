@@ -157,6 +157,7 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
           ajuda="Não há e-mail de confirmação: confira antes de seguir."
           onChange={(e) => {
             setEmail(e.target.value);
+            setErros((x) => ({ ...x, email: null }));
           }}
         />
         <CampoSenha
@@ -170,6 +171,7 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
           ajuda={`Pelo menos ${String(REGRAS_DA_CONTA.senhaMinima)} caracteres. Prefira uma frase longa.`}
           onChange={(e) => {
             setSenha(e.target.value);
+            setErros((x) => ({ ...x, senha: null }));
           }}
         />
         <Campo
@@ -182,6 +184,7 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
           ajuda="Nome do escritório ou da empresa."
           onChange={(e) => {
             setOrganizacao(e.target.value);
+            setErros((x) => ({ ...x, organizacao: null }));
           }}
         />
         <div className="formulario__termos">
@@ -202,6 +205,7 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
             erro={erros.termos}
             onChange={(e) => {
               setAceite(e.target.checked);
+              setErros((x) => ({ ...x, termos: null }));
             }}
           >
             Li e aceito os termos de uso (versão de {dataDaVersao(VERSAO_TERMOS)}).

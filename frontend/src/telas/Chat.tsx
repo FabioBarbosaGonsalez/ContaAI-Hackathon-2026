@@ -31,7 +31,7 @@ import { useConta, useModo } from '../sessao/ganchos.ts';
 import { Link, useCaminho } from '../shell/navegacao.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
 import { AcoesDaResposta } from './AcoesDoChat.tsx';
-import { FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import { DentroDeRegiaoViva, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
 import { useDialogo } from './Dialogos.tsx';
 import { AvisoDeFalha, CaixaDeMarcar, falhaDe, formatarRestante, useEspera } from './formulario.tsx';
 import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
@@ -438,32 +438,38 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
         ) : (
           // role="log": a resposta nova é lida quando chega, sem tirar o foco do campo.
           <ol className="chat__mensagens" role="log" aria-label="Mensagens">
-            {estado.entradas.map((entrada, i) => (
-              // A conversa só cresce no fim (e é apagada inteira): a posição identifica a mensagem.
-              <li key={i} className={entrada.papel === 'usuario' ? 'chat__mensagem chat__mensagem--pessoa' : 'chat__mensagem'}>
-                {entrada.papel === 'usuario' ? (
-                  <>
-                    <p className="chat__quem">Você</p>
-                    <p className="chat__texto">{entrada.texto}</p>
-                  </>
-                ) : (
-                  <Resposta entrada={entrada} catalogo={catalogo.dados} catalogoFalhou={semCatalogo} />
-                )}
-              </li>
-            ))}
-            {estado.pendente !== null && (
-              <li className="chat__mensagem chat__mensagem--pessoa">
-                <p className="chat__quem">Você</p>
-                <p className="chat__texto">{estado.pendente}</p>
-              </li>
-            )}
-            {estado.pendente !== null && (
-              <li className="chat__mensagem">
-                <p className="chat__quem texto-suave" role="status">
-                  Respondendo… Com a IA, a resposta pode levar até um minuto e meio.
-                </p>
-              </li>
-            )}
+            {/* O log lê o que entra nele: o que fica dentro não abre outra região viva (#183). */}
+            <DentroDeRegiaoViva>
+              {estado.entradas.map((entrada, i) => (
+                // A conversa só cresce no fim (e é apagada inteira): a posição identifica a mensagem.
+                <li
+                  key={i}
+                  className={entrada.papel === 'usuario' ? 'chat__mensagem chat__mensagem--pessoa' : 'chat__mensagem'}
+                >
+                  {entrada.papel === 'usuario' ? (
+                    <>
+                      <p className="chat__quem">Você</p>
+                      <p className="chat__texto">{entrada.texto}</p>
+                    </>
+                  ) : (
+                    <Resposta entrada={entrada} catalogo={catalogo.dados} catalogoFalhou={semCatalogo} />
+                  )}
+                </li>
+              ))}
+              {estado.pendente !== null && (
+                <li className="chat__mensagem chat__mensagem--pessoa">
+                  <p className="chat__quem">Você</p>
+                  <p className="chat__texto">{estado.pendente}</p>
+                </li>
+              )}
+              {estado.pendente !== null && (
+                <li className="chat__mensagem">
+                  <p className="chat__quem texto-suave">
+                    Respondendo… Com a IA, a resposta pode levar até um minuto e meio.
+                  </p>
+                </li>
+              )}
+            </DentroDeRegiaoViva>
           </ol>
         )}
         <div ref={refFim} />

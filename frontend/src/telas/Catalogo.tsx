@@ -469,10 +469,15 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
   const quebra = abaixoDoAlvo(margem, item.margemAlvoPct);
   const ok = linha !== undefined && calculado(linha);
   const impacto = impactoDaLinha(item, linha);
+  // Cada ação da linha diz de qual item é (#183, F-1): com 10 itens, eram 10 "Mudar preço" iguais para quem lista os
+  // botões com o leitor de tela. O nome continua o texto visível; o item vai na descrição.
+  const idDoNome = `${idDaLinha}-nome`;
   return (
     <tr className={ok ? undefined : 'tabela__linha--pendente'}>
       <th scope="row" className="tabela__item" id={idDaLinha} tabIndex={-1}>
-        <span className="tabela__nome">{item.descricao}</span>
+        <span className="tabela__nome" id={idDoNome}>
+          {item.descricao}
+        </span>
         <span className="tabela__sub">
           NCM <span className="num">{ncm(item.ncm)}</span> · classificação <span className="num">{item.cClassTrib}</span>
         </span>
@@ -538,6 +543,7 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
           <button
             type="button"
             className="botao-secundario"
+            aria-describedby={idDoNome}
             onClick={
               aoSugerir
                 ? () => {
@@ -549,7 +555,7 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
             {aoSugerir ? 'Sugerir a correção' : 'Corrigir'}
           </button>
         )}
-        <button type="button" className="botao-texto" onClick={aoExplicar}>
+        <button type="button" className="botao-texto" aria-describedby={idDoNome} onClick={aoExplicar}>
           {ACAO_EXPLICAR}
         </button>
         {aoSugerir ? (
@@ -557,6 +563,7 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
             <button
               type="button"
               className="botao-texto"
+              aria-describedby={idDoNome}
               onClick={() => {
                 aoSugerir('preco');
               }}
@@ -568,6 +575,7 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
               <button
                 type="button"
                 className="botao-texto"
+                aria-describedby={idDoNome}
                 onClick={() => {
                   aoSugerir('classificacao');
                 }}
@@ -577,11 +585,11 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
             )}
           </>
         ) : (
-          <button type="button" className="botao-texto" onClick={aoAlterarPreco}>
+          <button type="button" className="botao-texto" aria-describedby={idDoNome} onClick={aoAlterarPreco}>
             {ACAO_MUDAR_PRECO}
           </button>
         )}
-        <button type="button" className="botao-texto" onClick={aoAlterar}>
+        <button type="button" className="botao-texto" aria-describedby={idDoNome} onClick={aoAlterar}>
           {ACAO_EDITAR_CADASTRO}
         </button>
       </td>
@@ -887,11 +895,10 @@ export function Catalogo() {
       {catalogo.dados && (
         <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} className="catalogo__motivo" />
       )}
-      {salvo !== null && (
-        <p className="conta__salvo catalogo__salvo" role="status">
-          {salvo}
-        </p>
-      )}
+      {/* Já na tela antes da frase: uma região viva que nasce com o texto nem sempre é lida (#183). */}
+      <p className={salvo === null ? 'so-leitor catalogo__salvo' : 'conta__salvo catalogo__salvo'} role="status">
+        {salvo}
+      </p>
       {/* A falha do regime da tabela já aparece na tabela: a comparação some, para a falha não ser dita duas vezes. */}
       {catalogo.dados && comparavel && !vazio && calculo.erro === undefined && (
         <Bloco titulo="Tradicional × híbrido" className="catalogo__comparacao">
@@ -946,7 +953,7 @@ export function Catalogo() {
           )
         }
       >
-        <FalhaDaRecarga recurso={catalogo} />
+        <FalhaDaRecarga recurso={catalogo} polida />
         <FalhaDaRecarga recurso={calculo} />
         {corpo}
         {papelNasSugestoes !== 'nenhum' && sugestoes.erro !== undefined && (
