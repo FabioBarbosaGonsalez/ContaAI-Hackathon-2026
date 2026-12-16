@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErroApi, lerProblema, lerRetryAfter } from './problema.ts';
+import { ErroApi, fraseDoErro, lerProblema, lerRetryAfter } from './problema.ts';
 
 describe('lerProblema', () => {
   it('aproveita um problema da RFC 9457 e usa o status da resposta', () => {
@@ -77,5 +77,21 @@ describe('ErroApi', () => {
     const erro = new ErroApi({ tipo: 'rede' });
     expect(erro.status).toBeNull();
     expect(erro.message).toContain('API');
+  });
+});
+
+describe('fraseDoErro (#183, D-3)', () => {
+  it('erro da API: a frase dela', () => {
+    const erro = new ErroApi({
+      tipo: 'resposta',
+      problema: { type: 'about:blank', title: 'Conflict', status: 409, detail: 'Preço já aplicado.' },
+    });
+    expect(fraseDoErro(erro, 'Não foi possível gravar.')).toBe('Preço já aplicado.');
+  });
+
+  it('qualquer outro erro: a frase padrão de quem chama, nunca a mensagem dele', () => {
+    const padrao = 'Não foi possível gravar.';
+    expect(fraseDoErro(new Error('TypeError interno'), padrao)).toBe(padrao);
+    expect(fraseDoErro(undefined, 'Não foi possível carregar.')).toBe('Não foi possível carregar.');
   });
 });

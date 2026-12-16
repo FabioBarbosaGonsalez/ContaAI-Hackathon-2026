@@ -15,8 +15,7 @@
 // como HTML (docs/seguranca.md). Nenhum número é refeito aqui: o recibo vem pronto do backend.
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
-import { chamar } from '../api/cliente.ts';
-import { ErroApi } from '../api/problema.ts';
+import { fraseDoErro } from '../api/problema.ts';
 import { ACEITA_NOTA, conferirArquivoDaNota } from '../api/upload.ts';
 import {
   importarNota,
@@ -52,11 +51,12 @@ import {
   BotaoGravar,
   Carregando,
   FalhaDaRecarga,
+  FalhaEmLinha,
   FalhaNoBloco,
   ListaDePremissas,
   useBarreiraDeGravar,
 } from './comum.tsx';
-import { BotaoDesfazer, EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
+import { BotaoDesfazer, EfeitoDoPreco, NovoPreco, usePrecoDoAlerta, type PrecoDoAlerta } from './precoAplicado.tsx';
 import { ACAO_MUDAR_PRECO, cadastravelDaNota, type OrigemDaNota } from './regrasDoCatalogo.ts';
 import './telas.css';
 
@@ -144,9 +144,7 @@ const FONTE_DO_CREDITO: Record<NonNullable<ItemCasado['fonteCredito']>, string> 
 // Recibo
 
 /** O preço lançado pelo "Aplicar" nesta tela, para mostrar o efeito e poder desfazer. */
-interface PrecoAplicado {
-  anterior: string;
-  novo: string;
+interface PrecoAplicado extends PrecoDoAlerta {
   /** O "Desfazer" já voltou o preço anterior. */
   desfeito: boolean;
 }
@@ -158,49 +156,21 @@ function AlertaDoRecibo(props: {
   aoAplicado: () => void;
 }) {
   const { alerta, aberto, catalogo, aoAplicado } = props;
-  const { api } = useSessao();
-  const [aplicando, setAplicando] = useState(false);
+  const preco = usePrecoDoAlerta(alerta);
   const [aplicado, setAplicado] = useState<PrecoAplicado | null>(null);
-  const [falha, setFalha] = useState<string | null>(null);
 
-  // O preço que a pessoa digitou (etapa 8, #129): o alerta fica resolvido com ele, e não com o sugerido.
   const aplicar = async (valor: string) => {
-    setFalha(null);
-    try {
-      const { dados } = await chamar(
-        api.POST('/alertas/{alerta_id}/aplicar', {
-          params: { path: { alerta_id: alerta.id } },
-          body: { valorUnitario: valor },
-        }),
-      );
-      setAplicado({ anterior: dados.precoAnterior, novo: dados.precoNovo, desfeito: false });
+    const feito = await preco.aplicar(valor);
+    if (feito !== null) {
+      setAplicado({ ...feito, desfeito: false });
       aoAplicado();
-    } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível mudar o preço.');
     }
   };
 
-  // "Desfazer" lança de novo o preço de antes (POST /catalogo/{item_id}/preco, o mesmo de "Mudar preço"). O alerta
-  // continua fechado: a API não reabre alerta.
   const desfazer = async () => {
-    if (aplicado === null || catalogo === undefined) {
-      return;
-    }
-    setAplicando(true);
-    setFalha(null);
-    try {
-      await chamar(
-        api.POST('/catalogo/{item_id}/preco', {
-          params: { path: { item_id: alerta.itemId } },
-          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: aplicado.anterior },
-        }),
-      );
+    if (aplicado !== null && (await preco.desfazer(catalogo, aplicado.anterior))) {
       setAplicado({ ...aplicado, desfeito: true });
       aoAplicado();
-    } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível desfazer.');
-    } finally {
-      setAplicando(false);
     }
   };
 
@@ -218,7 +188,11 @@ function AlertaDoRecibo(props: {
     ) : (
       // Sem o catálogo (ainda carregando, ou que falhou: o recibo diz isso), o "Desfazer" não tem como pedir o preço
       // de volta (#183, I-3): fica desligado em vez de não fazer nada.
-      <BotaoDesfazer desfazendo={aplicando} semCatalogo={catalogo === undefined} aoDesfazer={() => void desfazer()} />
+      <BotaoDesfazer
+        desfazendo={preco.desfazendo}
+        semCatalogo={catalogo === undefined}
+        aoDesfazer={() => void desfazer()}
+      />
     );
   } else if (alerta.precoSugerido === null) {
     acao = <p className="texto-suave">{alerta.motivoSemPreco ?? 'Não há preço que alcance a margem-alvo.'}</p>;
@@ -258,11 +232,7 @@ function AlertaDoRecibo(props: {
         )}
       </div>
       {acao}
-      {falha !== null && (
-        <p className="dialogo__falha" role="alert">
-          {falha}
-        </p>
-      )}
+      <FalhaEmLinha texto={preco.falha} />
     </li>
   );
 }
@@ -631,7 +601,7 @@ function TestarComNota(props: PropsDoExemplo & { nota: NotaDeExemplo }) {
       const { dados } = await importarNota(api, arquivo);
       aoImportada(dados);
     } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota de exemplo.');
+      setFalha(fraseDoErro(erro, 'Não foi possível importar a nota de exemplo.'));
     } finally {
       liberar();
     }
@@ -659,11 +629,7 @@ function TestarComNota(props: PropsDoExemplo & { nota: NotaDeExemplo }) {
         {enviando ? 'Importando…' : 'Testar com esta nota'}
       </button>
       {barreira.tentou !== false && <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} />}
-      {falha !== null && (
-        <p className="dialogo__falha" role="alert">
-          {falha}
-        </p>
-      )}
+      <FalhaEmLinha texto={falha} />
     </>
   );
 }
@@ -739,7 +705,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
       }
       importada(dados);
     } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível importar a nota.');
+      setFalha(fraseDoErro(erro, 'Não foi possível importar a nota.'));
     } finally {
       liberar();
     }
@@ -774,11 +740,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
                 O arquivo .xml da NF-e de compra (modelo 55), o que o fornecedor envia (ou deixa baixar) com a nota. Até 1 MB.
               </p>
               {/* A recusa fica junto do campo, e não depois do passo 3, e o campo a lê junto da ajuda (#183, I-4). */}
-              {recusa !== null && (
-                <p key={vezDaRecusa} id={idRecusa} className="dialogo__falha" role="alert">
-                  {recusa}
-                </p>
-              )}
+              <FalhaEmLinha key={vezDaRecusa} id={idRecusa} texto={recusa} />
             </div>
           </div>
         </li>
@@ -821,11 +783,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
             ? 'Nota importada. Ela já está na lista de notas importadas, abaixo; sem série, não há recibo para abrir.'
             : ''}
       </p>
-      {falha !== null && (
-        <p className="dialogo__falha" role="alert">
-          {falha}
-        </p>
-      )}
+      <FalhaEmLinha texto={falha} />
       <NotasDeExemplo
         aoImportada={importada}
         importando={importando}

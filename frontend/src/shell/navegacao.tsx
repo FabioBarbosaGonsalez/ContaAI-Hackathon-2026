@@ -68,6 +68,11 @@ export function navegar(caminho: Caminho, { substituir = false } = {}): void {
   globalThis.scrollTo({ top: 0 });
 }
 
+/** Clique simples com o botão principal: sem Ctrl, Cmd, Shift nem Alt, que pedem outra aba ou janela (#183, K-7). */
+export function cliqueSimples(evento: MouseEvent): boolean {
+  return evento.button === 0 && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey;
+}
+
 type PropsLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { para: Caminho };
 
 /**
@@ -88,15 +93,7 @@ export function Link({ para, onClick, onFocus, onPointerEnter, children, ...rest
   };
   const aoClicar = (evento: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(evento);
-    if (
-      novaAba ||
-      evento.defaultPrevented ||
-      evento.button !== 0 ||
-      evento.metaKey ||
-      evento.ctrlKey ||
-      evento.shiftKey ||
-      evento.altKey
-    ) {
+    if (novaAba || evento.defaultPrevented || !cliqueSimples(evento)) {
       return;
     }
     evento.preventDefault();

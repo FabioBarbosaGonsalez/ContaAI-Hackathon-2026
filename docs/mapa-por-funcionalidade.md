@@ -37,8 +37,17 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
    importação por vez, a nota sem série avisa que entrou e o recibo diz por que "Cadastrar este item" e "Desfazer" ficam
    desligados sem o catálogo; no chat, as ações dizem que o catálogo não carregou; a tela que quebra tem o botão de
    recarregar; cancelar um convite respeita a espera do 429. Peças em `frontend/src/telas/comum.tsx`.
-2. **Foco e anúncios** (leitor de tela e teclado).
-3. **Duplicação na tela.**
+2. **Foco e anúncios** (leitor de tela e teclado; feito no PR #252 e no #254): o foco não cai no body quando o botão
+   que o tinha some (`useFocoAoSumir`), as falhas e confirmações são anunciadas sem região viva duplicada, e os botões
+   repetidos dizem de qual item são (`DoItem`). O que a revisão deixou está no C21 do PENDENCIAS.
+3. **Duplicação na tela** (feito no PR da parte 3): aplicar e desfazer o preço de um alerta numa peça só
+   (`usePrecoDoAlerta`, em `precoAplicado.tsx`), usada pelo Painel e pelo recibo da nota; a falha na linha
+   (`FalhaEmLinha`, em `comum.tsx`) no lugar de onze cópias; a frase do erro da API num lugar só (`fraseDoErro`, em
+   `api/problema.ts`); o preço lido por `lerPreco` com uma frase só (`FRASE_DO_PRECO`, em `regrasDoCatalogo.ts`), em
+   vez de três; os diálogos "Alterar o preço" e "Corrigir a classificação" com "Gravando…", a espera do 429 e o aviso
+   que recebe o foco, como os formulários do catálogo; o botão que abre e fecha os formulários que pedem a senha
+   (`useBotaoQueAbre`) e o aceite dos termos (`AceiteDosTermos`), em `formulario.tsx`; o clique simples
+   (`cliqueSimples`, em `shell/navegacao.tsx`).
 4. **Textos** (tela e API): o jargão técnico sai do que a pessoa lê, e a meta de lucro fica com um nome só
    ("margem" e "meta").
 5. **Refatoração do backend**, sem mudar a API.

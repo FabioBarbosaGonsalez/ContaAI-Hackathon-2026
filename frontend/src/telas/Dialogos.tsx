@@ -5,7 +5,6 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
-import { ErroApi } from '../api/problema.ts';
 import { useCnpjDaTela, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
 import { alcanceDaClassificacao, recusaEmPalavras, type Candidata, type Catalogo, type ErroMotor, type ItemCatalogo } from '../dados/pedidos.ts';
@@ -20,7 +19,8 @@ import {
   FalhaNoBloco,
   useBarreiraDeGravar,
 } from './comum.tsx';
-import { Campo } from './formulario.tsx';
+import { AvisoDeFalha, Campo, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /**
  * Abre e fecha o <dialog> conforme `aberto`. `modal` decide, a cada abertura, se ele bloqueia a página (showModal, o
@@ -53,10 +53,6 @@ export function useDialogo(aberto: boolean, modal: () => boolean = () => true) {
   return ref;
 }
 
-function mensagemDaFalha(erro: unknown): string {
-  return erro instanceof ErroApi ? erro.message : 'Não foi possível gravar.';
-}
-
 interface PropsMolde {
   aberto: boolean;
   titulo: string;
@@ -75,6 +71,20 @@ export function Molde({ aberto, titulo, aoFechar, children, largo = false }: Pro
       <ComRegiaoVivaPropria>{aberto && children}</ComRegiaoVivaPropria>
     </dialog>
   );
+}
+
+/**
+ * A falha de um diálogo que grava: a frase vai ao aviso, e a espera do 429 segura o botão, como nos formulários do
+ * catálogo (#183, F-2). Antes, estes dois diálogos só mostravam a frase, e o botão seguia ativo durante a espera. A
+ * espera fica no componente, que não desmonta com o diálogo: fechar e abrir de novo não a zera, porque o limite é do
+ * servidor, e não da janela.
+ */
+function falhouAoGravar(erro: unknown, setFalha: (texto: string) => void, esperar: (segundos: number) => void) {
+  const { texto, esperaS } = falhaDe(erro, 'Não foi possível gravar. Tente de novo.');
+  setFalha(texto);
+  if (esperaS !== null) {
+    esperar(esperaS);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -140,6 +150,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
   const nome = useId();
   const [falha, setFalha] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
+  const espera = useEspera();
   const data = catalogo.cenario.operacao.data;
 
   const item = pedido?.item;
@@ -153,7 +164,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
 
   const gravar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    if (barreira.barrar()) {
+    if (gravando || espera.aguardando || barreira.barrar()) {
       return;
     }
     const escolhida = new FormData(evento.currentTarget).get(nome);
@@ -173,7 +184,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       aoGravar();
       fechar();
     } catch (erro) {
-      setFalha(mensagemDaFalha(erro));
+      falhouAoGravar(erro, setFalha, espera.iniciar);
     } finally {
       setGravando(false);
     }
@@ -209,18 +220,18 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
               ))}
             </fieldset>
           )}
-          {falha !== null && (
-            <p className="dialogo__falha" role="alert">
-              {falha}
-            </p>
-          )}
+          <AvisoDeFalha texto={falha} />
           <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
             </button>
-            <button type="submit" className="botao-principal" disabled={gravando || candidatas.length === 0}>
-              Gravar a classificação
+            <button
+              type="submit"
+              className="botao-principal"
+              disabled={gravando || espera.aguardando || candidatas.length === 0}
+            >
+              {rotuloDoEnvio(gravando, espera.restanteMs, 'Gravando…', 'Gravar a classificação')}
             </button>
           </div>
         </form>
@@ -238,12 +249,6 @@ interface PropsPreco {
   aoGravar: () => void;
 }
 
-/** "3,97" ou "3.97" → "3.97"; até 2 casas, sem sinal. Fora disso, null. */
-export function lerPreco(texto: string): string | null {
-  const limpo = texto.trim().replace(/^R\$\s*/u, '').replace(',', '.');
-  return /^\d{1,9}(\.\d{1,2})?$/u.test(limpo) && Number(limpo) > 0 ? limpo : null;
-}
-
 export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const { api } = useSessao();
   const gravacao = useGravacao();
@@ -253,6 +258,7 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
   const [erroDoCampo, setErroDoCampo] = useState<string | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
+  const espera = useEspera();
 
   const fechar = () => {
     setFalha(null);
@@ -263,13 +269,13 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
 
   const gravar = async (evento: SubmitEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    if (barreira.barrar()) {
+    if (gravando || espera.aguardando || barreira.barrar()) {
       return;
     }
     const texto = new FormData(evento.currentTarget).get('preco');
     const valor = typeof texto === 'string' ? lerPreco(texto) : null;
     if (!item || valor === null) {
-      setErroDoCampo('Informe o preço em reais, com até 2 casas (ex.: 3,99).');
+      setErroDoCampo(FRASE_DO_PRECO);
       return;
     }
     setErroDoCampo(null);
@@ -288,7 +294,7 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
       aoGravar();
       fechar();
     } catch (erro) {
-      setFalha(mensagemDaFalha(erro));
+      falhouAoGravar(erro, setFalha, espera.iniciar);
     } finally {
       setGravando(false);
     }
@@ -313,18 +319,14 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
             defaultValue={item.precoVenda.replace('.', ',')}
             required
           />
-          {falha !== null && (
-            <p className="dialogo__falha" role="alert">
-              {falha}
-            </p>
-          )}
+          <AvisoDeFalha texto={falha} />
           <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
             </button>
-            <button type="submit" className="botao-principal" disabled={gravando}>
-              Gravar o preço
+            <button type="submit" className="botao-principal" disabled={gravando || espera.aguardando}>
+              {rotuloDoEnvio(gravando, espera.restanteMs, 'Gravando…', 'Gravar o preço')}
             </button>
           </div>
         </form>

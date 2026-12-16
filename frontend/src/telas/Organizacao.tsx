@@ -34,6 +34,7 @@ import {
   GrupoDeOpcoes,
   falhaDe,
   rotuloDoEnvio,
+  useBotaoQueAbre,
   useEspera,
   type Opcao,
 } from './formulario.tsx';
@@ -538,10 +539,9 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
 function Sair({ conta }: { conta: Conta }) {
   const sessao = useSessao();
   const espera = useEspera();
-  const [confirmando, setConfirmando] = useState(false);
+  const { aberto: confirmando, abrir, fechar, refAbrir } = useBotaoQueAbre();
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
-  const refAbrir = useRef<HTMLButtonElement>(null);
   const unica = conta.organizacoes.length <= 1;
 
   const sair = async () => {
@@ -589,11 +589,8 @@ function Sair({ conta }: { conta: Conta }) {
                 className="botao-secundario"
                 disabled={enviando}
                 onClick={() => {
-                  setConfirmando(false);
+                  fechar();
                   setFalha(null);
-                  setTimeout(() => {
-                    refAbrir.current?.focus();
-                  }, 0);
                 }}
               >
                 Cancelar
@@ -606,7 +603,7 @@ function Sair({ conta }: { conta: Conta }) {
                 type="button"
                 className="botao-secundario"
                 onClick={() => {
-                  setConfirmando(true);
+                  abrir();
                 }}
               >
                 Sair da organização…

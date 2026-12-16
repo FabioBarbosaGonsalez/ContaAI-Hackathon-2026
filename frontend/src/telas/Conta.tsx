@@ -34,6 +34,7 @@ import {
   baixarTexto,
   falhaDe,
   rotuloDoEnvio,
+  useBotaoQueAbre,
   useEspera,
 } from './formulario.tsx';
 import { REGRAS_DA_CONTA, REGRAS_DO_DEPLOY, VERSAO_AVISO_IA, dataDaVersao } from './legal.ts';
@@ -152,7 +153,7 @@ export const FRASE_ARQUIVO_BAIXADO = 'O arquivo foi baixado. Guarde-o num lugar 
  */
 function BaixarDados({ email }: { email: string }) {
   const sessao = useSessao();
-  const [aberto, setAberto] = useState(false);
+  const { aberto, abrir, fechar: fecharFormulario, refAbrir } = useBotaoQueAbre();
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -160,16 +161,12 @@ function BaixarDados({ email }: { email: string }) {
   const [enviando, setEnviando] = useState(false);
   const espera = useEspera();
   const refSenha = useRef<HTMLInputElement>(null);
-  const refAbrir = useRef<HTMLButtonElement>(null);
 
   const fechar = () => {
-    setAberto(false);
     setSenha('');
     setErro(null);
     setFalha(null);
-    setTimeout(() => {
-      refAbrir.current?.focus();
-    }, 0);
+    fecharFormulario();
   };
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
@@ -190,12 +187,9 @@ function BaixarDados({ email }: { email: string }) {
       const arquivo = await sessao.conta.baixarDados(sessao.api, senha);
       baixarTexto(arquivo.nome, arquivo.texto, 'application/json;charset=utf-8');
       setSenha('');
-      setAberto(false);
+      fecharFormulario();
       setAviso(FRASE_ARQUIVO_BAIXADO);
       setEnviando(false);
-      setTimeout(() => {
-        refAbrir.current?.focus();
-      }, 0);
     } catch (e) {
       const { texto, esperaS } = falhaDe(e);
       if (esperaS !== null) {
@@ -247,11 +241,8 @@ function BaixarDados({ email }: { email: string }) {
             type="button"
             className="botao-secundario"
             onClick={() => {
-              setAberto(true);
+              abrir(refSenha);
               setAviso(null);
-              setTimeout(() => {
-                refSenha.current?.focus();
-              }, 0);
             }}
           >
             Baixar os seus dados…
@@ -377,7 +368,7 @@ function Sessao({ conta }: { conta: DadosDaConta }) {
 
 function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => void }) {
   const sessao = useSessao();
-  const [aberto, setAberto] = useState(false);
+  const { aberto, abrir, fechar: fecharFormulario, refAbrir } = useBotaoQueAbre();
   const [senha, setSenha] = useState('');
   const [entendi, setEntendi] = useState(false);
   const [erros, setErros] = useState<{ senha: string | null; entendi: string | null }>({ senha: null, entendi: null });
@@ -386,17 +377,13 @@ function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => vo
   const espera = useEspera();
   const refSenha = useRef<HTMLInputElement>(null);
   const refEntendi = useRef<HTMLInputElement>(null);
-  const refAbrir = useRef<HTMLButtonElement>(null);
 
   const fechar = () => {
-    setAberto(false);
     setSenha('');
     setEntendi(false);
     setErros({ senha: null, entendi: null });
     setFalha(null);
-    setTimeout(() => {
-      refAbrir.current?.focus();
-    }, 0);
+    fecharFormulario();
   };
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
@@ -482,10 +469,7 @@ function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => vo
             type="button"
             className="botao-secundario"
             onClick={() => {
-              setAberto(true);
-              setTimeout(() => {
-                refSenha.current?.focus();
-              }, 0);
+              abrir(refSenha);
             }}
           >
             Excluir a conta…

@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ErroApi } from '../api/problema.ts';
+import { ErroApi, fraseDoErro } from '../api/problema.ts';
 import { DESCRICAO_ESPACO, useCriarEspaco } from '../shell/StatusSessao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
 import { porcentagem } from '../dados/formatar.ts';
@@ -52,10 +52,6 @@ export function Bloco({ titulo, extra, className, classeDoTitulo, children }: Pr
   );
 }
 
-function mensagemDeErro(erro: unknown): string {
-  return erro instanceof ErroApi ? erro.message : 'Não foi possível carregar.';
-}
-
 const RegiaoViva = createContext(false);
 
 /**
@@ -77,6 +73,20 @@ export function ComRegiaoVivaPropria({ children }: { children: ReactNode }) {
 /** O papel de região viva da peça, ou nenhum dentro de uma região que já anuncia (DentroDeRegiaoViva). */
 export function usePapelVivo<P extends 'alert' | 'status'>(papel: P): P | undefined {
   return useContext(RegiaoViva) ? undefined : papel;
+}
+
+/**
+ * A falha de um envio, na linha do que falhou (aplicar ou desfazer um preço, importar uma nota, enviar uma sugestão):
+ * uma peça só para o que estava copiado em onze lugares (#183, I-1). Dentro do `role="log"` do chat não abre outra
+ * região viva; fora dele, é um `role="alert"`, como antes.
+ */
+export function FalhaEmLinha({ texto, id }: { texto: string | null; id?: string }) {
+  const papel = usePapelVivo('alert');
+  return texto === null ? null : (
+    <p id={id} className="dialogo__falha" role={papel}>
+      {texto}
+    </p>
+  );
 }
 
 /** O primeiro título da seção (ou do diálogo) em volta do nó: aonde o foco vai quando o que o tinha some. */
@@ -217,7 +227,8 @@ interface PropsFalhaNoBloco {
 
 /** Falha dentro do bloco que falhou, com "Tentar de novo" (app-screens §11), nunca uma faixa na tela toda. */
 export function FalhaNoBloco({ erro, aoTentar, tentando = false, polida = false }: PropsFalhaNoBloco) {
-  return <Falha texto={mensagemDeErro(erro)} aoTentar={aoTentar} tentando={tentando} polida={polida} />;
+  const texto = fraseDoErro(erro, 'Não foi possível carregar.');
+  return <Falha texto={texto} aoTentar={aoTentar} tentando={tentando} polida={polida} />;
 }
 
 /**

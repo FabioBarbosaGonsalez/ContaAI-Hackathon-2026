@@ -1,7 +1,7 @@
 // Onde a pessoa está: o modo da API e, no modo real, a conta, a demonstração compartilhada ou o próprio espaço.
 
 import { useEffect, useId, useState } from 'react';
-import { ErroApi } from '../api/problema.ts';
+import { ErroApi, fraseDoErro } from '../api/problema.ts';
 import { carregarSessao, criarEspaco } from '../sessao/acoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useEspaco, useModo, useOrientacao } from '../sessao/ganchos.ts';
@@ -30,15 +30,16 @@ function useAgora(): number {
   return agora;
 }
 
+/**
+ * A frase comum do erro (#183, D-3), com o prazo escrito: aqui o Retry-After também vem no 503 dos espaços esgotados,
+ * e não só no 429, e a barra não tem botão de envio para segurar com uma contagem.
+ */
 function mensagemDeErroAoCriar(erro: unknown): string {
-  if (!(erro instanceof ErroApi)) {
-    return 'Não foi possível criar o espaço.';
+  const frase = fraseDoErro(erro, 'Não foi possível criar o espaço.');
+  if (erro instanceof ErroApi && erro.retryAfterS !== null && erro.retryAfterS > 0) {
+    return `${frase} Tente de novo em ${formatarPrazo(erro.retryAfterS * 1000)}.`;
   }
-  if (erro.retryAfterS !== null && erro.retryAfterS > 0) {
-    const espera = formatarPrazo(erro.retryAfterS * 1000);
-    return `${erro.message} Tente de novo em ${espera}.`;
-  }
-  return erro.message;
+  return frase;
 }
 
 /** Cria o espaço próprio (POST /espacos). Usado na barra e no aviso de quem tenta gravar na demonstração. */

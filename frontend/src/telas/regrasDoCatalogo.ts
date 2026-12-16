@@ -78,6 +78,15 @@ export function lerQuantidade(texto: string): string | null {
 
 export const FRASE_DA_QUANTIDADE = 'Use uma quantidade maior que 0, com até 4 casas depois da vírgula.';
 
+/** O preço em reais: "3,97", "3.97" ou "R$ 3,97" → "3.97"; maior que zero, até 2 casas. Fora disso, null. */
+export function lerPreco(texto: string): string | null {
+  const limpo = texto.trim().replace(/^R\$\s*/u, '').replace(',', '.');
+  return /^\d{1,9}(\.\d{1,2})?$/u.test(limpo) && Number(limpo) > 0 ? limpo : null;
+}
+
+/** A frase do preço recusado por lerPreco, a mesma em todo lugar onde se digita um preço (#183, F-3). */
+export const FRASE_DO_PRECO = 'Informe o preço em reais, maior que zero, com até 2 casas (ex.: 3,99).';
+
 /**
  * O CNPJ de um fornecedor ou de um cliente. Na empresa da conta, com os dígitos verificadores (o backend recusa o
  * dígito errado); na demonstração, só o formato.

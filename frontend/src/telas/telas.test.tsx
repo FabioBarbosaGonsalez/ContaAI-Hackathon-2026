@@ -29,9 +29,8 @@ import {
   resumoDasPremissas,
   TEXTO_CARREGANDO,
 } from './comum.tsx';
-import { lerPreco } from './Dialogos.tsx';
+import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 import { PRIMEIROS_PASSOS } from './Painel.tsx';
-import { ERRO_DO_NOVO_PRECO } from './precoAplicado.tsx';
 
 beforeAll(() => {
   // O jsdom não implementa showModal/close do <dialog>; o comportamento real é conferido no Chrome.
@@ -187,7 +186,7 @@ describe('Painel', () => {
     for (const valor of ['', '0', '3,999', '-3']) {
       fireEvent.change(within(bloco).getByLabelText('Seu novo preço'), { target: { value: valor } });
       fireEvent.click(botao);
-      expect(await within(bloco).findByText(ERRO_DO_NOVO_PRECO)).toBeDefined();
+      expect(await within(bloco).findByText(FRASE_DO_PRECO)).toBeDefined();
     }
     expect(aplicados).toEqual([]);
     fireEvent.change(within(bloco).getByLabelText('Seu novo preço'), { target: { value: '3,89' } });
@@ -717,11 +716,42 @@ describe('Catálogo', () => {
     const campo = within(dialogo).getByLabelText('Novo preço por unidade');
     fireEvent.change(campo, { target: { value: '3,999' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar o preço' }));
-    const erro = await within(dialogo).findByText('Informe o preço em reais, com até 2 casas (ex.: 3,99).');
+    const erro = await within(dialogo).findByText(FRASE_DO_PRECO);
     expect(erro.className).toBe('campo__erro');
     expect(campo.getAttribute('aria-invalid')).toBe('true');
     expect(campo.getAttribute('aria-describedby')).toContain(erro.id);
     expect(sessao.pedidos.filter((p) => p.url.endsWith('/preco'))).toHaveLength(0);
+  });
+
+  it('o 429 ao gravar o preço segura o botão pelo Retry-After, e a falha recebe o foco (#183, F-2)', async () => {
+    const sessao = await montar(
+      '/catalogo',
+      api(SAUDE_REAL, (pedido) =>
+        pedido.url.endsWith('/preco')
+          ? json({ type: 'about:blank', title: 'Too Many Requests', status: 429, detail: 'Muitos pedidos.' }, 429, {
+              'Retry-After': '30',
+            })
+          : undefined,
+      ),
+      true,
+    );
+    const linha = (await screen.findByText('Cerveja de malte, lata 350 ml', NO_CATALOGO)).closest('tr');
+    if (!linha) {
+      throw new Error('sem linha');
+    }
+    fireEvent.click(within(linha).getByRole('button', { name: /^Mudar preço, /u }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Alterar o preço de venda' });
+    fireEvent.change(within(dialogo).getByLabelText('Novo preço por unidade'), { target: { value: '3,99' } });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Gravar o preço' }));
+    const falha = await within(dialogo).findByText('Muitos pedidos.');
+    expect(falha.getAttribute('role')).toBe('alert');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(falha);
+    });
+    const botao = await within(dialogo).findByRole('button', { name: /^Aguarde /u });
+    expect((botao as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(botao.closest('form') as HTMLFormElement);
+    expect(sessao.pedidos.filter((p) => p.url.endsWith('/preco'))).toHaveLength(1);
   });
 
   it('falha do cálculo aparece dentro do bloco, com Tentar de novo', async () => {
