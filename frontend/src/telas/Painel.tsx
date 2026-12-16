@@ -21,8 +21,6 @@
 // (test_tela.py::test_a_tela_refaz_a_margem_do_alerta_so_com_o_catalogo).
 
 import { useId, useState } from 'react';
-import { chamar } from '../api/cliente.ts';
-import { ErroApi } from '../api/problema.ts';
 import {
   catalogoVazio,
   useAlertasAbertos,
@@ -69,12 +67,13 @@ import {
   escalaDeMargens,
   FalhaDaRecarga,
   FalhaDasSugestoes,
+  FalhaEmLinha,
   FalhaNoBloco,
   MargemContraAlvo,
   SemCalculo,
 } from './comum.tsx';
 import { CorrigirClassificacao, type PedidoDeCorrecao } from './Dialogos.tsx';
-import { BotaoDesfazer, EfeitoDoPreco, NovoPreco } from './precoAplicado.tsx';
+import { BotaoDesfazer, EfeitoDoPreco, NovoPreco, usePrecoDoAlerta } from './precoAplicado.tsx';
 import { Explicacao, type PedidoDeExplicacao } from './Explicacao.tsx';
 import './empresa.css';
 import './telas.css';
@@ -175,22 +174,13 @@ interface PropsAlerta {
 }
 
 function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta) {
-  const { api } = useSessao();
-  const [falha, setFalha] = useState<string | null>(null);
+  const preco = usePrecoDoAlerta(alerta);
 
   // O preço que a pessoa digitou (etapa 8, #129): o alerta fica resolvido com ele, e não com o sugerido.
   const aplicar = async (valor: string) => {
-    setFalha(null);
-    try {
-      const { dados } = await chamar(
-        api.POST('/alertas/{alerta_id}/aplicar', {
-          params: { path: { alerta_id: alerta.id } },
-          body: { valorUnitario: valor },
-        }),
-      );
-      aoAplicado({ alerta, anterior: dados.precoAnterior, novo: dados.precoNovo, desfeito: false });
-    } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível mudar o preço.');
+    const feito = await preco.aplicar(valor);
+    if (feito !== null) {
+      aoAplicado({ alerta, ...feito, desfeito: false });
     }
   };
 
@@ -230,11 +220,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
           </button>
         </div>
       )}
-      {falha !== null && (
-        <p className="dialogo__falha" role="alert">
-          {falha}
-        </p>
-      )}
+      <FalhaEmLinha texto={preco.falha} />
       <p className="texto-suave origem">
         Nota {alerta.origem.numero} de {alerta.origem.emitente}, emitida em{' '}
         {dataDoDocumento(alerta.origem.dataEmissao)}. O lucro é o do {NOME_REGIME[alerta.regime]}, com o preço de hoje.
@@ -270,28 +256,11 @@ function PrecoAplicado({
   catalogo: Catalogo | undefined;
   aoMudar: (aplicado: Aplicado) => void;
 }) {
-  const { api } = useSessao();
-  const [desfazendo, setDesfazendo] = useState(false);
-  const [falha, setFalha] = useState<string | null>(null);
   const { alerta } = aplicado;
+  const preco = usePrecoDoAlerta(alerta);
   const desfazer = async () => {
-    if (catalogo === undefined) {
-      return;
-    }
-    setDesfazendo(true);
-    setFalha(null);
-    try {
-      await chamar(
-        api.POST('/catalogo/{item_id}/preco', {
-          params: { path: { item_id: alerta.itemId } },
-          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: aplicado.anterior },
-        }),
-      );
+    if (await preco.desfazer(catalogo, aplicado.anterior)) {
       aoMudar({ ...aplicado, desfeito: true });
-    } catch (erro) {
-      setFalha(erro instanceof ErroApi ? erro.message : 'Não foi possível desfazer.');
-    } finally {
-      setDesfazendo(false);
     }
   };
   return (
@@ -309,17 +278,13 @@ function PrecoAplicado({
             <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
           </p>
           <BotaoDesfazer
-            desfazendo={desfazendo}
+            desfazendo={preco.desfazendo}
             semCatalogo={catalogo === undefined}
             aoDesfazer={() => void desfazer()}
           />
         </>
       )}
-      {falha !== null && (
-        <p className="dialogo__falha" role="alert">
-          {falha}
-        </p>
-      )}
+      <FalhaEmLinha texto={preco.falha} />
     </div>
   );
 }

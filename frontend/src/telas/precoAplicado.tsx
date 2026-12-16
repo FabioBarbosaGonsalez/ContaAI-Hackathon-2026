@@ -5,12 +5,15 @@
 // pessoa. O campo começa vazio, e nenhum botão grava o preço sugerido pronto.
 
 import { useId, useState, type SubmitEvent } from 'react';
+import { chamar } from '../api/cliente.ts';
+import { fraseDoErro } from '../api/problema.ts';
 import { useCalculo, useGravacao } from '../dados/empresa.ts';
 import { porcentagem, reais } from '../dados/formatar.ts';
 import type { Alerta, Catalogo } from '../dados/pedidos.ts';
+import { useSessao } from '../sessao/contexto.tsx';
 import { BotaoGravar, useFocoAoSumir } from './comum.tsx';
-import { lerPreco } from './Dialogos.tsx';
 import { Campo } from './formulario.tsx';
+import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /**
  * O efeito do preço aplicado na margem (teste da demo, B5 e melhoria 4): a margem de antes, a de agora e o alvo. A
@@ -46,8 +49,6 @@ export function EfeitoDoPreco({ alerta, catalogo }: { alerta: Alerta; catalogo: 
   return <strong className={abaixo ? 'negativo' : 'positivo'}>{frase}</strong>;
 }
 
-export const ERRO_DO_NOVO_PRECO = 'Digite o novo preço em reais, maior que zero, com até 2 casas (ex.: 3,99).';
-
 interface PropsNovoPreco {
   /** O preço que volta à meta, calculado pelo backend (precoSugerido do alerta, valorUnitarioSugerido do chat). */
   sugerido: string;
@@ -73,7 +74,7 @@ export function NovoPreco({ sugerido, aoGravar, principal = false, semMeta = fal
   const gravar = async () => {
     const valor = lerPreco(texto);
     if (valor === null) {
-      setErro(ERRO_DO_NOVO_PRECO);
+      setErro(FRASE_DO_PRECO);
       return;
     }
     setErro(null);
@@ -160,4 +161,63 @@ export function BotaoDesfazer({ desfazendo, semCatalogo, aoDesfazer }: PropsBota
       {desfazendo ? 'Desfazendo…' : 'Desfazer'}
     </button>
   );
+}
+
+/** O preço que o alerta resolveu: o de antes e o novo, como a API devolveu. */
+export interface PrecoDoAlerta {
+  anterior: string;
+  novo: string;
+}
+
+/**
+ * Os dois pedidos do preço de um alerta, que o Painel e o recibo da nota faziam cada um com a sua cópia (#183, E-3):
+ * `aplicar` resolve o alerta com o preço que a pessoa digitou (etapa 8, #129), e `desfazer` lança de novo o preço de
+ * antes pelo POST /catalogo/{item_id}/preco, o mesmo de "Mudar preço" (o alerta continua fechado: a API não reabre
+ * alerta). A falha de qualquer um fica em `falha`; cada um devolve se deu certo.
+ */
+export function usePrecoDoAlerta(alerta: Alerta) {
+  const { api } = useSessao();
+  const [falha, setFalha] = useState<string | null>(null);
+  const [desfazendo, setDesfazendo] = useState(false);
+
+  const aplicar = async (valor: string): Promise<PrecoDoAlerta | null> => {
+    setFalha(null);
+    try {
+      const { dados } = await chamar(
+        api.POST('/alertas/{alerta_id}/aplicar', {
+          params: { path: { alerta_id: alerta.id } },
+          body: { valorUnitario: valor },
+        }),
+      );
+      return { anterior: dados.precoAnterior, novo: dados.precoNovo };
+    } catch (erro) {
+      setFalha(fraseDoErro(erro, 'Não foi possível mudar o preço.'));
+      return null;
+    }
+  };
+
+  // Sem o catálogo não há o CNPJ para gravar: o BotaoDesfazer já fica desligado nesse caso (I-3).
+  const desfazer = async (catalogo: Catalogo | undefined, anterior: string): Promise<boolean> => {
+    if (catalogo === undefined) {
+      return false;
+    }
+    setDesfazendo(true);
+    setFalha(null);
+    try {
+      await chamar(
+        api.POST('/catalogo/{item_id}/preco', {
+          params: { path: { item_id: alerta.itemId } },
+          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: anterior },
+        }),
+      );
+      return true;
+    } catch (erro) {
+      setFalha(fraseDoErro(erro, 'Não foi possível desfazer.'));
+      return false;
+    } finally {
+      setDesfazendo(false);
+    }
+  };
+
+  return { falha, desfazendo, aplicar, desfazer };
 }

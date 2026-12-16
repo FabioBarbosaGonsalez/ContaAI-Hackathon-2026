@@ -28,14 +28,14 @@ import { CodigosDeRecuperacao, PassoDoQr, Passos, TituloDoPasso } from './Segund
 import {
   AvisoDeFalha,
   Campo,
-  CaixaDeMarcar,
+  AceiteDosTermos,
   CampoSenha,
   falhaDe,
   rotuloDoEnvio,
   useEspera,
 } from './formulario.tsx';
 import { MedidorDeForca, palavrasDaPessoa, useForcaDaSenha } from './forcaDaSenha.tsx';
-import { REGRAS_DA_CONTA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
+import { REGRAS_DA_CONTA, VERSAO_TERMOS } from './legal.ts';
 import { conferirEmail, conferirOrganizacao, conferirSenhaNova } from './regrasDeEntrada.ts';
 import './conta.css';
 import './publicas.css';
@@ -198,18 +198,15 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
             </Link>{' '}
             (abrem em outra aba)
           </p>
-          <CaixaDeMarcar
+          <AceiteDosTermos
             ref={refTermos}
-            name="termos"
             checked={aceite}
             erro={erros.termos}
             onChange={(e) => {
               setAceite(e.target.checked);
               setErros((x) => ({ ...x, termos: null }));
             }}
-          >
-            Li e aceito os termos de uso (versão de {dataDaVersao(VERSAO_TERMOS)}).
-          </CaixaDeMarcar>
+          />
         </div>
         <p>
           <button type="submit" className="botao-principal" disabled={enviando || espera.aguardando}>

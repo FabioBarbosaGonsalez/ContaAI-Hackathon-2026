@@ -13,15 +13,15 @@ import { instante, ncm as formatarNcm, reais } from '../dados/formatar.ts';
 import type { Catalogo, ItemCatalogo } from '../dados/pedidos.ts';
 import type { PapelNasSugestoes, Sugestao } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Carregando, FalhaNoBloco } from './comum.tsx';
-import { Molde, OpcaoCandidata, lerPreco, useCandidatas } from './Dialogos.tsx';
+import { Carregando, FalhaEmLinha, FalhaNoBloco } from './comum.tsx';
+import { Molde, OpcaoCandidata, useCandidatas } from './Dialogos.tsx';
 import { falhaDe } from './formulario.tsx';
+import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /** O tamanho máximo do motivo (SugestaoRequisicao.motivo, `maxLength` do contrato). */
 export const MOTIVO_MAXIMO = 500;
 
 export const FRASE_DO_MOTIVO = 'Escreva o motivo da sugestão: o cliente lê.';
-export const FRASE_DO_PRECO = 'Informe o preço em reais, com até 2 casas (ex.: 3,99).';
 export const FRASE_DA_CLASSIFICACAO = 'Escolha uma das classificações.';
 
 /** O motivo sem os espaços das pontas, ou null se ficou vazio ou passou do tamanho. */
@@ -209,11 +209,7 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
           )}
           <CampoDoMotivo erro={erroMotivo} inicial={pedido?.doChat?.motivo ?? ''} />
           <p className="campo__ajuda">Nada muda na empresa até o dono ou um membro aceitar.</p>
-          {falha !== null && (
-            <p className="dialogo__falha" role="alert">
-              {falha}
-            </p>
-          )}
+          <FalhaEmLinha texto={falha} />
           <div className="dialogo__acoes">
             <button type="button" className="botao-secundario" onClick={fechar}>
               Cancelar
@@ -308,9 +304,7 @@ export function SugestoesDoItem({ sugestoes, item, cnpj, papel, aoDecidir }: Pro
       ))}
       {falha !== null && (
         <li>
-          <p className="dialogo__falha" role="alert">
-            {falha}
-          </p>
+          <FalhaEmLinha texto={falha} />
         </li>
       )}
     </ul>

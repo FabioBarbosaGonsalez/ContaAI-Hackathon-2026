@@ -24,18 +24,20 @@ import { useSessao } from '../sessao/contexto.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { AvisoDeGravar, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
-import { lerPreco, Molde } from './Dialogos.tsx';
+import { Molde } from './Dialogos.tsx';
 import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera, type Opcao } from './formulario.tsx';
 import {
   ACAO_MUDAR_PRECO,
   CODIGO_MAXIMO,
   DESCRICAO_MAXIMA,
   FRASE_DA_MARGEM,
+  FRASE_DO_PRECO,
   TITULO_EDITAR_CADASTRO,
   conferirCnpjDeTerceiro,
   conferirTexto,
   lerMargem,
   lerNcm,
+  lerPreco,
   type OrigemDaNota,
   type Unidade,
 } from './regrasDoCatalogo.ts';
@@ -48,7 +50,6 @@ type Candidato = Esquemas['CandidatoNcm'];
 type ItemNovo = Esquemas['ItemNovoRequisicao'];
 type Alteracao = Esquemas['ItemAlteracaoRequisicao'];
 
-export const FRASE_DO_PRECO = 'Informe o preço em reais, com até 2 casas (ex.: 3,99).';
 export const FRASE_ITEM_SEM_MUDANCA = 'Nada mudou: o item já tem estes valores.';
 export const FRASE_DA_CLASSIFICACAO =
   'As válidas para esta NCM nos dados abertos da calculadora oficial, na data do cenário. A escolha é sua; confira com o contador.';

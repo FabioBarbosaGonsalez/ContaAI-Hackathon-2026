@@ -15,7 +15,7 @@ import { BotaoDemonstracao } from '../shell/demonstracao.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
-import { AvisoDeFalha, CaixaDeMarcar, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AceiteDosTermos, AvisoDeFalha, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 import './conta.css';
 
@@ -97,18 +97,15 @@ export function NovosTermos({ conta }: { conta: Conta }) {
         <h2 id="novos-termos-aceite">O aceite</h2>
         <form className="formulario" noValidate onSubmit={(e) => void enviar(e)}>
           <AvisoDeFalha texto={falha} />
-          <CaixaDeMarcar
+          <AceiteDosTermos
             ref={refCaixa}
-            name="termos"
             checked={aceite}
             erro={erro}
             onChange={(e) => {
               setAceite(e.target.checked);
               setErro(null);
             }}
-          >
-            Li e aceito os termos de uso (versão de {dataDaVersao(VERSAO_TERMOS)}).
-          </CaixaDeMarcar>
+          />
           <p className="conta__acoes">
             <button type="submit" className="botao-principal" disabled={enviando || espera.aguardando}>
               {rotuloDoEnvio(enviando, espera.restanteMs, 'Gravando…', 'Aceitar e continuar')}

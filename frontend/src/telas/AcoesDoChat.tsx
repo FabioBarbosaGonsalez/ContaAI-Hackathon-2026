@@ -20,7 +20,7 @@ import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatal
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoItem.tsx';
-import { AvisoDeGravar, DetalhesTecnicos, useBarreiraDeGravar, usePapelVivo } from './comum.tsx';
+import { AvisoDeGravar, DetalhesTecnicos, FalhaEmLinha, useBarreiraDeGravar, usePapelVivo } from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
 import { NovoPreco } from './precoAplicado.tsx';
 import { falhaDe } from './formulario.tsx';
@@ -59,20 +59,12 @@ function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-// Feito e Falha ficam dentro do role="log" da conversa, que já os lê quando entram: sem região viva própria lá (#183).
+// Feito (e a FalhaEmLinha, de comum.tsx) ficam dentro do role="log" da conversa, que já os lê quando entram: sem
+// região viva própria lá (#183).
 function Feito({ texto }: { texto: string }) {
   const papel = usePapelVivo('status');
   return (
     <p className="chat__acao__feito" role={papel}>
-      {texto}
-    </p>
-  );
-}
-
-function Falha({ texto }: { texto: string | null }) {
-  const papel = usePapelVivo('alert');
-  return texto === null ? null : (
-    <p className="dialogo__falha" role={papel}>
       {texto}
     </p>
   );
@@ -145,7 +137,7 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
         </p>
       ) : (
         <>
-          <Falha texto={falha} />
+          <FalhaEmLinha texto={falha} />
           <NovoPreco sugerido={acao.valorUnitarioSugerido} semMeta aoGravar={aplicar} />
         </>
       )}
@@ -230,7 +222,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
               <OpcaoCandidata key={c.cClassTrib} c={c} nome={nome} atual={c.cClassTrib === item.cClassTrib} />
             ))}
           </fieldset>
-          <Falha texto={falha} />
+          <FalhaEmLinha texto={falha} />
           {papel === 'sugere' ? (
             <p className="chat__comandos">
               <button type="submit" className="botao-secundario">
@@ -307,7 +299,7 @@ function CartaoDaConfirmacao({ acao, aoCadastrar }: { acao: ConfirmarClassificac
             ))}
           </fieldset>
         ))}
-        <Falha texto={falha} />
+        <FalhaEmLinha texto={falha} />
         {contador ? (
           <p className="gravar__motivo">{FRASE_CONTADOR_NAO_CADASTRA}</p>
         ) : (

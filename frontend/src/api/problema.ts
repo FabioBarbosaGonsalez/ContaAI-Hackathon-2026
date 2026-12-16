@@ -153,3 +153,12 @@ export class ErroApi extends Error {
     return this.problema?.status ?? null;
   }
 }
+
+/**
+ * A frase de um erro para a tela: a da API (o `detail`, ou a frase fixa do status) quando o erro veio dela, ou a
+ * `padrao` de quem chama (#183, D-3). A espera do Retry-After fica com quem mostra o erro: o formulário a conta no
+ * botão (falhaDe, useEspera), a barra a escreve na frase (StatusSessao).
+ */
+export function fraseDoErro(erro: unknown, padrao: string): string {
+  return erro instanceof ErroApi ? erro.message : padrao;
+}

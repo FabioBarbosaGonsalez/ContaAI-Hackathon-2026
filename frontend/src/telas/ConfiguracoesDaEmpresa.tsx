@@ -35,7 +35,16 @@ import {
   type Atividades,
 } from './camposDaEmpresa.tsx';
 import { Carregando, FalhaNoBloco } from './comum.tsx';
-import { AvisoDeFalha, Campo, CampoSenha, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import {
+  AvisoDeFalha,
+  Campo,
+  CampoSenha,
+  GrupoDeOpcoes,
+  falhaDe,
+  rotuloDoEnvio,
+  useBotaoQueAbre,
+  useEspera,
+} from './formulario.tsx';
 import { REGRAS_DO_DEPLOY } from './legal.ts';
 import { PortaDaConta } from './PortaDaConta.tsx';
 import {
@@ -430,7 +439,7 @@ function FormularioDasAliquotas({ empresa, cnpj, aoSalvar }: PropsGravacao & { e
 function ExcluirEmpresa({ empresa, email, aoExcluir }: { empresa: Empresa; email: string; aoExcluir: () => void }) {
   const sessao = useSessao();
   const cnpj = empresa.empresa.cnpj;
-  const [aberto, setAberto] = useState(false);
+  const { aberto, abrir, fechar: fecharFormulario, refAbrir } = useBotaoQueAbre();
   const [confirmacao, setConfirmacao] = useState('');
   const [senha, setSenha] = useState('');
   const [erros, setErros] = useState<{ cnpj: string | null; senha: string | null }>({ cnpj: null, senha: null });
@@ -439,17 +448,13 @@ function ExcluirEmpresa({ empresa, email, aoExcluir }: { empresa: Empresa; email
   const espera = useEspera();
   const refCnpj = useRef<HTMLInputElement>(null);
   const refSenha = useRef<HTMLInputElement>(null);
-  const refAbrir = useRef<HTMLButtonElement>(null);
 
   const fechar = () => {
-    setAberto(false);
     setConfirmacao('');
     setSenha('');
     setErros({ cnpj: null, senha: null });
     setFalha(null);
-    setTimeout(() => {
-      refAbrir.current?.focus();
-    }, 0);
+    fecharFormulario();
   };
 
   const enviar = async (evento: SubmitEvent<HTMLFormElement>) => {
@@ -546,10 +551,7 @@ function ExcluirEmpresa({ empresa, email, aoExcluir }: { empresa: Empresa; email
             type="button"
             className="botao-secundario"
             onClick={() => {
-              setAberto(true);
-              setTimeout(() => {
-                refCnpj.current?.focus();
-              }, 0);
+              abrir(refCnpj);
             }}
           >
             Excluir a empresa…

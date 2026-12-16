@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErroApi } from '../api/problema.ts';
 import {
+  AceiteDosTermos,
   AvisoDeFalha,
   CaixaDeMarcar,
   Campo,
@@ -13,6 +14,7 @@ import {
   TIPO_CONTA_BLOQUEADA,
   formatarRestante,
   rotuloDoEnvio,
+  useBotaoQueAbre,
   useEspera,
   useRestante,
 } from './formulario.tsx';
@@ -269,5 +271,41 @@ describe('rotuloDoEnvio', () => {
     expect(rotuloDoEnvio(true, null, 'Enviando…', 'Enviar')).toBe('Enviando…');
     expect(rotuloDoEnvio(true, 30_000, 'Enviando…', 'Enviar')).toBe('Aguarde 30 s');
     expect(rotuloDoEnvio(false, 0, 'Enviando…', 'Enviar')).toBe('Enviar');
+  });
+});
+
+describe('useBotaoQueAbre', () => {
+  function Exemplo() {
+    const { aberto, abrir, fechar, refAbrir } = useBotaoQueAbre();
+    return aberto ? (
+      <button type="button" onClick={fechar}>
+        Cancelar
+      </button>
+    ) : (
+      <button ref={refAbrir} type="button" onClick={() => { abrir(); }}>
+        Abrir
+      </button>
+    );
+  }
+
+  it('devolve o foco ao botão que abre depois de fechar', () => {
+    vi.useFakeTimers();
+    render(<Exemplo />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Abrir' }));
+  });
+});
+
+describe('AceiteDosTermos', () => {
+  it('é a caixa dos termos, com a versão atual e o erro ligado', () => {
+    render(<AceiteDosTermos checked={false} erro="Falta marcar." onChange={() => undefined} />);
+    const caixa = screen.getByRole('checkbox', { name: /^Li e aceito os termos de uso \(versão de .+\)\.$/u });
+    expect(caixa.getAttribute('name')).toBe('termos');
+    expect(caixa.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('Falta marcar.')).toBeTruthy();
   });
 });

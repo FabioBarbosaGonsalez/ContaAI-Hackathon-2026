@@ -20,12 +20,13 @@ import {
   useState,
   type InputHTMLAttributes,
   type ReactNode,
+  type RefObject,
   type SelectHTMLAttributes,
   type Ref,
 } from 'react';
-import { ErroApi } from '../api/problema.ts';
+import { ErroApi, fraseDoErro } from '../api/problema.ts';
 import './conta.css';
-import { REGRAS_DA_CONTA } from './legal.ts';
+import { REGRAS_DA_CONTA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 
 type PropsEntrada = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'aria-describedby' | 'aria-invalid'>;
 
@@ -181,13 +182,14 @@ export const TIPO_CONTA_BLOQUEADA = '/problemas/conta-bloqueada';
  * tela não mostra contagem: "Aguarde 60 min" daria a entender que a conta volta sozinha (plano v2.1, C2b).
  */
 export function falhaDe(erro: unknown, frasePadrao = 'Não foi possível concluir. Tente de novo.'): Falha {
+  const texto = fraseDoErro(erro, frasePadrao);
   if (!(erro instanceof ErroApi)) {
-    return { texto: frasePadrao, esperaS: null, bloqueada: false };
+    return { texto, esperaS: null, bloqueada: false };
   }
   const bloqueada = erro.status === 429 && erro.problema?.type === TIPO_CONTA_BLOQUEADA;
   const esperaS =
     !bloqueada && erro.status === 429 && erro.retryAfterS !== null && erro.retryAfterS > 0 ? erro.retryAfterS : null;
-  return { texto: erro.message, esperaS, bloqueada };
+  return { texto, esperaS, bloqueada };
 }
 
 /**
@@ -384,6 +386,43 @@ export function rotuloDoEnvio(enviando: boolean, esperaMs: number | null, durant
     return `Aguarde ${formatarRestante(esperaMs)}`;
   }
   return enviando ? durante : acao;
+}
+
+/**
+ * O formulário que um botão "Abrir…" mostra e o Cancelar esconde (#183, A-2). `abrir` leva o foco ao primeiro
+ * campo (o `foco` que a tela passa, já que o formulário ainda não existe); `fechar` devolve o foco ao botão, que
+ * volta à tela no mesmo instante. Quem fecha também zera o que digitou, e chama `fechar` junto.
+ */
+export function useBotaoQueAbre() {
+  const [aberto, setAberto] = useState(false);
+  const refAbrir = useRef<HTMLButtonElement>(null);
+  const abrir = (foco?: RefObject<HTMLElement | null>) => {
+    setAberto(true);
+    if (foco !== undefined) {
+      setTimeout(() => {
+        foco.current?.focus();
+      }, 0);
+    }
+  };
+  const fechar = () => {
+    setAberto(false);
+    setTimeout(() => {
+      refAbrir.current?.focus();
+    }, 0);
+  };
+  return { aberto, abrir, fechar, refAbrir };
+}
+
+/**
+ * O aceite dos termos de uso (#183, A-3): a caixa com a versão atual. Os links para ler os termos ficam com quem
+ * usa, porque o lugar e o texto deles mudam de tela para tela.
+ */
+export function AceiteDosTermos(caixa: Omit<PropsCaixa, 'children' | 'name'>) {
+  return (
+    <CaixaDeMarcar {...caixa} name="termos">
+      Li e aceito os termos de uso (versão de {dataDaVersao(VERSAO_TERMOS)}).
+    </CaixaDeMarcar>
+  );
 }
 
 interface PropsLista extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 'aria-describedby' | 'aria-invalid'> {

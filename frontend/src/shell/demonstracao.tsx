@@ -8,7 +8,7 @@ import type { MouseEvent } from 'react';
 import { useSessao } from '../sessao/contexto.tsx';
 import type { EstadoConta } from '../sessao/conta.ts';
 import { useConta, useContasLigadas, useModo, useOrientacao } from '../sessao/ganchos.ts';
-import { Link } from './navegacao.tsx';
+import { Link, cliqueSimples } from './navegacao.tsx';
 import { INICIO_DO_APP } from './rotas.ts';
 
 export const TEXTO_DEMONSTRACAO = 'Demonstração: a empresa, as notas e o cliente são fictícios.';
@@ -31,7 +31,7 @@ export function BotaoDemonstracao({ className, aoEscolher }: PropsBotao) {
   const { conta } = useSessao();
   const aoClicar = (evento: MouseEvent<HTMLAnchorElement>) => {
     // Também no Ctrl+clique: a aba nova abre sem a escolha (ela não é guardada), e esta aba fica como está.
-    if (evento.button === 0 && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey) {
+    if (cliqueSimples(evento)) {
       conta.verDemonstracao();
     }
     aoEscolher?.();
@@ -50,7 +50,7 @@ export function BotaoDemonstracao({ className, aoEscolher }: PropsBotao) {
 export function BotaoMinhaConta({ className, aoEscolher, texto = 'Ir ao Painel' }: PropsBotao & { texto?: string }) {
   const { conta } = useSessao();
   const aoClicar = (evento: MouseEvent<HTMLAnchorElement>) => {
-    if (evento.button === 0 && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey) {
+    if (cliqueSimples(evento)) {
       conta.voltarParaConta();
     }
     aoEscolher?.();

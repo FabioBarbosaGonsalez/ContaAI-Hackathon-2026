@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ArquivoParaBaixar } from './navegacao.tsx';
+import { ArquivoParaBaixar, cliqueSimples } from './navegacao.tsx';
 
 afterEach(cleanup);
 
@@ -55,4 +55,20 @@ describe('ArquivoParaBaixar', () => {
       ),
     ).toThrow('Arquivo para baixar com nome fora do padrão');
   });
+});
+
+describe('cliqueSimples', () => {
+  const clique = (inicio: MouseEventInit) =>
+    new MouseEvent('click', inicio) as unknown as Parameters<typeof cliqueSimples>[0];
+
+  it('aceita o botão principal sem modificador', () => {
+    expect(cliqueSimples(clique({ button: 0 }))).toBe(true);
+  });
+
+  it.each([{ button: 1 }, { button: 2 }, { metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }])(
+    'recusa %o',
+    (inicio) => {
+      expect(cliqueSimples(clique(inicio))).toBe(false);
+    },
+  );
 });
