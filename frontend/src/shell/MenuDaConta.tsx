@@ -52,10 +52,10 @@ interface PropsMenu {
   aoNavegar?: () => void;
 }
 
-export const FRASE_TROCA_FALHOU = 'Não foi possível trocar de organização. Tente de novo.';
+const FRASE_TROCA_FALHOU = 'Não foi possível trocar de organização. Tente de novo.';
 
 /** "1 empresa", "2 empresas", "Sem empresa". */
-export function empresasEmPalavras(quantas: number): string {
+function empresasEmPalavras(quantas: number): string {
   if (quantas === 0) {
     return 'Sem empresa';
   }

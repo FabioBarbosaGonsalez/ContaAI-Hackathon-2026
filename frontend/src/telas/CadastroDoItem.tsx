@@ -51,10 +51,10 @@ type ItemNovo = Esquemas['ItemNovoRequisicao'];
 type Alteracao = Esquemas['ItemAlteracaoRequisicao'];
 
 export const FRASE_ITEM_SEM_MUDANCA = 'Nada mudou: o item já tem estes valores.';
-export const FRASE_DA_CLASSIFICACAO =
+const FRASE_DA_CLASSIFICACAO =
   'As válidas para esta NCM nos dados abertos da calculadora oficial, na data do cenário. A escolha é sua; confira com o contador.';
 /** O tipo do 409 do item na compra mensal de clientes (backend, app/api/problemas.py). */
-export const TIPO_ITEM_EM_USO = '/problemas/item-em-uso';
+const TIPO_ITEM_EM_USO = '/problemas/item-em-uso';
 /** Itens com Imposto Seletivo ainda não entram no cadastro (backend, `criar_item`; ADR 0017). */
 export const FRASE_DO_SELETIVO = 'O cadastro ainda não aceita itens com Imposto Seletivo.';
 
@@ -558,7 +558,7 @@ export function CadastrarItem({ aberto, catalogo, origem, doChat = null, aoFecha
 // Alterar e arquivar o item
 
 /** Os clientes do 409 do item em uso, lidos do corpo com a própria checagem (nunca exibidos como HTML). */
-export function clientesDoConflito(erro: unknown): { cnpj: string; nome: string }[] | null {
+function clientesDoConflito(erro: unknown): { cnpj: string; nome: string }[] | null {
   if (!(erro instanceof ErroApi) || erro.problema?.type !== TIPO_ITEM_EM_USO) {
     return null;
   }

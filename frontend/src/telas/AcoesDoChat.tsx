@@ -43,7 +43,7 @@ export function motivoDoPreco(acao: AplicarPreco): string {
 }
 
 /** O motivo da sugestão de classificação, em palavras: o erro da calculadora fica nos detalhes técnicos do cartão. */
-export function motivoDaClassificacao(cClassTribAtual: string): string {
+function motivoDaClassificacao(cClassTribAtual: string): string {
   return recusaEmPalavras(cClassTribAtual);
 }
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import NotRequired, Protocol, TypedDict
 
 
 class ImpostoSeletivoItem(Protocol):
@@ -81,6 +81,75 @@ CST_IS_SEM_INCIDENCIA = "200"
 IS_REVENDA_PREMISSA = Decimal(0)
 
 
+# Formato do JSON enviado aos motores, só com os campos que o produto monta (exemplos inteiros em
+# tests/golden/*-operacao-*.json). O RR recebe números; o SN, valores em texto.
+
+
+class ImpostoSeletivoRR(TypedDict):
+    cst: str
+    cClassTrib: str
+    baseCalculo: float
+    quantidade: float
+    unidade: str
+
+
+class AdValoremRR(TypedDict):
+    adValorem: float
+
+
+class AliquotasNominaisRR(TypedDict):
+    cbs: float
+    ibsEstadual: float
+    ibsMunicipal: float
+    impostoSeletivo: NotRequired[AdValoremRR]
+
+
+class ItemRR(TypedDict):
+    numero: int
+    cst: str
+    cClassTrib: str
+    baseCalculo: float
+    quantidade: float
+    unidade: str
+    ncm: NotRequired[str | None]  # mercadoria vai com ncm; serviço, com nbs
+    nbs: NotRequired[str]
+    impostoSeletivo: NotRequired[ImpostoSeletivoRR]
+    aliquotasNominais: NotRequired[AliquotasNominaisRR]  # só com alíquotas informadas (a partir de 2027)
+
+
+class OperacaoRR(TypedDict):
+    id: str
+    versao: str
+    dhFatoGerador: str
+    municipio: int
+    uf: str
+    itens: list[ItemRR]
+
+
+class AnexoSN(TypedDict):
+    pCBSSN: str
+    pIBSSN: str
+
+
+class ItemSN(TypedDict):
+    numero: int
+    cAtivSN: str
+    cClassTrib: str
+    ncm: str | None
+    baseCalculo: str
+    valorImpostoSeletivo: str
+
+
+class OperacaoSN(TypedDict):
+    id: str
+    versao: str
+    data: str
+    tpDoc: str
+    CRT: str
+    aliquotasEfetivas: dict[str, AnexoSN]  # a chave é "anexo" + o anexo do Simples (ex.: anexoI)
+    itens: list[ItemSN]
+
+
 def _numero(valor: Decimal) -> float:
     # O motor RR recebe números JSON; os valores têm no máximo 4 casas, sem perda na conversão.
     return float(valor)
@@ -92,11 +161,11 @@ def _nbs(item: ItemClassificado) -> str | None:
 
 def operacao_rr(
     linhas: list[Linha], data_fato: date, uf: str, municipio: int, aliquotas: AliquotasPremissa | None
-) -> dict[str, Any]:
-    itens = []
+) -> OperacaoRR:
+    itens: list[ItemRR] = []
     for numero, linha in enumerate(linhas, start=1):
         item = linha.item
-        entrada: dict[str, Any] = {
+        entrada: ItemRR = {
             "numero": numero,
             "cst": item.cst,
             "cClassTrib": item.cClassTrib,
@@ -105,11 +174,12 @@ def operacao_rr(
             "unidade": item.unidade,
         }
         # Serviço vai com nbs, mercadoria com ncm (formato do exemplo oficial, docs/exemplos.md).
-        if _nbs(item) is not None:
-            entrada["nbs"] = _nbs(item)
+        nbs = _nbs(item)
+        if nbs is not None:
+            entrada["nbs"] = nbs
         else:
             entrada["ncm"] = item.ncm
-        nominais: dict[str, Any] | None = None
+        nominais: AliquotasNominaisRR | None = None
         if aliquotas is not None:
             nominais = {
                 "cbs": _numero(aliquotas.cbs),
@@ -159,10 +229,10 @@ def _valor_is_sn(linha: Linha) -> str:
     raise ValueError("Item com IS tributado: informe em valorImpostoSeletivo o vIS devolvido pelo motor RR.")
 
 
-def operacao_sn(linhas: list[Linha], data_fato: date, das: DasPremissa) -> dict[str, Any]:
+def operacao_sn(linhas: list[Linha], data_fato: date, das: DasPremissa) -> OperacaoSN:
     """Operação do modo não assistido (ADR 0001): NF-e (tpDoc 55), Simples (CRT 1)."""
-    anexo = {"pCBSSN": str(das.pCBSSN), "pIBSSN": str(das.pIBSSN)}
-    itens = [
+    anexo: AnexoSN = {"pCBSSN": str(das.pCBSSN), "pIBSSN": str(das.pIBSSN)}
+    itens: list[ItemSN] = [
         {
             "numero": numero,
             "cAtivSN": das.cAtivSN,

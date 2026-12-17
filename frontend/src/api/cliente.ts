@@ -53,7 +53,7 @@ export interface OpcoesCliente {
 }
 
 /** Recusa parâmetros de caminho fora do padrão antes de enviar a requisição. */
-export const guardaDeCaminho: Middleware = {
+const guardaDeCaminho: Middleware = {
   onRequest({ params }) {
     const caminho: Record<string, unknown> = params.path ?? {};
     for (const valor of Object.values(caminho)) {

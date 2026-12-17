@@ -23,7 +23,7 @@ import { tamanhoDaSenha } from './regrasDeEntrada.ts';
 
 export type Forca = 'fraca' | 'media' | 'forte';
 
-export const NOME_DA_FORCA: Readonly<Record<Forca, string>> = { fraca: 'fraca', media: 'média', forte: 'forte' };
+const NOME_DA_FORCA: Readonly<Record<Forca, string>> = { fraca: 'fraca', media: 'média', forte: 'forte' };
 
 /** As palavras do produto que o backend recusa como senha (backend/app/contas/senha.py, PALAVRAS_DO_PRODUTO). */
 export const PALAVRAS_DO_PRODUTO = ['contaai', 'conta ai', 'serraazul', 'serra azul'] as const;

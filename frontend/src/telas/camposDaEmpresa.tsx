@@ -39,7 +39,7 @@ interface PropsFalhaDaLista {
 }
 
 /** A lista de uma referência que não carregou: o nome do campo, a falha e o "Tentar de novo" (app-screens §11). */
-export function FalhaDaLista({ rotulo, erro, aoTentar, tentando = false }: PropsFalhaDaLista) {
+function FalhaDaLista({ rotulo, erro, aoTentar, tentando = false }: PropsFalhaDaLista) {
   return (
     <div className="campo campo--formulario">
       <p className="campo__nome">{rotulo}</p>
