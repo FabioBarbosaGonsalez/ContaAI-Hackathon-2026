@@ -117,7 +117,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 - **Tela:** `frontend/src/telas/CriarConta.tsx`, `forcaDaSenha.tsx`, `formulario.tsx`, `regrasDeEntrada.ts`,
   `PortaDaConta.tsx`, `conta.css`
 - **API:** `POST /contas`, `POST /contas/ativar` (`backend/app/api/rotas/contas.py`)
-- **Backend:** `backend/app/contas/servico.py`, `senha.py`, `senhas_comuns.txt.gz`, `termos.py`
+- **Backend:** `backend/app/contas/servico.py` (e as partes `comum.py`, `entrada.py`, `segundo_fator.py`, `sessao.py`, `conta.py`, `exclusao.py`, `organizacao.py`), `senha.py`, `senhas_comuns.txt.gz`, `termos.py`
 - **Testes:** `frontend/src/telas/criarConta.test.tsx`, `forcaDaSenha.test.tsx`, `formulario.test.tsx`,
   `regrasDeEntrada.test.ts`; `backend/tests/test_contas.py`
 - **Docs:** [ADR 0015](adr/0015-contas.md), [ADR 0016](adr/0016-telas-de-entrada.md), [segurança](seguranca.md) (F4)
@@ -127,7 +127,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 - **Tela:** `frontend/src/telas/Entrar.tsx`, `PortaDaConta.tsx`; `frontend/src/sessao/conta.ts`, `abas.ts`,
   `ganchos.ts`, `instancias.ts`, `contexto.tsx`; `frontend/src/shell/MenuDaConta.tsx`, `StatusSessao.tsx`
 - **API:** `POST /sessoes`, `POST /sessoes/codigo`, `GET /conta`, `DELETE /sessoes/atual`, `DELETE /sessoes`
-- **Backend:** `backend/app/contas/servico.py` (tentativas, sessão, CSRF)
+- **Backend:** `backend/app/contas/servico.py` (tentativas), `sessao.py` (sessão), `segundo_fator.py`; CSRF em `backend/app/api/middlewares.py`
 - **Testes:** `frontend/src/telas/entrar.test.tsx`, `conta.test.tsx`; `frontend/src/sessao/conta.test.ts`,
   `abas.test.ts`; `backend/tests/test_contas.py`; `frontend/e2e/conta.spec.ts`
 - **Docs:** [ADR 0015](adr/0015-contas.md), [ADR 0016](adr/0016-telas-de-entrada.md)
@@ -145,7 +145,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 
 - **Tela:** `frontend/src/telas/Conta.tsx`, `conta.css`
 - **API:** `GET /conta`, `POST /conta/dados`, `POST /conta/excluir`
-- **Backend:** `backend/app/dados_da_conta.py`, `backend/app/contas/servico.py`
+- **Backend:** `backend/app/dados_da_conta.py`, `backend/app/contas/exclusao.py`, `conta.py`
 - **Testes:** `frontend/src/telas/suaConta.test.tsx`; `backend/tests/test_exclusao_e_dados.py`
 - **Docs:** [ADR 0016](adr/0016-telas-de-entrada.md), [ADR 0017](adr/0017-empresa-propria.md) (LGPD, arts. 18 e 19)
 
@@ -164,7 +164,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 - **Tela:** `frontend/src/telas/Organizacao.tsx`
 - **API:** `POST /conta/organizacao`, `GET /organizacao/integrantes`, `POST /organizacao/integrantes/{id}/remover`,
   `POST /organizacao/posse`, `POST /organizacao/sair` (`backend/app/api/rotas/organizacao.py`)
-- **Backend:** `backend/app/contas/servico.py`, `migracoes/0003_convites.sql`
+- **Backend:** `backend/app/contas/organizacao.py`, `migracoes/0003_convites.sql`
 - **Testes:** `frontend/src/telas/c3a.test.tsx`, `papelETermos.test.tsx`; `frontend/src/dados/papeis.test.ts`;
   `backend/tests/test_organizacao.py`, `test_papeis.py`
 - **Docs:** [ADR 0017](adr/0017-empresa-propria.md), [ADR 0019](adr/0019-contador-seletor-e-chat.md)
@@ -388,7 +388,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 30. API transversal e cliente da API
 
-- **Backend:** `backend/app/main.py`, `config.py`, `contrato.py`, `seguranca.py`; `backend/app/api/registro.py`,
+- **Backend:** `backend/app/main.py`, `config.py`, `contrato/` (um módulo por domínio), `seguranca.py`; `backend/app/api/registro.py`,
   `dependencias.py`, `middlewares.py`, `problemas.py`, `respostas.py`, `mensagens.py`; `GET /problemas/{nome}`
 - **Tela:** `frontend/src/api/cliente.ts`, `config.ts`, `problema.ts`, `rotas.ts`, `esquema.gen.ts`;
   `frontend/src/sessao/middleware.ts`; `frontend/csp.ts`, `frontend/scripts/checar-seguranca.mjs`

@@ -83,7 +83,7 @@ cookie de análise, de publicidade nem de terceiros.
 | Aceite do aviso do chat | Até a pessoa retirar o aceite ou excluir a conta | `POST /conta/ia/retirar` |
 | Cópias de segurança | Uma por dia; ficam as 7 mais recentes. O que é excluído sai das cópias em até 7 dias | `deploy/backup.sh`, `MANTER` |
 
-As constantes sem arquivo indicado estão em `backend/app/contas/servico.py`. O `frontend/src/telas/legal.test.ts`
+As constantes sem arquivo indicado estão em `backend/app/contas/comum.py`. O `frontend/src/telas/legal.test.ts`
 confere que os números da página são os do backend e do `deploy/`.
 
 ## Direitos do titular (art. 18)
