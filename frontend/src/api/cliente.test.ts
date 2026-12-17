@@ -122,7 +122,7 @@ describe('chamar', () => {
 
     expect(erro.tipo).toBe('resposta');
     expect(erro.status).toBe(502);
-    expect(erro.message).toBe('Um motor oficial respondeu de forma inesperada.');
+    expect(erro.message).toBe('O ContaAI está fora do ar no momento. Tente de novo em instantes.');
     expect(erro.corpo).toBeUndefined();
   });
 
@@ -130,7 +130,7 @@ describe('chamar', () => {
     const { cliente } = clienteCom(() => new Response(null, { status: 503, headers: { 'Content-Length': '0' } }));
     const erro = await erroDe(chamar(cliente.GET('/saude')));
     expect(erro.status).toBe(503);
-    expect(erro.message).toBe('O serviço está indisponível no momento.');
+    expect(erro.message).toBe('O ContaAI está indisponível no momento. Tente de novo em instantes.');
   });
 
   it('lê o Retry-After do 429', async () => {

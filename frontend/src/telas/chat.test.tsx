@@ -264,6 +264,56 @@ describe('o painel do chat (etapa 4)', () => {
     }
   });
 
+  /** Escreve no campo do chat, depois que o botão liga, e devolve o campo. */
+  async function escrever(texto: string) {
+    const p = painel();
+    const campo = await p.findByLabelText('Sua pergunta');
+    await waitFor(() => {
+      expect(p.getByRole<HTMLButtonElement>('button', { name: 'Perguntar' }).disabled).toBe(false);
+    });
+    fireEvent.change(campo, { target: { value: texto } });
+    return campo;
+  }
+
+  it('no computador, Enter envia, e a dica fala do Shift+Enter (#183, J-1)', async () => {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: consulta !== '(pointer: coarse)', media: consulta }));
+    try {
+      const { pedidos } = await montar('/catalogo', null);
+      await abrirChat();
+      const campo = await escrever('Quero 20% de margem no chocolate');
+      expect(painel().getByText(/^Enter envia; Shift\+Enter quebra a linha\./u)).toBeDefined();
+      // fireEvent devolve false quando a tela cancela o padrão: o Enter não vira quebra de linha.
+      expect(fireEvent.keyDown(campo, { key: 'Enter' })).toBe(false);
+      expect(await painel().findByText(chatMargem.resposta)).toBeDefined();
+      expect(deRota(pedidos, 'POST /chat')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('em tela de toque, Enter quebra a linha e só o botão envia; a dica não fala do Shift (#183, J-1)', async () => {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: true, media: consulta }));
+    try {
+      const { pedidos } = await montar('/catalogo', null);
+      await abrirChat();
+      const campo = await escrever('Quero 20% de margem no chocolate');
+      const p = painel();
+      expect(p.getByText(/^Enter quebra a linha; o botão Perguntar envia\./u)).toBeDefined();
+      expect(p.queryByText(/Shift/u)).toBeNull();
+      // O padrão do Enter (a quebra de linha) fica, e nada sai.
+      expect(fireEvent.keyDown(campo, { key: 'Enter' })).toBe(true);
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(deRota(pedidos, 'POST /chat')).toHaveLength(0);
+      fireEvent.click(p.getByRole('button', { name: 'Perguntar' }));
+      expect(await p.findByText(chatMargem.resposta)).toBeDefined();
+      expect(deRota(pedidos, 'POST /chat')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sem empresa na conta (a primeira vez), a barra não tem o chat', async () => {
     await montar('/painel', { ...contaDona, empresas: [] } as Conta);
     await screen.findByText('Cadastre a empresa para começar');
@@ -766,16 +816,16 @@ describe('o aceite em Sua conta (etapa 9)', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(secao.getByRole('heading', { name: 'Chat com IA' }));
     });
-    expect(secao.getByText(/Sem aceite: o chat responde pelo roteiro/u)).toBeDefined();
+    expect(secao.getByText(/Sem aceite: o chat dá respostas prontas/u)).toBeDefined();
     expect(deRota(pedidos, 'POST /conta/ia/retirar')).toHaveLength(1);
     expect(deRota(pedidos, 'POST /conta/ia/retirar')[0]?.comCookie).toBe(true);
   });
 
-  it('sem aceite, diz que o chat responde pelo roteiro; o texto do aviso vem do GET /conta', async () => {
+  it('sem aceite, diz que o chat dá respostas prontas; o texto do aviso vem do GET /conta', async () => {
     await montar('/conta', contaDona as Conta);
     const secao = within((await screen.findByRole('heading', { name: 'Chat com IA' })).closest('section') as HTMLElement);
     expect(secao.getByText(/Sem aceite/u)).toBeDefined();
-    expect(secao.getByText('Nesta instalação, o chat responde só pelo roteiro.')).toBeDefined();
+    expect(secao.getByText('No momento, o chat do ContaAI está sem IA: dá só respostas prontas.')).toBeDefined();
     expect(secao.getByText(contaDona.avisoIa)).toBeDefined();
     expect(secao.queryByRole('button', { name: 'Retirar o aceite' })).toBeNull();
   });

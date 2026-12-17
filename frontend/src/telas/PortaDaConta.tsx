@@ -61,12 +61,14 @@ export function PortaDaConta({ exige, fluxoAberto = false, paraQue = 'ver a sua 
   }, [irAoPainel, sessao]);
 
   if (modo.tipo === 'carregando') {
-    return <Espera texto="Conectando à API…" />;
+    return <Espera texto="Conectando ao ContaAI…" />;
   }
   if (modo.tipo === 'erro') {
     return (
       <div className="vazio porta__curta">
-        <p>A API está fora do ar, e não dá para entrar nem criar a conta agora.</p>
+        <p>
+          Não conseguimos falar com o ContaAI: não dá para entrar nem criar a conta agora. Tente de novo em instantes.
+        </p>
         <p>
           <button type="button" className="botao-secundario" onClick={() => void carregarSessao(sessao)}>
             Tentar de novo
@@ -78,7 +80,7 @@ export function PortaDaConta({ exige, fluxoAberto = false, paraQue = 'ver a sua 
   if (modo.saude.modo === 'mock') {
     return (
       <div className="vazio porta__curta">
-        <p>Nesta instalação, as contas não existem: só a demonstração, para leitura.</p>
+        <p>Nesta demonstração não há contas: só os dados de exemplo, para leitura.</p>
         <p>
           <BotaoDemonstracao className="botao-principal" />
         </p>

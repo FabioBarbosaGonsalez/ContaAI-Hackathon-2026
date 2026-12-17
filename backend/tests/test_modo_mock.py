@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.dependencias import INDISPONIVEL_NA_DEMONSTRACAO
 from app.contas.aviso_ia import VERSAO_AVISO_IA
 from app.contas.termos import VERSAO_TERMOS
 from app.main import app
@@ -170,7 +171,7 @@ def test_no_modo_mock_a_rota_do_modo_real_responde_501_sem_gravar(operacao: tupl
     assert r.status_code == 501, r.text
     assert "X-ContaAI-Mock" not in r.headers and "set-cookie" not in r.headers
     assert r.headers["content-type"].startswith("application/problem+json")
-    assert "modo real" in r.json()["detail"]
+    assert r.json()["detail"] == INDISPONIVEL_NA_DEMONSTRACAO  # #183: sem variável de ambiente nem rota
     # O pedido montado bate com o caminho da rota (um erro de digitação aqui testaria outra rota).
     modelo = re.sub(r"\{[^}]+\}", "[^/]+", operacao[1])
     assert re.fullmatch(modelo, pedido["url"].split("?")[0])

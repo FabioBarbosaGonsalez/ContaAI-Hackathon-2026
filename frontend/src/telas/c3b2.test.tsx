@@ -195,7 +195,7 @@ describe('cadastrar o item pelo Catálogo', () => {
     digitar(d.getByLabelText('CNPJ do fornecedor'), '71.604.258/0001-56');
     digitar(d.getByLabelText('Código do produto no fornecedor'), 'AE-CHO-90');
     digitar(d.getByLabelText('Preço de venda por unidade (R$)'), '4,20');
-    digitar(d.getByLabelText('Margem-alvo (%)'), '20');
+    digitar(d.getByLabelText('Meta de margem (%)'), '20');
     fireEvent.click(d.getByRole('button', { name: 'Cadastrar o item' }));
     expect(d.getByText('CNPJ inválido: confira os dígitos verificadores.')).toBeTruthy();
     expect(deRota(pedidos, 'POST /catalogo/itens')).toHaveLength(0);
@@ -263,7 +263,7 @@ describe('cadastrar o item pelo Catálogo', () => {
     digitar(d.getByLabelText('CNPJ do fornecedor'), '71604258000156');
     digitar(d.getByLabelText('Código do produto no fornecedor'), 'X1');
     digitar(d.getByLabelText('Preço de venda por unidade (R$)'), '1');
-    digitar(d.getByLabelText('Margem-alvo (%)'), '10');
+    digitar(d.getByLabelText('Meta de margem (%)'), '10');
     fireEvent.click(d.getByRole('button', { name: 'Cadastrar o item' }));
     expect(await d.findByRole('alert')).toHaveProperty('textContent', erroItemFornecedor.detail);
     const [envio] = deRota(pedidos, 'POST /catalogo/itens');
@@ -324,7 +324,7 @@ describe('alterar e arquivar o item', () => {
     const regiao = document.querySelector('.catalogo__salvo');
     expect(regiao?.getAttribute('role')).toBe('status');
     expect(regiao?.textContent).toBe('');
-    digitar(d.getByLabelText('Margem-alvo (%)'), '20');
+    digitar(d.getByLabelText('Meta de margem (%)'), '20');
     fireEvent.click(d.getByRole('button', { name: 'Salvar o item' }));
     expect(await principal().findByText(`Item salvo: ${itemAlteradoDemo.item.descricao}.`)).toBe(regiao);
     expect(deRota(pedidos, 'PATCH /catalogo/arroz-5kg')[0]?.corpo).toEqual({ cnpj: catalogoDaDemo.empresa.cnpj, margemAlvoPct: '20' });
@@ -393,7 +393,7 @@ describe('"Cadastrar este item" na tela de Notas', () => {
     fireEvent.click(await d.findByRole('radio', { name: /^000001/u }));
     digitar(d.getByLabelText('Descrição do item'), 'Chocolate ao leite 90 g');
     digitar(d.getByLabelText('Preço de venda por unidade (R$)'), '4,20');
-    digitar(d.getByLabelText('Margem-alvo (%)'), '20');
+    digitar(d.getByLabelText('Meta de margem (%)'), '20');
     fireEvent.click(d.getByRole('button', { name: 'Cadastrar o item' }));
     await principal().findByText(`Item cadastrado: ${itemDaNota.item.descricao}, com o custo desta nota.`);
     expect(deRota(pedidos, 'POST /catalogo/itens')[0]?.corpo).toEqual({

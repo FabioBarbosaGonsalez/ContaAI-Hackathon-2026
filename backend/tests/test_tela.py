@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS_NA_CORRECAO
 from app.config import Configuracao, configuracao
 from app.contrato import (
     AlertasResposta,
@@ -216,7 +217,9 @@ def test_corrigir_a_classificacao_da_carne(demo) -> None:
     assert (corpo.cstAnterior, corpo.cClassTribAnterior) == ("200", "200035")
     # O CST vem da fundamentação oficial (dados abertos), não da tela.
     assert (corpo.item.cst, corpo.item.cClassTrib) == ("000", "000001") == (corpo.classificacao.cst, "000001")
-    assert "confirmação do usuário (P3)" in corpo.item.classificacaoFonte
+    fonte = corpo.item.classificacaoFonte
+    assert fonte.startswith("Corrigida na tela em ") and "confirmação do usuário: 000001" in fonte
+    assert "(P3)" not in fonte and "motor" not in fonte  # #183: sem jargão no que a tela mostra
     depois = item_de(catalogo(), "carne-bovina-kg")
     assert (depois.cst, depois.cClassTrib) == ("000", "000001")
     # De novo a mesma: conflito.
@@ -235,6 +238,7 @@ def test_corrigir_a_classificacao_da_carne(demo) -> None:
 def test_classificacao_fora_das_candidatas_e_recusada(demo, codigo: str) -> None:
     r = cliente.post("/catalogo/carne-bovina-kg/classificacao", json={"cnpj": SERRA_AZUL, "cClassTrib": codigo})
     assert r.status_code == 422, r.text
+    assert r.json()["detail"] == FORA_DAS_CANDIDATAS_NA_CORRECAO  # #183: sem rota nem código, e sem remendo
     assert item_de(catalogo(), "carne-bovina-kg").cClassTrib == "200035"
 
 

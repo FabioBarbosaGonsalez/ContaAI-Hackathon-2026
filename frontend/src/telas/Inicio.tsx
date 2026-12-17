@@ -46,7 +46,7 @@ const MOTIVOS = [
   {
     nome: 'Testes a cada mudança',
     texto:
-      'Toda mudança passa por testes automáticos e por análise de segurança. As que mexem nos motores ou no servidor passam também por testes de referência e de ponta a ponta.',
+      'Toda mudança passa por testes automáticos e por análise de segurança. As que mexem no cálculo ou no servidor passam também por testes de referência e de ponta a ponta.',
   },
   {
     nome: 'Dados fictícios',
@@ -76,7 +76,7 @@ function ComoGravar() {
     return null;
   }
   if (modo.saude.modo === 'mock') {
-    return <p>Nesta instalação, a demonstração é só leitura: nada é gravado.</p>;
+    return <p>Nesta demonstração, tudo é só para ler: nada é gravado.</p>;
   }
   return (
     <p>
@@ -127,7 +127,7 @@ export function Inicio() {
               src="/painel-alerta.webp"
               width={840}
               height={480}
-              alt="O Painel da demonstração: o custo da cerveja subiu numa nota de compra, o lucro caiu de 24,12% para 11,19%, abaixo da meta de 15%, e o ContaAI mostra o preço que volta à meta, R$ 3,97."
+              alt="O Painel da demonstração: o custo da cerveja subiu numa nota de compra, a margem caiu de 24,12% para 11,19%, abaixo da meta de 15%, e o ContaAI mostra o preço que volta à meta, R$ 3,97."
             />
             <figcaption className="texto-suave">
               O Painel da demonstração: a nota de compra derruba a margem, e o ContaAI mostra o preço que a recupera.

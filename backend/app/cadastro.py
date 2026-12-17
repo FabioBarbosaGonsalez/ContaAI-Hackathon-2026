@@ -18,7 +18,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm, fonte_da_classificacao
 from app.cnpj import cnpj_valido
 from app.contas.servico import Contas
 from app.contrato import (
@@ -50,7 +50,7 @@ from app.dados_demo import AtividadeSimples as AtividadeDoCadastro
 from app.dados_demo import Cenario, Cliente, ClienteB2B, CompraMensal, Empresa, ItemCatalogo, carregar_distribuidora
 from app.dados_demo import ItemCompraMensal as ItemDaCompraGravado
 from app.motores.cliente import ClienteMotores
-from app.motores.dados_abertos import DA, ROTA_ATIVIDADES_SN, DadosAbertos
+from app.motores.dados_abertos import DadosAbertos
 from app.nfe.consultas import (
     Conflito,
     NaoEncontrado,
@@ -119,30 +119,43 @@ def cenario_padrao(pasta_demo: Path) -> Cenario:
     )
 
 
-def _fonte_rr(versao: str, rota: str) -> str:
-    return f"Dados abertos do motor RR {versao} (GET {DA}{rota})."
+# As fontes que a tela imprime (#183): a calculadora oficial e a versão, sem rota nem nome de motor.
+def _fonte_rr(versao: str) -> str:
+    return f"Dados abertos da calculadora oficial do regime regular, versão {versao}."
 
 
 def _fonte_atividades(data: date, versao: str) -> str:
-    return f"GET {ROTA_ATIVIDADES_SN}?data={data.isoformat()}&tpDoc={TP_DOC_NFE} (motor SN {versao})"
+    return (
+        f"Dados abertos da calculadora oficial do Simples Nacional, versão {versao}: atividades admissíveis na NF-e "
+        f"em {data.isoformat()}."
+    )
 
 
 async def ufs(da: DadosAbertos, versoes: Versoes) -> UfsResposta:
     lista = sorted((u for u in await da.ufs() if u.sigla != UF_EXTERIOR), key=lambda u: u.sigla)
     return UfsResposta(
         ufs=[UfReferencia(sigla=u.sigla, nome=u.nome, codigo=u.codigo) for u in lista],
-        fonte=_fonte_rr(versoes.rr, "/ufs"),
+        fonte=_fonte_rr(versoes.rr),
     )
 
 
+# A UF que a calculadora oficial não tem: 404 na lista de municípios, 422 no cadastro (a frase é a mesma).
+UF_DESCONHECIDA = "A calculadora oficial não tem esta UF. Escolha uma UF da lista."
+
+
+async def _uf_existe(da: DadosAbertos, uf: str) -> bool:
+    """A UF está nos dados abertos da calculadora oficial (o exterior não conta)."""
+    return uf != UF_EXTERIOR and uf in {u.sigla for u in await da.ufs()}
+
+
 async def municipios(da: DadosAbertos, uf: str, versoes: Versoes) -> MunicipiosResposta:
-    if uf == UF_EXTERIOR or uf not in {u.sigla for u in await da.ufs()}:
-        raise NaoEncontrado("UF não encontrada nos dados abertos do motor RR.")
+    if not await _uf_existe(da, uf):
+        raise NaoEncontrado(UF_DESCONHECIDA)
     lista = await da.municipios(uf)
     return MunicipiosResposta(
         uf=uf,
         municipios=[MunicipioReferencia(codigo=m.codigo, nome=m.nome) for m in lista],
-        fonte=_fonte_rr(versoes.rr, f"/ufs/municipios?siglaUf={uf}"),
+        fonte=_fonte_rr(versoes.rr),
     )
 
 
@@ -162,11 +175,11 @@ async def atividades(da: DadosAbertos, data: date, versoes: Versoes) -> Atividad
 
 async def _local(da: DadosAbertos, uf: str, municipio: int) -> str:
     """O nome oficial do município, conferido na UF."""
-    if uf == UF_EXTERIOR or uf not in {u.sigla for u in await da.ufs()}:
-        raise Recusado("UF não encontrada nos dados abertos do motor RR.")
+    if not await _uf_existe(da, uf):
+        raise Recusado(UF_DESCONHECIDA)
     achado = next((m for m in await da.municipios(uf) if m.codigo == municipio), None)
     if achado is None:
-        raise Recusado("Município não encontrado nesta UF nos dados abertos do motor RR.")
+        raise Recusado("A calculadora oficial não tem este município nesta UF. Escolha um município da lista.")
     return achado.nome
 
 
@@ -341,7 +354,7 @@ async def criar_item(
     data = reg.cenario.data
     info = await da.ncm(req.ncm, data)
     if info is None:
-        raise Recusado("NCM não encontrada nos dados abertos do motor RR na data do cenário.")
+        raise Recusado("A calculadora oficial não tem esta NCM na data do cenário. Confira o código da NCM.")
     if info.tributadoPeloImpostoSeletivo:
         raise Recusado(
             "Esta NCM é tributada pelo Imposto Seletivo. O cadastro de itens com Imposto Seletivo ainda não está "
@@ -352,11 +365,7 @@ async def criar_item(
     )
     if escolhida is None:
         raise Recusado(FORA_DAS_CANDIDATAS)
-    fonte = (
-        f"Escolhida no cadastro do item em {agora.date().isoformat()} (UTC), com a confirmação do usuário (P3): "
-        f"{escolhida.cClassTrib} ({escolhida.descricao}), válida para a NCM nos dados abertos do motor RR em "
-        f"{data.isoformat()}."
-    )
+    fonte = fonte_da_classificacao("Escolhida no cadastro do item", escolhida, data, agora)
     item = ItemCatalogo(
         id=ID_PROVISORIO,
         descricao=req.descricao,

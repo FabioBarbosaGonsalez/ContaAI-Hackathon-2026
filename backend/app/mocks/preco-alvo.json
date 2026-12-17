@@ -29,8 +29,8 @@
         "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS e da CBS (exemplos da documentação da calculadora oficial do regime regular)."
       },
       {
-        "nome": "Método do preço-alvo",
-        "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ alvo",
+        "nome": "Método do preço para a meta",
+        "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ meta",
         "fonte": "Os tributos de cada avaliação vêm das calculadoras oficiais."
       }
     ],
@@ -79,8 +79,8 @@
         "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS e da CBS (exemplos da documentação da calculadora oficial do regime regular)."
       },
       {
-        "nome": "Método do preço-alvo",
-        "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ alvo",
+        "nome": "Método do preço para a meta",
+        "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ meta",
         "fonte": "Os tributos de cada avaliação vêm das calculadoras oficiais."
       }
     ],

@@ -17,6 +17,12 @@ export const TEXTO_DEMONSTRACAO = 'Demonstração: a empresa, as notas e o clien
 export const TEXTO_ESPACO_OU_CONTA =
   'Para gravar sem cadastro, crie um espaço de teste. Para usar com a sua empresa:';
 
+/**
+ * Enquanto o espaço é criado, na barra e no aviso de gravar: um texto só (#183, D-2). O nome do espaço segue uma
+ * regra: "espaço de teste" no primeiro uso de cada tela, "seu espaço" depois.
+ */
+export const TEXTO_CRIANDO_ESPACO = 'Criando o seu espaço de teste…';
+
 /** Na barra, com a faixa fechada: os dados continuam fictícios, e a tela diz isso (P10). */
 export const TEXTO_DADOS_FICTICIOS = 'dados fictícios';
 

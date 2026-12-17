@@ -5,7 +5,7 @@ import { ErroApi, fraseDoErro } from '../api/problema.ts';
 import { carregarSessao, criarEspaco } from '../sessao/acoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useEspaco, useModo, useOrientacao } from '../sessao/ganchos.ts';
-import { BotaoDemonstracao, faixaFechavel, TEXTO_DADOS_FICTICIOS } from './demonstracao.tsx';
+import { BotaoDemonstracao, faixaFechavel, TEXTO_CRIANDO_ESPACO, TEXTO_DADOS_FICTICIOS } from './demonstracao.tsx';
 import { MenuDaConta } from './MenuDaConta.tsx';
 import { formatarPrazo } from './prazo.ts';
 
@@ -35,7 +35,7 @@ function useAgora(): number {
  * e não só no 429, e a barra não tem botão de envio para segurar com uma contagem.
  */
 function mensagemDeErroAoCriar(erro: unknown): string {
-  const frase = fraseDoErro(erro, 'Não foi possível criar o espaço.');
+  const frase = fraseDoErro(erro, 'Não foi possível criar o seu espaço.');
   if (erro instanceof ErroApi && erro.retryAfterS !== null && erro.retryAfterS > 0) {
     return `${frase} Tente de novo em ${formatarPrazo(erro.retryAfterS * 1000)}.`;
   }
@@ -95,11 +95,11 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
 
   let conteudo;
   if (modo.tipo === 'carregando') {
-    conteudo = <span className="status__texto">Conectando à API…</span>;
+    conteudo = <span className="status__texto">Conectando ao ContaAI…</span>;
   } else if (modo.tipo === 'erro') {
     conteudo = (
       <>
-        <span className="status__texto">API fora do ar.</span>
+        <span className="status__texto">Sem conexão com o ContaAI.</span>
         <button type="button" className="botao-texto" onClick={() => void carregarSessao(sessao)}>
           Tentar de novo
         </button>
@@ -121,7 +121,7 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
         </span>
         {confirmandoSaida ? (
           <span className="status__confirmar">
-            <span className="status__texto">Ao sair, você perde o que fez no espaço.</span>
+            <span className="status__texto">Ao sair, você perde o que fez no seu espaço.</span>
             <button
               type="button"
               className="botao-secundario"
@@ -167,7 +167,11 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
             }
           }}
         >
-          {criando ? 'Criando o espaço…' : espaco.tipo === 'expirado' ? 'Criar outro espaço' : 'Criar meu espaço'}
+          {criando
+            ? TEXTO_CRIANDO_ESPACO
+            : espaco.tipo === 'expirado'
+              ? 'Criar outro espaço de teste'
+              : 'Criar meu espaço de teste'}
         </button>
       </>
     );

@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { ErroApi, fraseDoErro } from '../api/problema.ts';
 import { DESCRICAO_ESPACO, useCriarEspaco } from '../shell/StatusSessao.tsx';
+import { TEXTO_CRIANDO_ESPACO } from '../shell/demonstracao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
 import { porcentagem } from '../dados/formatar.ts';
 import { PREMISSA_REDUCAO_NO_DAS, type Premissa } from '../dados/pedidos.ts';
@@ -476,8 +477,8 @@ export function MargemContraAlvo({ margemPct, alvoPct, escalaPct }: PropsMargem)
       role="img"
       aria-label={
         margem === null
-          ? `Sem margem calculada; alvo de ${porcentagem(alvoPct)}`
-          : `Margem de ${porcentagem(margemPct)} contra o alvo de ${porcentagem(alvoPct)}`
+          ? `Sem margem calculada; meta de ${porcentagem(alvoPct)}`
+          : `Margem de ${porcentagem(margemPct)} contra a meta de ${porcentagem(alvoPct)}`
       }
     >
       <rect x="0" y="5" width={largura} height="2" className="margem-alvo__trilho" />
@@ -567,7 +568,7 @@ function CriarEspacoNoAviso() {
           }
         }}
       >
-        {criando ? 'Criando o espaço…' : 'Criar meu espaço'}
+        {criando ? TEXTO_CRIANDO_ESPACO : 'Criar meu espaço'}
       </button>
       {erro !== null && (
         <p className="gravar__nota" role={alerta}>
@@ -599,7 +600,7 @@ export function AvisoDeGravar({
   if (tentou === 'criando') {
     return (
       <p id={id} className={`gravar__motivo${extra}`} role={status}>
-        Criando o seu espaço de teste…
+        {TEXTO_CRIANDO_ESPACO}
       </p>
     );
   }
@@ -618,7 +619,7 @@ export function AvisoDeGravar({
     return (
       <div id={id} className={`gravar__aviso${extra}`} role={alerta}>
         <p className="gravar__aviso-texto">{gravacao.motivo}</p>
-        <p className="gravar__nota">Não foi possível criar o seu espaço de teste sozinho. {tentou.erro}</p>
+        <p className="gravar__nota">Não foi possível criar o seu espaço sozinho. {tentou.erro}</p>
         <CriarEspacoNoAviso />
       </div>
     );

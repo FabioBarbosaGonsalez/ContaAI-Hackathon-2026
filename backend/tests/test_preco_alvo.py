@@ -231,4 +231,4 @@ def test_rotulo_do_preset_vai_para_a_premissa(motores_falsos) -> None:
     nominais = next(p for p in r.premissas if p.nome == "Alíquotas nominais de 2027")
     assert nominais.fonte.startswith("Referência do TCU (teste).") and "Não são alíquotas oficiais" in nominais.fonte
     assert r.simulado and r.avisoSimulacao == "Simulação de 2027 com CBS 11,3% assumida"
-    assert "Método do preço-alvo" in [p.nome for p in r.premissas]
+    assert "Método do preço para a meta" in [p.nome for p in r.premissas]

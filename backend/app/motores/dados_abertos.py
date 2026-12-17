@@ -20,7 +20,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from app.contrato import Motor
-from app.motores.cliente import NOME, MotorIndisponivel, RespostaInvalida
+from app.motores.cliente import MotorIndisponivel, RespostaInvalida, formato_inesperado, indisponivel, nao_aceitou
 
 log = logging.getLogger("contaai.dados_abertos")
 
@@ -143,24 +143,23 @@ class DadosAbertos:
         guardado = self.cache.obter(chave)
         if guardado is not None:
             return guardado
-        nome = NOME[motor]
         try:
             async with self._paralelo:
                 r = await self.http.get(url, params=params)
         except httpx.HTTPError as e:
             log.warning("dados abertos do motor %s indisponíveis: %s", motor, type(e).__name__)
-            raise MotorIndisponivel(motor, f"O motor {nome} está indisponível. Tente de novo em instantes.") from None
+            raise MotorIndisponivel(motor, indisponivel(motor)) from None
         if r.status_code >= 500:
-            raise MotorIndisponivel(motor, f"O motor {nome} está indisponível. Tente de novo em instantes.")
+            raise MotorIndisponivel(motor, indisponivel(motor))
         if r.status_code == 404 and ausente_404:
             return None
         if r.status_code != 200:
             log.error("dados abertos do motor %s responderam %s", motor, r.status_code)
-            raise RespostaInvalida(motor, f"O motor {nome} não aceitou a consulta do ContaAI.")
+            raise RespostaInvalida(motor, nao_aceitou(motor))
         try:
             valor = r.json()
         except ValueError:
-            raise RespostaInvalida(motor, f"O motor {nome} devolveu uma resposta em formato inesperado.") from None
+            raise RespostaInvalida(motor, formato_inesperado(motor)) from None
         if guardar:
             self.cache.guardar(chave, valor)
         return valor
@@ -171,9 +170,7 @@ class DadosAbertos:
             return TypeAdapter(tipo).validate_python(valor)
         except ValidationError:
             log.error("dados abertos do motor %s fora do modelo esperado", motor)
-            raise RespostaInvalida(
-                motor, f"O motor {NOME[motor]} devolveu uma resposta em formato inesperado."
-            ) from None
+            raise RespostaInvalida(motor, formato_inesperado(motor)) from None
 
     async def classificacoes(self, data: date) -> list[ClassificacaoOficial]:
         rr = Motor.REGIME_REGULAR

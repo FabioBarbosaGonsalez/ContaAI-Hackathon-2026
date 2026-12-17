@@ -36,14 +36,14 @@ describe('B4: o Imposto Seletivo do item sujeito a ele', () => {
 });
 
 describe('melhoria 4: o efeito do preço aplicado', () => {
-  it('a margem de antes, a de agora e a situação contra o alvo', () => {
+  it('a margem de antes, a de agora e a situação contra a meta', () => {
     expect(fraseDoEfeito('Cerveja de malte, lata 350 ml', '11.19', '15.16', '15')).toEqual({
-      frase: 'Cerveja de malte, lata 350 ml: margem 11,19% → 15,16%, acima do alvo de 15,00%.',
+      frase: 'Cerveja de malte, lata 350 ml: margem 11,19% → 15,16%, acima da meta de 15,00%.',
       abaixo: false,
     });
-    expect(fraseDoEfeito('Cerveja', '11.19', '15', '15').frase).toContain('no alvo de 15,00%');
+    expect(fraseDoEfeito('Cerveja', '11.19', '15', '15').frase).toContain('na meta de 15,00%');
     expect(fraseDoEfeito('Cerveja', '11.19', '12', '15')).toEqual({
-      frase: 'Cerveja: margem 11,19% → 12,00%, ainda abaixo do alvo de 15,00%.',
+      frase: 'Cerveja: margem 11,19% → 12,00%, ainda abaixo da meta de 15,00%.',
       abaixo: true,
     });
   });

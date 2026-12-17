@@ -22,8 +22,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from app.api import mensagens, problemas
 from app.api.mensagens import GENERICA, PADROES, TRADUCOES, traduzir
-from app.api.problemas import campos_invalidos
-from app.contrato import Regime
+from app.api.problemas import _resumo, campos_invalidos
+from app.contrato import CampoInvalido, Regime
 from app.main import app
 
 cliente = TestClient(app, raise_server_exceptions=False)
@@ -377,7 +377,16 @@ def test_varios_problemas_dizem_quantos_sobram() -> None:
     r = cliente.post("/carrinho/calcular", json={"regime": "lucro_real", "uf": "sp"})
     corpo = r.json()
     assert r.status_code == 422 and len(corpo["campos"]) > 1
-    assert corpo["detail"].endswith(f" E mais {len(corpo['campos']) - 1} problema(s).")
+    sobram = len(corpo["campos"]) - 1
+    assert corpo["detail"].endswith(f" E mais {sobram} problema." if sobram == 1 else f" E mais {sobram} problemas.")
+    assert "(s)" not in corpo["detail"]
+
+
+@pytest.mark.parametrize(("quantos", "fim"), [(2, " E mais 1 problema."), (4, " E mais 3 problemas.")])
+def test_resumo_usa_o_plural_certo(quantos: int, fim: str) -> None:
+    """#183: era "problema(s)", o mesmo defeito que a B9 corrigiu em premissas.py."""
+    campos = [CampoInvalido(origem="body", campo=f"#/c{i}", detalhe="Campo obrigatório.") for i in range(quantos)]
+    assert _resumo(campos).endswith(fim)
 
 
 def test_json_quebrado_aponta_o_corpo_inteiro() -> None:

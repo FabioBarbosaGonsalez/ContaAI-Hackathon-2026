@@ -150,7 +150,7 @@ describe('falha e aviso', () => {
 
   it('erro de rede tem a frase fixa; erro que não é da API, a frase padrão (nada interno vaza)', () => {
     expect(falhaDe(new ErroApi({ tipo: 'rede' })).texto).toBe(
-      'Não foi possível falar com a API. Confira se ela está no ar.',
+      'Sem conexão com o ContaAI. Confira a sua internet e tente de novo.',
     );
     expect(falhaDe(new Error('segredo interno')).texto).toBe('Não foi possível concluir. Tente de novo.');
   });

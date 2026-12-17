@@ -386,7 +386,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
           </dl>
           <p className="campo__ajuda">
             O item nasce com o custo desta nota. Sem custo anterior, não há alerta agora: ele vem com a próxima nota do
-            fornecedor, se a margem cair abaixo da margem-alvo.
+            fornecedor, se a margem cair abaixo da meta.
           </p>
         </>
       )}
@@ -495,7 +495,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
       />
       <Campo
         ref={refMargem}
-        rotulo="Margem-alvo (%)"
+        rotulo="Meta de margem (%)"
         name="margemAlvoPct"
         inputMode="decimal"
         autoComplete="off"
@@ -805,7 +805,7 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
         />
         <Campo
           ref={refMargem}
-          rotulo="Margem-alvo (%)"
+          rotulo="Meta de margem (%)"
           name="margemAlvoPct"
           inputMode="decimal"
           autoComplete="off"

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app.api import middlewares
+from app.api.dependencias import INDISPONIVEL_NA_DEMONSTRACAO, RECUSA_DA_DEMONSTRACAO
 from app.api.problemas import TIPOS, ajustar_openapi, campos_invalidos
 from app.config import Configuracao, configuracao
 from app.contrato import Problema, ProblemaMotor, ProblemaValidacao, TipoProblema
@@ -71,10 +72,11 @@ def test_token_errado_e_501_do_modo_mock() -> None:
     app.dependency_overrides[configuracao] = lambda: Configuracao(modo="real", token_demo=SecretStr("t"))
     try:
         c = problema(cliente.post("/demo/restaurar", headers={"X-ContaAI-Token": "errado"}), 401)
-        assert c["title"] == "Unauthorized" and c["detail"] == "Token da demo ausente ou inválido."
+        assert c["title"] == "Unauthorized" and c["detail"] == RECUSA_DA_DEMONSTRACAO
     finally:
         app.dependency_overrides.clear()
-    assert problema(cliente.post("/demo/restaurar"), 501)["title"] == "Not Implemented"
+    c = problema(cliente.post("/demo/restaurar"), 501)
+    assert c["title"] == "Not Implemented" and c["detail"] == INDISPONIVEL_NA_DEMONSTRACAO
 
 
 @pytest.mark.parametrize(
@@ -87,6 +89,9 @@ def test_falha_do_motor_tem_tipo_proprio_e_nao_traz_a_url(motores_falsos, status
     c = ProblemaMotor.model_validate(problema(r, status_api))
     assert c.type == tipo and c.title == TIPOS[tipo.removeprefix("/problemas/")].title
     assert c.motor == "regime_regular" and "rr.interno" not in r.text and "stack" not in r.text
+    # #183: a frase é a da calculadora oficial e diz o que fazer, sem "motor" nem "requisição".
+    assert c.detail is not None and c.detail.startswith("A calculadora oficial do regime regular ")
+    assert c.detail.endswith("Tente de novo em instantes.") and "motor" not in c.detail and "requisição" not in c.detail
 
 
 def test_429_sai_com_cors_e_retry_after(monkeypatch: pytest.MonkeyPatch) -> None:

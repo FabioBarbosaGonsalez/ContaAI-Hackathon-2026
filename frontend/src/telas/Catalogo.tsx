@@ -113,7 +113,7 @@ export const DICAS_DO_CATALOGO = {
     'preço de venda mais a CBS e o IBS da nota.',
   margem:
     'O que sobra do preço de venda depois do custo e, no tradicional, da CBS e do IBS, em porcentagem do preço ao ' +
-    'cliente. O restante do DAS (IRPJ, CSLL, CPP etc.) não entra: depois dele, a margem é menor. Embaixo, o alvo ' +
+    'cliente. O restante do DAS (IRPJ, CSLL, CPP etc.) não entra: depois dele, a margem é menor. Embaixo, a meta ' +
     'do item.',
 } as const;
 
@@ -332,10 +332,10 @@ export function impactoDaLinha(
     return { frase: 'Margem não calculada', negativo: false, detalhe };
   }
   if (abaixoDoAlvo(linha.margemPct, item.margemAlvoPct)) {
-    return { frase: 'Margem abaixo do alvo', negativo: true, detalhe };
+    return { frase: 'Margem abaixo da meta', negativo: true, detalhe };
   }
   const acima = Number(linha.margemPct) > Number(item.margemAlvoPct);
-  return { frase: acima ? 'Margem acima do alvo' : 'Margem no alvo', negativo: false, detalhe };
+  return { frase: acima ? 'Margem acima da meta' : 'Margem na meta', negativo: false, detalhe };
 }
 
 function Seletor({ regime, aoTrocar }: { regime: Regime; aoTrocar: (r: Regime) => void }) {
@@ -532,7 +532,7 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
       </td>
       <td data-rotulo="Margem" className={`num${quebra ? ' negativo' : ''}`}>
         {porcentagem(margem)}
-        <span className="tabela__sub num">alvo {porcentagem(item.margemAlvoPct)}</span>
+        <span className="tabela__sub num">meta {porcentagem(item.margemAlvoPct)}</span>
       </td>
       {/* UX-P6: na linha com erro, corrigir a classificação é a ação principal da linha: a primeira e a única em
           pílula (a secundária, porque o botão principal é um por tela). Os nomes dizem o que cada ação faz, e elas

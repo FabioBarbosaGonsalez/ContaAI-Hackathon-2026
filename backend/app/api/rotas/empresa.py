@@ -168,7 +168,7 @@ def _da_conta(cfg: Configuracao, sessao: SessaoAtiva, cnpj: str) -> Repositorio:
 @rotas.get("/referencias/ufs", response_model=UfsResposta, responses=REFERENCIAS)
 async def referencias_ufs(cfg: Cfg, da: Dados) -> UfsResposta:
     """As UFs dos dados abertos do motor RR (sigla, nome e código do IBGE)."""
-    so_no_modo_real(cfg, "As referências vêm dos motores: só no modo real.")
+    so_no_modo_real(cfg)
     return await cadastro.ufs(da, _versoes(cfg))
 
 
@@ -177,14 +177,14 @@ async def referencias_municipios(
     cfg: Cfg, da: Dados, uf: Annotated[str, Query(pattern=r"^[A-Z]{2}$", description="Sigla da UF.")]
 ) -> MunicipiosResposta:
     """Os municípios da UF nos dados abertos do motor RR, com o código do IBGE."""
-    so_no_modo_real(cfg, "As referências vêm dos motores: só no modo real.")
+    so_no_modo_real(cfg)
     return await cadastro.municipios(da, uf, _versoes(cfg))
 
 
 @rotas.get("/referencias/atividades", response_model=AtividadesResposta, responses=REFERENCIAS)
 async def referencias_atividades(cfg: Cfg, da: Dados) -> AtividadesResposta:
     """As atividades do Simples que o ContaAI calcula, no motor SN, na data do cenário da empresa própria."""
-    so_no_modo_real(cfg, "As referências vêm dos motores: só no modo real.")
+    so_no_modo_real(cfg)
     base = await asyncio.to_thread(cadastro.cenario_padrao, cfg.pasta_demo)
     return await cadastro.atividades(da, base.data, _versoes(cfg))
 

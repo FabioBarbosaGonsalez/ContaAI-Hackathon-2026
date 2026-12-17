@@ -313,7 +313,7 @@ describe('Criar conta, passo 1: os dados e o aceite', () => {
     await montar({ '/contas': () => Promise.reject(new TypeError('Failed to fetch')) });
     preencher();
     await enviar('Continuar');
-    expect(principal().getByRole('alert').textContent).toMatch(/Não foi possível falar com a API/u);
+    expect(principal().getByRole('alert').textContent).toMatch(/Sem conexão com o ContaAI/u);
   });
 });
 

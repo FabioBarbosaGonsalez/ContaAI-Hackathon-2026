@@ -100,14 +100,14 @@
           "fonte": "Simplificação do produto. Em 2027 o ICMS ainda existe e é deduzido da base do IBS e da CBS (exemplos da documentação da calculadora oficial do regime regular)."
         },
         {
-          "nome": "Método do preço-alvo",
-          "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ alvo",
+          "nome": "Método do preço para a meta",
+          "valor": "lote de 100 unidades por avaliação; menor preço em centavos com margem ≥ meta",
           "fonte": "Os tributos de cada avaliação vêm das calculadoras oficiais."
         },
         {
           "nome": "Margem do alerta",
           "valor": "regime atual da empresa, preço de venda atual e data do cenário; lote de 100 unidades por item",
-          "fonte": "Os tributos vêm das calculadoras oficiais; o alerta sai quando a margem cai e fica abaixo do alvo do item."
+          "fonte": "Os tributos vêm das calculadoras oficiais; o alerta sai quando a margem cai e fica abaixo da meta do item."
         }
       ],
       "id": "alerta-735e6471cedbb22a",

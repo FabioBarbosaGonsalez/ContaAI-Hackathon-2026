@@ -166,7 +166,7 @@ describe('estado da sessão na barra', () => {
     let fora = true;
     const sessao = await montar(() => (fora ? new Response(null, { status: 503, headers: { 'Content-Length': '0' } }) : json(SAUDE_MOCK)));
     const status = within(barra().getByRole('status'));
-    expect(status.getByText('API fora do ar.')).toBeDefined();
+    expect(status.getByText('Sem conexão com o ContaAI.')).toBeDefined();
 
     fora = false;
     await act(async () => {
@@ -194,13 +194,15 @@ describe('estado da sessão na barra', () => {
     });
     expect(within(barra().getByRole('status')).getByText('Demonstração compartilhada')).toBeDefined();
     // O botão diz o que faz a quem usa leitor de tela.
-    expect(barra().getByRole('button', { name: 'Criar meu espaço' }).getAttribute('aria-describedby')).toBeTruthy();
     expect(
-      barra().getByRole('button', { name: 'Criar meu espaço', description: DESCRICAO_ESPACO }),
+      barra().getByRole('button', { name: 'Criar meu espaço de teste' }).getAttribute('aria-describedby'),
+    ).toBeTruthy();
+    expect(
+      barra().getByRole('button', { name: 'Criar meu espaço de teste', description: DESCRICAO_ESPACO }),
     ).toBeDefined();
 
     await act(async () => {
-      fireEvent.click(barra().getByRole('button', { name: 'Criar meu espaço' }));
+      fireEvent.click(barra().getByRole('button', { name: 'Criar meu espaço de teste' }));
       await vi.waitFor(() => {
         expect(sessao.espaco.obter().tipo).toBe('ativo');
       });
@@ -217,7 +219,7 @@ describe('estado da sessão na barra', () => {
       fireEvent.click(barra().getByRole('button', { name: 'Sair do espaço' }));
     });
     expect(sessao.espaco.obter().tipo).toBe('ativo');
-    expect(barra().getByText('Ao sair, você perde o que fez no espaço.')).toBeDefined();
+    expect(barra().getByText('Ao sair, você perde o que fez no seu espaço.')).toBeDefined();
     act(() => {
       fireEvent.click(barra().getByRole('button', { name: 'Continuar no espaço' }));
     });
@@ -229,7 +231,7 @@ describe('estado da sessão na barra', () => {
       fireEvent.click(barra().getByRole('button', { name: 'Sair mesmo assim' }));
     });
     expect(sessao.espaco.obter().tipo).toBe('ausente');
-    expect(barra().getByRole('button', { name: 'Criar meu espaço' })).toBeDefined();
+    expect(barra().getByRole('button', { name: 'Criar meu espaço de teste' })).toBeDefined();
   });
 
   it('espaços esgotados: mostra o motivo e o tempo de espera', async () => {
@@ -243,7 +245,7 @@ describe('estado da sessão na barra', () => {
         : json(SAUDE_REAL),
     );
     act(() => {
-      fireEvent.click(barra().getByRole('button', { name: 'Criar meu espaço' }));
+      fireEvent.click(barra().getByRole('button', { name: 'Criar meu espaço de teste' }));
     });
     await barra().findByText(/Tente de novo em 10 min/);
     expect(barra().getByText('Todos os espaços de avaliação estão em uso. Tente de novo em 10 min.')).toBeDefined();
@@ -253,16 +255,16 @@ describe('estado da sessão na barra', () => {
     );
   });
 
-  it('enquanto cria, o botão diz "Criando o espaço…" e guarda o foco (#183, K-6)', async () => {
+  it('enquanto cria, o botão diz "Criando o seu espaço de teste…" e guarda o foco (#183, K-6)', async () => {
     await montar((pedido) =>
       new URL(pedido.url).pathname === '/espacos' ? new Promise<Response>(() => undefined) : json(SAUDE_REAL),
     );
-    const botao = barra().getByRole('button', { name: 'Criar meu espaço' });
+    const botao = barra().getByRole('button', { name: 'Criar meu espaço de teste' });
     botao.focus();
     act(() => {
       fireEvent.click(botao);
     });
-    const criando = await barra().findByRole('button', { name: 'Criando o espaço…' });
+    const criando = await barra().findByRole('button', { name: 'Criando o seu espaço de teste…' });
     expect(criando.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(criando);
   });
@@ -273,7 +275,7 @@ describe('estado da sessão na barra', () => {
       sessao.espaco.marcarExpirado();
     });
     expect(barra().getByText('Seu espaço venceu.')).toBeDefined();
-    expect(barra().getByRole('button', { name: 'Criar outro espaço' })).toBeDefined();
+    expect(barra().getByRole('button', { name: 'Criar outro espaço de teste' })).toBeDefined();
   });
 
   it('texto da API é mostrado como texto, nunca como HTML', async () => {
@@ -283,7 +285,7 @@ describe('estado da sessão na barra', () => {
         : json(SAUDE_REAL),
     );
     act(() => {
-      fireEvent.click(barra().getByRole('button', { name: 'Criar meu espaço' }));
+      fireEvent.click(barra().getByRole('button', { name: 'Criar meu espaço de teste' }));
     });
     await barra().findByText('<img src=x onerror=alert(1)>');
     expect(document.querySelector('img')).toBeNull();
@@ -301,7 +303,7 @@ describe('rodapé', () => {
 
   it('mostra as versões dos motores em execução', async () => {
     await montar(() => json(SAUDE_MOCK));
-    const motores = within(screen.getByRole('list', { name: 'Motores oficiais' }));
+    const motores = within(screen.getByRole('list', { name: 'Calculadoras oficiais' }));
     expect(motores.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Regime regular 1.7.2 · banco V0073',
       'Simples Nacional 1.0.2 · banco V0073',
@@ -320,7 +322,7 @@ describe('rodapé', () => {
         ],
       }),
     );
-    const itens = within(screen.getByRole('list', { name: 'Motores oficiais' })).getAllByRole('listitem');
+    const itens = within(screen.getByRole('list', { name: 'Calculadoras oficiais' })).getAllByRole('listitem');
     expect(itens.map((li) => li.textContent)).toEqual([
       'Regime regular 1.7.2 · fora do ar',
       'Simples Nacional 1.0.3 · banco V0073 · versão diferente da fixada',

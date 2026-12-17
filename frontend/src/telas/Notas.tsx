@@ -71,7 +71,7 @@ function nomeDoItem(catalogo: Catalogo | undefined, itemId: string, descricaoNot
 }
 
 function fraseDaMargem(a: Alerta): string {
-  return `caiu para ${porcentagem(a.margemDepoisPct)}, abaixo do alvo de ${porcentagem(a.margemAlvoPct)}`;
+  return `caiu para ${porcentagem(a.margemDepoisPct)}, abaixo da meta de ${porcentagem(a.margemAlvoPct)}`;
 }
 
 /** O custo que mudou e, se a nota gerou alerta para o mesmo item, a margem na mesma frase. */
@@ -195,7 +195,7 @@ function AlertaDoRecibo(props: {
       />
     );
   } else if (alerta.precoSugerido === null) {
-    acao = <p className="texto-suave">{alerta.motivoSemPreco ?? 'Não há preço que alcance a margem-alvo.'}</p>;
+    acao = <p className="texto-suave">{alerta.motivoSemPreco ?? 'Não há preço que alcance a meta de margem.'}</p>;
   } else if (jaAplicado) {
     acao = null;
   } else {
@@ -220,11 +220,11 @@ function AlertaDoRecibo(props: {
         ) : (
           <span className="texto-suave">
             Com o custo novo, a margem fica em <span className="num negativo">{porcentagem(alerta.margemDepoisPct)}</span>{' '}
-            (o alvo é <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>). Preço de hoje:{' '}
+            (a meta é <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>). Preço de hoje:{' '}
             <span className="num">{reais(alerta.precoAtual)}</span>
             {alerta.precoSugerido !== null && (
               <>
-                ; o que volta ao alvo: <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>
+                ; o que volta à meta: <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>
               </>
             )}
             .
@@ -463,7 +463,7 @@ function Recibo({ recibo, catalogo, recursoDoCatalogo, abertos, aoAplicado, aoCa
       </dl>
       {recibo.alertas.length > 0 && (
         <div className="recibo__secao">
-          <h3>Margem abaixo do alvo depois desta nota</h3>
+          <h3>Margem abaixo da meta depois desta nota</h3>
           <ul className="lista">
             {recibo.alertas.map((a) => (
               <AlertaDoRecibo
@@ -768,7 +768,7 @@ function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => void }) {
           <div className="importar__corpo">
             <span className="importar__titulo">Confira o recibo</span>
             <span className="texto-suave">
-              O custo que mudou, a margem que caiu abaixo do alvo (com o preço que a devolve) e os itens que ainda não
+              O custo que mudou, a margem que caiu abaixo da meta (com o preço que a devolve) e os itens que ainda não
               estão no catálogo.
             </span>
           </div>
