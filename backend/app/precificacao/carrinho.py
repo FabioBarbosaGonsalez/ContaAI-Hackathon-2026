@@ -22,12 +22,10 @@ from app.contrato import (
     Tributos,
     Versoes,
 )
-from app.dinheiro import centavos
+from app.dinheiro import ZERO, centavos
 from app.motores.cliente import Calculo, ClienteMotores
 from app.motores.conversao import LeituraItem
 from app.motores.requisicoes import AliquotasPremissa, DasPremissa, Linha
-
-ZERO = Decimal("0.00")
 
 
 def valor_linha(quantidade: Decimal, unitario: Decimal) -> Decimal:

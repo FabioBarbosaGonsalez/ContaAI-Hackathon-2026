@@ -34,8 +34,7 @@ from app.api.dependencias import (
     banco_da_organizacao,
     contas,
     exigir_papel,
-    exigir_sessao,
-    sessao_do_cookie,
+    sessao_exigida,
     so_no_modo_real,
 )
 from app.api.rotas.contas import recusa
@@ -147,7 +146,7 @@ def _versoes(cfg: Configuracao) -> cadastro.Versoes:
 def _sessao(cfg: Configuracao, token: str | None, recusa_sem_papel: str | None = None) -> SessaoAtiva:
     """A sessão do cookie (401 sem ela). Com `recusa_sem_papel`, a rota é de PAPEIS_QUE_ADMINISTRAM e quem não tem
     o papel recebe 403 com esta frase, antes de qualquer consulta à empresa (o 403 não diz se o CNPJ existe)."""
-    sessao = exigir_sessao(sessao_do_cookie(cfg, token))
+    sessao = sessao_exigida(cfg, token)
     if recusa_sem_papel is not None:
         exigir_papel(sessao, PAPEIS_QUE_ADMINISTRAM, recusa_sem_papel)
     return sessao

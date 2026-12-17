@@ -37,6 +37,7 @@ from pathlib import Path
 
 from pydantic import SecretStr
 
+from app.contas import comum
 from app.contas.cifra import Cifra
 from app.contas.comum import (
     ATUALIZAR_USO,
@@ -329,9 +330,9 @@ class Contas(ParteDaEntrada, ParteDoSegundoFator, ParteDaSessao, ParteDaConta, P
 
     def _entrou(self, c: sqlite3.Connection, usuario_id: str, origem: str | None, agora: datetime) -> None:
         """Entrada completa: zera as falhas das origens da conta (menos as de uma origem com a espera correndo), e a
-        origem fica conhecida (#180). As da conta zeram também, menos quando a espera dela está correndo: isso só acontece quando a pessoa entra de uma origem
-        conhecida enquanto alguém erra de fora, e zerar daria a quem erra 4 tentativas livres a cada entrada dela.
-        Antes do #180, durante a espera, nem a dona entrava."""
+        origem fica conhecida (#180). As da conta zeram também, menos quando a espera dela está correndo: isso só
+        acontece quando a pessoa entra de uma origem conhecida enquanto alguém erra de fora, e zerar daria a quem erra
+        4 tentativas livres a cada entrada dela. Antes do #180, durante a espera, nem a dona entrava."""
         espera = self._falhas(c, usuario_id).espera_ate
         if espera is None or espera <= agora:
             c.execute("DELETE FROM tentativas WHERE usuario_id = ?", (usuario_id,))
@@ -376,7 +377,7 @@ class Contas(ParteDaEntrada, ParteDoSegundoFator, ParteDaSessao, ParteDaConta, P
     def _limpar(self, c: sqlite3.Connection, agora: datetime) -> None:
         t = _t(agora)
         c.execute("DELETE FROM passes WHERE expira_em <= ?", (t,))
-        c.execute("DELETE FROM sessoes WHERE expira_em <= ? OR ultimo_uso <= ?", (t, _t(agora - SESSAO_OCIOSA)))
+        c.execute("DELETE FROM sessoes WHERE expira_em <= ? OR ultimo_uso <= ?", (t, _t(agora - comum.SESSAO_OCIOSA)))
         vencidos = [
             r["id"]
             for r in c.execute("SELECT id FROM usuarios WHERE situacao = 'pendente' AND pendente_ate <= ?", (t,))

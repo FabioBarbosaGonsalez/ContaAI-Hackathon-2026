@@ -64,6 +64,7 @@ class Espacos:
         self.modelo = self._novo_banco(pasta / "modelo.db")
         self._modelo_pronto = False
         self._trava = asyncio.Lock()
+        self._presos_avisados: set[str] = set()  # arquivo preso: um aviso só, não um a cada criação (R1-1)
 
     def _novo_banco(self, caminho: Path) -> Banco:
         return Banco(caminho) if self._migracoes is None else Banco(caminho, self._migracoes)
@@ -97,12 +98,20 @@ class Espacos:
         return self._novo_banco(self.pasta / f"{espaco_id}.db")
 
     def _apagar(self, espaco_id: str) -> None:
-        """Apaga o arquivo do espaço (e os do WAL). Um arquivo preso (Windows) vai para o log e sai na próxima
-        criação, por _orfaos (#183, BK-10: antes a falha era engolida e o arquivo, já sem registro, não saía mais).
-        O log leva só o começo do id: o id inteiro é a chave do espaço."""
-        for caminho, erro in apagar_arquivos(self.pasta / f"{espaco_id}.db"):
+        """Apaga o arquivo do espaço (e os do WAL). Um arquivo preso (Windows) vai para o log e cada criação seguinte
+        tenta de novo, por _orfaos (#183, BK-10: antes a falha era engolida e o arquivo, já sem registro, não saía
+        mais). O aviso sai uma vez por espaço, e não a cada tentativa. O log leva só o começo do id: o id inteiro é a
+        chave do espaço."""
+        presos = apagar_arquivos(self.pasta / f"{espaco_id}.db")
+        if not presos:
+            self._presos_avisados.discard(espaco_id)
+            return
+        if espaco_id in self._presos_avisados:
+            return
+        self._presos_avisados.add(espaco_id)
+        for caminho, erro in presos:
             log.warning(
-                "Espaço de avaliação %s…: o arquivo %s não foi apagado (%s); sai na próxima criação.",
+                "Espaço de avaliação %s…: o arquivo %s não foi apagado (%s); cada criação de espaço tenta de novo.",
                 espaco_id[:6],
                 caminho.name.removeprefix(espaco_id),
                 type(erro).__name__,
@@ -119,11 +128,9 @@ class Espacos:
         }
         return sorted(i for i in no_disco - registrados if _ID.fullmatch(i))
 
-    def _vencidos(self, conexao: sqlite3.Connection, agora: datetime) -> list[str]:
-        linhas = conexao.execute("SELECT id FROM espacos WHERE julianday(expira_em) <= julianday(?)", (_utc(agora),))
-        vencidos = [linha["id"] for linha in linhas]
-        conexao.executemany("DELETE FROM espacos WHERE id = ?", [(i,) for i in vencidos])
-        return vencidos
+    def _tirar_vencidos(self, conexao: sqlite3.Connection, agora: datetime) -> None:
+        """Tira do registro os espaços vencidos. Os arquivos deles saem com os órfãos (_orfaos), depois do COMMIT."""
+        conexao.execute("DELETE FROM espacos WHERE julianday(expira_em) <= julianday(?)", (_utc(agora),))
 
     def criar(self, agora: datetime) -> Espaco:
         """Novo espaço com a cópia do modelo. Chame garantir_modelo antes."""
@@ -133,31 +140,37 @@ class Espacos:
         try:
             conexao.execute("BEGIN IMMEDIATE")
             try:
-                self._vencidos(conexao, agora)
-                vencidos = self._orfaos(conexao)  # os que acabaram de vencer e os que ficaram presos antes
+                self._tirar_vencidos(conexao, agora)
+                a_apagar = self._orfaos(conexao)  # os que acabaram de vencer e os que ficaram presos antes
                 em_uso = conexao.execute("SELECT count(*) AS n, min(expira_em) AS proximo FROM espacos").fetchone()
+                resultado: Espaco | EspacosEsgotados
                 if em_uso["n"] >= self.maximo:
+                    # Sem vaga, a limpeza vale do mesmo jeito (revisão da L4, R1-1): antes o ROLLBACK a desfazia.
                     proximo = datetime.fromisoformat(em_uso["proximo"])
-                    raise EspacosEsgotados(max(1, int((proximo - agora).total_seconds()) + 1))
-                espaco = Espaco(secrets.token_hex(16), agora, agora + self.validade)
-                try:
-                    self.modelo.copiar_para(self.banco(espaco.id))
-                    conexao.execute(
-                        "INSERT INTO espacos (id, criado_em, expira_em) VALUES (?, ?, ?)",
-                        (espaco.id, _utc(espaco.criado_em), _utc(espaco.expira_em)),
-                    )
-                except BaseException:
-                    self._apagar(espaco.id)
-                    raise
+                    resultado = EspacosEsgotados(max(1, int((proximo - agora).total_seconds()) + 1))
+                else:
+                    espaco = Espaco(secrets.token_hex(16), agora, agora + self.validade)
+                    try:
+                        self.modelo.copiar_para(self.banco(espaco.id))
+                        conexao.execute(
+                            "INSERT INTO espacos (id, criado_em, expira_em) VALUES (?, ?, ?)",
+                            (espaco.id, _utc(espaco.criado_em), _utc(espaco.expira_em)),
+                        )
+                    except BaseException:
+                        self._apagar(espaco.id)
+                        raise
+                    resultado = espaco
                 conexao.execute("COMMIT")
             except BaseException:
                 conexao.execute("ROLLBACK")
                 raise
         finally:
             conexao.close()
-        for espaco_id in vencidos:
+        for espaco_id in a_apagar:
             self._apagar(espaco_id)
-        return espaco
+        if isinstance(resultado, EspacosEsgotados):
+            raise resultado
+        return resultado
 
     def abrir(self, espaco_id: str, agora: datetime) -> Espaco:
         """O espaço válido com este id. Um espaço vencido é apagado aqui mesmo."""

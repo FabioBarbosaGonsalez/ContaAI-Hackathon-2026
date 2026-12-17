@@ -1277,13 +1277,16 @@
             }
           },
           "422": {
-            "description": "O motor recusou a operação (/problemas/motor-recusou, ex.: VSN-015) ou a entrada não segue o contrato (/problemas/entrada-invalida).",
+            "description": "Classificação fora das candidatas para a NCM do item, recusa do motor (/problemas/motor-recusou) ou entrada fora do contrato (/problemas/entrada-invalida).",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "anyOf": [
                     {
                       "$ref": "#/components/schemas/ProblemaMotor"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problema"
                     },
                     {
                       "$ref": "#/components/schemas/ProblemaValidacao"

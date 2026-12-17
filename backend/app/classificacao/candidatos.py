@@ -58,6 +58,7 @@ async def classificacoes_da_ncm(da: DadosAbertos, ncm: str, data: date) -> list[
                 cClassTrib=c,
                 cst=f.codigoSituacaoTributaria,
                 descricao=catalogo[c].descricao,
+                # Sem modo, de propósito, como comparar._centavos: só a escala, para sair como "60.00".
                 reducaoPct=Decimal(str(catalogo[c].percentualReducaoCbs or 0)).quantize(C2),
                 especificaDoProduto=c not in neutras,
                 fundamentacao=f.textoCurto,

@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 C2 = Decimal("0.01")
 C4 = Decimal("0.0001")
+ZERO = Decimal("0.00")  # o início das somas de dinheiro: já com duas casas
 
 
 def centavos(valor: Decimal) -> Decimal:

@@ -20,6 +20,7 @@ os dois lados precisam ter os mesmos itens.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_FLOOR, Decimal
 from typing import Literal
@@ -37,14 +38,13 @@ from app.contrato import (
     RegimeCompararRequisicao,
     RegimeCompararResposta,
 )
-from app.dinheiro import C2, centavos
+from app.dinheiro import C2, ZERO, centavos
 from app.motores.cliente import Calculo, ClienteMotores
 from app.motores.conversao import LeituraItem
 from app.motores.requisicoes import Linha
 from app.precificacao.carrinho import aliquotas_premissa, calcular_venda, valor_linha, versoes_dos_calculos
 from app.precificacao.preco_alvo import CalculoRecusado
 
-ZERO = Decimal("0.00")
 # Diferença aceita, por linha, entre base + CBS/IBS + IS e o preço da venda. O motor arredonda cada
 # tributo ao centavo, então a base em centavos raramente fecha exato (ADR 0003: "pode sobrar
 # diferença de centavos"). A diferença aparece em diferencaPrecoCliente.
@@ -288,8 +288,9 @@ def _aviso(req: RegimeCompararRequisicao) -> str:
     return f"{hibrido} e alíquotas efetivas do Simples assumidas (CBS {br(das.pCBSSN)}%, IBS {br(das.pIBSSN)}%)"
 
 
-def _soma(itens: list[ItemComparado], campo: str) -> Decimal:
-    return sum((getattr(i, campo) for i in itens), ZERO)
+def _soma(itens: list[ItemComparado], campo: Callable[[ItemComparado], Decimal]) -> Decimal:
+    """A soma de um campo dos itens. O campo vai como função, e não pelo nome, para o mypy conferir (R1-6)."""
+    return sum((campo(i) for i in itens), ZERO)
 
 
 def _itens_comparados(
@@ -299,7 +300,7 @@ def _itens_comparados(
     bases: list[Decimal],
     hib: Calculo,
     creditos: list[Decimal],
-    fontes: list[Literal["nfe", "motor", "custo_zero"]],
+    fontes: list[FonteCredito],
 ) -> list[ItemComparado]:
     return [
         ItemComparado(
@@ -322,20 +323,20 @@ def _itens_comparados(
 
 
 def _lado_tradicional(itens: list[ItemComparado]) -> LadoTradicional:
-    valor_venda, tributo = _soma(itens, "valorVenda"), _soma(itens, "tributoTradicional")
+    valor_venda, tributo = _soma(itens, lambda i: i.valorVenda), _soma(itens, lambda i: i.tributoTradicional)
     return LadoTradicional(
         precoCliente=valor_venda, tributo=tributo, creditoCliente=tributo, custoLiquidoCliente=valor_venda - tributo
     )
 
 
 def _lado_hibrido(itens: list[ItemComparado]) -> LadoHibrido:
-    debito, credito_compras = _soma(itens, "debitoHibrido"), _soma(itens, "creditoCompras")
-    preco = _soma(itens, "precoClienteHibrido")
+    debito, credito_compras = _soma(itens, lambda i: i.debitoHibrido), _soma(itens, lambda i: i.creditoCompras)
+    preco = _soma(itens, lambda i: i.precoClienteHibrido)
     return LadoHibrido(
         precoCliente=preco,
-        valorProdutos=_soma(itens, "valorProdutosHibrido"),
+        valorProdutos=_soma(itens, lambda i: i.valorProdutosHibrido),
         debito=debito,
-        impostoSeletivo=_soma(itens, "impostoSeletivoHibrido"),
+        impostoSeletivo=_soma(itens, lambda i: i.impostoSeletivoHibrido),
         creditoCompras=credito_compras,
         tributoLiquido=debito - credito_compras,
         creditoCliente=debito,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
+from app.contas import comum
 from app.contas.comum import (
     CONVITE,
     CONVITE_NAO_ACHADO,
@@ -12,7 +13,6 @@ from app.contas.comum import (
     MAX_INTEGRANTES,
     PAPEIS_CONVIDAVEIS,
     PAPEIS_QUE_SEGURAM,
-    SESSAO_TOTAL,
     BaseDasContas,
     ConviteAberto,
     ConviteNovo,
@@ -264,7 +264,7 @@ class ParteDaOrganizacao(BaseDasContas):
                 (sessao.usuario_id,),
             ).fetchone()["organizacao_id"]
             criada, expira = (
-                (atual["criada_em"], atual["expira_em"]) if atual else (_t(agora), _t(agora + SESSAO_TOTAL))
+                (atual["criada_em"], atual["expira_em"]) if atual else (_t(agora), _t(agora + comum.SESSAO_TOTAL))
             )
             novo = _novo_token()
             c.execute(

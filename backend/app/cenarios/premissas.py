@@ -12,7 +12,7 @@ from decimal import Decimal
 from app.contrato import AliquotasNominais, EstadoItem, ItemBase, Operacao, Premissa, PremissasDas, Regime
 from app.motores.requisicoes import CST_IS_SEM_INCIDENCIA, IS_REVENDA_PREMISSA
 
-# As frases saem na tela: sem códigos internos (P6, ADR, "motor RR"), C7 de PENDENCIAS.md.
+# As frases saem na tela: sem códigos internos (P6, ADR, "motor RR").
 FONTE_USUARIO_ALIQUOTAS = "Informadas pelo usuário. Não são alíquotas oficiais."
 FONTE_USUARIO_DAS = "Informadas pelo usuário: saem da apuração do Simples da empresa."
 

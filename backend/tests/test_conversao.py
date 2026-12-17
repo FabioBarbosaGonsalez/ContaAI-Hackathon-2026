@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import NotRequired, get_origin, get_type_hints
 
 import pytest
 
@@ -116,7 +117,20 @@ def test_operacao_sn_exige_o_vis_quando_o_is_incide() -> None:
 
 
 def _campos(tipo: type) -> set[str]:
-    return set(tipo.__required_keys__ | tipo.__optional_keys__)  # type: ignore[attr-defined]
+    """Todos os campos do TypedDict, obrigatórios e opcionais (sem `type: ignore`: get_type_hints lê as anotações)."""
+    return set(get_type_hints(tipo))
+
+
+def _obrigatorios(tipo: type) -> set[str]:
+    """Os campos sem NotRequired. Pelas anotações, e não por __required_keys__: com `from __future__ import
+    annotations` em requisicoes.py, o TypedDict não enxerga o NotRequired e dá todos os campos como obrigatórios."""
+    dicas = get_type_hints(tipo, include_extras=True)
+    return {nome for nome, dica in dicas.items() if get_origin(dica) is not NotRequired}
+
+
+# Campos dos exemplos oficiais que o ContaAI não manda, de propósito: o imposto informado é para quem já tem o IS
+# calculado; o ContaAI pede o cálculo ao motor.
+NAO_MANDADOS: dict[str, set[str]] = {"ImpostoSeletivoRR": {"impostoInformado"}}
 
 
 def test_os_tipos_da_operacao_so_declaram_campos_dos_exemplos_oficiais() -> None:
@@ -136,7 +150,10 @@ def test_os_tipos_da_operacao_so_declaram_campos_dos_exemplos_oficiais() -> None
     ]
     for tipo, dicionarios in exemplos:
         assert dicionarios, tipo.__name__
-        assert _campos(tipo) <= set().union(*dicionarios), tipo.__name__
+        oficiais = set().union(*dicionarios)
+        assert _campos(tipo) <= oficiais, tipo.__name__
+        # O outro sentido (revisão da L4, R4-5): todo campo do exemplo oficial está no tipo, salvo os listados.
+        assert oficiais - _campos(tipo) == NAO_MANDADOS.get(tipo.__name__, set()), tipo.__name__
 
 
 def test_a_operacao_montada_nao_sai_dos_tipos() -> None:
@@ -145,7 +162,9 @@ def test_a_operacao_montada_nao_sai_dos_tipos() -> None:
     rr = operacao_rr([Linha(cerveja, Decimal(1), Decimal("3.79"))], date(2027, 3, 16), "RS", 4314902, aliquotas)
     item = rr["itens"][0]
     assert set(rr) == _campos(OperacaoRR)
-    assert set(item) <= _campos(ItemRR)
+    # Mercadoria com IS e alíquotas: todos os campos do item, menos o nbs, que é de serviço (revisão da L4, R4-5).
+    assert set(item) == _campos(ItemRR) - {"nbs"}
+    assert _obrigatorios(ItemRR) <= set(item)
     assert set(item["impostoSeletivo"]) == _campos(ImpostoSeletivoRR)
     assert set(item["aliquotasNominais"]) == _campos(AliquotasNominaisRR)
     assert set(item["aliquotasNominais"]["impostoSeletivo"]) == _campos(AdValoremRR)
@@ -155,3 +174,22 @@ def test_a_operacao_montada_nao_sai_dos_tipos() -> None:
     assert set(sn) == _campos(OperacaoSN)
     assert set(sn["itens"][0]) == _campos(ItemSN)
     assert set(sn["aliquotasEfetivas"]["anexoI"]) == _campos(AnexoSN)
+
+
+@dataclass
+class _Servico:
+    ncm: str | None
+    nbs: str
+    cst: str
+    cClassTrib: str
+    unidade: str
+    impostoSeletivo: None = None
+
+
+def test_servico_vai_com_nbs_e_sem_ncm() -> None:
+    """O ramo do nbs (serviço), que o catálogo de demonstração não exercita (revisão da L4, R1-7)."""
+    servico = _Servico(ncm=None, nbs="1.0101.00.00", cst="000", cClassTrib="000001", unidade="UN")
+    rr = operacao_rr([Linha(servico, Decimal(1), Decimal("100.00"))], date(2027, 3, 16), "RS", 4314902, None)
+    item = rr["itens"][0]
+    assert item["nbs"] == "1.0101.00.00" and "ncm" not in item
+    assert set(item) == _obrigatorios(ItemRR) | {"nbs"}

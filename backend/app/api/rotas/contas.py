@@ -24,8 +24,7 @@ from app.api.dependencias import (
     banco_da_organizacao,
     contas,
     cookie_apagado,
-    exigir_sessao,
-    sessao_do_cookie,
+    sessao_exigida,
     so_no_modo_real,
 )
 from app.contas.aviso_ia import TEXTO_AVISO_IA, VERSAO_AVISO_IA
@@ -36,7 +35,6 @@ from app.contas.servico import (
     EntradaRecusada,
     NovaSessao,
     PosseNaoTransferida,
-    SessaoAtiva,
 )
 from app.contas.servico import Conta as ContaServico
 from app.contas.termos import VERSAO_TERMOS
@@ -134,7 +132,7 @@ def _conta(c: ContaServico, expira: datetime) -> ContaResposta:
     )
 
 
-def _sessao_aberta(cfg: Cfg, response: Response, nova: NovaSessao, agora: datetime) -> ContaResposta:
+def sessao_aberta(cfg: Cfg, response: Response, nova: NovaSessao, agora: datetime) -> ContaResposta:
     _gravar_cookie(response, COOKIE_SESSAO, nova.token, nova.expira_em, agora)
     _apagar_cookie(response, COOKIE_PASSE)
     servico = contas(cfg)
@@ -143,10 +141,6 @@ def _sessao_aberta(cfg: Cfg, response: Response, nova: NovaSessao, agora: dateti
         # Erro interno como os outros (#183): o tipo e o local no log, a frase padrão para quem usa (app.api.problemas).
         raise RuntimeError("Sessão não encontrada logo depois de criada.")
     return _conta(servico.conta(sessao), sessao.expira_em)
-
-
-def _exigir_sessao(cfg: Cfg, token: str | None) -> SessaoAtiva:
-    return exigir_sessao(sessao_do_cookie(cfg, token))
 
 
 @rotas.post(
@@ -191,7 +185,7 @@ async def ativar(
         sessao, codigos = await asyncio.to_thread(contas(cfg).ativar, passe or "", req.codigo, agora, origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
-    conta = await asyncio.to_thread(_sessao_aberta, cfg, response, sessao, agora)
+    conta = await asyncio.to_thread(sessao_aberta, cfg, response, sessao, agora)
     return AtivacaoResposta(
         conta=conta,
         codigosRecuperacao=codigos,
@@ -239,7 +233,7 @@ async def segunda_etapa(
         )
     except (EntradaRecusada, AguardeParaTentar) as e:
         raise recusa(e) from None
-    conta = await asyncio.to_thread(_sessao_aberta, cfg, response, sessao, agora)
+    conta = await asyncio.to_thread(sessao_aberta, cfg, response, sessao, agora)
     aviso = None
     if novo is not None:
         aviso = "Você entrou com um código de recuperação, que deixou de valer. Guarde o novo código no lugar dele."
@@ -250,7 +244,7 @@ async def segunda_etapa(
 def conta(cfg: Cfg, sessao_token: SessaoCookie = None) -> ContaResposta:
     """Quem entrou: e-mail, organização e papel, empresas, códigos de recuperação restantes e avisos."""
     so_no_modo_real(cfg)
-    sessao = _exigir_sessao(cfg, sessao_token)
+    sessao = sessao_exigida(cfg, sessao_token)
     return _conta(contas(cfg).conta(sessao), sessao.expira_em)
 
 
@@ -267,7 +261,7 @@ def sair(cfg: Cfg, response: Response, sessao_token: SessaoCookie = None) -> Non
 def sair_de_todos(cfg: Cfg, response: Response, sessao_token: SessaoCookie = None) -> None:
     """Sai em todos os aparelhos: apaga todas as sessões da conta."""
     so_no_modo_real(cfg)
-    sessao = _exigir_sessao(cfg, sessao_token)
+    sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).sair_de_todas(sessao.usuario_id)
     _apagar_cookie(response, COOKIE_SESSAO)
 
@@ -295,7 +289,7 @@ async def excluir(
     """Apaga a conta (LGPD, art. 18 VI), com a senha de novo. Se a pessoa é a única integrante da organização, a
     organização e os dados dela vão junto, inclusive o banco de estado."""
     so_no_modo_real(cfg)
-    sessao = await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
+    sessao = await asyncio.to_thread(sessao_exigida, cfg, sessao_token)
     try:
         feito = await asyncio.to_thread(contas(cfg).excluir, sessao, req.senha, agora_utc(), origem=origem)
     except (EntradaRecusada, AguardeParaTentar) as e:
@@ -329,7 +323,7 @@ async def baixar_dados(
     nem nenhum hash; os outros integrantes da organização não aparecem. Só com a conta: a demonstração e os
     espaços de avaliação não têm dado pessoal."""
     so_no_modo_real(cfg)
-    sessao = await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
+    sessao = await asyncio.to_thread(sessao_exigida, cfg, sessao_token)
     agora = agora_utc()
     try:
         await asyncio.to_thread(contas(cfg).conferir_senha, sessao.usuario_id, req.senha, agora, origem=origem)
@@ -355,7 +349,7 @@ async def baixar_dados(
 def aceitar_termos(cfg: Cfg, req: AceitarTermosRequisicao, sessao_token: SessaoCookie = None) -> ContaResposta:
     """Aceita a versão atual dos termos de uso (quando ela muda, o GET /conta traz `termosAtuais: false`)."""
     so_no_modo_real(cfg)
-    sessao = _exigir_sessao(cfg, sessao_token)
+    sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).aceitar_termos(sessao.usuario_id, req.termosAceitos, agora_utc())
     return _conta(contas(cfg).conta(sessao), sessao.expira_em)
 
@@ -365,7 +359,7 @@ def aceitar_ia(cfg: Cfg, req: AceitarIaRequisicao, sessao_token: SessaoCookie = 
     """O consentimento para o chat com a IA real (LGPD, art. 33, VIII): a pergunta e os dados da empresa vão à
     Anthropic, nos EUA. Fica gravada a versão do aviso e quando (art. 8º, § 2º)."""
     so_no_modo_real(cfg)
-    sessao = _exigir_sessao(cfg, sessao_token)
+    sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).aceitar_ia(sessao.usuario_id, req.aceiteIa, agora_utc())
     return _conta(contas(cfg).conta(sessao), sessao.expira_em)
 
@@ -374,6 +368,6 @@ def aceitar_ia(cfg: Cfg, req: AceitarIaRequisicao, sessao_token: SessaoCookie = 
 def retirar_ia(cfg: Cfg, sessao_token: SessaoCookie = None) -> ContaResposta:
     """Retira o consentimento (LGPD, art. 8º, § 5º): a partir daqui, o chat responde pelo roteiro."""
     so_no_modo_real(cfg)
-    sessao = _exigir_sessao(cfg, sessao_token)
+    sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).retirar_ia(sessao.usuario_id)
     return _conta(contas(cfg).conta(sessao), sessao.expira_em)

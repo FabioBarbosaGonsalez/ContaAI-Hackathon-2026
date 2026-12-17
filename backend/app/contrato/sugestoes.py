@@ -10,7 +10,7 @@ from pydantic import AfterValidator, Field, model_validator
 
 from app.cnpj import PADRAO_CNPJ
 from app.contrato.comum import PADRAO_ID_ITEM, TETO_ENTRADA, _Modelo
-from app.contrato.empresa import _texto_de_cadastro
+from app.contrato.empresa import texto_de_cadastro
 
 # ---------------------------------------------------------------------------
 # Sugestões do contador (3c-B, ADR 0019). O contador só sugere (decisão 3): quem edita aceita ou recusa.
@@ -29,7 +29,7 @@ class SugestaoRequisicao(_Modelo):
     motivo: Annotated[
         str,
         Field(min_length=1, max_length=500, description="Por que o contador sugere (aparece para o cliente)."),
-        AfterValidator(_texto_de_cadastro),
+        AfterValidator(texto_de_cadastro),
     ]
 
     @model_validator(mode="after")

@@ -5,10 +5,9 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
+from app.contas import comum
 from app.contas.comum import (
     ATUALIZAR_USO,
-    SESSAO_OCIOSA,
-    SESSAO_TOTAL,
     BaseDasContas,
     NovaSessao,
     SessaoAtiva,
@@ -20,14 +19,15 @@ from app.contas.comum import (
 
 
 class ParteDaSessao(BaseDasContas):
-    """A sessão em cookie: 30 min sem uso e 8 h no total, token novo a cada entrada."""
+    """A sessão em cookie: 30 min sem uso e 8 h no total, token novo a cada entrada. Os tempos são lidos de comum.py
+    na hora (comum.SESSAO_OCIOSA, comum.SESSAO_TOTAL), uma fonte só para todas as partes (revisão da L4, R1-3)."""
 
     def _abrir_sessao(self, c: sqlite3.Connection, usuario_id: str, agora: datetime) -> NovaSessao:
         organizacao = c.execute(
             "SELECT organizacao_id FROM membros WHERE usuario_id = ? ORDER BY desde LIMIT 1", (usuario_id,)
         ).fetchone()
         token = _novo_token()
-        expira = agora + SESSAO_TOTAL
+        expira = agora + comum.SESSAO_TOTAL
         c.execute(
             "INSERT INTO sessoes (hash, usuario_id, organizacao_id, criada_em, ultimo_uso, expira_em) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -49,7 +49,7 @@ class ParteDaSessao(BaseDasContas):
         if linha is None:
             return None
         ultimo, expira = _d(linha["ultimo_uso"]), _d(linha["expira_em"])
-        if expira <= agora or ultimo + SESSAO_OCIOSA <= agora:
+        if expira <= agora or ultimo + comum.SESSAO_OCIOSA <= agora:
             with self.banco.transacao(escrita=True) as c:
                 c.execute("DELETE FROM sessoes WHERE hash = ?", (resumo,))
             return None

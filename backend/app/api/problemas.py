@@ -23,7 +23,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agente.provedor import ProvedorFalhou, ProvedorNaoConfigurado
-from app.api.mensagens import _plural, traduzir
+from app.api.mensagens import plural, traduzir
 from app.api.registro import resumo_da_excecao
 from app.cadastro import ItemEmUso, Recusado
 from app.contas.servico import ContaBloqueada
@@ -224,7 +224,7 @@ def _resumo(campos: list[CampoInvalido]) -> str:
         return "Algum dado enviado não foi aceito. Confira e tente de novo."
     origem = NOMES_ORIGEM.get(primeiro.origem, primeiro.origem)
     onde = "" if primeiro.campo == "#" else f"{primeiro.campo[2:]} ({origem}): "  # "#": a frase já diz o quê
-    extra = f" E mais {_plural(len(campos) - 1, 'problema', 'problemas')}." if len(campos) > 1 else ""
+    extra = f" E mais {plural(len(campos) - 1, 'problema', 'problemas')}." if len(campos) > 1 else ""
     return f"{onde}{primeiro.detalhe}{extra}"
 
 

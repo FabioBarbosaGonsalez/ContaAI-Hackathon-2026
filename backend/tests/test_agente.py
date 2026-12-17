@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agente import provedor as modulo_provedor
+from app.agente.loop import RESPOSTA_LIMITE, RESPOSTA_SEGURA
 from app.agente.tipos import ChamadaFerramenta, Pedido, RespostaModelo
 from app.api.problemas import MENSAGEM_IA_NAO_CONFIGURADA
 from app.config import Configuracao, configuracao
@@ -356,3 +357,20 @@ def test_falha_do_motor_vira_resultado_sem_url(motores_falsos) -> None:
     motores_falsos.resposta_rr = (500, {"detail": "http://rr.interno.test stack"})
     r = perguntar("Calcula o impacto do meu carrinho", contexto())
     assert "indisponível" in r.resposta and "interno" not in r.resposta
+
+
+def test_resposta_vazia_do_provedor_nao_sai_aprovada(usar_script, caplog: pytest.LogCaptureFixture) -> None:
+    """Revisão da L4, R1-15: o texto vazio virava a resposta segura marcada como "aprovada" e sem log."""
+    usar_script([RespostaModelo(texto="   ")])
+    with caplog.at_level(logging.WARNING, logger="contaai.agente"):
+        r = perguntar("teste", contexto())
+    assert r.resposta == RESPOSTA_SEGURA and r.verificacao == "resposta_segura"
+    assert "sem texto" in caplog.text
+
+
+def test_limite_de_chamadas_vai_para_o_log(usar_script, caplog: pytest.LogCaptureFixture) -> None:
+    usar_script([chamada("listar_itens")] * 10, llm_max_rodadas=3)
+    with caplog.at_level(logging.WARNING, logger="contaai.agente"):
+        r = perguntar("teste", contexto())
+    assert r.resposta == RESPOSTA_LIMITE
+    assert "limite" in caplog.text

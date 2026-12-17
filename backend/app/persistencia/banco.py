@@ -112,12 +112,26 @@ class Banco:
     def esvaziar_wal(self) -> bool:
         """Depois de uma exclusão: copia o WAL para o banco e o zera (`wal_checkpoint(TRUNCATE)`), porque os quadros
         antigos do WAL ainda guardam as páginas de antes da exclusão. Espera a escrita de outro acesso pelo
-        busy_timeout; se não conseguir, devolve False, e o checkpoint automático do SQLite copia o WAL depois."""
-        conexao = self._conectar()
+        busy_timeout; se não conseguir, devolve False, e o checkpoint automático do SQLite copia o WAL depois.
+
+        A exclusão já foi gravada quando isto roda: uma falha aqui vai para o log (sem o nome do arquivo, que num espaço
+        de avaliação é a chave dele) e não é relançada, para não parar quem chama no meio (revisão da L4, R1-13 e
+        R1-14: antes o False voltava sem registro, e um erro do SQLite virava 500 antes de apagar o resto)."""
         try:
-            return bool(conexao.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0)
-        finally:
-            conexao.close()
+            conexao = self._conectar()
+            try:
+                ocupado = conexao.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            finally:
+                conexao.close()
+        except sqlite3.Error as e:
+            log.warning(
+                "O WAL não foi esvaziado depois de uma exclusão (%s); sai no checkpoint automático.", type(e).__name__
+            )
+            return False
+        if ocupado:
+            log.warning("O WAL não foi esvaziado depois de uma exclusão (ocupado); sai no checkpoint automático.")
+            return False
+        return True
 
     def copiar_para(self, destino: Banco) -> None:
         """Substitui todo o conteúdo do destino por este banco, numa operação só (API de backup do SQLite,
