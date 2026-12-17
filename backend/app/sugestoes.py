@@ -19,7 +19,9 @@ from decimal import Decimal
 
 from app.contrato import ClassificacaoCandidata, Sugestao, SugestaoRequisicao, SugestoesResposta
 from app.nfe.consultas import (
+    EMPRESA_NAO_CADASTRADA,
     ITEM_NAO_ENCONTRADO,
+    PRECO_JA_E_O_ATUAL,
     SUGESTAO_NAO_ENCONTRADA,
     Conflito,
     NaoEncontrado,
@@ -61,7 +63,7 @@ def criar(repo: Repositorio, req: SugestaoRequisicao, autor_id: str, agora: date
 def listar(repo: Repositorio, cnpj: str, quem_e: QuemE) -> SugestoesResposta:
     with repo.leitura() as s:
         if s.empresa(cnpj) is None:
-            raise NaoEncontrado("Empresa não cadastrada.")
+            raise NaoEncontrado(EMPRESA_NAO_CADASTRADA)
         registros = s.sugestoes(cnpj)
     return SugestoesResposta(sugestoes=[_saida(r, quem_e) for r in registros], aviso=AVISO)
 
@@ -96,7 +98,7 @@ def aceitar(
         if sugestao.tipo == "preco":
             valor: Decimal = sugestao.valor_unitario  # type: ignore[assignment]  # o CHECK do banco garante
             if (s.preco_atual(cnpj, item_id) or item.precoVenda) == valor:
-                raise Conflito("Este já é o preço de venda atual do item.")
+                raise Conflito(PRECO_JA_E_O_ATUAL)
             s.lancar_preco(cnpj, item_id, valor, agora, "tela")
         else:
             if escolhida is None:

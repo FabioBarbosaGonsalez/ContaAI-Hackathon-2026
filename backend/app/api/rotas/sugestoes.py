@@ -57,7 +57,10 @@ DECIDIR: respostas.Respostas = {
 
 
 def _da_conta(cfg: Configuracao, sessao_token: str | None) -> tuple[Estado, SessaoAtiva]:
-    """O banco da organização da sessão (o header do espaço não vale aqui: o espaço não tem contador)."""
+    """O banco da organização da sessão (o header do espaço não vale aqui: o espaço não tem contador). Sem cookie, o
+    401 sai antes de abrir o estado, que cairia no banco da demonstração (#183, BK-2)."""
+    if sessao_token is None:
+        exigir_sessao(None)
     estado = abrir_estado(cfg, None, sessao_token)
     return estado, exigir_sessao(estado.sessao)
 

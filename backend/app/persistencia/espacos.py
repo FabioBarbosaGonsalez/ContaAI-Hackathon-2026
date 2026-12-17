@@ -24,7 +24,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from app.motores.cliente import ClienteMotores
-from app.persistencia.banco import ESPERA_ESCRITA_MS, Banco
+from app.persistencia.banco import ESPERA_ESCRITA_MS, Banco, apagar_arquivos
 from app.persistencia.repositorio import Repositorio
 from app.persistencia.sementes import restaurar
 
@@ -100,17 +100,13 @@ class Espacos:
         """Apaga o arquivo do espaço (e os do WAL). Um arquivo preso (Windows) vai para o log e sai na próxima
         criação, por _orfaos (#183, BK-10: antes a falha era engolida e o arquivo, já sem registro, não saía mais).
         O log leva só o começo do id: o id inteiro é a chave do espaço."""
-        base = self.pasta / f"{espaco_id}.db"
-        for caminho in (base, base.with_name(base.name + "-wal"), base.with_name(base.name + "-shm")):
-            try:
-                caminho.unlink(missing_ok=True)
-            except OSError as e:
-                log.warning(
-                    "Espaço de avaliação %s…: o arquivo %s não foi apagado (%s); sai na próxima criação.",
-                    espaco_id[:6],
-                    caminho.name.removeprefix(espaco_id),
-                    type(e).__name__,
-                )
+        for caminho, erro in apagar_arquivos(self.pasta / f"{espaco_id}.db"):
+            log.warning(
+                "Espaço de avaliação %s…: o arquivo %s não foi apagado (%s); sai na próxima criação.",
+                espaco_id[:6],
+                caminho.name.removeprefix(espaco_id),
+                type(erro).__name__,
+            )
 
     def _orfaos(self, conexao: sqlite3.Connection) -> list[str]:
         """Ids com arquivo na pasta e sem registro: o que uma limpeza anterior não conseguiu apagar. Lido com o

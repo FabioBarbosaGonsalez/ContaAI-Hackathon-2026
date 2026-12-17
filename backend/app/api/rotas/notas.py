@@ -158,8 +158,7 @@ def aplicar_preco(
     """Lança o preço de venda escolhido na tela (ex.: a ação "aplicar_preco" do chat). Só com o clique do
     usuário (P3). O preço é decisão dele: o backend só confere o formato e o teto de sanidade."""
     so_no_modo_real(cfg)
-    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao, req.cnpj)
     return consultas.aplicar_preco(estado.repositorio, req.cnpj, item_id, req.valorUnitario, agora_utc())
 
 
@@ -181,8 +180,7 @@ async def corrigir_classificacao(
     das candidatas para a NCM do item nos dados abertos do motor RR (ADR 0003), na data do cenário da empresa;
     o CST é o da fundamentação oficial. Depois disso, catálogo, alertas e explicação usam a nova."""
     so_no_modo_real(cfg)
-    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao, req.cnpj)
     lido = await asyncio.to_thread(consultas.item_da_empresa, estado.repositorio, req.cnpj, item_id)
     escolhida = await classificacao_valida(da, lido.item.ncm, req.cClassTrib, lido.empresa.cenario.data)
     if escolhida is None:

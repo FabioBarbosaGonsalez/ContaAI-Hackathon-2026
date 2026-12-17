@@ -52,6 +52,8 @@ ITEM_NAO_ENCONTRADO = "Item não encontrado no catálogo desta empresa."
 NOTA_NAO_ENCONTRADA = "Nota não encontrada para este fornecedor, com esta série e este número."
 CLIENTE_NAO_ENCONTRADO = "Cliente não encontrado nesta empresa."
 SUGESTAO_NAO_ENCONTRADA = "Sugestão não encontrada nesta empresa."
+EMPRESA_NAO_CADASTRADA = "Empresa não cadastrada."
+PRECO_JA_E_O_ATUAL = "Este já é o preço de venda atual do item."
 
 
 class NaoEncontrado(Exception):
@@ -92,7 +94,7 @@ def _lancamento(s: Sessao, cnpj: str, lanc: LancamentoCusto) -> LancamentoCustoS
 def _empresa(s: Sessao, cnpj: str) -> EmpresaRegistro:
     reg = s.empresa(cnpj)
     if reg is None:
-        raise NaoEncontrado("Empresa não cadastrada.")
+        raise NaoEncontrado(EMPRESA_NAO_CADASTRADA)
     return reg
 
 
@@ -211,7 +213,7 @@ def aplicar_preco(repo: Repositorio, cnpj: str, item_id: str, valor: Decimal, ag
             raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         anterior = s.preco_atual(cnpj, item_id) or cat.precoVenda
         if anterior == valor:
-            raise Conflito("Este já é o preço de venda atual do item.")
+            raise Conflito(PRECO_JA_E_O_ATUAL)
         s.lancar_preco(cnpj, item_id, valor, agora, "tela")
     return AplicarPrecoResposta(itemId=item_id, precoAnterior=anterior, precoNovo=valor, vigenteDesde=agora)
 
@@ -291,7 +293,7 @@ def aplicar(
             raise Conflito("Este alerta não tem preço sugerido: nenhum preço chega à meta de margem com este custo.")
         anterior = s.preco_atual(cnpj, reg.alerta.itemId) or reg.alerta.precoAtual
         if anterior == valor:
-            raise Conflito("Este já é o preço de venda atual do item.")
+            raise Conflito(PRECO_JA_E_O_ATUAL)
         s.lancar_preco(cnpj, reg.alerta.itemId, valor, agora, "alerta", alerta_id)
         s.marcar_aplicado(alerta_id, agora)
         atualizado = AlertaRegistro(reg.alerta, reg.nota_id, agora)

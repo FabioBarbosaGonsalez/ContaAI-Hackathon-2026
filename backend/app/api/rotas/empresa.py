@@ -64,7 +64,7 @@ from app.contrato import (
     ProblemaItemEmUso,
     UfsResposta,
 )
-from app.nfe.consultas import AVISO_EMPRESA_PROPRIA, NaoEncontrado
+from app.nfe.consultas import AVISO_EMPRESA_PROPRIA, EMPRESA_NAO_CADASTRADA, NaoEncontrado
 from app.nfe.importacao import agora_utc
 from app.persistencia.repositorio import Repositorio
 
@@ -156,7 +156,7 @@ def _sessao(cfg: Configuracao, token: str | None, recusa_sem_papel: str | None =
 def _da_conta(cfg: Configuracao, sessao: SessaoAtiva, cnpj: str) -> Repositorio:
     """O banco da organização, se ela alcança o CNPJ; senão, o 404 de uma empresa que não existe."""
     if cnpj not in contas(cfg).empresas(sessao.organizacao_id):
-        raise NaoEncontrado("Empresa não cadastrada.")
+        raise NaoEncontrado(EMPRESA_NAO_CADASTRADA)
     return Repositorio(banco_da_organizacao(cfg, sessao.organizacao_id))
 
 
@@ -282,8 +282,7 @@ async def criar_item(
     Itens com Imposto Seletivo ainda não entram (ADR 0017). Com `daNota`, o item nasce de uma linha sem par de uma
     nota já importada, e o custo dela entra no histórico (C3b)."""
     so_no_modo_real(cfg)
-    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao, req.cnpj)
     return await cadastro.criar_item(da, motores, estado.repositorio, req, estado.na_empresa_propria, agora_utc())
 
 
@@ -298,8 +297,7 @@ def alterar_item(
 ) -> ItemResposta:
     """Muda a descrição, a margem-alvo ou o fornecedor (CNPJ e código juntos) do item."""
     so_no_modo_real(cfg)
-    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao, req.cnpj)
     return cadastro.alterar_item(estado.repositorio, item_id, req, estado.na_empresa_propria)
 
 
@@ -316,8 +314,7 @@ def arquivar_item(
     dele saem das listas, e uma nota nova com o código do fornecedor dele vira item sem par. Um item na compra mensal
     de um cliente B2B não sai (409): a venda do cliente ficaria sem o item."""
     so_no_modo_real(cfg)
-    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao, req.cnpj)
     return cadastro.arquivar_item(estado.repositorio, req.cnpj, item_id, agora_utc())
 
 
@@ -336,8 +333,7 @@ async def criar_cliente(
     """Um cliente empresa do regime regular e a compra mensal dele, com itens do catálogo da empresa. É a venda que a
     comparação de regimes usa (GET /catalogo, `clientesB2B`)."""
     so_no_modo_real(cfg)
-    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao, req.cnpj)
     return await cadastro.criar_cliente(da, estado.repositorio, req, estado.na_empresa_propria)
 
 
@@ -353,8 +349,7 @@ async def alterar_cliente(
 ) -> ClienteResposta:
     """Muda a razão social, o local (UF e município juntos) ou a compra mensal do cliente."""
     so_no_modo_real(cfg)
-    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao, req.cnpj)
     return await cadastro.alterar_cliente(da, estado.repositorio, cnpj_cliente, req)
 
 
@@ -369,6 +364,5 @@ def excluir_cliente(
 ) -> ClienteExcluidoResposta:
     """Exclui o cliente de vez: o ContaAI não guarda histórico de clientes."""
     so_no_modo_real(cfg)
-    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao)
-    estado.exigir_empresa(req.cnpj)
+    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao, req.cnpj)
     return cadastro.excluir_cliente(estado.repositorio, req.cnpj, cnpj_cliente, agora_utc())

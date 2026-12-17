@@ -21,9 +21,9 @@ from app.contas.servico import Contas, SessaoAtiva
 from app.motores.cache import CacheRespostas
 from app.motores.cliente import ClienteMotores
 from app.motores.dados_abertos import CacheConsultas, DadosAbertos
-from app.nfe.consultas import AVISO_DEMO, AVISO_EMPRESA_PROPRIA, NaoEncontrado
+from app.nfe.consultas import AVISO_DEMO, AVISO_EMPRESA_PROPRIA, EMPRESA_NAO_CADASTRADA, NaoEncontrado
 from app.nfe.importacao import agora_utc
-from app.persistencia.banco import Banco
+from app.persistencia.banco import Banco, apagar_arquivos
 from app.persistencia.espacos import PADRAO_ID, Espaco, Espacos
 from app.persistencia.repositorio import Repositorio
 from app.seguranca import origem_da_conexao, token_confere
@@ -156,7 +156,7 @@ class Estado:
         """CNPJ fora do alcance de quem chama: o mesmo 404 de uma empresa que não existe, para não dizer quais
         CNPJs existem (ADR 0015)."""
         if cnpj not in self.cnpjs:
-            raise NaoEncontrado("Empresa não cadastrada.")
+            raise NaoEncontrado(EMPRESA_NAO_CADASTRADA)
 
 
 @lru_cache
@@ -179,13 +179,9 @@ def apagar_banco_da_organizacao(cfg: Configuracao, organizacao_id: str) -> None:
     """Depois de excluir a organização (LGPD, art. 18 VI). Um arquivo preso (Windows) fica registrado no log."""
     if not _ID_ORGANIZACAO.fullmatch(organizacao_id):
         return
-    base = cfg.pasta_organizacoes / f"{organizacao_id}.db"
     banco.cache_clear()  # o Banco guardado no cache apontaria para um arquivo apagado
-    for caminho in (base, base.with_name(base.name + "-wal"), base.with_name(base.name + "-shm")):
-        try:
-            caminho.unlink(missing_ok=True)
-        except OSError:
-            log.warning("Arquivo de estado de uma organização excluída ficou no disco: %s", caminho.name)
+    for caminho, _ in apagar_arquivos(cfg.pasta_organizacoes / f"{organizacao_id}.db"):
+        log.warning("Arquivo de estado de uma organização excluída ficou no disco: %s", caminho.name)
 
 
 def limpar_bancos_orfaos(cfg: Configuracao) -> list[str]:
@@ -259,10 +255,13 @@ def abrir_estado(cfg: Configuracao, espaco_id: str | None, token_sessao: str | N
     return Estado(repo, cnpjs=_cnpjs_do_banco(repo))
 
 
+FRASE_SEM_SESSAO = "Entre com a sua conta."
+
+
 def exigir_sessao(sessao: SessaoAtiva | None) -> SessaoAtiva:
     """401 para quem chega sem conta: as rotas da conta e da empresa própria só valem com a sessão."""
     if sessao is None:
-        raise HTTPException(status_code=401, detail="Entre com a sua conta.")
+        raise HTTPException(status_code=401, detail=FRASE_SEM_SESSAO)
     return sessao
 
 
@@ -283,12 +282,15 @@ def exigir_permissao_para_mudar(cfg: Configuracao, token: str | None, estado: Es
 
 
 def abrir_estado_para_mudar(
-    cfg: Configuracao, token: str | None, espaco_id: str | None, token_sessao: str | None
+    cfg: Configuracao, token: str | None, espaco_id: str | None, token_sessao: str | None, cnpj: str | None = None
 ) -> Estado:
-    """O preâmbulo de toda rota que muda o estado: abre onde a requisição grava e confere quem pode (token na
-    demonstração, papel na organização). Só no ramo do modo real, como abrir_estado."""
+    """O preâmbulo de toda rota que muda o estado (#183, BK-1): abre onde a requisição grava, confere quem pode
+    (token na demonstração, papel na organização) e, com `cnpj`, que a empresa está ao alcance de quem chama. Só no
+    ramo do modo real, como abrir_estado."""
     estado = abrir_estado(cfg, espaco_id, token_sessao)
     exigir_permissao_para_mudar(cfg, token, estado)
+    if cnpj is not None:
+        estado.exigir_empresa(cnpj)
     return estado
 
 

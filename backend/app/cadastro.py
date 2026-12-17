@@ -83,6 +83,7 @@ CLIENTES_POR_EMPRESA = 50
 TP_DOC_NFE = "55"
 ANEXOS = ("I", "II", "III", "IV", "V")
 MENSAGEM_CNPJ = "CNPJ inválido: confira os dígitos verificadores."
+CNPJ_FORNECEDOR_INVALIDO = "CNPJ do fornecedor inválido: confira os dígitos verificadores."
 # Os dados abertos do motor RR trazem "EX" (EXTERIOR, município 9999999), o código das operações com o exterior. Não
 # é uma UF onde a empresa fica: sai da lista do cadastro.
 UF_EXTERIOR = "EX"
@@ -351,7 +352,7 @@ async def criar_item(
     Com `daNota`, o item nasce de uma linha sem par de uma nota já importada (C3b): o custo daquela linha entra no
     histórico, e a linha do recibo passa a citar o item (reimportar a nota devolve o recibo com o par)."""
     if exigir_digito and not cnpj_valido(req.cnpjFornecedor):
-        raise Recusado("CNPJ do fornecedor inválido: confira os dígitos verificadores.")
+        raise Recusado(CNPJ_FORNECEDOR_INVALIDO)
     with repo.leitura() as s:
         reg = _empresa(s, req.cnpj)
         origem = _linha_da_nota(s, req) if req.daNota is not None else None
@@ -517,7 +518,7 @@ def _lancar_par(s: Sessao, cnpj: str, item_id: str, origem: _LinhaDaNota, custo:
 def alterar_item(repo: Repositorio, item_id: str, req: ItemAlteracaoRequisicao, exigir_digito: bool) -> ItemResposta:
     enviados = req.model_fields_set - {"cnpj"}
     if exigir_digito and req.cnpjFornecedor is not None and not cnpj_valido(req.cnpjFornecedor):
-        raise Recusado("CNPJ do fornecedor inválido: confira os dígitos verificadores.")
+        raise Recusado(CNPJ_FORNECEDOR_INVALIDO)
     with repo.escrita() as s:
         _empresa(s, req.cnpj)
         cat = s.item(req.cnpj, item_id)
