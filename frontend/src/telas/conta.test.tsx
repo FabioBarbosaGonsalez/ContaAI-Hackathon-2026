@@ -102,13 +102,13 @@ describe('Entrar e Criar conta, para quem não entrou', () => {
     expect(rotasPedidas(sessao.pedidos)).toEqual(['/saude', '/conta']);
   });
 
-  it('no modo mock, diz que as contas não existem nesta instalação e só oferece a demonstração', async () => {
+  it('no modo mock, diz que nesta demonstração não há contas e só oferece a demonstração', async () => {
     for (const caminho of ['/entrar', '/criar-conta', '/conta']) {
       cleanup();
       const sessao = await montar(caminho, { saude: SAUDE_MOCK });
       // A /conta chega sob demanda (#171): espera a tela, como empresa.test.tsx, em vez de procurar antes de o arquivo
       // carregar (falhava às vezes com a máquina ocupada, também na main).
-      expect(await principal().findByText(/as contas não existem/u)).toBeDefined();
+      expect(await principal().findByText(/não há contas/u)).toBeDefined();
       expect(principal().getByRole('link', { name: 'Explorar a demonstração' }).getAttribute('href')).toBe('/painel');
       expect(principal().queryByRole('link', { name: 'Criar conta' })).toBeNull();
       expect(screen.queryByRole('textbox')).toBeNull();
@@ -119,7 +119,7 @@ describe('Entrar e Criar conta, para quem não entrou', () => {
 
   it('com a API fora do ar, diz e oferece tentar de novo', async () => {
     const sessao = await montar('/entrar', { saude: null });
-    expect(principal().getByText(/A API está fora do ar/u)).toBeDefined();
+    expect(principal().getByText(/Não conseguimos falar com o ContaAI/u)).toBeDefined();
     fireEvent.click(principal().getByRole('button', { name: 'Tentar de novo' }));
     await act(async () => {
       await Promise.resolve();
@@ -132,7 +132,7 @@ describe('Entrar e Criar conta, para quem não entrou', () => {
     const sessao = sessaoDeTeste(() => new Promise<Response>(() => undefined));
     render(<App sessao={sessao} />);
     void carregarSessao(sessao);
-    expect(principal().getByRole('status').textContent).toBe('Conectando à API…');
+    expect(principal().getByRole('status').textContent).toBe('Conectando ao ContaAI…');
     expect(principal().queryByRole('link', { name: 'Criar conta' })).toBeNull();
   });
 });

@@ -95,8 +95,8 @@ export function frasePrincipal(a: Alerta): string {
   const lucroAgora = Number(a.margemDepoisPct);
   const lucro =
     lucroAgora === lucroAntes
-      ? `Seu lucro ficou em ${porcentagem(a.margemDepoisPct)}.`
-      : `Seu lucro ${lucroAgora < lucroAntes ? 'caiu' : 'subiu'} de ${porcentagem(a.margemAntesPct)} para ${porcentagem(
+      ? `Sua margem ficou em ${porcentagem(a.margemDepoisPct)}.`
+      : `Sua margem ${lucroAgora < lucroAntes ? 'caiu' : 'subiu'} de ${porcentagem(a.margemAntesPct)} para ${porcentagem(
           a.margemDepoisPct,
         )}.`;
   return `${custo} ${lucro}`;
@@ -133,7 +133,9 @@ function BarraDaMeta({ alerta }: { alerta: Alerta }) {
         width="100%"
         height="12"
         role="img"
-        aria-label={`Lucro de ${porcentagem(alerta.margemDepoisPct)} contra a meta de ${porcentagem(alerta.margemAlvoPct)}`}
+        aria-label={
+          `Margem de ${porcentagem(alerta.margemDepoisPct)} contra a meta de ${porcentagem(alerta.margemAlvoPct)}`
+        }
       >
         <rect x="0" y="2" width="100" height="8" rx="4" className="barra-meta__trilho" />
         <rect
@@ -148,7 +150,8 @@ function BarraDaMeta({ alerta }: { alerta: Alerta }) {
       </svg>
       <p className="barra-meta__legenda" aria-hidden="true">
         <span>
-          Lucro hoje <strong className={`num${abaixo ? ' negativo' : ''}`}>{porcentagem(alerta.margemDepoisPct)}</strong>
+          Margem hoje{' '}
+          <strong className={`num${abaixo ? ' negativo' : ''}`}>{porcentagem(alerta.margemDepoisPct)}</strong>
         </span>
         <span>
           Sua meta <strong className="num">{porcentagem(alerta.margemAlvoPct)}</strong>
@@ -223,7 +226,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
       <FalhaEmLinha texto={preco.falha} />
       <p className="texto-suave origem">
         Nota {alerta.origem.numero} de {alerta.origem.emitente}, emitida em{' '}
-        {dataDoDocumento(alerta.origem.dataEmissao)}. O lucro é o do {NOME_REGIME[alerta.regime]}, com o preço de hoje.
+        {dataDoDocumento(alerta.origem.dataEmissao)}. A margem é a do {NOME_REGIME[alerta.regime]}, com o preço de hoje.
       </p>
       {outros.length > 0 && (
         <div className="outros">
@@ -445,7 +448,7 @@ interface PropsMargens {
 function NenhumAlerta() {
   return (
     <div className="margens__achado">
-      <p className="achado achado--linha">Nenhum item com a margem abaixo do alvo.</p>
+      <p className="achado achado--linha">Nenhum item com a margem abaixo da meta.</p>
       <p className="texto-suave">
         Quando uma nota de compra baixar a margem de um item, o alerta aparece aqui, com o preço que a recupera.{' '}
         <Link para="/notas">Importar uma nota</Link>
@@ -454,7 +457,7 @@ function NenhumAlerta() {
   );
 }
 
-const TITULO_MARGENS = 'Margem de cada item contra o alvo';
+const TITULO_MARGENS = 'Margem de cada item contra a meta';
 
 /** A legenda do gráfico das margens (melhoria 5 do teste da demo): o que é a barra, o traço e a cor. */
 function LegendaDasMargens() {
@@ -464,10 +467,10 @@ function LegendaDasMargens() {
         <span className="margens__amostra margens__amostra--barra" /> margem atual
       </span>
       <span className="margens__chave">
-        <span className="margens__amostra margens__amostra--quebra" /> abaixo do alvo
+        <span className="margens__amostra margens__amostra--quebra" /> abaixo da meta
       </span>
       <span className="margens__chave">
-        <span className="margens__amostra margens__amostra--alvo" /> alvo do item
+        <span className="margens__amostra margens__amostra--alvo" /> meta do item
       </span>
     </p>
   );
@@ -491,10 +494,10 @@ function BlocoMargens({ catalogo, calculo, aoCorrigir }: PropsMargens) {
           <tr>
             <th scope="col">Item</th>
             <th scope="col" className="tabela__grafico">
-              <span className="so-leitor">Margem contra o alvo</span>
+              <span className="so-leitor">Margem contra a meta</span>
             </th>
             <th scope="col" className="num">
-              Margem e alvo
+              Margem e meta
             </th>
           </tr>
         </thead>
@@ -532,7 +535,7 @@ function BlocoMargens({ catalogo, calculo, aoCorrigir }: PropsMargens) {
                 </td>
                 <td className="num">
                   <span className={quebra ? 'negativo' : undefined}>{porcentagem(margem)}</span>
-                  <span className="tabela__sub">alvo {porcentagem(item.margemAlvoPct)}</span>
+                  <span className="tabela__sub">meta {porcentagem(item.margemAlvoPct)}</span>
                 </td>
               </tr>
             );
@@ -552,7 +555,7 @@ function PainelSemItens({ catalogo }: { catalogo: Catalogo }) {
         <div className="margens__achado">
           <p className="achado achado--linha">Nenhum item no catálogo ainda.</p>
           <p className="texto-suave">
-            A margem de cada item contra o alvo e os alertas das notas de compra aparecem aqui quando o catálogo tiver
+            A margem de cada item contra a meta e os alertas das notas de compra aparecem aqui quando o catálogo tiver
             itens. <Link para="/catalogo">Cadastrar os itens no Catálogo</Link>
           </p>
         </div>
@@ -617,7 +620,7 @@ function ResumoDoPainel({ catalogo, calculo }: PropsResumo) {
       </h2>
       <dl className="resumo__faixa resumo__faixa--tres">
         <div className="resumo__celula">
-          <dt className="situacao situacao--ok">Dão o lucro da meta</dt>
+          <dt className="situacao situacao--ok">Na meta de margem</dt>
           <dd className="num resumo__valor">{pronto ? inteiro(conta.ok) : carregando}</dd>
           <dd className="resumo__nota">{pronto && `de ${inteiro(total)} ${produtos(total)}`}</dd>
         </div>
@@ -626,7 +629,9 @@ function ResumoDoPainel({ catalogo, calculo }: PropsResumo) {
           <dd className={`num resumo__valor${conta.alerta > 0 ? ' negativo' : ''}`}>
             {pronto ? inteiro(conta.alerta) : carregando}
           </dd>
-          <dd className="resumo__nota">{pronto && (conta.alerta === 0 ? 'nenhum abaixo da meta' : 'lucro abaixo da meta')}</dd>
+          <dd className="resumo__nota">
+            {pronto && (conta.alerta === 0 ? 'nenhum abaixo da meta' : 'margem abaixo da meta')}
+          </dd>
         </div>
         <div className="resumo__celula">
           <dt className="situacao situacao--incompleto">Cadastro incompleto</dt>
@@ -645,7 +650,7 @@ function fraseDaSituacao(situacao: SituacaoDoItem, margem: string | null): strin
   if (situacao === 'incompleto' || margem === null) {
     return 'Falta completar o cadastro';
   }
-  return `Lucro ${porcentagem(margem)}, ${situacao === 'alerta' ? 'abaixo da meta' : 'na meta'}`;
+  return `Margem ${porcentagem(margem)}, ${situacao === 'alerta' ? 'abaixo da meta' : 'na meta'}`;
 }
 
 const MAXIMO_DA_LISTA = 5;

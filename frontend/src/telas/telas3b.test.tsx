@@ -235,7 +235,7 @@ describe('Notas', () => {
     expect(
       within(recibo).getByText(
         'O custo de cerveja de malte, lata 350 ml subiu 17,31% (de R$ 2,60 para R$ 3,05), e a margem caiu para 11,19%, ' +
-          'abaixo do alvo de 15,00%. Os outros 2 itens ficaram com o mesmo custo.',
+          'abaixo da meta de 15,00%. Os outros 2 itens ficaram com o mesmo custo.',
       ),
     ).toBeDefined();
     expect(within(recibo).getByText('Lido da própria nota, que traz a CBS e o IBS destacados.')).toBeDefined();
@@ -389,7 +389,9 @@ describe('Notas', () => {
     );
     await escolherArquivo(arquivoXml());
     fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Um motor oficial respondeu de forma inesperada.');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'O ContaAI está fora do ar no momento. Tente de novo em instantes.',
+    );
     expect(document.querySelector('script')).toBeNull();
   });
 
@@ -681,7 +683,7 @@ describe('achado do recibo', () => {
     const outro: ReciboNota = { ...recibo, alertas: [{ ...alerta, itemId: 'chocolate-barra', descricaoItem: 'Chocolate não recheado, barra 90 g' }] };
     expect(achadoDoRecibo(outro, catalogo)).toBe(
       'O custo de cerveja de malte, lata 350 ml subiu 17,31% (de R$ 2,60 para R$ 3,05). A margem de chocolate não ' +
-        'recheado, barra 90 g caiu para 11,19%, abaixo do alvo de 15,00%. Os outros 2 itens ficaram com o mesmo custo.',
+        'recheado, barra 90 g caiu para 11,19%, abaixo da meta de 15,00%. Os outros 2 itens ficaram com o mesmo custo.',
     );
   });
 

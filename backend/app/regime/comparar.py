@@ -73,8 +73,8 @@ def _recusar_nao_calculados(calculo: Calculo, itens: list[ItemEntrada], etapa: s
         f"{i.id} (estado {lei.estado.value}{': ' + lei.motivoEstado if lei.motivoEstado else ''})" for i, lei in faltam
     )
     raise CalculoRecusado(
-        f"O motor não calculou {etapa} de todos os itens, e a comparação precisa dos mesmos itens nos dois "
-        f"regimes: {descricao}.",
+        f"A calculadora oficial não calculou {etapa} de todos os itens, e a comparação precisa dos mesmos itens nos "
+        f"dois regimes: {descricao}.",
         erros,
     )
 

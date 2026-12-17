@@ -82,7 +82,7 @@ async def explicar(
 )
 async def explicar_post(req: ExplicarRequisicao, cfg: Cfg, motores: Motores, da: Dados) -> ExplicarResposta:
     """Memória de cálculo, fundamentação e premissas de qualquer item. Não tem mock: 501 no modo mock."""
-    so_no_modo_real(cfg, "POST /explicar só calcula no modo real (CONTAAI_MODO=real).")
+    so_no_modo_real(cfg)
     return await explicar_item(req, motores, da)
 
 

@@ -165,9 +165,9 @@ describe('a página "Cadastrar a empresa" (C3a)', () => {
     expect(sessao.pedidos.map(rota)).toEqual(['GET /saude', 'GET /conta']);
   });
 
-  it('no modo mock: as contas não existem nesta instalação', async () => {
+  it('no modo mock: nesta demonstração não há contas', async () => {
     await montar('/empresa/nova', { saude: SAUDE_MOCK });
-    expect(await principal().findByText(/as contas não existem/u)).toBeDefined();
+    expect(await principal().findByText(/não há contas/u)).toBeDefined();
     expect(principal().queryByLabelText('CNPJ')).toBeNull();
   });
 

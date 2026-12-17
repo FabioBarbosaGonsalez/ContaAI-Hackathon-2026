@@ -19,33 +19,45 @@ export type Problema = components['schemas']['Problema'];
  */
 export type TipoErroApi = 'resposta' | 'rede' | 'tempo' | 'cancelado' | 'entrada' | 'formato';
 
-/** Frases em português para quando o problema não traz `detail` (o `title` de about:blank vem em inglês). */
+const FRASE_4XX = 'O ContaAI não aceitou o pedido. Confira os dados e tente de novo.';
+
+/**
+ * Frases em português para quando o problema não traz `detail` (o `title` de about:blank vem em inglês). São lidas
+ * por quem vende, não por quem programa: sem "API", "requisição" ou "corpo", e dizem o que fazer (#183, K-4 e T-1).
+ */
 const FRASES: Readonly<Record<number, string>> = {
-  400: 'A requisição não foi aceita.',
-  401: 'Esta ação precisa do token de acesso.',
+  400: FRASE_4XX,
+  // Desde o #182 a tela não tem token: o 401 é a sessão da conta que falta ou venceu (#183, C20).
+  401: 'Entre com a sua conta para continuar.',
   403: 'Esta ação não é permitida.',
-  404: 'Não encontrado.',
-  409: 'Esta ação conflita com o estado atual.',
-  411: 'A requisição precisa informar o tamanho do corpo.',
+  404: 'Não encontramos o que você pediu. Pode ter sido apagado.',
+  409: 'Esta ação não combina com o que está gravado agora. Recarregue a página e tente de novo.',
+  411: 'O envio chegou incompleto. Tente de novo.',
   413: 'O conteúdo enviado é grande demais.',
-  415: 'O tipo de arquivo enviado não é aceito.',
-  422: 'Os dados enviados não passaram na validação.',
-  429: 'Muitas requisições. Espere um pouco e tente de novo.',
-  501: 'Esta função não está disponível neste modo.',
-  502: 'Um motor oficial respondeu de forma inesperada.',
-  503: 'O serviço está indisponível no momento.',
+  // Só a importação de nota responde 415 (backend/app/api/rotas/notas.py).
+  415: 'Envie um arquivo .xml.',
+  422: 'Algum dado não foi aceito. Confira os campos e tente de novo.',
+  429: 'Muitos pedidos seguidos. Espere um pouco e tente de novo.',
+  // O 501 só sai no modo mock (a demonstração só para leitura).
+  501: 'Esta função não está disponível nesta demonstração.',
+  // Todo 502 da API traz `detail` (a falha da calculadora oficial): sem ele, quem respondeu foi o proxy, com a API
+  // fora do ar.
+  502: 'O ContaAI está fora do ar no momento. Tente de novo em instantes.',
+  503: 'O ContaAI está indisponível no momento. Tente de novo em instantes.',
 };
 
+const FRASE_5XX = 'O ContaAI teve um problema. Tente de novo em instantes.';
+
 const MENSAGENS: Readonly<Record<Exclude<TipoErroApi, 'resposta'>, string>> = {
-  rede: 'Não foi possível falar com a API. Confira se ela está no ar.',
-  tempo: 'A API demorou demais para responder.',
-  cancelado: 'A requisição foi cancelada.',
-  entrada: 'A requisição tem um parâmetro inválido.',
-  formato: 'A API respondeu num formato inesperado.',
+  rede: 'Sem conexão com o ContaAI. Confira a sua internet e tente de novo.',
+  tempo: 'O ContaAI demorou demais para responder. Tente de novo em instantes.',
+  cancelado: 'O pedido foi cancelado.',
+  entrada: 'Não foi possível enviar o pedido. Confira os dados e tente de novo.',
+  formato: 'O ContaAI respondeu de forma inesperada. Tente de novo em instantes.',
 };
 
 function fraseDoStatus(status: number): string {
-  return FRASES[status] ?? (status >= 500 ? 'Erro no servidor.' : 'A requisição não foi aceita.');
+  return FRASES[status] ?? (status >= 500 ? FRASE_5XX : FRASE_4XX);
 }
 
 function ehObjeto(valor: unknown): valor is Record<string, unknown> {

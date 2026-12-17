@@ -185,4 +185,6 @@ def test_motor_fora_do_ar() -> None:
 
     with pytest.raises(MotorIndisponivel) as exc:
         rodar(handler, rr)
-    assert exc.value.mensagem == "O motor Regime Regular está indisponível. Tente de novo em instantes."
+    assert (
+        exc.value.mensagem == "A calculadora oficial do regime regular está indisponível. Tente de novo em instantes."
+    )

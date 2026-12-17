@@ -27,7 +27,7 @@ export function Rodape() {
           </li>
         </ul>
         {modo.tipo === 'pronto' && modo.saude.motores.length > 0 && (
-          <ul className="rodape__motores" aria-label="Motores oficiais">
+          <ul className="rodape__motores" aria-label="Calculadoras oficiais">
             {modo.saude.motores.map((motor) => (
               <li key={motor.motor}>
                 {NOME_DO_MOTOR[motor.motor]}{' '}

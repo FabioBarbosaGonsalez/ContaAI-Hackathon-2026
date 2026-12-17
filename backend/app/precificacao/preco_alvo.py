@@ -67,7 +67,10 @@ class Avaliador:
         if (feita := self._avaliados.get(x)) is not None:
             return feita
         if self.avaliacoes >= MAX_AVALIACOES:
-            raise CalculoRecusado(f"O preço-alvo não convergiu em {MAX_AVALIACOES} avaliações do motor.")
+            raise CalculoRecusado(
+                f"O preço para a meta não convergiu em {MAX_AVALIACOES} contas da calculadora oficial. "
+                "Tente outra meta de margem."
+            )
         self.avaliacoes += 1
         self._avaliados[x] = feita = await self._avaliar(x)
         return feita
@@ -127,9 +130,9 @@ async def custo_efetivo_unitario(motores: ClienteMotores, req: PrecoAlvoRequisic
 def _recusar_se_nao_calculado(a: Avaliacao) -> Decimal:
     """Devolve o tributo do ponto; sem ele não há preço possível."""
     if a.tributo is None:
-        motivo = a.leitura.motivoEstado or "veja os erros do motor"
+        motivo = a.leitura.motivoEstado or "veja os erros da calculadora oficial"
         raise CalculoRecusado(
-            f"O motor não calculou o item (estado {a.leitura.estado.value}): {motivo}.", a.leitura.erros
+            f"A calculadora oficial não calculou o item (estado {a.leitura.estado.value}): {motivo}.", a.leitura.erros
         )
     return a.tributo
 
@@ -152,7 +155,10 @@ async def ajuste_afim(
     else:
         den, num = 1 - m * (1 + beta), custo + m * alfa
     if den <= 0:
-        raise CalculoRecusado("Margem impossível: com a carga que o motor devolveu, nenhum preço chega a essa margem.")
+        raise CalculoRecusado(
+            "Margem impossível: com os tributos que a calculadora oficial devolveu, nenhum preço chega a essa meta. "
+            "Escolha uma meta menor."
+        )
     estimativa = max((num / den).quantize(C2, ROUND_CEILING), C2)  # o menor preço possível é R$ 0,01
     a3 = await avaliar(estimativa)
     na_reta = a3.tributo is not None and abs(a3.tributo - (alfa + beta * estimativa)) <= TOLERANCIA_RETA
@@ -235,8 +241,8 @@ async def calcular_preco_alvo(req: PrecoAlvoRequisicao, motores: ClienteMotores)
         )
         + [
             Premissa(
-                nome="Método do preço-alvo",
-                valor=f"lote de {int(LOTE)} unidades por avaliação; menor preço em centavos com margem ≥ alvo",
+                nome="Método do preço para a meta",
+                valor=f"lote de {int(LOTE)} unidades por avaliação; menor preço em centavos com margem ≥ meta",
                 fonte="Os tributos de cada avaliação vêm das calculadoras oficiais.",
             )
         ],

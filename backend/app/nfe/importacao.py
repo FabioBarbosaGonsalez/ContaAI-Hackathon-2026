@@ -65,7 +65,7 @@ PREMISSA_CREDITO_MOTOR = "Crédito da compra que a nota não informa"
 PREMISSA_MARGEM = Premissa(
     nome="Margem do alerta",
     valor="regime atual da empresa, preço de venda atual e data do cenário; lote de 100 unidades por item",
-    fonte="Os tributos vêm das calculadoras oficiais; o alerta sai quando a margem cai e fica abaixo do alvo do item.",
+    fonte="Os tributos vêm das calculadoras oficiais; o alerta sai quando a margem cai e fica abaixo da meta do item.",
 )
 
 

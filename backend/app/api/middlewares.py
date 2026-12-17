@@ -93,7 +93,7 @@ async def limitar_corpo(request: Request, call_next: Proximo) -> Response:
             return simples(413, "Arquivo maior que o limite para uma NF-e.")
         return await call_next(request)
     if declarado is not None and (not declarado.isdigit() or int(declarado) > cfg.tamanho_max_json_bytes):
-        return simples(413, "Corpo da requisição maior que o limite.")
+        return simples(413, "O conteúdo enviado é maior que o limite.")
     return await call_next(request)
 
 

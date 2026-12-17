@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 
+from app.classificacao.candidatos import fonte_da_classificacao
 from app.contrato import (
     Alerta,
     AplicarAlertaResposta,
@@ -209,12 +210,7 @@ def aplicar_preco(repo: Repositorio, cnpj: str, item_id: str, valor: Decimal, ag
 
 
 def fonte_da_correcao(escolhida: ClassificacaoCandidata, data_cenario: date, agora: datetime) -> str:
-    """Texto montado só com dados oficiais (dados abertos do motor RR) e datas: nada digitado pelo usuário."""
-    return (
-        f"Corrigida na tela em {agora.date().isoformat()} (UTC), com a confirmação do usuário (P3): "
-        f"{escolhida.cClassTrib} ({escolhida.descricao}), válida para a NCM nos dados abertos do motor RR em "
-        f"{data_cenario.isoformat()}."
-    )
+    return fonte_da_classificacao("Corrigida na tela", escolhida, data_cenario, agora)
 
 
 def corrigir_classificacao(
@@ -285,7 +281,7 @@ def aplicar(
         if s.item(cnpj, reg.alerta.itemId) is None:
             raise Conflito("O item deste alerta foi arquivado e saiu do catálogo.")
         if reg.alerta.precoSugerido is None:
-            raise Conflito("Este alerta não tem preço sugerido (margem-alvo impossível).")
+            raise Conflito("Este alerta não tem preço sugerido: nenhum preço chega à meta de margem com este custo.")
         anterior = s.preco_atual(cnpj, reg.alerta.itemId) or reg.alerta.precoAtual
         if anterior == valor:
             raise Conflito("Este já é o preço de venda atual do item.")

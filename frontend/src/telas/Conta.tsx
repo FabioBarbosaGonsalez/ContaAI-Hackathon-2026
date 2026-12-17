@@ -256,7 +256,7 @@ function BaixarDados({ email }: { email: string }) {
   );
 }
 
-export const FRASE_IA_RETIRADA = 'Aceite retirado: o chat passa a responder pelo roteiro do ContaAI, sem IA.';
+export const FRASE_IA_RETIRADA = 'Aceite retirado: o chat passa a dar respostas prontas, sem IA.';
 
 function ChatComIa({ conta }: { conta: DadosDaConta }) {
   const sessao = useSessao();
@@ -292,7 +292,7 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
       </h2>
       {aceiteIa === null ? (
         <p>
-          Sem aceite: o chat responde pelo roteiro do ContaAI, sem IA, e nada sai do ContaAI.
+          Sem aceite: o chat dá respostas prontas, sem IA, e nada sai do ContaAI.
           {comIa ? ' Para responder com a IA, aceite o aviso no chat.' : ''}
         </p>
       ) : (
@@ -303,7 +303,7 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
           </p>
           {aceiteIa.versao !== VERSAO_AVISO_IA && (
             <p className="conta__aviso" role="note">
-              O aviso mudou depois do seu aceite: o chat responde pelo roteiro até você aceitar a versão nova.
+              O aviso mudou depois do seu aceite: o chat dá respostas prontas, sem IA, até você aceitar a versão nova.
             </p>
           )}
           <AvisoDeFalha texto={falha} />
@@ -314,7 +314,7 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
           </p>
         </>
       )}
-      {!comIa && <p className="campo__ajuda">Nesta instalação, o chat responde só pelo roteiro.</p>}
+      {!comIa && <p className="campo__ajuda">No momento, o chat do ContaAI está sem IA: dá só respostas prontas.</p>}
       <details className="conta__detalhes">
         <summary>O texto do aviso</summary>
         <p>{conta.avisoIa}</p>

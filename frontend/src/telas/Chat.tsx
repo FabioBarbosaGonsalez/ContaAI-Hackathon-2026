@@ -228,7 +228,9 @@ function AvisoDaIa({ aceite, chave }: { aceite: Exclude<Aceite, { tipo: 'sem-ia'
               {enviando ? 'Gravando…' : 'Aceitar e responder com a IA'}
             </button>
           </p>
-          <p className="campo__ajuda">Sem o aceite, o roteiro responde. O aceite fica gravado na conta, com a versão do aviso.</p>
+          <p className="campo__ajuda">
+            Sem o aceite, o chat dá respostas prontas, sem IA. O aceite fica gravado na conta, com a versão do aviso.
+          </p>
         </>
       )}
     </section>
@@ -261,6 +263,8 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   const espera = useEspera();
   const [problema, setProblema] = useState<Problema | null>(null);
   const [recusa, setRecusa] = useState<string | null>(null);
+  // Em tela de toque, o teclado não tem Shift+Enter: o Enter quebra a linha e só o botão envia (#183, J-1).
+  const [toque] = useState(telaDeToque);
   const idTitulo = useId();
   const idCampo = useId();
   const idAjuda = useId();
@@ -353,8 +357,9 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   };
 
   const enviarComEnter = (evento: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter envia; Shift+Enter quebra a linha. Durante a composição de um acento (IME), o Enter é da composição.
-    if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent.isComposing) {
+    // No computador, Enter envia e Shift+Enter quebra a linha; em tela de toque, o Enter é sempre a quebra de linha.
+    // Durante a composição de um acento (IME), o Enter é da composição.
+    if (!toque && evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent.isComposing) {
       evento.preventDefault();
       void perguntar(rascunho);
     }
@@ -512,7 +517,8 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
             onKeyDown={enviarComEnter}
           />
           <p id={idAjuda} className="campo__ajuda">
-            {recusa ?? `Enter envia; Shift+Enter quebra a linha. ${inteiro(tamanho)} de ${inteiro(MAX_CARACTERES)} caracteres.`}
+            {recusa ??
+              `${toque ? DICA_TOQUE : DICA_TECLADO} ${inteiro(tamanho)} de ${inteiro(MAX_CARACTERES)} caracteres.`}
           </p>
         </div>
         <p className="chat__comandos">
@@ -552,6 +558,17 @@ export const CHAT_MODAL = '(max-width: 1899px)';
 export function chatModal(): boolean {
   return typeof window.matchMedia !== 'function' || window.matchMedia(CHAT_MODAL).matches;
 }
+
+/** Tela de toque: o ponteiro principal é o dedo, e o teclado virtual não tem Shift+Enter (#183, J-1). */
+export const PONTEIRO_DE_TOQUE = '(pointer: coarse)';
+
+/** Sem matchMedia (o jsdom dos testes), vale o computador: Enter envia. */
+function telaDeToque(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(PONTEIRO_DE_TOQUE).matches;
+}
+
+const DICA_TECLADO = 'Enter envia; Shift+Enter quebra a linha.';
+const DICA_TOQUE = 'Enter quebra a linha; o botão Perguntar envia.';
 
 /** O Esc fecha o chat também quando ele não é modal (o navegador só faz isso sozinho no modal). */
 function useFecharComEsc(ref: RefObject<HTMLDialogElement | null>) {

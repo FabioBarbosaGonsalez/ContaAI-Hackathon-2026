@@ -139,7 +139,8 @@ def _sessao_aberta(cfg: Cfg, response: Response, nova: NovaSessao, agora: dateti
     servico = contas(cfg)
     sessao = servico.sessao(nova.token, agora)
     if sessao is None:  # acabou de ser criada: só falha se o banco sumir no meio
-        raise HTTPException(status_code=500, detail="Sessão não encontrada logo depois de criada.")
+        # Erro interno como os outros (#183): o tipo e o local no log, a frase padrão para quem usa (app.api.problemas).
+        raise RuntimeError("Sessão não encontrada logo depois de criada.")
     return _conta(servico.conta(sessao), sessao.expira_em)
 
 

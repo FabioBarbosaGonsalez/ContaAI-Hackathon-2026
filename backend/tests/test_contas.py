@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import dependencias, middlewares
+from app.api.problemas import FRASE_ERRO_INTERNO
 from app.api.rotas import contas as rotas_contas
 from app.config import Configuracao, configuracao
 from app.contas import senha, totp
@@ -259,6 +260,17 @@ def test_cadastro_ativacao_e_cookies(real) -> None:
     assert ContaResposta.model_validate(c.get("/conta").json()).email == "ana@exemplo.com.br"
     # O passe da ativação não serve de novo.
     assert c.post("/contas/ativar", json={"codigo": codigo(feito.segredo, real.agora, 1)}).status_code == 401
+
+
+def test_sessao_que_some_logo_depois_de_criada_e_o_500_padrao(real, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#183: antes saía um 500 com a causa no `detail` ("Sessão não encontrada logo depois de criada.") e nada no
+    log. Agora é um erro interno como os outros: a frase padrão para quem usa e, no log, o tipo e o local do erro."""
+    c = navegador()
+    feito = cadastrar(c)
+    monkeypatch.setattr(Contas, "sessao", lambda self, token, agora: None)
+    r = c.post("/contas/ativar", json={"codigo": codigo(feito.segredo, real.agora)})
+    assert r.status_code == 500 and r.json()["detail"] == FRASE_ERRO_INTERNO
+    assert "Sessão" not in r.text
 
 
 def test_nenhum_token_vai_no_corpo_e_o_banco_so_guarda_hashes(real) -> None:

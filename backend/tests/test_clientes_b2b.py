@@ -86,8 +86,8 @@ def test_criar_cliente_e_ele_entra_no_catalogo(real) -> None:
         ({"regime": "simples_nacional"}, "regime regular"),
         ({"cnpjCliente": MERCADO_FICTICIO}, "CNPJ do cliente inválido"),  # o fictício, fora da demonstração
         ({"cnpjCliente": NUMERICO}, "própria empresa"),
-        ({"municipio": 3550308}, "Município não encontrado"),  # São Paulo, fora do RS
-        ({"uf": "EX", "municipio": 9999999}, "UF não encontrada"),
+        ({"municipio": 3550308}, "não tem este município"),  # São Paulo, fora do RS
+        ({"uf": "EX", "municipio": 9999999}, "não tem esta UF"),
     ],
 )
 def test_cliente_recusado_pelos_dados(real, campos: dict[str, Any], frase: str) -> None:
@@ -176,7 +176,7 @@ def test_alteracao_recusada_pelos_dados_e_cliente_inexistente(real) -> None:
     criar_cliente(c, [item])
     caminho = f"/clientes/{CLIENTE}"
     r = c.patch(caminho, json={"cnpj": NUMERICO, "uf": "RS", "municipio": 3550308})
-    assert r.status_code == 422 and "Município não encontrado" in r.json()["detail"]
+    assert r.status_code == 422 and "não tem este município" in r.json()["detail"]
     r = c.patch(caminho, json={"cnpj": NUMERICO, "compraMensal": [{"itemId": "arroz-5kg", "quantidade": "1"}]})
     assert r.status_code == 422 and "não está no catálogo" in r.json()["detail"]
     outro = "556667770001" + digitos_verificadores("556667770001")

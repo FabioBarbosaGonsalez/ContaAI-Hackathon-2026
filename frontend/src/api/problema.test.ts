@@ -70,13 +70,13 @@ describe('ErroApi', () => {
 
   it('sem detail, usa a frase em português do status', () => {
     const erro = new ErroApi({ tipo: 'resposta', problema: lerProblema('x', 429) });
-    expect(erro.message).toBe('Muitas requisições. Espere um pouco e tente de novo.');
+    expect(erro.message).toBe('Muitos pedidos seguidos. Espere um pouco e tente de novo.');
   });
 
   it('erro sem resposta não tem status', () => {
     const erro = new ErroApi({ tipo: 'rede' });
     expect(erro.status).toBeNull();
-    expect(erro.message).toContain('API');
+    expect(erro.message).toBe('Sem conexão com o ContaAI. Confira a sua internet e tente de novo.');
   });
 });
 

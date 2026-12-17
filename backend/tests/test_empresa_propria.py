@@ -117,16 +117,17 @@ def test_referencias_vem_dos_motores(real) -> None:
     c = TestClient(app)
     ufs = c.get("/referencias/ufs").json()
     assert [u["sigla"] for u in ufs["ufs"]] == ["RS", "SP"]
-    assert "motor RR" in ufs["fonte"]
+    assert "calculadora oficial do regime regular" in ufs["fonte"] and "GET" not in ufs["fonte"]
     municipios = c.get("/referencias/municipios?uf=RS").json()
     assert {m["codigo"] for m in municipios["municipios"]} == {PORTO_ALEGRE, CAXIAS}
-    assert c.get("/referencias/municipios?uf=AM").status_code == 404
+    sem_uf = c.get("/referencias/municipios?uf=AM")
+    assert sem_uf.status_code == 404 and sem_uf.json()["detail"] == cadastro.UF_DESCONHECIDA
     assert c.get("/referencias/municipios?uf=EX").status_code == 404  # exterior: não é UF de empresa
     assert c.get("/referencias/municipios?uf=rs").status_code == 422
     atividades = c.get("/referencias/atividades").json()
     # Só as admissíveis na NF-e, com anexo e sem fator R: fora o serviço (05), o fator R (09) e o sem anexo (90).
     assert [(a["cAtivSN"], a["anexo"]) for a in atividades["atividades"]] == [("01", "I"), ("03", "II")]
-    assert atividades["data"] == "2027-03-16" and "tpDoc=55" in atividades["fonte"]
+    assert atividades["data"] == "2027-03-16" and "NF-e em 2027-03-16" in atividades["fonte"]
 
 
 def test_no_modo_mock_as_rotas_novas_respondem_501() -> None:
@@ -149,7 +150,7 @@ def test_cadastro_com_cnpj_numerico_e_o_cenario_de_simulacao(real) -> None:
     feito = EmpresaResposta.model_validate(cadastrar(c))
     assert feito.empresa.cnpj == NUMERICO and feito.empresa.municipioNome == "Porto Alegre"
     assert (feito.atividade.cAtivSN, feito.atividade.anexo) == ("01", "I")
-    assert "motor SN" in feito.atividade.fonte
+    assert "calculadora oficial do Simples Nacional" in feito.atividade.fonte
     assert feito.premissasDasOrigem == "simulacao" and feito.aviso == AVISO_EMPRESA_PROPRIA
     op = feito.cenario.operacao
     assert op.aliquotasNominais is not None and op.aliquotasNominais.fonte == FONTE_ALIQUOTAS_SIMULACAO
@@ -172,9 +173,9 @@ def test_cadastro_com_cnpj_alfanumerico(real) -> None:
     [
         (corpo_empresa("11222333000182"), "dígitos verificadores"),
         (corpo_empresa(SERRA_AZUL), "dígitos verificadores"),  # o CNPJ fictício da demo não entra
-        (corpo_empresa(municipio=3550308), "Município não encontrado nesta UF"),
-        (corpo_empresa(uf="AM", municipio=1302603), "UF não encontrada"),
-        (corpo_empresa(uf="EX", municipio=9999999), "UF não encontrada"),
+        (corpo_empresa(municipio=3550308), "não tem este município nesta UF"),
+        (corpo_empresa(uf="AM", municipio=1302603), "não tem esta UF"),
+        (corpo_empresa(uf="EX", municipio=9999999), "não tem esta UF"),
         (corpo_empresa(cAtivSN="05"), "Atividade do Simples que o ContaAI não calcula"),
         (corpo_empresa(cAtivSN="90"), "Atividade do Simples que o ContaAI não calcula"),
     ],
@@ -398,7 +399,7 @@ def _organizacao(c: TestClient) -> str:
 @pytest.mark.parametrize(
     ("campos", "frase"),
     [
-        ({"ncm": "99999999"}, "NCM não encontrada"),
+        ({"ncm": "99999999"}, "não tem esta NCM"),
         ({"ncm": "22030000"}, "Imposto Seletivo"),
         ({"cClassTrib": "200003"}, "Classificação fora das candidatas"),  # vale para o arroz, não para o chocolate
         ({"cClassTrib": "900001"}, "Classificação fora das candidatas"),  # só de serviço

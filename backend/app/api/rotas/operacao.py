@@ -81,9 +81,17 @@ def _resumo(repo: Repositorio) -> RestaurarResposta:
 
 async def _checar(cli: httpx.AsyncClient, motor: Motor, url: str, fixada: str) -> SaudeMotor:
     try:
-        dados = (await cli.get(url)).raise_for_status().json()
-    except (httpx.HTTPError, ValueError):
+        resposta = (await cli.get(url)).raise_for_status()
+    except httpx.HTTPError:
         return SaudeMotor(motor=motor, ok=False, versaoFixada=fixada, coerente=False, detalhe="Motor indisponível.")
+    try:
+        dados = resposta.json()
+    except ValueError:
+        dados = None
+    if not isinstance(dados, dict):  # JSON quebrado ou que não é um objeto: o motor respondeu, mas não o esperado
+        return SaudeMotor(
+            motor=motor, ok=False, versaoFixada=fixada, coerente=False, detalhe="Motor respondeu em formato inesperado."
+        )
     em_execucao = str(dados.get("versaoApp", ""))
     return SaudeMotor(
         motor=motor,

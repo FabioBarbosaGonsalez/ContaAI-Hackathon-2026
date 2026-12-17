@@ -39,7 +39,24 @@ log = logging.getLogger("contaai.motores")
 ROTA_RR = "/calculadora/observabilidade/regime-geral"
 ROTA_SN = "/calculadora/observabilidade/simples-nacional/nao-assistido"
 
-NOME = {Motor.REGIME_REGULAR: "Regime Regular", Motor.SIMPLES_NACIONAL: "Simples Nacional"}
+# Como a tela chama cada motor (#183): "calculadora oficial", nunca "motor RR" nem "motor Regime Regular".
+CALCULADORA = {
+    Motor.REGIME_REGULAR: "A calculadora oficial do regime regular",
+    Motor.SIMPLES_NACIONAL: "A calculadora oficial do Simples Nacional",
+}
+
+
+# As frases de falha, as mesmas no cálculo e nos dados abertos (app.motores.dados_abertos). Dizem o que fazer.
+def indisponivel(motor: Motor) -> str:
+    return f"{CALCULADORA[motor]} está indisponível. Tente de novo em instantes."
+
+
+def formato_inesperado(motor: Motor) -> str:
+    return f"{CALCULADORA[motor]} respondeu num formato que o ContaAI não reconhece. Tente de novo em instantes."
+
+
+def nao_aceitou(motor: Motor) -> str:
+    return f"{CALCULADORA[motor]} não aceitou o pedido do ContaAI. Tente de novo em instantes."
 
 
 class FalhaMotor(Exception):
@@ -116,13 +133,12 @@ class ClienteMotores:
     def _calculo(motor: Motor, itens: list[LeituraItem], headers: dict[str, str], enviados: int) -> Calculo:
         if [i.numero for i in itens] != list(range(1, enviados + 1)):
             log.error("motor %s devolveu itens que não batem com os enviados", motor)
-            raise RespostaInvalida(motor, f"O motor {NOME[motor]} devolveu itens diferentes dos enviados.")
+            raise RespostaInvalida(motor, formato_inesperado(motor))
         return Calculo(motor=motor, itens=itens, headers=headers)
 
     async def _post[M: BaseModel](
         self, motor: Motor, url: str, operacao: Mapping[str, Any], modelo: type[M]
     ) -> tuple[M, dict[str, str]]:
-        nome = NOME[motor]
         chave = CacheRespostas.chave(motor.value, operacao) if self.cache is not None else ""
         if self.cache is not None and (guardado := self.cache.obter(chave)) is not None:
             conteudo, headers = guardado
@@ -131,27 +147,27 @@ class ClienteMotores:
             r = await self.http.post(url, json=operacao)
         except httpx.HTTPError as e:
             log.warning("motor %s indisponível: %s", motor, type(e).__name__)
-            raise MotorIndisponivel(motor, f"O motor {nome} está indisponível. Tente de novo em instantes.") from None
+            raise MotorIndisponivel(motor, indisponivel(motor)) from None
 
         if r.status_code >= 500:
             log.warning("motor %s respondeu %s", motor, r.status_code)
-            raise MotorIndisponivel(motor, f"O motor {nome} está indisponível. Tente de novo em instantes.")
+            raise MotorIndisponivel(motor, indisponivel(motor))
         if r.status_code == 422:
             problema = _validar(ProblemaMotor, r)
             if problema is not None and problema.errors:
                 raise OperacaoRecusada(
                     motor,
-                    f"O motor {nome} recusou a operação.",
+                    f"{CALCULADORA[motor]} recusou a operação.",
                     [erro_do_contrato(e) for e in problema.errors],
                 )
         if r.status_code != 200:
             log.error("motor %s respondeu %s", motor, r.status_code)
-            raise RespostaInvalida(motor, f"O motor {nome} não aceitou a requisição do ContaAI.")
+            raise RespostaInvalida(motor, nao_aceitou(motor))
 
         corpo = _validar(modelo, r)
         if corpo is None:
             log.error("resposta do motor %s fora do modelo esperado", motor)
-            raise RespostaInvalida(motor, f"O motor {nome} devolveu uma resposta em formato inesperado.")
+            raise RespostaInvalida(motor, formato_inesperado(motor))
         headers = {h: r.headers[h] for h in _HEADERS if h in r.headers}
         if self.cache is not None:
             self.cache.guardar(chave, r.content, headers)  # só respostas 200 dentro do modelo

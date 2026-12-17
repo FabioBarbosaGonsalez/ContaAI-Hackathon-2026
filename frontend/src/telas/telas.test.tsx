@@ -101,10 +101,10 @@ describe('Painel', () => {
     await montar('/painel', api(SAUDE_REAL));
     const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
     await within(bloco).findByText(
-      'O custo de cerveja de malte, lata 350 ml subiu de R$ 2,60 para R$ 3,05. Seu lucro caiu de 24,12% para 11,19%.',
+      'O custo de cerveja de malte, lata 350 ml subiu de R$ 2,60 para R$ 3,05. Sua margem caiu de 24,12% para 11,19%.',
     );
     expect(within(bloco).getByRole('heading', { level: 3, name: 'Cerveja de malte, lata 350 ml' })).toBeDefined();
-    expect(within(bloco).getByRole('img', { name: 'Lucro de 11,19% contra a meta de 15,00%' })).toBeDefined();
+    expect(within(bloco).getByRole('img', { name: 'Margem de 11,19% contra a meta de 15,00%' })).toBeDefined();
     expect(within(bloco).getByText(/Nota 1002 de Atacado Exemplo Ltda \(fictício\), emitida em/u)).toBeDefined();
     const preco = (rotulo: string) => within(bloco).getByText(rotulo).parentElement?.textContent;
     expect(preco('Hoje você vende por')).toContain('R$ 3,79');
@@ -120,7 +120,7 @@ describe('Painel', () => {
 
   it('um fato, uma variável: a margem da cerveja na lista é a do alerta', async () => {
     await montar('/painel', api(SAUDE_REAL));
-    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
+    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra a meta' });
     const linha = (await within(margens).findByText('Cerveja de malte, lata 350 ml')).closest('tr');
     expect(linha && within(linha).getByText('11,19%').className).toContain('negativo');
     const carne = within(margens).getByText('Carne bovina desossada, resfriada (kg)').closest('tr');
@@ -191,7 +191,7 @@ describe('Painel', () => {
     expect(aplicados).toEqual([]);
     fireEvent.change(within(bloco).getByLabelText('Seu novo preço'), { target: { value: '3,89' } });
     fireEvent.click(botao);
-    await screen.findByText('Nenhum item com a margem abaixo do alvo.');
+    await screen.findByText('Nenhum item com a margem abaixo da meta.');
     expect(aplicados).toEqual([`/alertas/${alertas.alertas[0]?.id ?? ''}/aplicar`]);
     const aplicar = sessao.pedidos.find((p) => p.url.endsWith('/aplicar'));
     expect(aplicar?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
@@ -261,7 +261,7 @@ describe('Painel', () => {
       api(SAUDE_REAL, (pedido) => (new URL(pedido.url).pathname === '/alertas' ? json({ alertas: [] }) : undefined)),
     );
     const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
-    await within(bloco).findByText('Nenhum item com a margem abaixo do alvo.');
+    await within(bloco).findByText('Nenhum item com a margem abaixo da meta.');
     expect(within(bloco).getByRole('link', { name: 'Importar uma nota' }).getAttribute('href')).toBe('/notas');
     expect(within(bloco).queryByRole('button')).toBeNull();
   });
@@ -278,7 +278,7 @@ describe('Painel', () => {
     await waitFor(() => {
       expect(resumo.getAttribute('aria-busy')).toBe('false');
     });
-    const ok = celula('Dão o lucro da meta');
+    const ok = celula('Na meta de margem');
     expect(ok.dt.className).toContain('situacao--ok');
     expect(ok.dentro.getByText('3')).toBeDefined();
     expect(ok.dentro.getByText('de 5 produtos')).toBeDefined();
@@ -291,7 +291,7 @@ describe('Painel', () => {
     expect(incompleto.dentro.getByText('produto fora das contas')).toBeDefined();
   });
 
-  it('"Meus produtos" (#132): o que precisa de preço primeiro, a frase do lucro contra a meta e "Ver todos"', async () => {
+  it('"Meus produtos" (#132): o que precisa de preço, a frase da margem contra a meta e "Ver todos"', async () => {
     await montar('/painel', api(SAUDE_REAL));
     const bloco = await screen.findByRole('region', { name: 'Meus produtos' });
     const linhas = await within(bloco).findAllByRole('listitem');
@@ -303,10 +303,10 @@ describe('Painel', () => {
       'Biscoito doce, pacote 140 g',
     ]);
     const [cerveja, carne, arroz] = linhas as [HTMLElement, HTMLElement, HTMLElement];
-    expect(within(cerveja).getByText('Lucro 11,19%, abaixo da meta').className).toContain('situacao--alerta');
+    expect(within(cerveja).getByText('Margem 11,19%, abaixo da meta').className).toContain('situacao--alerta');
     expect(within(cerveja).getByText('R$ 3,79')).toBeDefined();
     expect(within(carne).getByText('Falta completar o cadastro').className).toContain('situacao--incompleto');
-    expect(within(arroz).getByText('Lucro 21,76%, na meta').className).toContain('situacao--ok');
+    expect(within(arroz).getByText('Margem 21,76%, na meta').className).toContain('situacao--ok');
     expect(within(bloco).getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe('/catalogo');
   });
 
@@ -415,7 +415,7 @@ describe('Catálogo', () => {
     expect(linha('Preço ao cliente')).toEqual(['R$ 4.217,00', 'R$ 4.343,99']);
     expect(linha('Crédito do cliente empresa')).toEqual(['R$ 49,52', 'R$ 126,99']);
     // Item 8 do teste da demo: a linha "abaixo do alvo" fazia o híbrido parecer melhor e saiu.
-    expect(within(bloco).queryByText('Itens com a margem abaixo do alvo')).toBeNull();
+    expect(within(bloco).queryByText('Itens com a margem abaixo da meta')).toBeNull();
     // A carne não foi calculada em nenhum dos dois: fica fora, dito na nota.
     expect(within(bloco).getByText(/Fora da comparação.+carne bovina desossada, resfriada \(kg\)\./u)).toBeDefined();
     expect(within(bloco).getByRole('link', { name: 'Regime' }).getAttribute('href')).toBe('/regime');
@@ -801,7 +801,7 @@ describe('estados de falha (#183)', () => {
 
   it('E-1: no Painel, sem o cálculo, os blocos que dependem dele dizem isso em vez de carregar', async () => {
     await montar('/painel', calculoFalha);
-    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
+    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra a meta' });
     const falha = await within(margens).findByRole('alert');
     expect(within(falha.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
     for (const nome of ['Meus produtos', 'Cadastro a corrigir', 'Premissas da simulação']) {
@@ -824,7 +824,7 @@ describe('estados de falha (#183)', () => {
           : undefined,
       ),
     );
-    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra o alvo' });
+    const margens = await screen.findByRole('region', { name: 'Margem de cada item contra a meta' });
     const alerta = await screen.findByRole('region', { name: 'O que fazer agora' });
     expect(await within(alerta).findByText('x')).toBeDefined();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
@@ -898,19 +898,19 @@ describe('regras puras', () => {
     expect(lerPreco('1e3')).toBeNull();
   });
 
-  it('o impacto da linha: a margem contra o alvo, a redução e o item que não foi calculado', () => {
+  it('o impacto da linha: a margem contra a meta, a redução e o item que não foi calculado', () => {
     const base = { estado: 'CALCULADO' as const, erros: [], motivoEstado: null, reducaoPct: null };
     expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '11.19' })).toEqual({
-      frase: 'Margem abaixo do alvo',
+      frase: 'Margem abaixo da meta',
       negativo: true,
       detalhe: null,
     });
     expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '15', reducaoPct: '60' })).toEqual({
-      frase: 'Margem no alvo',
+      frase: 'Margem na meta',
       negativo: false,
       detalhe: 'Alíquota reduzida em 60,00%',
     });
-    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '21.76' }).frase).toBe('Margem acima do alvo');
+    expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: '21.76' }).frase).toBe('Margem acima da meta');
     expect(impactoDaLinha({ margemAlvoPct: '15' }, { ...base, margemPct: null, reducaoPct: '100' }).detalhe).toBe(
       'Alíquota zerada (redução de 100%)',
     );

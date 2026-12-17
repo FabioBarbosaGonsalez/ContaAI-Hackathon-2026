@@ -28,7 +28,7 @@ export function fraseDoEfeito(
 ): { frase: string; abaixo: boolean } {
   const agora = Number(margemAgoraPct);
   const alvo = Number(alvoPct);
-  const situacao = agora < alvo ? 'ainda abaixo do alvo' : agora > alvo ? 'acima do alvo' : 'no alvo';
+  const situacao = agora < alvo ? 'ainda abaixo da meta' : agora > alvo ? 'acima da meta' : 'na meta';
   return {
     frase: `${descricao}: margem ${porcentagem(margemAntesPct)} → ${porcentagem(margemAgoraPct)}, ${situacao} de ${porcentagem(alvoPct)}.`,
     abaixo: agora < alvo,

@@ -32,7 +32,7 @@ from app.api.dependencias import (
     marcar_mock,
     so_no_modo_real,
 )
-from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS_NA_CORRECAO, classificacoes_da_ncm
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
 from app.contrato import (
@@ -191,10 +191,7 @@ async def corrigir_classificacao(
     validas = await classificacoes_da_ncm(da, lido.item.ncm, lido.empresa.cenario.data)
     escolhida = next((c for c in validas if c.cClassTrib == req.cClassTrib), None)
     if escolhida is None:
-        raise HTTPException(
-            status_code=422,
-            detail=FORA_DAS_CANDIDATAS.removesuffix(".") + " ou da ação de correção do chat.",
-        )
+        raise HTTPException(status_code=422, detail=FORA_DAS_CANDIDATAS_NA_CORRECAO)
     return await asyncio.to_thread(
         consultas.corrigir_classificacao, estado.repositorio, req.cnpj, lido.item, escolhida, agora_utc()
     )

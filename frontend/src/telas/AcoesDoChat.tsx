@@ -37,8 +37,8 @@ export const FRASE_CONTADOR_NAO_CADASTRA = 'O contador só sugere: quem cadastra
 /** O motivo da sugestão de preço, só com os números da proposta (o contador confere e muda o que quiser). */
 export function motivoDoPreco(acao: AplicarPreco): string {
   return (
-    `Preço para a margem-alvo de ${porcentagem(acao.margemAlvoPct)}: com ${reais(acao.valorUnitarioSugerido)} a margem ` +
-    `fica em ${porcentagem(acao.margemObtidaPct)} (cálculo do ContaAI com as calculadoras oficiais).`
+    `Preço para a meta de margem de ${porcentagem(acao.margemAlvoPct)}: ` +
+    `com ${reais(acao.valorUnitarioSugerido)} a margem fica em ${porcentagem(acao.margemObtidaPct)} (cálculo do ContaAI com as calculadoras oficiais).`
   );
 }
 
@@ -109,7 +109,7 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
           <dd className="num dinheiro">{reais(acao.valorUnitarioSugerido)}</dd>
         </div>
         <div>
-          <dt>Margem-alvo</dt>
+          <dt>Meta de margem</dt>
           <dd className="num">{porcentagem(acao.margemAlvoPct)}</dd>
         </div>
         <div>

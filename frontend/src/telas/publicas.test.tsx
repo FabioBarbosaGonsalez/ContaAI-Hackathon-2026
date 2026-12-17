@@ -82,7 +82,7 @@ describe('página inicial', () => {
 
   it('no modo mock, diz que a demonstração é só leitura', async () => {
     const sessao = await montar('/', { saude: SAUDE_MOCK });
-    expect(screen.getByText('Nesta instalação, a demonstração é só leitura: nada é gravado.')).toBeDefined();
+    expect(screen.getByText('Nesta demonstração, tudo é só para ler: nada é gravado.')).toBeDefined();
     // No mock, as rotas de conta dão 501: a tela nem pergunta.
     expect(rotasPedidas(sessao.pedidos)).toEqual(['/saude']);
   });

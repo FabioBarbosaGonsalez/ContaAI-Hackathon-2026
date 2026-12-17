@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agente.ferramentas import Ambiente, FalhaFerramenta, ListarAlertasArgs, _listar_alertas
-from app.api.dependencias import repositorio
+from app.api.dependencias import RECUSA_DA_DEMONSTRACAO, repositorio
 from app.config import Configuracao, configuracao
 from app.contrato import (
     AlertasResposta,
@@ -345,7 +345,7 @@ def com_token(demo):
 
 
 def test_rotas_que_mudam_o_estado_exigem_o_token(com_token) -> None:
-    assert importar(nota(NOTA_2), status=401)["detail"] == "Token da demo ausente ou inválido."
+    assert importar(nota(NOTA_2), status=401)["detail"] == RECUSA_DA_DEMONSTRACAO
     assert cliente.post("/demo/restaurar").status_code == 401
     assert cliente.post("/alertas/alerta-0000000000000000/aplicar", json={"valorUnitario": "3.97"}).status_code == 401
     # Leituras não pedem token.

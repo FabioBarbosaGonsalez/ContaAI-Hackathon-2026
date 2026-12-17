@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import os
 import re
@@ -10,11 +11,13 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app import mocks
 from app.api.rotas.notas import TIPOS_XML
+from app.api.rotas.operacao import _checar
 from app.config import Configuracao, configuracao
 from app.contrato import (
     AVISO_LEGAL,
@@ -24,11 +27,13 @@ from app.contrato import (
     CatalogoResposta,
     ChatResposta,
     ExplicarResposta,
+    Motor,
     NfeImportarResposta,
     PainelContadorResposta,
     PrecoAlvoResposta,
     Regime,
     RegimeCompararResposta,
+    SaudeMotor,
     SaudeResposta,
 )
 from app.dados_demo import PASTA_DEMO, ItemCatalogo, carregar_distribuidora
@@ -238,6 +243,19 @@ def test_saude_sem_motores_fica_degradada(configurar) -> None:
     corpo = SaudeResposta.model_validate(cliente.get("/saude").json())
     assert corpo.status == "degradado" and not any(m.ok for m in corpo.motores)
     assert all(m.detalhe == "Motor indisponível." for m in corpo.motores)  # sem expor URL interna
+
+
+@pytest.mark.parametrize("resposta", [httpx.Response(200, content=b"{"), httpx.Response(200, json=["1.7.2"])])
+def test_saude_distingue_o_motor_que_responde_em_formato_inesperado(resposta: httpx.Response) -> None:
+    """#183: JSON quebrado ou que não é um objeto dizia "Motor indisponível." (e a lista dava 500 no `.get`)."""
+
+    async def checar() -> SaudeMotor:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: resposta)) as cli:
+            return await _checar(cli, Motor.REGIME_REGULAR, "http://motor/versao", "1.7.2")
+
+    saude = asyncio.run(checar())
+    assert not saude.ok and not saude.coerente
+    assert saude.detalhe == "Motor respondeu em formato inesperado."
 
 
 @pytest.mark.parametrize(

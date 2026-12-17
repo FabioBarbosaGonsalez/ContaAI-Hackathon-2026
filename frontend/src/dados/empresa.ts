@@ -241,7 +241,8 @@ export function importarNota(api: ClienteApi, arquivo: File): Promise<Resposta<R
 
 /** `espaco`: o motivo é estar na demonstração compartilhada, e criar o espaço próprio libera a gravação. */
 /** Na demonstração compartilhada: ela é de todos, e gravar pede o espaço próprio (ADR 0010). */
-export const MOTIVO_DA_DEMONSTRACAO = 'Na demonstração compartilhada só dá para ver. Para gravar, crie seu espaço.';
+export const MOTIVO_DA_DEMONSTRACAO =
+  'Na demonstração compartilhada só dá para ver. Para gravar, crie o seu espaço de teste.';
 
 export type Gravacao = { pode: true } | { pode: false; motivo: string; espaco?: true };
 
@@ -256,7 +257,7 @@ export function useGravacao(): Gravacao {
   const espaco = useEspaco();
   const empresa = useEmpresaDaTela();
   if (modo.tipo !== 'pronto' || empresa.tipo === 'esperando') {
-    return { pode: false, motivo: 'A API ainda não respondeu.' };
+    return { pode: false, motivo: 'O ContaAI ainda está carregando. Espere um instante e tente de novo.' };
   }
   if (empresa.tipo === 'sem-empresa') {
     return { pode: false, motivo: 'Cadastre a empresa para gravar.' };

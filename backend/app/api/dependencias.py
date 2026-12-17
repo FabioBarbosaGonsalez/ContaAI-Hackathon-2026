@@ -275,16 +275,32 @@ def exigir_permissao_para_mudar(cfg: Configuracao, token: str | None, estado: Es
         exigir_papel(estado.sessao, PAPEIS_QUE_EDITAM, RECUSA_EDICAO)
 
 
+# Quem recebe este 401 (#183): desde o #182 a tela não manda o token, e ela trabalha num espaço de avaliação ou na
+# organização da conta. Sobra quem chama a API direto (um script, o curl) na demonstração compartilhada de um servidor
+# com o token configurado. A frase diz o que fazer sem nome de cabeçalho: o OpenAPI (respostas.TOKEN) documenta o
+# X-ContaAI-Token para quem programa.
+RECUSA_DA_DEMONSTRACAO = (
+    "A demonstração compartilhada só muda com o token de quem opera o ContaAI. Para testar mudanças, use um espaço "
+    "de avaliação."
+)
+
+
 def exigir_token(cfg: Configuracao, token: str | None) -> None:
     """Rotas que mudam o estado compartilhado da demo exigem o token, quando ele está configurado. O chat não o
     pede desde 2026-11-30 (app/api/rotas/agente.py)."""
     if not token_confere(cfg.token_demo, token):
-        raise HTTPException(status_code=401, detail="Token da demo ausente ou inválido.")
+        raise HTTPException(status_code=401, detail=RECUSA_DA_DEMONSTRACAO)
 
 
-def so_no_modo_real(cfg: Configuracao, detalhe: str = "Esta rota muda o estado e só funciona no modo real.") -> None:
+# O 501 de toda rota que só funciona no modo real (#183): quem usa a tela não lê variável de ambiente nem nome de
+# rota. A causa (o modo) fica só no log, para quem opera o servidor.
+INDISPONIVEL_NA_DEMONSTRACAO = "Esta função não está disponível nesta demonstração."
+
+
+def so_no_modo_real(cfg: Configuracao) -> None:
     if cfg.modo != "real":
-        raise HTTPException(status_code=501, detail=detalhe)
+        log.info("501: rota só do modo real (CONTAAI_MODO=real); o servidor está no modo %s", cfg.modo)
+        raise HTTPException(status_code=501, detail=INDISPONIVEL_NA_DEMONSTRACAO)
 
 
 def marcar_mock(response: Response) -> None:

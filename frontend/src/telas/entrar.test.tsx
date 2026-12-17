@@ -196,7 +196,7 @@ describe('Entrar, passo 1: e-mail e senha', () => {
     await montar({ '/sessoes': () => Promise.reject(new TypeError('Failed to fetch')) });
     preencher();
     await enviar('Continuar');
-    expect(principal().getByRole('alert').textContent).toMatch(/Não foi possível falar com a API/u);
+    expect(principal().getByRole('alert').textContent).toMatch(/Sem conexão com o ContaAI/u);
   });
 });
 

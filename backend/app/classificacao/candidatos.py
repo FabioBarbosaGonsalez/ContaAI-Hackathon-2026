@@ -8,7 +8,7 @@ continua do usuário ou do contador.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from app.classificacao import indice
@@ -20,11 +20,24 @@ INTEGRAL = "000001"
 AVISO_CANDIDATOS = "Candidatos para o usuário confirmar. A classificação fiscal é decisão do usuário ou do contador."
 # A recusa de uma classificação fora das candidatas. Não diz "não válida para a NCM": a 200001, por exemplo, o motor
 # aceita para qualquer NCM, mas não é candidata, porque vale também para a NCM neutra (ADR 0003, achado 1).
-FORA_DAS_CANDIDATAS = (
-    "Classificação fora das candidatas para a NCM do item. Candidatas são as que, nos dados abertos do motor RR, "
-    "valem para esta NCM e não para qualquer produto, mais a tributação integral (000001). Use uma das candidatas da "
-    "busca (GET /busca/ncm)."
+# Para quem lê a tela (#183): sem rota, sem código e sem "motor RR".
+_FORA = (
+    "Classificação fora das candidatas para a NCM do item. As candidatas são as que a calculadora oficial aceita para "
+    "esta NCM e não para qualquer produto, mais a tributação integral."
 )
+FORA_DAS_CANDIDATAS = f"{_FORA} Use uma das candidatas da NCM do item."
+# Na correção de um item já cadastrado, as candidatas vêm da tela de correção ou da ação do chat.
+FORA_DAS_CANDIDATAS_NA_CORRECAO = f"{_FORA} Escolha uma das classificações listadas na correção ou na ação do chat."
+
+
+def fonte_da_classificacao(prefixo: str, escolhida: ClassificacaoCandidata, data_cenario: date, agora: datetime) -> str:
+    """De onde veio a classificação gravada: só dados oficiais e datas, nada digitado pelo usuário. `prefixo` diz
+    onde a escolha foi feita ("Escolhida no cadastro do item", "Corrigida na tela"). As fontes já gravadas no banco
+    ficam com o texto antigo."""
+    return (
+        f"{prefixo} em {agora.date().isoformat()} (UTC), com a confirmação do usuário: {escolhida.cClassTrib} "
+        f"({escolhida.descricao}), válida para a NCM na calculadora oficial em {data_cenario.isoformat()}."
+    )
 
 
 async def classificacoes_da_ncm(da: DadosAbertos, ncm: str, data: date) -> list[ClassificacaoCandidata]:
@@ -77,5 +90,8 @@ async def buscar_candidatos(da: DadosAbertos, texto: str, data: date, limite: in
         consulta=texto,
         candidatos=candidatos,
         aviso=AVISO_CANDIDATOS,
-        fonte=f"Índice local de NCM ({idx.fonte}); classificações validadas no motor RR na data {data.isoformat()}.",
+        fonte=(
+            "Índice local de NCM tirado dos dados abertos da calculadora oficial; classificações conferidas na "
+            f"calculadora oficial em {data.isoformat()}."
+        ),
     )
