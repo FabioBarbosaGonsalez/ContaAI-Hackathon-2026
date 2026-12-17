@@ -4,9 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { commitDoBuild } from '../api/config.ts';
 import { destinosDaLateral } from '../shell/rotas.ts';
-import { fraseDoSeletivo, PREMISSA_DE_PRECO_DO_CATALOGO } from './Catalogo.tsx';
 import { EXEMPLOS_DA_CONTA, EXEMPLOS_DA_DEMONSTRACAO, exemplosDaPagina } from './Chat.tsx';
 import { fraseDoExemplo } from './Contador.tsx';
+import { fraseDoSeletivo, PREMISSA_DE_PRECO_DO_CATALOGO } from './contasDoCatalogo.ts';
 import { fraseDoEfeito } from './precoAplicado.tsx';
 import { PREMISSA_DE_PRECO_DO_REGIME } from './Regime.tsx';
 

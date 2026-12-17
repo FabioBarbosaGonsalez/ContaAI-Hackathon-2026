@@ -258,3 +258,12 @@ Desde 2026-11-30 nenhuma tela pedia o token da demonstração (o campo do chat e
 - **Nenhum pedido da tela leva o `X-ContaAI-Token`**, nem às rotas que o contrato declara: o teste do middleware confere. O contrato e a API não mudaram; o token continua valendo para quem integra a API (ADR 0006 e ADR 0008), e o `rotas.test.ts` tira a lista do token do próprio contrato para conferir que as rotas da organização, das sugestões e da empresa não o aceitam.
 - **O 401** só tem agora o efeito da conta (fora das rotas de entrada, com o cookie, encerra a sessão); o ramo "token errado, apagar" saiu com o token.
 - As decisões de 2026-11-25 sobre o token (memória da aba, formato, 401 apaga) ficam acima como registro.
+
+## Revisão de 2026-12-17: as telas grandes divididas (#186, L4)
+
+Painel (960 linhas), Catálogo (1047) e Notas (1084) foram divididas em módulos por assunto, sem mudar comportamento nem visual: cada linha de código saiu igual do arquivo original (só mudaram imports, `export` e cabeçalhos), o CSS do build saiu idêntico (mesmo hash) e os 1107 testes seguem verdes.
+
+- **Painel:** `Painel.tsx` (a tela), `AlertaDoPainel.tsx` ("O que fazer agora"), `MargensDoPainel.tsx` (a margem contra a meta e o cadastro fiscal a corrigir), `ResumoDoPainel.tsx` (a faixa de situação, "Meus produtos", a última nota de compra e o Painel sem itens) e `PrimeirosPassos.tsx`.
+- **Catálogo:** `Catalogo.tsx` (a tela e o seletor de regime), `TabelaDoCatalogo.tsx` (a tabela e as linhas), `ComparacaoDeRegimes.tsx` e `contasDoCatalogo.ts` (as contas puras, sem JSX, como o `regrasDoCatalogo.ts`).
+- **Notas:** `Notas.tsx` (a tela e o recibo aberto), `EnvioDaNota.tsx` (envio do XML e notas de exemplo; a reserva da vez de importar continua no `Envio`), `ReciboDaNota.tsx`, `achadoDaNota.ts` (a frase do achado, sem JSX) e `NotasImportadas.tsx`.
+- **Telas sob demanda:** cada módulo novo só é importado pela sua tela, então cada tela continua num pedaço só do build e o pedaço inicial não mudou. Um teste que contava com a tela já carregada pelo import do `PRIMEIROS_PASSOS` passou a esperar com `findByText`.

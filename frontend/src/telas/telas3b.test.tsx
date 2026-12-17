@@ -19,7 +19,7 @@ import reciboSemPar from '../teste/fixtures/nfe-importar-sem-par.json';
 import notas from '../teste/fixtures/notas.json';
 import regimeComparar from '../teste/fixtures/regime-comparar.json';
 import { SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
-import { achadoDoRecibo } from './Notas.tsx';
+import { achadoDoRecibo } from './achadoDaNota.ts';
 import { achadoDoRegime, diferencaEmPalavras, PREMISSA_DE_PRECO_DO_REGIME } from './Regime.tsx';
 
 const catalogo = catalogoGravado as Catalogo;

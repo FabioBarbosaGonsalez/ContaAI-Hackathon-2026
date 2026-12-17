@@ -15,22 +15,22 @@ import carrinhoTradicional from '../teste/fixtures/carrinho-simples_tradicional.
 import explicarCerveja from '../teste/fixtures/explicar-cerveja.json';
 import { NO_CATALOGO, SAUDE_MOCK, SAUDE_REAL, json, sessaoDeTeste } from '../teste/sessaoDeTeste.ts';
 import {
-  achadoDoCatalogo,
-  comparacaoDoCatalogo,
-  DICAS_DO_CATALOGO,
-  fraseDaComparacao,
-  impactoDaLinha,
-  porUnidade,
-} from './Catalogo.tsx';
-import {
   Carregando,
   ESPERA_DO_ANUNCIO_MS,
   premissaAValidar,
   resumoDasPremissas,
   TEXTO_CARREGANDO,
 } from './comum.tsx';
+import {
+  achadoDoCatalogo,
+  comparacaoDoCatalogo,
+  DICAS_DO_CATALOGO,
+  fraseDaComparacao,
+  impactoDaLinha,
+  porUnidade,
+} from './contasDoCatalogo.ts';
+import { PRIMEIROS_PASSOS } from './PrimeirosPassos.tsx';
 import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
-import { PRIMEIROS_PASSOS } from './Painel.tsx';
 
 beforeAll(() => {
   // O jsdom não implementa showModal/close do <dialog>; o comportamento real é conferido no Chrome.
@@ -114,8 +114,8 @@ describe('Painel', () => {
     expect(within(bloco).getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
     expect(within(bloco).getByRole('button', { name: 'Mudar o preço' })).toBeDefined();
     expect(within(bloco).queryByRole('button', { name: /^Aplicar/u })).toBeNull();
-    // A frase de simulação vem da API, no subtítulo do título.
-    expect(screen.getByText(/Simulação de 2027 com alíquotas efetivas do Simples assumidas/u)).toBeDefined();
+    // A frase de simulação vem da API (o avisoSimulacao do cálculo), no bloco das premissas; chega com o cálculo.
+    expect(await screen.findByText(/Simulação de 2027 com alíquotas efetivas do Simples assumidas/u)).toBeDefined();
   });
 
   it('um fato, uma variável: a margem da cerveja na lista é a do alerta', async () => {
