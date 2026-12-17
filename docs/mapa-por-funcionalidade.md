@@ -232,7 +232,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 
 ### 14. Painel
 
-- **Tela:** `frontend/src/telas/Painel.tsx`; `frontend/src/dados/empresa.ts`, `recurso.ts`
+- **Tela:** `frontend/src/telas/Painel.tsx` (com `AlertaDoPainel.tsx`, `MargensDoPainel.tsx`, `ResumoDoPainel.tsx` e `PrimeirosPassos.tsx`); `frontend/src/dados/empresa.ts`, `recurso.ts`
 - **API:** `GET /catalogo`, `GET /alertas`, `POST /carrinho/calcular` (o que o Painel lê)
 - **Testes:** `frontend/src/telas/telas.test.tsx`, `empresa.test.tsx`; `frontend/src/dados/dados.test.ts`
 - **Docs:** [ADR 0013](adr/0013-telas-painel-e-catalogo.md); `.taste-skill/app/critica-3a.md`
@@ -241,7 +241,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 
 ### 15. Catálogo
 
-- **Tela:** `frontend/src/telas/Catalogo.tsx`, `regrasDoCatalogo.ts`
+- **Tela:** `frontend/src/telas/Catalogo.tsx` (com `TabelaDoCatalogo.tsx`, `ComparacaoDeRegimes.tsx` e `contasDoCatalogo.ts`), `regrasDoCatalogo.ts`
 - **API:** `GET /catalogo` (`backend/app/api/rotas/notas.py`)
 - **Dados:** `data/demo/distribuidora.json` e `data/demo/carteira/*.json` (os 5 itens)
 - **Testes:** `frontend/src/telas/telas.test.tsx`, `regrasDoCatalogo.test.ts`; `backend/tests/test_tela.py`,
@@ -289,7 +289,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 20. Preço-alvo, cenários e premissas
 
-- **Tela:** `frontend/src/dados/pedidos.ts`; o preço-alvo no `Catalogo.tsx` e no `Painel.tsx`
+- **Tela:** `frontend/src/dados/pedidos.ts`; o preço-alvo no Catálogo (`TabelaDoCatalogo.tsx`) e no Painel (`AlertaDoPainel.tsx`)
 - **API:** `POST /item/preco-alvo`, `GET /cenarios/presets` (`backend/app/api/rotas/calculo.py`)
 - **Backend:** `backend/app/precificacao/preco_alvo.py`, `backend/app/cenarios/premissas.py`, `presets.py`
 - **Testes:** `backend/tests/test_preco_alvo.py`, `test_preco_alvo_golden.py`, `test_cenarios.py`
@@ -325,7 +325,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 24. Importação do XML da NF-e
 
-- **Tela:** `frontend/src/telas/Notas.tsx` (envio); `frontend/src/api/upload.ts`
+- **Tela:** `frontend/src/telas/EnvioDaNota.tsx` (envio, dentro da tela `Notas.tsx`); `frontend/src/api/upload.ts`
 - **API:** `POST /nfe/importar` (`backend/app/api/rotas/notas.py`)
 - **Backend:** `backend/app/nfe/leitor.py` (leitura segura do XML), `importacao.py`
 - **Testes:** `frontend/src/api/upload.test.ts`; `backend/tests/test_nfe.py`, `test_nfe_golden.py`,
@@ -334,7 +334,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 25. Lista de notas, recibo e itens sem par
 
-- **Tela:** `frontend/src/telas/Notas.tsx`; `frontend/src/dados/notasDeExemplo.ts`
+- **Tela:** `frontend/src/telas/EnvioDaNota.tsx` (as notas de exemplo, na tela `Notas.tsx`); `frontend/src/dados/notasDeExemplo.ts`
 - **API:** `GET /notas`, `GET /notas/{cnpj_emitente}/{serie}/{numero}`
 - **Backend:** `backend/app/nfe/consultas.py`
 - **Dados:** `data/demo/notas/*.xml`, `data/demo/carteira/notas/*.xml`; `backend/scripts/gerar_notas_demo.py`
@@ -344,7 +344,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 26. Alertas de margem e aplicar preço
 
-- **Tela:** `frontend/src/telas/Painel.tsx` e `Notas.tsx` (os alertas)
+- **Tela:** `frontend/src/telas/AlertaDoPainel.tsx` (Painel) e `ReciboDaNota.tsx`, `achadoDaNota.ts` (Notas) (os alertas)
 - **API:** `GET /alertas`, `POST /alertas/{alerta_id}/aplicar`
 - **Backend:** `backend/app/nfe/importacao.py`, `consultas.py`
 - **Testes:** `backend/tests/test_nfe.py`; `frontend/src/telas/telas.test.tsx`; `frontend/e2e/espaco.spec.ts`
