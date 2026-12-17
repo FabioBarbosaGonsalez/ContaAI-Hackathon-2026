@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
 from app import sugestoes
 from app.api import respostas
@@ -20,8 +20,10 @@ from app.api.dependencias import (
     exigir_papel,
     exigir_permissao_para_mudar,
     exigir_sessao,
+    recusar_sem_sessao,
     so_no_modo_real,
 )
+from app.cadastro import Recusado
 from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacao_valida
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
@@ -60,7 +62,7 @@ def _da_conta(cfg: Configuracao, sessao_token: str | None) -> tuple[Estado, Sess
     """O banco da organização da sessão (o header do espaço não vale aqui: o espaço não tem contador). Sem cookie, o
     401 sai antes de abrir o estado, que cairia no banco da demonstração (#183, BK-2)."""
     if sessao_token is None:
-        exigir_sessao(None)
+        recusar_sem_sessao()
     estado = abrir_estado(cfg, None, sessao_token)
     return estado, exigir_sessao(estado.sessao)
 
@@ -93,7 +95,7 @@ async def sugerir(cfg: Cfg, da: Dados, req: SugestaoRequisicao, sessao: SessaoCo
         req.cClassTrib is not None
         and await classificacao_valida(da, lido.item.ncm, req.cClassTrib, lido.empresa.cenario.data) is None
     ):
-        raise HTTPException(status_code=422, detail=FORA_DAS_CANDIDATAS)
+        raise Recusado(FORA_DAS_CANDIDATAS)
     return await asyncio.to_thread(sugestoes.criar, estado.repositorio, req, quem.usuario_id, agora_utc(), _quem_e(cfg))
 
 

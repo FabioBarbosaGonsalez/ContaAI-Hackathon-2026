@@ -11,6 +11,7 @@ import sqlite3
 import threading
 import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -43,6 +44,7 @@ from app.contrato import (
     SegundaEtapaResposta,
 )
 from app.main import app
+from app.persistencia.banco import Banco
 from app.seguranca import LimitadorPorIp
 from tests.test_nfe import NOTA_2, SERRA_AZUL, nota
 
@@ -786,6 +788,30 @@ def test_id_de_organizacao_fora_do_padrao_nao_vira_arquivo() -> None:
         dependencias.banco_da_organizacao(cfg, "../../contaai")
 
 
+def test_banco_da_organizacao_preso_vai_para_o_log_com_o_motivo(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Revisão da L4, R1-2: o log descartava o motivo, e não havia teste próprio. O arquivo preso sai na subida."""
+    cfg = Configuracao(modo="real")
+    org = "a" * 32
+    arquivo = dependencias.banco_da_organizacao(cfg, org).caminho
+    assert arquivo.exists()
+    unlink = Path.unlink
+
+    def unlink_preso(self: Path, missing_ok: bool = False) -> None:
+        if self.name.startswith(org):
+            raise PermissionError("arquivo em uso")
+        unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", unlink_preso)
+    with caplog.at_level("WARNING", logger="contaai"):
+        dependencias.apagar_banco_da_organizacao(cfg, org)
+    assert f"{org}.db (PermissionError); sai na próxima subida" in caplog.text
+    monkeypatch.setattr(Path, "unlink", unlink)
+    assert f"{org}.db" in dependencias.limpar_bancos_orfaos(cfg)  # sem organização no contas.db: sai na subida
+    assert not arquivo.exists()
+
+
 # -- exclusão -----------------------------------------------------------------------------------------------
 
 
@@ -812,6 +838,38 @@ def test_excluir_a_conta_apaga_a_organizacao_e_o_banco(real) -> None:
     for dado in ("ana@exemplo.com.br", "Escritório da Ana"):
         assert dado.encode() not in caminho.read_bytes(), dado
     cadastrar(navegador())  # o e-mail fica livre
+
+
+def test_checkpoint_que_falha_nao_deixa_o_banco_da_organizacao(
+    real, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Revisão da L4, R1-14 (LGPD): um erro do SQLite ao esvaziar o WAL dava 500 antes de apagar o banco da
+    organização e o cookie. A exclusão já gravada segue até o fim; a falha fica no log."""
+    c = navegador()
+    conta_ativa(c, real)
+    org = c.get("/conta").json()["organizacao"]["id"]
+    c.get("/alertas")  # cria o banco de estado da organização
+    arquivo = configuracao().pasta_organizacoes / f"{org}.db"
+    assert arquivo.exists()
+
+    def quebrada() -> sqlite3.Connection:
+        raise sqlite3.OperationalError("disk I/O error")
+
+    esvaziar = Banco.esvaziar_wal
+
+    def esvaziar_com_falha(banco: Banco) -> bool:
+        with monkeypatch.context() as m:
+            m.setattr(banco, "_conectar", quebrada)
+            return esvaziar(banco)
+
+    monkeypatch.setattr(Banco, "esvaziar_wal", esvaziar_com_falha)
+    with caplog.at_level("WARNING", logger="contaai.banco"):
+        r = c.post("/conta/excluir", json={"senha": SENHA})
+    assert r.status_code == 204, r.text
+    assert not arquivo.exists()
+    assert "__Host-contaai_sessao=;" in r.headers["set-cookie"]
+    assert "O WAL não foi esvaziado" in caplog.text
+    assert c.get("/conta").status_code == 401
 
 
 def test_unica_dona_com_outros_membros_precisa_passar_a_posse(real) -> None:

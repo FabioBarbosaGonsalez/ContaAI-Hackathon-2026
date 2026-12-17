@@ -23,9 +23,10 @@ from app.api.dependencias import (
     SessaoCookie,
     contas,
     exigir_papel,
+    sessao_exigida,
     so_no_modo_real,
 )
-from app.api.rotas.contas import SESSAO, _exigir_sessao, _sessao_aberta
+from app.api.rotas.contas import SESSAO, sessao_aberta
 from app.contas.servico import EntradaRecusada, PosseNaoTransferida, RecusaNaOrganizacao, SessaoAtiva
 from app.contrato import (
     CodigoDoConviteRequisicao,
@@ -70,7 +71,7 @@ def _recusa(e: RecusaNaOrganizacao) -> HTTPException:
 
 
 def _do_dono(cfg: Cfg, token: str | None) -> SessaoAtiva:
-    sessao = _exigir_sessao(cfg, token)
+    sessao = sessao_exigida(cfg, token)
     exigir_papel(sessao, PAPEIS_QUE_ADMINISTRAM, RECUSA_ADMINISTRAR)
     return sessao
 
@@ -89,7 +90,7 @@ async def trocar_organizacao(
     """O seletor de empresa (decisão D5): a sessão passa a ver outra organização da pessoa. O cookie leva um token
     novo; o limite total da sessão (8 h) continua o mesmo."""
     so_no_modo_real(cfg)
-    await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
+    await asyncio.to_thread(sessao_exigida, cfg, sessao_token)
     agora = agora_utc()
     try:
         nova = await asyncio.to_thread(contas(cfg).trocar_organizacao, sessao_token or "", req.organizacao, agora)
@@ -97,7 +98,7 @@ async def trocar_organizacao(
         raise _recusa(e) from None
     except EntradaRecusada as e:
         raise HTTPException(status_code=401, detail=e.mensagem) from None
-    return await asyncio.to_thread(_sessao_aberta, cfg, response, nova, agora)
+    return await asyncio.to_thread(sessao_aberta, cfg, response, nova, agora)
 
 
 # -- convites (dono) --------------------------------------------------------------------------------------
@@ -168,7 +169,7 @@ def abrir_convite(cfg: Cfg, req: CodigoDoConviteRequisicao, sessao_token: Sessao
     """Quem convida e com que papel, para a pessoa decidir. Só com a conta do e-mail convidado: o link vazado para
     outra pessoa dá o mesmo 404 de um código que não existe."""
     so_no_modo_real(cfg)
-    sessao = _exigir_sessao(cfg, sessao_token)
+    sessao = sessao_exigida(cfg, sessao_token)
     try:
         aberto = contas(cfg).abrir_convite(sessao, req.codigo, agora_utc())
     except RecusaNaOrganizacao as e:
@@ -183,14 +184,14 @@ async def aceitar_convite(
     """A pessoa entra na organização com o papel do convite, o link deixa de valer e a sessão passa a ver a
     organização nova (token novo, o mesmo limite total)."""
     so_no_modo_real(cfg)
-    sessao = await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
+    sessao = await asyncio.to_thread(sessao_exigida, cfg, sessao_token)
     agora = agora_utc()
     try:
         organizacao = await asyncio.to_thread(contas(cfg).aceitar_convite, sessao, req.codigo, agora)
         nova = await asyncio.to_thread(contas(cfg).trocar_organizacao, sessao_token or "", organizacao, agora)
     except RecusaNaOrganizacao as e:
         raise _recusa(e) from None
-    return await asyncio.to_thread(_sessao_aberta, cfg, response, nova, agora)
+    return await asyncio.to_thread(sessao_aberta, cfg, response, nova, agora)
 
 
 # -- integrantes e posse ----------------------------------------------------------------------------------
@@ -266,7 +267,7 @@ def transferir_posse(cfg: Cfg, req: PosseRequisicao, sessao_token: SessaoCookie 
 async def sair_da_organizacao(cfg: Cfg, response: Response, sessao_token: SessaoCookie = None) -> ContaResposta:
     """Sai da organização da sessão. A sessão passa para a organização mais antiga que sobra."""
     so_no_modo_real(cfg)
-    sessao = await asyncio.to_thread(_exigir_sessao, cfg, sessao_token)
+    sessao = await asyncio.to_thread(sessao_exigida, cfg, sessao_token)
     agora = agora_utc()
     try:
         nova = await asyncio.to_thread(contas(cfg).sair_da_organizacao, sessao, sessao_token or "", agora)
@@ -274,4 +275,4 @@ async def sair_da_organizacao(cfg: Cfg, response: Response, sessao_token: Sessao
         raise _recusa(e) from None
     except PosseNaoTransferida:
         raise HTTPException(status_code=409, detail="Passe a posse a outro membro antes de sair.") from None
-    return await asyncio.to_thread(_sessao_aberta, cfg, response, nova, agora)
+    return await asyncio.to_thread(sessao_aberta, cfg, response, nova, agora)

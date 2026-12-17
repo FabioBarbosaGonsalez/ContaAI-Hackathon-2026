@@ -249,3 +249,35 @@ def test_catalogo_do_espaco(demo) -> None:
     e = criar()
     r = cliente.get(f"/catalogo?cnpj={SERRA_AZUL}", headers={ESPACO: e.id})
     assert r.status_code == 200 and CatalogoResposta.model_validate(r.json()).itens
+
+
+def test_orfao_sai_mesmo_com_o_teto_cheio(gerenciador: Espacos) -> None:
+    """Revisão da L4, R1-1: a limpeza dos órfãos rodava antes do teto, e o ROLLBACK do EspacosEsgotados a desfazia."""
+    orfao = gerenciador.pasta / ("f" * 32 + ".db")
+    orfao.write_bytes(b"")  # sem registro: sobrou de uma limpeza que não conseguiu apagar
+    gerenciador.criar(AGORA)
+    gerenciador.criar(AGORA + timedelta(minutes=1))
+    orfao.write_bytes(b"")  # preso de novo, depois das criações
+    with pytest.raises(EspacosEsgotados):
+        gerenciador.criar(AGORA + timedelta(minutes=2))
+    assert not orfao.exists()
+
+
+def test_arquivo_preso_avisa_uma_vez_so(
+    gerenciador: Espacos, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """O mesmo arquivo preso não repete o aviso a cada criação (revisão da L4, R1-1)."""
+    preso = gerenciador.criar(AGORA)
+
+    def unlink_preso(self: Path, missing_ok: bool = False) -> None:
+        raise PermissionError("arquivo em uso")
+
+    monkeypatch.setattr(Path, "unlink", unlink_preso)
+    with caplog.at_level("WARNING", logger="contaai.espacos"):
+        with pytest.raises(EspacoInexistente):
+            gerenciador.abrir(preso.id, AGORA + timedelta(minutes=10))
+        avisos = len(caplog.records)
+        gerenciador.criar(AGORA + timedelta(minutes=10))
+        gerenciador.criar(AGORA + timedelta(minutes=11))
+    assert avisos == 3 and all("não foi apagado" in r.getMessage() for r in caplog.records)  # .db, -wal e -shm
+    assert len(caplog.records) == avisos  # as criações seguintes tentam de novo, sem repetir o aviso

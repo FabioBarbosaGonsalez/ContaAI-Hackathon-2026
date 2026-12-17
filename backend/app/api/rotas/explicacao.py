@@ -15,7 +15,7 @@ from app.api.dependencias import (
     EspacoId,
     Motores,
     SessaoCookie,
-    abrir_estado,
+    abrir_estado_para_ler,
     marcar_mock,
     so_no_modo_real,
 )
@@ -39,7 +39,7 @@ def requisicao_do_estado(
     """O item do catálogo da empresa como está no estado (preço atual, classificação corrigida), com o cenário
     dela e no lote de referência (ADR 0011). Sem `cnpj`, vale a distribuidora da demonstração. Só as empresas
     que quem chama alcança (ADR 0015)."""
-    estado = abrir_estado(cfg, espaco, sessao)
+    estado = abrir_estado_para_ler(cfg, espaco_id=espaco, token_sessao=sessao)
     alvo = cnpj or carregar_distribuidora(cfg.pasta_demo).empresa.cnpj
     estado.exigir_empresa(alvo)
     achado = consultas.item_da_empresa(estado.repositorio, alvo, item_id)
@@ -73,7 +73,7 @@ async def explicar(
     try:
         return mocks.carregar().explicar[item_id][regime]
     except KeyError:
-        raise HTTPException(status_code=404, detail="Item não encontrado.") from None
+        raise HTTPException(status_code=404, detail=consultas.ITEM_NAO_ENCONTRADO) from None
 
 
 @rotas.post(

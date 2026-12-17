@@ -26,12 +26,14 @@ from app.api.dependencias import (
     SessaoCookie,
     Token,
     abrir_estado,
+    abrir_estado_para_ler,
     abrir_estado_para_mudar,
     banco_da_organizacao,
     contas,
     marcar_mock,
     so_no_modo_real,
 )
+from app.cadastro import Recusado
 from app.classificacao.candidatos import FORA_DAS_CANDIDATAS_NA_CORRECAO, classificacao_valida
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
@@ -48,6 +50,8 @@ from app.contrato import (
     NfeImportarResposta,
     NotasResposta,
     PainelContadorResposta,
+    Problema,
+    ProblemaMotor,
     ReciboDaNotaResposta,
 )
 from app.nfe import consultas
@@ -105,9 +109,7 @@ def listar_alertas(
     if cfg.modo == "mock":
         marcar_mock(response)
         return mocks.carregar().alertas
-    estado = abrir_estado(cfg, espaco, sessao)
-    if cnpj is not None:
-        estado.exigir_empresa(cnpj)
+    estado = abrir_estado_para_ler(cfg, espaco_id=espaco, token_sessao=sessao, cnpj=cnpj)
     todos = consultas.alertas(estado.repositorio, cnpj, abertos)
     return AlertasResposta(alertas=[a for a in todos if a.cnpj in estado.cnpjs])
 
@@ -165,7 +167,15 @@ def aplicar_preco(
 @rotas.post(
     "/catalogo/{item_id}/classificacao",
     response_model=CorrigirClassificacaoResposta,
-    responses={**RESPOSTAS_TELA, **respostas.MOTOR},
+    responses={
+        **RESPOSTAS_TELA,
+        **respostas.MOTOR,
+        422: {
+            "model": ProblemaMotor | Problema,
+            "description": "Classificação fora das candidatas para a NCM do item, recusa do motor "
+            "(/problemas/motor-recusou) ou entrada fora do contrato (/problemas/entrada-invalida).",
+        },
+    },
 )
 async def corrigir_classificacao(
     cfg: Cfg,
@@ -184,7 +194,7 @@ async def corrigir_classificacao(
     lido = await asyncio.to_thread(consultas.item_da_empresa, estado.repositorio, req.cnpj, item_id)
     escolhida = await classificacao_valida(da, lido.item.ncm, req.cClassTrib, lido.empresa.cenario.data)
     if escolhida is None:
-        raise HTTPException(status_code=422, detail=FORA_DAS_CANDIDATAS_NA_CORRECAO)
+        raise Recusado(FORA_DAS_CANDIDATAS_NA_CORRECAO)  # a mesma regra do cadastro, com o mesmo problema
     return await asyncio.to_thread(
         consultas.corrigir_classificacao, estado.repositorio, req.cnpj, lido.item, escolhida, agora_utc()
     )
@@ -199,8 +209,7 @@ def catalogo(
     if cfg.modo == "mock":
         marcar_mock(response)
         return mocks.carregar().catalogo
-    estado = abrir_estado(cfg, espaco, sessao)
-    estado.exigir_empresa(cnpj)
+    estado = abrir_estado_para_ler(cfg, espaco_id=espaco, token_sessao=sessao, cnpj=cnpj)
     return consultas.catalogo(estado.repositorio, cnpj, estado.aviso)
 
 
@@ -218,8 +227,7 @@ def listar_notas(
     if cfg.modo == "mock":
         marcar_mock(response)
         return mocks.carregar().notas
-    estado = abrir_estado(cfg, espaco, sessao)
-    estado.exigir_empresa(cnpj)
+    estado = abrir_estado_para_ler(cfg, espaco_id=espaco, token_sessao=sessao, cnpj=cnpj)
     return consultas.notas(estado.repositorio, cnpj, limite, estado.aviso)
 
 
@@ -265,8 +273,7 @@ def recibo_da_nota(
         if achado is None:
             raise consultas.NaoEncontrado(consultas.NOTA_NAO_ENCONTRADA)
         return achado
-    estado = abrir_estado(cfg, espaco, sessao)
-    estado.exigir_empresa(cnpj)
+    estado = abrir_estado_para_ler(cfg, espaco_id=espaco, token_sessao=sessao, cnpj=cnpj)
     return consultas.recibo_da_nota(estado.repositorio, cnpj, cnpj_emitente, serie, numero)
 
 

@@ -16,6 +16,7 @@ from app.api.problemas import TIPOS, ajustar_openapi, campos_invalidos
 from app.config import Configuracao, configuracao
 from app.contrato import Problema, ProblemaMotor, ProblemaValidacao, TipoProblema
 from app.main import app
+from app.nfe.consultas import ITEM_NAO_ENCONTRADO
 from app.seguranca import LimitadorPorIp
 from tests.conftest import URL_RR
 from tests.test_carrinho import item, pedido
@@ -64,7 +65,7 @@ def test_rota_inexistente_e_metodo_errado_sao_about_blank() -> None:
 
 def test_http_exception_da_rota_mantem_a_mensagem() -> None:
     c = problema(cliente.get("/explicar/nao-existe"), 404)
-    assert c == {"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Item não encontrado."}
+    assert c == {"type": "about:blank", "title": "Not Found", "status": 404, "detail": ITEM_NAO_ENCONTRADO}
 
 
 def test_token_errado_e_501_do_modo_mock() -> None:

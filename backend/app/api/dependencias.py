@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import httpx
 from fastapi import Cookie, Depends, Header, HTTPException, Request, Response
@@ -176,12 +176,17 @@ def banco_da_organizacao(cfg: Configuracao, organizacao_id: str) -> Banco:
 
 
 def apagar_banco_da_organizacao(cfg: Configuracao, organizacao_id: str) -> None:
-    """Depois de excluir a organização (LGPD, art. 18 VI). Um arquivo preso (Windows) fica registrado no log."""
+    """Depois de excluir a organização (LGPD, art. 18 VI). Um arquivo preso (Windows) fica registrado no log, com o
+    motivo, e sai na próxima subida do servidor (limpar_bancos_orfaos)."""
     if not _ID_ORGANIZACAO.fullmatch(organizacao_id):
         return
     banco.cache_clear()  # o Banco guardado no cache apontaria para um arquivo apagado
-    for caminho, _ in apagar_arquivos(cfg.pasta_organizacoes / f"{organizacao_id}.db"):
-        log.warning("Arquivo de estado de uma organização excluída ficou no disco: %s", caminho.name)
+    for caminho, erro in apagar_arquivos(cfg.pasta_organizacoes / f"{organizacao_id}.db"):
+        log.warning(
+            "Arquivo de estado de uma organização excluída ficou no disco: %s (%s); sai na próxima subida.",
+            caminho.name,
+            type(erro).__name__,
+        )
 
 
 def limpar_bancos_orfaos(cfg: Configuracao) -> list[str]:
@@ -207,8 +212,10 @@ def limpar_bancos_orfaos(cfg: Configuracao) -> list[str]:
             continue
         try:
             arquivo.unlink()
-        except OSError:
-            log.warning("Arquivo de estado de uma organização excluída ficou no disco: %s", arquivo.name)
+        except OSError as e:
+            log.warning(
+                "Arquivo de estado de uma organização excluída ficou no disco: %s (%s)", arquivo.name, type(e).__name__
+            )
             continue
         apagados.append(arquivo.name)
     if apagados:
@@ -258,11 +265,21 @@ def abrir_estado(cfg: Configuracao, espaco_id: str | None, token_sessao: str | N
 FRASE_SEM_SESSAO = "Entre com a sua conta."
 
 
-def exigir_sessao(sessao: SessaoAtiva | None) -> SessaoAtiva:
+def recusar_sem_sessao() -> NoReturn:
     """401 para quem chega sem conta: as rotas da conta e da empresa própria só valem com a sessão."""
+    raise HTTPException(status_code=401, detail=FRASE_SEM_SESSAO)
+
+
+def exigir_sessao(sessao: SessaoAtiva | None) -> SessaoAtiva:
     if sessao is None:
-        raise HTTPException(status_code=401, detail=FRASE_SEM_SESSAO)
+        recusar_sem_sessao()
     return sessao
+
+
+def sessao_exigida(cfg: Configuracao, token: str | None) -> SessaoAtiva:
+    """A sessão do cookie, ou 401: sem cookie, com o cookie vencido ou desconhecido (este apagado na resposta). As
+    rotas que só valem com a conta começam por aqui (revisão da L4, R1-4: eram três cópias, em três rotas)."""
+    return exigir_sessao(sessao_do_cookie(cfg, token))
 
 
 def exigir_papel(sessao: SessaoAtiva, papeis: frozenset[str], detalhe: str) -> None:
@@ -294,6 +311,18 @@ def abrir_estado_para_mudar(
     return estado
 
 
+def abrir_estado_para_ler(
+    cfg: Configuracao, *, espaco_id: str | None, token_sessao: str | None, cnpj: str | None = None
+) -> Estado:
+    """O preâmbulo das leituras (revisão da L4, R1-4), como abrir_estado_para_mudar sem a permissão: abre o estado e,
+    com `cnpj`, confere que a empresa está ao alcance de quem chama. Só no ramo do modo real. Os argumentos vão
+    nomeados: a ordem de abrir_estado_para_mudar é outra, e todos são `str | None`."""
+    estado = abrir_estado(cfg, espaco_id, token_sessao)
+    if cnpj is not None:
+        estado.exigir_empresa(cnpj)
+    return estado
+
+
 # Quem recebe este 401 (#183): desde o #182 a tela não manda o token, e ela trabalha num espaço de avaliação ou na
 # organização da conta. Sobra quem chama a API direto (um script, o curl) na demonstração compartilhada de um servidor
 # com o token configurado. A frase diz o que fazer sem nome de cabeçalho: o OpenAPI (respostas.TOKEN) documenta o
@@ -318,7 +347,8 @@ INDISPONIVEL_NA_DEMONSTRACAO = "Esta função não está disponível nesta demon
 
 def so_no_modo_real(cfg: Configuracao) -> None:
     if cfg.modo != "real":
-        log.info("501: rota só do modo real (CONTAAI_MODO=real); o servidor está no modo %s", cfg.modo)
+        # DEBUG (revisão da L4, R1-9): no modo mock é o esperado, e em INFO cada 501 virava ruído no log.
+        log.debug("501: rota só do modo real (CONTAAI_MODO=real); o servidor está no modo %s", cfg.modo)
         raise HTTPException(status_code=501, detail=INDISPONIVEL_NA_DEMONSTRACAO)
 
 

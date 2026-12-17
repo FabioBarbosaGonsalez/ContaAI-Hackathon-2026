@@ -20,7 +20,7 @@ from app.contrato.comum import PADRAO_ID_ITEM, TETO_ENTRADA, Anexo, EmpresaResum
 _CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def _texto_de_cadastro(texto: str) -> str:
+def texto_de_cadastro(texto: str) -> str:
     """Sem os espaços das pontas e sem caractere de controle (o mesmo cuidado do leitor da NF-e)."""
     limpo = texto.strip()
     if not limpo:
@@ -31,17 +31,17 @@ def _texto_de_cadastro(texto: str) -> str:
 
 
 RazaoSocial = Annotated[
-    str, Field(min_length=1, max_length=150, description="Razão social da empresa."), AfterValidator(_texto_de_cadastro)
+    str, Field(min_length=1, max_length=150, description="Razão social da empresa."), AfterValidator(texto_de_cadastro)
 ]
 DescricaoDoItem = Annotated[
     str,
     Field(min_length=1, max_length=200, description="Como a empresa chama o produto."),
-    AfterValidator(_texto_de_cadastro),
+    AfterValidator(texto_de_cadastro),
 ]
 CodigoDoFornecedor = Annotated[
     str,
     Field(min_length=1, max_length=60, description="cProd do item na NF-e do fornecedor (casa a nota com o item)."),
-    AfterValidator(_texto_de_cadastro),
+    AfterValidator(texto_de_cadastro),
 ]
 CnpjEmpresa = Annotated[
     str,

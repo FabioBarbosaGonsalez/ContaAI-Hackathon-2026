@@ -13,8 +13,10 @@ Convenções:
   (criadoEm, aplicadoEm) saem em UTC. Datas copiadas de um documento (dataEmissao da NF-e, a data dos
   lançamentos de custo) saem como vieram, com o fuso da nota. A ordem é sempre a do instante.
 
-O contrato está dividido por domínio, um módulo por domínio neste pacote, e tudo é reexportado daqui: quem importa
-continua com `from app.contrato import X`.
+O contrato está dividido por domínio, um módulo por domínio neste pacote, e os nomes públicos (os de `__all__`) são
+reexportados daqui: quem importa continua com `from app.contrato import X`. Constantes de outros módulos que antes
+passavam por aqui por acaso (PADRAO_CNPJ, VERSAO_TERMOS...) vêm do módulo de origem (app.cnpj, app.contas.termos).
+As bases `_Modelo` e `_Simulacao` (comum.py) são internas do pacote: só os módulos dele as usam.
 """
 
 from __future__ import annotations

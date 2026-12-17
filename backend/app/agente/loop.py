@@ -68,8 +68,8 @@ class Rastro:
     def nomes(self) -> list[str]:
         return [c.nome for c, _ in self.chamadas]
 
-    def fontes(self) -> list[Any]:
-        saida: list[Any] = []
+    def fontes(self) -> list[dict[str, Any]]:
+        saida: list[dict[str, Any]] = []
         for chamada, resultado in self.chamadas:
             saida.append(resultado.conteudo)
             if resultado.erro:
@@ -102,6 +102,11 @@ async def _conversar(
         if not resposta.chamadas:
             return resposta.texto.strip(), resposta.extras
         if ultima:
+            log.warning(
+                "chat: o provedor %s pediu ferramentas na última rodada (%d chamadas); vai a resposta do limite",
+                provedor.nome,
+                len(rastro.chamadas),
+            )
             return RESPOSTA_LIMITE, {}  # o provedor ignorou a ausência de ferramentas
         chamadas = resposta.chamadas[: cfg.llm_max_chamadas - len(rastro.chamadas)]
         resultados = [await _executar(c, amb) for c in chamadas]
@@ -110,6 +115,12 @@ async def _conversar(
             Mensagem(papel="assistente", texto=resposta.texto, chamadas=tuple(chamadas), extras=resposta.extras),
             Mensagem(papel="ferramenta", resultados=tuple(resultados)),
         ]
+    log.warning(
+        "chat: limite de %d rodadas atingido (provedor=%s, %d chamadas); vai a resposta do limite",
+        cfg.llm_max_rodadas,
+        provedor.nome,
+        len(rastro.chamadas),
+    )
     return RESPOSTA_LIMITE, {}
 
 
@@ -127,7 +138,7 @@ async def _candidatas_para(amb: Ambiente, ncm: str, atual: str) -> list[Classifi
     return outras[:MAX_CANDIDATAS]
 
 
-def _acao_buscar_ncm(conteudo: Any, vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
+def _acao_buscar_ncm(conteudo: dict[str, Any], vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
     busca = BuscaNcmResposta.model_validate(conteudo)
     if not busca.candidatos or ("buscar", busca.consulta) in vistos:
         return []
@@ -140,7 +151,7 @@ def _acao_buscar_ncm(conteudo: Any, vistos: set[tuple[str, str]]) -> list[AcaoPr
 
 
 async def _acoes_calcular_carrinho(
-    conteudo: Any, ctx: ContextoChat, amb: Ambiente, vistos: set[tuple[str, str]]
+    conteudo: dict[str, Any], ctx: ContextoChat, amb: Ambiente, vistos: set[tuple[str, str]]
 ) -> list[AcaoProposta]:
     acoes: list[AcaoProposta] = []
     for item in conteudo.get("itens", []):
@@ -163,7 +174,7 @@ async def _acoes_calcular_carrinho(
     return acoes
 
 
-def _acao_preco_alvo(conteudo: Any, ctx: ContextoChat, vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
+def _acao_preco_alvo(conteudo: dict[str, Any], ctx: ContextoChat, vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
     item_id = conteudo["itemId"]
     if ("preco", item_id) in vistos:
         return []
@@ -255,12 +266,15 @@ async def responder_chat(req: ChatRequisicao, provedor: ProvedorLLM, cfg: Config
                 texto, _ = await _conversar(provedor, cfg, sistema, mensagens, amb, rastro)
                 if not verificar(texto, rastro.fontes()).aprovada:
                     texto, verificacao_final = RESPOSTA_SEGURA, "resposta_segura"
+            if not texto:  # revisão da L4, R1-15: antes saía a resposta segura marcada como aprovada, sem log
+                log.warning("chat: o provedor respondeu sem texto; vai a resposta segura")
+                texto, verificacao_final = RESPOSTA_SEGURA, "resposta_segura"
     except TimeoutError:
         raise ProvedorFalhou("A resposta demorou mais que o limite. Tente de novo.") from None
 
     simulado, aviso_sim, premissas = _simulacao(rastro)
     resposta = ChatResposta(
-        resposta=texto or RESPOSTA_SEGURA,
+        resposta=texto,
         acoesPropostas=await _acoes(rastro, amb),
         ferramentasChamadas=rastro.nomes,
         provedor=provedor.nome,

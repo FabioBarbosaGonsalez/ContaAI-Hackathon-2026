@@ -5223,13 +5223,13 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description O motor recusou a operação (/problemas/motor-recusou, ex.: VSN-015) ou a entrada não segue o contrato (/problemas/entrada-invalida). */
+            /** @description Classificação fora das candidatas para a NCM do item, recusa do motor (/problemas/motor-recusou) ou entrada fora do contrato (/problemas/entrada-invalida). */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemaMotor"] | components["schemas"]["ProblemaValidacao"];
+                    "application/problem+json": components["schemas"]["ProblemaMotor"] | components["schemas"]["Problema"] | components["schemas"]["ProblemaValidacao"];
                 };
             };
             /** @description Limite de requisições por minuto atingido (header Retry-After). */

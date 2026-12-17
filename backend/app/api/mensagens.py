@@ -67,7 +67,7 @@ def _numero(valor: Any) -> str:
     return f"{sinal}{grupos}" + (f",{frac}" if frac else "")
 
 
-def _plural(n: Any, um: str, varios: str) -> str:
+def plural(n: Any, um: str, varios: str) -> str:
     return f"{n} {um}" if str(n) == "1" else f"{_numero(n)} {varios}"
 
 
@@ -103,11 +103,11 @@ TRADUCOES: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "json_invalid": lambda c: "O corpo não é um JSON válido.",
     "model_attributes_type": lambda c: _OBJETO,
     "list_type": lambda c: "Informe uma lista.",
-    "too_short": lambda c: f"Informe pelo menos {_plural(c.get('min_length'), 'item', 'itens')}.",
-    "too_long": lambda c: f"Informe no máximo {_plural(c.get('max_length'), 'item', 'itens')}.",
+    "too_short": lambda c: f"Informe pelo menos {plural(c.get('min_length'), 'item', 'itens')}.",
+    "too_long": lambda c: f"Informe no máximo {plural(c.get('max_length'), 'item', 'itens')}.",
     "string_type": lambda c: "Informe um texto.",
-    "string_too_short": lambda c: f"Use pelo menos {_plural(c.get('min_length'), 'caractere', 'caracteres')}.",
-    "string_too_long": lambda c: f"Use no máximo {_plural(c.get('max_length'), 'caractere', 'caracteres')}.",
+    "string_too_short": lambda c: f"Use pelo menos {plural(c.get('min_length'), 'caractere', 'caracteres')}.",
+    "string_too_long": lambda c: f"Use no máximo {plural(c.get('max_length'), 'caractere', 'caracteres')}.",
     "string_pattern_mismatch": _padrao,
     "int_type": lambda c: _INTEIRO,
     "int_parsing": lambda c: _INTEIRO,
@@ -117,7 +117,7 @@ TRADUCOES: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "decimal_parsing": lambda c: _DECIMAL,
     "finite_number": lambda c: "Informe um número finito (NaN e infinito não valem).",
     "decimal_max_places": lambda c: (
-        f"Use no máximo {_plural(c.get('decimal_places'), 'casa decimal', 'casas decimais')}."
+        f"Use no máximo {plural(c.get('decimal_places'), 'casa decimal', 'casas decimais')}."
     ),
     "greater_than": lambda c: f"Informe um valor maior que {_numero(c.get('gt'))}.",
     "greater_than_equal": lambda c: f"Informe um valor maior ou igual a {_numero(c.get('ge'))}.",
