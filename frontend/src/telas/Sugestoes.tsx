@@ -19,13 +19,13 @@ import { falhaDe } from './formulario.tsx';
 import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /** O tamanho máximo do motivo (SugestaoRequisicao.motivo, `maxLength` do contrato). */
-export const MOTIVO_MAXIMO = 500;
+const MOTIVO_MAXIMO = 500;
 
 export const FRASE_DO_MOTIVO = 'Escreva o motivo da sugestão: o cliente lê.';
-export const FRASE_DA_CLASSIFICACAO = 'Escolha uma das classificações.';
+const FRASE_DA_CLASSIFICACAO = 'Escolha uma das classificações.';
 
 /** O motivo sem os espaços das pontas, ou null se ficou vazio ou passou do tamanho. */
-export function lerMotivo(texto: string): string | null {
+function lerMotivo(texto: string): string | null {
   const limpo = texto.trim();
   return limpo.length > 0 && limpo.length <= MOTIVO_MAXIMO ? limpo : null;
 }
@@ -229,7 +229,7 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
 }
 
 /** O que a sugestão propõe, com o valor de hoje ao lado. */
-export function oQueSugere(s: Sugestao, item: ItemCatalogo): string {
+function oQueSugere(s: Sugestao, item: ItemCatalogo): string {
   if (s.tipo === 'preco') {
     return `preço de venda de ${reais(s.valorUnitario)} por ${item.unidade} (hoje ${reais(item.precoVenda)})`;
   }

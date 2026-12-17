@@ -36,10 +36,10 @@ import { useDialogo } from './Dialogos.tsx';
 import { AvisoDeFalha, CaixaDeMarcar, falhaDe, formatarRestante, useEspera } from './formulario.tsx';
 import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
 
-export const TITULO_DO_CHAT = 'Chat';
+const TITULO_DO_CHAT = 'Chat';
 
 /** O provedor que não é IA (ChatResposta.provedor). */
-export const PROVEDOR_ROTEIRO = 'roteiro';
+const PROVEDOR_ROTEIRO = 'roteiro';
 
 /** Quem escreveu a resposta, como a tela diz. Um provedor desconhecido aparece pelo nome que a API deu. */
 export function quemRespondeu(provedor: string): string {
@@ -65,11 +65,11 @@ export const NOTA_RESPOSTA_SEGURA =
   'que valem estão nos cartões e nas tabelas.';
 
 /** O tipo do 503 do provedor de IA (backend, app/api/problemas.py). */
-export const TIPO_IA_INDISPONIVEL = '/problemas/ia-indisponivel';
+const TIPO_IA_INDISPONIVEL = '/problemas/ia-indisponivel';
 export const FRASE_IA_FORA =
   'A IA está fora do ar agora. Tente de novo em alguns minutos; o Painel, o Catálogo e as outras páginas continuam ' +
   'funcionando.';
-export const FRASE_SEM_CONTEXTO =
+const FRASE_SEM_CONTEXTO =
   'Sem o catálogo, o chat só busca classificações e explica erros da calculadora oficial: ele não calcula.';
 
 /** Perguntas do roteiro da demonstração (backend/tests/test_perguntas.py): servem de exemplo na conversa vazia. */
@@ -92,7 +92,7 @@ export const EXEMPLOS_DA_CONTA = [
  * mudou este mês?", e não os exemplos do Catálogo. Só perguntas do roteiro (backend/tests/test_perguntas.py), que o
  * chat sem IA também responde.
  */
-export const EXEMPLOS_POR_PAGINA: Readonly<Record<string, readonly string[]>> = {
+const EXEMPLOS_POR_PAGINA: Readonly<Record<string, readonly string[]>> = {
   '/painel': ['O que mudou este mês?', 'Por que a cerveja paga mais?', 'Por que a carne deu erro?'],
   '/catalogo': EXEMPLOS_DA_DEMONSTRACAO,
   '/regime': ['Vale ir para o híbrido para vender ao Bom Preço?', 'Por que a cerveja paga mais?'],
@@ -549,18 +549,18 @@ interface Rascunho {
  * inteira, e até 1899 px é o painel lateral que bloqueia a página, com o véu. A partir de 1900 px ele fica ao lado, e a
  * página abre espaço para ele (chat.css): é a menor janela em que a página encolhida ainda cabe sem rolar de lado.
  */
-export const CHAT_MODAL = '(max-width: 1899px)';
+const CHAT_MODAL = '(max-width: 1899px)';
 
 /**
  * O chat é modal até 1899 px. Em tela larga, ele é um painel ao lado, e a página, encolhida, continua respondendo ao
  * clique e ao teclado sem nada atrás dele (WCAG 2.2, 2.4.11). Sem matchMedia (o jsdom dos testes), fica o modal.
  */
-export function chatModal(): boolean {
+function chatModal(): boolean {
   return typeof window.matchMedia !== 'function' || window.matchMedia(CHAT_MODAL).matches;
 }
 
 /** Tela de toque: o ponteiro principal é o dedo, e o teclado virtual não tem Shift+Enter (#183, J-1). */
-export const PONTEIRO_DE_TOQUE = '(pointer: coarse)';
+const PONTEIRO_DE_TOQUE = '(pointer: coarse)';
 
 /** Sem matchMedia (o jsdom dos testes), vale o computador: Enter envia. */
 function telaDeToque(): boolean {

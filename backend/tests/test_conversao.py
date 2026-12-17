@@ -13,7 +13,21 @@ import pytest
 from app.contrato import EstadoItem, Motor
 from app.dados_demo import carregar_distribuidora
 from app.motores.conversao import ler_resposta, versoes
-from app.motores.requisicoes import AliquotasPremissa, DasPremissa, Linha, operacao_rr, operacao_sn
+from app.motores.requisicoes import (
+    AdValoremRR,
+    AliquotasNominaisRR,
+    AliquotasPremissa,
+    AnexoSN,
+    DasPremissa,
+    ImpostoSeletivoRR,
+    ItemRR,
+    ItemSN,
+    Linha,
+    OperacaoRR,
+    OperacaoSN,
+    operacao_rr,
+    operacao_sn,
+)
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
@@ -99,3 +113,45 @@ def test_operacao_sn_exige_o_vis_quando_o_is_incide() -> None:
     op = operacao_sn([Linha(revenda, Decimal(1), Decimal("10.00"))], date(2027, 3, 16), das)
     assert op["itens"][0]["valorImpostoSeletivo"] == "0.00"
     assert op["aliquotasEfetivas"] == {"anexoI": {"pCBSSN": "1.1612", "pIBSSN": "0.0129"}}
+
+
+def _campos(tipo: type) -> set[str]:
+    return set(tipo.__required_keys__ | tipo.__optional_keys__)  # type: ignore[attr-defined]
+
+
+def test_os_tipos_da_operacao_so_declaram_campos_dos_exemplos_oficiais() -> None:
+    """Os TypedDict de requisicoes não inventam campo: cada um aparece no exemplo oficial gravado do motor."""
+    rr = json.loads((GOLDEN / "rr-operacao-exemplo-oficial.json").read_text(encoding="utf-8"))
+    sn = json.loads((GOLDEN / "sn-operacao-nao-assistido-anexo-i.json").read_text(encoding="utf-8"))
+    nominais = [i["aliquotasNominais"] for i in rr["itens"] if "aliquotasNominais" in i]
+    exemplos: list[tuple[type, list[dict]]] = [
+        (OperacaoRR, [rr]),
+        (ItemRR, rr["itens"]),
+        (ImpostoSeletivoRR, [i["impostoSeletivo"] for i in rr["itens"] if "impostoSeletivo" in i]),
+        (AliquotasNominaisRR, nominais),
+        (AdValoremRR, [n["impostoSeletivo"] for n in nominais if "impostoSeletivo" in n]),
+        (OperacaoSN, [sn]),
+        (ItemSN, sn["itens"]),
+        (AnexoSN, list(sn["aliquotasEfetivas"].values())),
+    ]
+    for tipo, dicionarios in exemplos:
+        assert dicionarios, tipo.__name__
+        assert _campos(tipo) <= set().union(*dicionarios), tipo.__name__
+
+
+def test_a_operacao_montada_nao_sai_dos_tipos() -> None:
+    cerveja = carregar_distribuidora().item("cerveja-lata")  # IS de revenda: leva a premissa de adValorem
+    aliquotas = AliquotasPremissa(Decimal("8.8"), Decimal("0.05"), Decimal("0.05"))
+    rr = operacao_rr([Linha(cerveja, Decimal(1), Decimal("3.79"))], date(2027, 3, 16), "RS", 4314902, aliquotas)
+    item = rr["itens"][0]
+    assert set(rr) == _campos(OperacaoRR)
+    assert set(item) <= _campos(ItemRR)
+    assert set(item["impostoSeletivo"]) == _campos(ImpostoSeletivoRR)
+    assert set(item["aliquotasNominais"]) == _campos(AliquotasNominaisRR)
+    assert set(item["aliquotasNominais"]["impostoSeletivo"]) == _campos(AdValoremRR)
+
+    das = DasPremissa(anexo="I", cAtivSN="01", pCBSSN=Decimal("1.1612"), pIBSSN=Decimal("0.0129"))
+    sn = operacao_sn([Linha(cerveja, Decimal(1), Decimal("3.79"))], date(2027, 3, 16), das)
+    assert set(sn) == _campos(OperacaoSN)
+    assert set(sn["itens"][0]) == _campos(ItemSN)
+    assert set(sn["aliquotasEfetivas"]["anexoI"]) == _campos(AnexoSN)

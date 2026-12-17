@@ -14,7 +14,7 @@
 // 3. sem nada que case, nenhum tipo: o produto fica sem foto, nunca com a de outro produto.
 
 /** NCM (só dígitos, prefixo) → tipo do produto. */
-export const TIPO_POR_NCM: Readonly<Record<string, string>> = {
+const TIPO_POR_NCM: Readonly<Record<string, string>> = {
   // Capítulo 2: carnes.
   '0201': 'carne', // bovina, fresca ou resfriada
   '0202': 'carne', // bovina, congelada

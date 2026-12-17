@@ -32,9 +32,6 @@ export const SAUDE_MOCK = {
 /** O modo real com o roteiro no chat (o padrão do backend, `llm_provedor`): nada sai do ContaAI. */
 export const SAUDE_REAL = { ...SAUDE_MOCK, modo: 'real' };
 
-/** O modo real com a IA no chat: a tela pede o aceite do aviso (3c-b, decisão F). */
-export const SAUDE_REAL_COM_IA = { ...SAUDE_REAL, chatComIa: true };
-
 /** Uma conta fictícia, como o GET /conta a devolve (o domínio .test é reservado e não existe, RFC 2606). */
 export const CONTA_DE_TESTE: Conta = {
   email: 'pessoa@exemplo.test',

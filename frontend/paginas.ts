@@ -51,7 +51,7 @@ export const PAGINAS_COM_HTML_PROPRIO: readonly PaginaComHtmlProprio[] = [
  * base.css), só no alfabeto latino, que é o que o português usa. Sem o preload, o navegador só as descobre depois de
  * baixar e ler o CSS. O nome do arquivo leva o hash do build, por isso o preload sai do próprio build.
  */
-export const FONTES_DA_PRIMEIRA_TELA: readonly RegExp[] = [
+const FONTES_DA_PRIMEIRA_TELA: readonly RegExp[] = [
   /^assets\/geist-latin-wght-normal-[\w-]+\.woff2$/,
   /^assets\/newsreader-latin-opsz-normal-[\w-]+\.woff2$/,
 ];
