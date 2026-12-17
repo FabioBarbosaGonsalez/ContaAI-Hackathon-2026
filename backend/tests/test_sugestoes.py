@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api.dependencias import RECUSA_EDICAO
@@ -91,6 +92,18 @@ def test_so_o_contador_sugere_e_so_quem_edita_decide(ana_e_bia) -> None:
     recusada = _ok(ana.post(f"/sugestoes/{feita['id']}/recusar", json={"cnpj": NUMERICO}))
     assert recusada["situacao"] == "recusada"
     assert _catalogo(ana)[item]["precoVenda"] != "7.50"
+
+
+def test_sem_cookie_o_401_nao_abre_o_banco_da_demonstracao(real, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#183, BK-2: antes, sem cookie, a rota migrava e lia o banco da demonstração só para devolver o 401."""
+    from app.api import dependencias
+
+    def nao_chame(*_: object) -> None:
+        raise AssertionError("abriu o banco da demonstração")
+
+    monkeypatch.setattr(dependencias, "repositorio", nao_chame)
+    r = TestClient(app, base_url="https://testserver").get("/sugestoes", params={"cnpj": NUMERICO})
+    assert r.status_code == 401 and r.json()["detail"] == "Entre com a sua conta."
 
 
 def test_sem_conta_ou_fora_da_empresa_nada_feito(ana_e_bia, real) -> None:

@@ -5,7 +5,6 @@ contador. Ler as sugestões vale para todo integrante da organização, como ler
 from __future__ import annotations
 
 import asyncio
-from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -20,22 +19,20 @@ from app.api.dependencias import (
     contas,
     exigir_papel,
     exigir_permissao_para_mudar,
+    exigir_sessao,
     so_no_modo_real,
 )
-from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacao_valida
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
 from app.contas.servico import SessaoAtiva
 from app.contrato import (
-    ClassificacaoCandidata,
     DecidirSugestaoRequisicao,
     IdSorteado,
     Sugestao,
     SugestaoRequisicao,
     SugestoesResposta,
 )
-from app.dados_demo import ItemCatalogo
-from app.motores.dados_abertos import DadosAbertos
 from app.nfe import consultas
 from app.nfe.importacao import agora_utc
 from app.persistencia.repositorio import SugestaoRegistro
@@ -60,22 +57,16 @@ DECIDIR: respostas.Respostas = {
 
 
 def _da_conta(cfg: Configuracao, sessao_token: str | None) -> tuple[Estado, SessaoAtiva]:
-    """O banco da organização da sessão (o header do espaço não vale aqui: o espaço não tem contador)."""
+    """O banco da organização da sessão (o header do espaço não vale aqui: o espaço não tem contador). Sem cookie, o
+    401 sai antes de abrir o estado, que cairia no banco da demonstração (#183, BK-2)."""
+    if sessao_token is None:
+        exigir_sessao(None)
     estado = abrir_estado(cfg, None, sessao_token)
-    if estado.sessao is None:
-        raise HTTPException(status_code=401, detail="Entre com a sua conta.")
-    return estado, estado.sessao
+    return estado, exigir_sessao(estado.sessao)
 
 
 def _quem_e(cfg: Configuracao) -> sugestoes.QuemE:
     return contas(cfg).email_de
-
-
-async def _conferida(
-    da: DadosAbertos, item: ItemCatalogo, data_cenario: date, c_class_trib: str
-) -> ClassificacaoCandidata | None:
-    validas = await classificacoes_da_ncm(da, item.ncm, data_cenario)
-    return next((c for c in validas if c.cClassTrib == c_class_trib), None)
 
 
 @rotas.post(
@@ -100,7 +91,7 @@ async def sugerir(cfg: Cfg, da: Dados, req: SugestaoRequisicao, sessao: SessaoCo
     lido = await asyncio.to_thread(consultas.item_da_empresa, estado.repositorio, req.cnpj, req.itemId)
     if (
         req.cClassTrib is not None
-        and await _conferida(da, lido.item, lido.empresa.cenario.data, req.cClassTrib) is None
+        and await classificacao_valida(da, lido.item.ncm, req.cClassTrib, lido.empresa.cenario.data) is None
     ):
         raise HTTPException(status_code=422, detail=FORA_DAS_CANDIDATAS)
     return await asyncio.to_thread(sugestoes.criar, estado.repositorio, req, quem.usuario_id, agora_utc(), _quem_e(cfg))
@@ -136,7 +127,7 @@ async def aceitar(
     escolhida = None
     if achada.tipo == "classificacao" and achada.cclasstrib is not None:
         lido = await asyncio.to_thread(consultas.item_da_empresa, estado.repositorio, req.cnpj, achada.item_id)
-        escolhida = await _conferida(da, lido.item, lido.empresa.cenario.data, achada.cclasstrib)
+        escolhida = await classificacao_valida(da, lido.item.ncm, achada.cclasstrib, lido.empresa.cenario.data)
     return await asyncio.to_thread(sugestoes.aceitar, estado.repositorio, achada, escolhida, agora_utc(), _quem_e(cfg))
 
 

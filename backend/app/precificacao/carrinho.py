@@ -7,7 +7,7 @@ estado do motor; os que não foram calculados ficam sem preço e sem margem e fo
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from app.cenarios.premissas import aviso_simulacao, premissas, simulado
 from app.contrato import (
@@ -22,20 +22,20 @@ from app.contrato import (
     Tributos,
     Versoes,
 )
+from app.dinheiro import centavos
 from app.motores.cliente import Calculo, ClienteMotores
 from app.motores.conversao import LeituraItem
 from app.motores.requisicoes import AliquotasPremissa, DasPremissa, Linha
 
-C2 = Decimal("0.01")
 ZERO = Decimal("0.00")
 
 
 def valor_linha(quantidade: Decimal, unitario: Decimal) -> Decimal:
-    return (quantidade * unitario).quantize(C2, ROUND_HALF_UP)
+    return centavos(quantidade * unitario)
 
 
 def pct(parte: Decimal, todo: Decimal) -> Decimal:
-    return (parte / todo * 100).quantize(C2, ROUND_HALF_UP)
+    return centavos(parte / todo * 100)
 
 
 def aliquotas_premissa(op: Operacao) -> AliquotasPremissa | None:

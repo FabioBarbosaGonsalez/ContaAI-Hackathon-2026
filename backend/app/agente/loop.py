@@ -36,6 +36,7 @@ from app.contrato import (
     ChatRequisicao,
     ChatResposta,
     ClassificacaoCandidata,
+    ContextoChat,
     ErroMotor,
     MensagemChat,
     Premissa,
@@ -113,14 +114,72 @@ async def _conversar(
 
 
 async def _candidatas_para(amb: Ambiente, ncm: str, atual: str) -> list[ClassificacaoCandidata]:
+    """As outras classificações da NCM, para o botão de corrigir. Sem a calculadora não há botão, e a resposta do chat
+    segue (#183, BK-9: antes a falha era engolida e o botão sumia sem deixar rastro; agora vai para o log)."""
     try:
         todas = await classificacoes_da_ncm(amb.dados_abertos, ncm, amb.data)
-    except FalhaMotor:
+    except FalhaMotor as e:
+        log.warning("Chat: classificações da NCM %s indisponíveis, sem o botão de corrigir: %s", ncm, e.mensagem)
         return []
     outras = [c for c in todas if c.cClassTrib != atual]
     # Primeiro as específicas do produto, depois a tributação integral.
     outras.sort(key=lambda c: (not c.especificaDoProduto, c.cClassTrib))
     return outras[:MAX_CANDIDATAS]
+
+
+def _acao_buscar_ncm(conteudo: Any, vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
+    busca = BuscaNcmResposta.model_validate(conteudo)
+    if not busca.candidatos or ("buscar", busca.consulta) in vistos:
+        return []
+    vistos.add(("buscar", busca.consulta))
+    return [
+        AcaoConfirmarClassificacao(
+            tipo="confirmar_classificacao", itemDescricao=busca.consulta, candidatos=busca.candidatos
+        )
+    ]
+
+
+async def _acoes_calcular_carrinho(
+    conteudo: Any, ctx: ContextoChat, amb: Ambiente, vistos: set[tuple[str, str]]
+) -> list[AcaoProposta]:
+    acoes: list[AcaoProposta] = []
+    for item in conteudo.get("itens", []):
+        erro = next((e for e in item.get("erros", []) if e.get("codigo") in ERROS_DE_CLASSIFICACAO), None)
+        original = next((i for i in ctx.itens if i.id == item.get("id")), None)
+        if erro is None or original is None or original.ncm is None or ("corrigir", original.id) in vistos:
+            continue
+        vistos.add(("corrigir", original.id))
+        candidatas = await _candidatas_para(amb, original.ncm, original.cClassTrib)
+        if candidatas:
+            acoes.append(
+                AcaoCorrigirClassificacao(
+                    tipo="corrigir_classificacao",
+                    itemId=original.id,
+                    erro=ErroMotor.model_validate(erro),
+                    ncm=original.ncm,
+                    candidatas=candidatas,
+                )
+            )
+    return acoes
+
+
+def _acao_preco_alvo(conteudo: Any, ctx: ContextoChat, vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
+    item_id = conteudo["itemId"]
+    if ("preco", item_id) in vistos:
+        return []
+    vistos.add(("preco", item_id))
+    original = next((i for i in ctx.itens if i.id == item_id), None)
+    return [
+        AcaoAplicarPreco(
+            tipo="aplicar_preco",
+            itemId=item_id,
+            valorUnitarioAtual=original.valorUnitario if original else None,
+            valorUnitarioSugerido=conteudo["valorUnitario"],
+            precoCliente=conteudo["precoCliente"],
+            margemAlvoPct=conteudo["margemAlvoPct"],
+            margemObtidaPct=conteudo["margemObtidaPct"],
+        )
+    ]
 
 
 async def _acoes(rastro: Rastro, amb: Ambiente) -> list[AcaoProposta]:
@@ -130,51 +189,12 @@ async def _acoes(rastro: Rastro, amb: Ambiente) -> list[AcaoProposta]:
     for chamada, resultado in rastro.chamadas:
         if resultado.erro:
             continue
-        c = resultado.conteudo
         if chamada.nome == "buscar_ncm":
-            busca = BuscaNcmResposta.model_validate(c)
-            if busca.candidatos and ("buscar", busca.consulta) not in vistos:
-                vistos.add(("buscar", busca.consulta))
-                acoes.append(
-                    AcaoConfirmarClassificacao(
-                        tipo="confirmar_classificacao", itemDescricao=busca.consulta, candidatos=busca.candidatos
-                    )
-                )
+            acoes += _acao_buscar_ncm(resultado.conteudo, vistos)
         elif chamada.nome == "calcular_carrinho" and ctx is not None:
-            for item in c.get("itens", []):
-                erro = next((e for e in item.get("erros", []) if e.get("codigo") in ERROS_DE_CLASSIFICACAO), None)
-                original = next((i for i in ctx.itens if i.id == item.get("id")), None)
-                if erro is None or original is None or original.ncm is None or ("corrigir", original.id) in vistos:
-                    continue
-                vistos.add(("corrigir", original.id))
-                candidatas = await _candidatas_para(amb, original.ncm, original.cClassTrib)
-                if candidatas:
-                    acoes.append(
-                        AcaoCorrigirClassificacao(
-                            tipo="corrigir_classificacao",
-                            itemId=original.id,
-                            erro=ErroMotor.model_validate(erro),
-                            ncm=original.ncm,
-                            candidatas=candidatas,
-                        )
-                    )
+            acoes += await _acoes_calcular_carrinho(resultado.conteudo, ctx, amb, vistos)
         elif chamada.nome == "preco_alvo" and ctx is not None:
-            item_id = c["itemId"]
-            if ("preco", item_id) in vistos:
-                continue
-            vistos.add(("preco", item_id))
-            original = next((i for i in ctx.itens if i.id == item_id), None)
-            acoes.append(
-                AcaoAplicarPreco(
-                    tipo="aplicar_preco",
-                    itemId=item_id,
-                    valorUnitarioAtual=original.valorUnitario if original else None,
-                    valorUnitarioSugerido=c["valorUnitario"],
-                    precoCliente=c["precoCliente"],
-                    margemAlvoPct=c["margemAlvoPct"],
-                    margemObtidaPct=c["margemObtidaPct"],
-                )
-            )
+            acoes += _acao_preco_alvo(resultado.conteudo, ctx, vistos)
     return acoes
 
 

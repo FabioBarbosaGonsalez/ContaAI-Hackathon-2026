@@ -145,6 +145,18 @@ class Banco:
             conexao.close()
 
 
+def apagar_arquivos(base: Path) -> list[tuple[Path, OSError]]:
+    """Apaga o arquivo do banco e os do WAL (-wal, -shm). Devolve os que não saíram (preso no Windows), com o erro,
+    para quem chama registrar no log do seu jeito (#183, BK-10: o laço estava nos espaços e nas organizações)."""
+    presos: list[tuple[Path, OSError]] = []
+    for caminho in (base, base.with_name(base.name + "-wal"), base.with_name(base.name + "-shm")):
+        try:
+            caminho.unlink(missing_ok=True)
+        except OSError as e:
+            presos.append((caminho, e))
+    return presos
+
+
 def _desfazer(conexao: sqlite3.Connection) -> None:
     """ROLLBACK sem esconder o erro que levou a ele (#148): se o próprio ROLLBACK falhar (disco cheio, conexão
     quebrada), quem chama relança a exceção original, e não a do ROLLBACK. O SQLite desfaz a transação aberta quando a

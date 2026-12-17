@@ -24,9 +24,10 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from app.cnpj import PADRAO_CNPJ
+from app.dinheiro import centavos
 
 NS = "http://www.portalfiscal.inf.br/nfe"
 EXPAT_MINIMO = (2, 6, 0)
@@ -227,7 +228,7 @@ def _item(det: ET.Element) -> ItemLido:
     q_com = _decimal(prod, "qCom", f"qCom do item {n}")
     v_un = _decimal(prod, "vUnCom", f"vUnCom do item {n}")
     v_prod = _decimal(prod, "vProd", f"vProd do item {n}")
-    if abs((q_com * v_un).quantize(Decimal("0.01"), ROUND_HALF_UP) - v_prod) > TOLERANCIA_VPROD:
+    if abs(centavos(q_com * v_un) - v_prod) > TOLERANCIA_VPROD:
         raise NotaInvalida(f"Item {n}: vProd não bate com qCom × vUnCom.")
     return ItemLido(
         nItem=n,

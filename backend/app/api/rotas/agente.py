@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime
 from functools import lru_cache
 
 from fastapi import APIRouter, Request, Response
@@ -16,6 +17,7 @@ from app.agente.cota import (
     AVISO_SEM_CREDITO,
     PAUSA_SEM_CREDITO,
     Cota,
+    Reserva,
     Tetos,
     em_microdolares,
 )
@@ -75,31 +77,45 @@ async def chat(
     if cfg.llm_provedor == "roteiro":
         return await _responder(req, cfg, amb, roteiro=True)
     conta = estado.sessao.usuario_id if estado.sessao is not None and estado.espaco is None else None
-    # O consentimento (LGPD, art. 33, VIII): com a conta, o aceite gravado; sem conta, a caixa marcada nesta conversa.
-    if conta is not None:
-        aceito = await asyncio.to_thread(contas(cfg).aceite_ia, conta) == VERSAO_AVISO_IA
-    else:
-        aceito = req.aceiteIa == VERSAO_AVISO_IA
-    if not aceito:
+    if not await _aceitou_aviso_ia(req, cfg, conta):
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_ACEITE)
     cota = cota_do_chat(cfg)
     agora = agora_utc()
     if cota.sem_credito(agora):
         return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_CREDITO)
-    tetos = Tetos(
+    # O IP da conexão: no deploy, o uvicorn já o trocou pelo do X-Forwarded-For do nosso proxy (app.seguranca).
+    pessoa = pessoa_do_ip(request.client.host if request.client else "desconhecido") if conta is None else None
+    reserva = await asyncio.to_thread(cota.reservar, conta, _tetos_do_chat(cfg, conta), agora, pessoa=pessoa)
+    if reserva is None:
+        return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_COTA, restantes=0)
+    return await _responder_com_ia(req, cfg, amb, cota, reserva, agora)
+
+
+async def _aceitou_aviso_ia(req: ChatRequisicao, cfg: Configuracao, conta: str | None) -> bool:
+    """O consentimento (LGPD, art. 33, VIII): com a conta, o aceite gravado; sem conta, a caixa marcada nesta conversa."""
+    if conta is not None:
+        return await asyncio.to_thread(contas(cfg).aceite_ia, conta) == VERSAO_AVISO_IA
+    return req.aceiteIa == VERSAO_AVISO_IA
+
+
+def _tetos_do_chat(cfg: Configuracao, conta: str | None) -> Tetos:
+    """Os tetos da pergunta: o do grupo (a conta, ou a demonstração somada), o de todos, o gasto do dia e, sem conta,
+    o da pessoa."""
+    return Tetos(
         grupo=cfg.cota_chat_por_dia if conta is not None else cfg.cota_chat_demo_por_dia,
         total=cfg.cota_chat_total_por_dia,
         microdolares=em_microdolares(cfg.cota_chat_orcamento_dia_usd),
         por_pessoa=None if conta is not None else cfg.cota_chat_por_pessoa_por_dia,
     )
-    # O IP da conexão: no deploy, o uvicorn já o trocou pelo do X-Forwarded-For do nosso proxy (app.seguranca).
-    pessoa = pessoa_do_ip(request.client.host if request.client else "desconhecido") if conta is None else None
-    reserva = await asyncio.to_thread(cota.reservar, conta, tetos, agora, pessoa=pessoa)
-    if reserva is None:
-        return await _responder(req, cfg, amb, roteiro=True, aviso=AVISO_SEM_COTA, restantes=0)
+
+
+async def _responder_com_ia(
+    req: ChatRequisicao, cfg: Configuracao, amb: Ambiente, cota: Cota, reserva: Reserva, agora: datetime
+) -> ChatResposta:
+    """A pergunta com a IA real, já com a cota reservada: devolve a reserva se a IA não responder e cobra o consumo."""
     consumo = Consumo()
     try:
-        resposta = await _responder(req, cfg, amb, roteiro=False, restantes=reserva.restantes, consumo=consumo)
+        return await _responder(req, cfg, amb, roteiro=False, restantes=reserva.restantes, consumo=consumo)
     except SemCredito:
         await asyncio.to_thread(cota.devolver, reserva)
         cota.marcar_sem_credito(agora)
@@ -118,7 +134,6 @@ async def chat(
             await asyncio.to_thread(cota.gastar, reserva, consumo.microdolares)
             # Sem dado pessoal e sem a conversa: o custo medido de cada pergunta (P10).
             log.info("chat: custo US$ %.4f em %d respostas da IA", consumo.microdolares / 1_000_000, consumo.respostas)
-    return resposta
 
 
 async def _responder(

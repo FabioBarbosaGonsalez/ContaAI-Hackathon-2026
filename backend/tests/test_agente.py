@@ -116,6 +116,26 @@ def test_item_com_reg_011_vira_cartao_de_correcao(motores_falsos) -> None:
     assert r.verificacao == "aprovada"
 
 
+def test_sem_a_calculadora_o_cartao_de_correcao_some_e_vai_para_o_log(
+    motores_falsos, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#183, BK-9: a falha ao buscar as candidatas era engolida; a resposta segue, sem o cartão, e o log registra."""
+    from app.agente import loop
+    from app.contrato import Motor
+    from app.motores.cliente import FalhaMotor
+
+    async def fora_do_ar(*_: object) -> None:
+        raise FalhaMotor(Motor.REGIME_REGULAR, "calculadora fora do ar")
+
+    monkeypatch.setattr(loop, "classificacoes_da_ncm", fora_do_ar)
+    motores_falsos.estados_rr["02013000"] = "INCONSISTENCIA_ENTRADA"
+    with caplog.at_level(logging.WARNING, logger="contaai.agente"):
+        r = perguntar("Corrige a classificação da carne", contexto())
+    assert "REG-011" in r.resposta
+    assert not [a for a in r.acoesPropostas if a.tipo == "corrigir_classificacao"]
+    assert "NCM 02013000 indisponíveis" in caplog.text and "calculadora fora do ar" in caplog.text
+
+
 def test_correcao_confirmada_volta_a_calcular(motores_falsos) -> None:
     """Depois do clique, a tela manda o item com a nova classificação e o motor calcula."""
     motores_falsos.estados_rr["02013000"] = "INCONSISTENCIA_ENTRADA"

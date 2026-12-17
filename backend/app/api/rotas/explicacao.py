@@ -29,6 +29,7 @@ from app.nfe import consultas
 
 rotas = APIRouter(tags=["explicação"])
 
+CODIGO_NAO_ENCONTRADO = "Código de erro não encontrado."
 NAO_ENCONTRADO: respostas.Respostas = {404: {"description": "Item ou código não encontrado."}}
 
 
@@ -97,11 +98,11 @@ async def erro(
     if cfg.modo != "mock":
         achado = await da.erro(codigo)
         if achado is None:
-            raise HTTPException(status_code=404, detail="Código de erro não encontrado.")
+            raise HTTPException(status_code=404, detail=CODIGO_NAO_ENCONTRADO)
         motor, e = achado
         return ErroDescricao(codigo=e.codigo, titulo=e.titulo, descricao=e.descricao, motor=motor)
     marcar_mock(response)
     try:
         return mocks.carregar().erros[codigo]
     except KeyError:
-        raise HTTPException(status_code=404, detail="Código de erro não encontrado.") from None
+        raise HTTPException(status_code=404, detail=CODIGO_NAO_ENCONTRADO) from None

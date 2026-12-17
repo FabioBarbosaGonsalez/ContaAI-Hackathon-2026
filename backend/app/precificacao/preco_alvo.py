@@ -16,11 +16,12 @@ diferentes (um valor repetido não volta ao motor nem conta de novo).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import Literal
 
 from app.cenarios.premissas import aviso_simulacao, premissas, simulado
 from app.contrato import ErroMotor, PrecoAlvoRequisicao, PrecoAlvoResposta, Premissa, Regime, Tributos
+from app.dinheiro import C2, C4, centavos
 from app.motores.cliente import ClienteMotores
 from app.motores.conversao import LeituraItem
 from app.motores.requisicoes import Linha
@@ -32,7 +33,6 @@ MAX_AVALIACOES = 25
 # tributo não é linear nesse trecho e o preço do ajuste pode não ser o menor centavo: vai para a bisseção.
 # R$ 0,001 por unidade = R$ 0,10 no lote de 100, folga para o arredondamento ao centavo do motor.
 TOLERANCIA_RETA = Decimal("0.001")
-C2, C4 = Decimal("0.01"), Decimal("0.0001")
 
 
 class CalculoRecusado(Exception):
@@ -79,7 +79,7 @@ class Avaliador:
         return list(self._avaliados.values())
 
     async def _avaliar(self, x: Decimal) -> Avaliacao:
-        base = (LOTE * x).quantize(C2, ROUND_HALF_UP)
+        base = centavos(LOTE * x)
         calculo = await calcular_venda(self.motores, self.req, self.req.regime, [Linha(self.req.item, LOTE, base)])
         lei = calculo.itens[0]
         tributo = None
@@ -113,7 +113,7 @@ async def custo_efetivo_unitario(motores: ClienteMotores, req: PrecoAlvoRequisic
     if req.custoUnitario == 0:
         return Decimal(0), False
     compra = await motores.regime_regular(
-        [Linha(req.item, LOTE, (LOTE * req.custoUnitario).quantize(C2, ROUND_HALF_UP))],
+        [Linha(req.item, LOTE, centavos(LOTE * req.custoUnitario))],
         req.data,
         req.uf,
         req.municipio,
@@ -196,7 +196,7 @@ async def bissecao(
 
 
 def _unitario(valor: Decimal | None) -> Decimal:
-    return ((valor or Decimal(0)) / LOTE).quantize(C4)
+    return ((valor or Decimal(0)) / LOTE).quantize(C4)  # sem modo: ROUND_HALF_EVEN do contexto, de propósito
 
 
 async def calcular_preco_alvo(req: PrecoAlvoRequisicao, motores: ClienteMotores) -> PrecoAlvoResposta:
@@ -224,7 +224,7 @@ async def calcular_preco_alvo(req: PrecoAlvoRequisicao, motores: ClienteMotores)
         ),
         custoEfetivoUnitario=custo,
         margemAlvoPct=req.margemAlvoPct,
-        margemObtidaPct=(obtida * 100).quantize(C2, ROUND_HALF_UP),
+        margemObtidaPct=centavos(obtida * 100),
         loteReferencia=int(LOTE),
         chamadas=avaliar.avaliacoes,
         metodo=metodo,

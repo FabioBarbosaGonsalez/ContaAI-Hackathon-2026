@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
 from app.agente.tipos import (
@@ -24,6 +24,7 @@ from app.agente.tipos import (
     ResultadoFerramenta,
 )
 from app.classificacao.indice import normalizar, palavras
+from app.dinheiro import centavos
 
 AJUDA = (
     "Sou o copiloto de preço e margem do ContaAI. Posso buscar a NCM e a classificação de um produto para você "
@@ -72,7 +73,7 @@ def br(valor: Any) -> str:
 
 def reais(valor: Any) -> str:
     """Dinheiro na tela, em centavos ("5.5758" → "5,58"). Só arredonda para mostrar; o JSON segue igual."""
-    return br(Decimal(str(valor)).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    return br(centavos(Decimal(str(valor))))
 
 
 def _contem(texto: str, *termos: str) -> bool:

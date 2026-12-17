@@ -18,7 +18,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacoes_da_ncm, fonte_da_classificacao
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS, classificacao_valida, fonte_da_classificacao
 from app.cnpj import cnpj_valido
 from app.contas.servico import Contas
 from app.contrato import (
@@ -36,6 +36,7 @@ from app.contrato import (
     EmpresaResposta,
     ItemAlteracaoRequisicao,
     ItemArquivadoResposta,
+    ItemCatalogoEstado,
     ItemDaCompraMensal,
     ItemNotaSemPar,
     ItemNovoRequisicao,
@@ -52,6 +53,9 @@ from app.dados_demo import ItemCompraMensal as ItemDaCompraGravado
 from app.motores.cliente import ClienteMotores
 from app.motores.dados_abertos import DadosAbertos
 from app.nfe.consultas import (
+    CLIENTE_NAO_ENCONTRADO,
+    ITEM_NAO_ENCONTRADO,
+    NOTA_NAO_ENCONTRADA,
     Conflito,
     NaoEncontrado,
     _empresa,
@@ -79,6 +83,7 @@ CLIENTES_POR_EMPRESA = 50
 TP_DOC_NFE = "55"
 ANEXOS = ("I", "II", "III", "IV", "V")
 MENSAGEM_CNPJ = "CNPJ inválido: confira os dígitos verificadores."
+CNPJ_FORNECEDOR_INVALIDO = "CNPJ do fornecedor inválido: confira os dígitos verificadores."
 # Os dados abertos do motor RR trazem "EX" (EXTERIOR, município 9999999), o código das operações com o exterior. Não
 # é uma UF onde a empresa fica: sai da lista do cadastro.
 UF_EXTERIOR = "EX"
@@ -347,11 +352,17 @@ async def criar_item(
     Com `daNota`, o item nasce de uma linha sem par de uma nota já importada (C3b): o custo daquela linha entra no
     histórico, e a linha do recibo passa a citar o item (reimportar a nota devolve o recibo com o par)."""
     if exigir_digito and not cnpj_valido(req.cnpjFornecedor):
-        raise Recusado("CNPJ do fornecedor inválido: confira os dígitos verificadores.")
+        raise Recusado(CNPJ_FORNECEDOR_INVALIDO)
     with repo.leitura() as s:
         reg = _empresa(s, req.cnpj)
         origem = _linha_da_nota(s, req) if req.daNota is not None else None
-    data = reg.cenario.data
+    item = await _item_do_pedido(da, req, reg.cenario.data, agora)
+    custo = await _custo_da_nota(motores, reg, item, origem) if origem is not None else None
+    return ItemResposta(item=_gravar_item_novo(repo, req, item, origem, custo, agora))
+
+
+async def _item_do_pedido(da: DadosAbertos, req: ItemNovoRequisicao, data: date, agora: datetime) -> ItemCatalogo:
+    """O item ainda sem id, com a NCM e a classificação conferidas nos dados oficiais da data do cenário."""
     info = await da.ncm(req.ncm, data)
     if info is None:
         raise Recusado("A calculadora oficial não tem esta NCM na data do cenário. Confira o código da NCM.")
@@ -360,13 +371,11 @@ async def criar_item(
             "Esta NCM é tributada pelo Imposto Seletivo. O cadastro de itens com Imposto Seletivo ainda não está "
             "disponível na empresa própria."
         )
-    escolhida = next(
-        (c for c in await classificacoes_da_ncm(da, req.ncm, data) if c.cClassTrib == req.cClassTrib), None
-    )
+    escolhida = await classificacao_valida(da, req.ncm, req.cClassTrib, data)
     if escolhida is None:
         raise Recusado(FORA_DAS_CANDIDATAS)
     fonte = fonte_da_classificacao("Escolhida no cadastro do item", escolhida, data, agora)
-    item = ItemCatalogo(
+    return ItemCatalogo(
         id=ID_PROVISORIO,
         descricao=req.descricao,
         ncm=req.ncm,
@@ -381,7 +390,17 @@ async def criar_item(
         precoVenda=req.precoVenda,
         margemAlvoPct=req.margemAlvoPct,
     )
-    custo = await _custo_da_nota(motores, reg, item, origem) if origem is not None else None
+
+
+def _gravar_item_novo(
+    repo: Repositorio,
+    req: ItemNovoRequisicao,
+    item: ItemCatalogo,
+    origem: _LinhaDaNota | None,
+    custo: _CustoDaNota | None,
+    agora: datetime,
+) -> ItemCatalogoEstado:
+    """Numa transação: confere os limites, grava o item com o primeiro preço e, se veio de uma nota, o par."""
     with repo.escrita() as s:
         _empresa(s, req.cnpj)
         if s.contar_itens(req.cnpj) >= ITENS_POR_EMPRESA:
@@ -396,8 +415,7 @@ async def criar_item(
         s.lancar_preco(req.cnpj, item.id, req.precoVenda, agora, "tela")
         if origem is not None and custo is not None:
             _lancar_par(s, req.cnpj, item.id, origem, custo)
-        estado = _item_estado(s, req.cnpj, item)
-    return ItemResposta(item=estado)
+        return _item_estado(s, req.cnpj, item)
 
 
 ID_PROVISORIO = "item-provisorio"
@@ -429,7 +447,7 @@ def _linha_da_nota(s: Sessao, req: ItemNovoRequisicao) -> _LinhaDaNota:
         raise ValueError("_linha_da_nota sem daNota")
     nota = s.nota(req.cnpj, req.cnpjFornecedor, par.serie, par.numero)
     if nota is None or nota.recibo_json == "{}":
-        raise NaoEncontrado("Nota não encontrada para este fornecedor, com esta série e este número.")
+        raise NaoEncontrado(NOTA_NAO_ENCONTRADA)
     recibo = NfeImportarResposta.model_validate_json(nota.recibo_json)
     linha = next((i for i in recibo.itensSemPar if i.nItem == par.nItem), None)
     if linha is None:
@@ -500,12 +518,12 @@ def _lancar_par(s: Sessao, cnpj: str, item_id: str, origem: _LinhaDaNota, custo:
 def alterar_item(repo: Repositorio, item_id: str, req: ItemAlteracaoRequisicao, exigir_digito: bool) -> ItemResposta:
     enviados = req.model_fields_set - {"cnpj"}
     if exigir_digito and req.cnpjFornecedor is not None and not cnpj_valido(req.cnpjFornecedor):
-        raise Recusado("CNPJ do fornecedor inválido: confira os dígitos verificadores.")
+        raise Recusado(CNPJ_FORNECEDOR_INVALIDO)
     with repo.escrita() as s:
         _empresa(s, req.cnpj)
         cat = s.item(req.cnpj, item_id)
         if cat is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         mudancas = {campo: getattr(req, campo) for campo in enviados}
         if "codigoFornecedor" in mudancas:
             outro = s.item_por_codigo(req.cnpj, req.cnpjFornecedor or "", req.codigoFornecedor or "")
@@ -517,11 +535,11 @@ def alterar_item(repo: Repositorio, item_id: str, req: ItemAlteracaoRequisicao, 
         # O JSON guarda a classificação do cadastro; a atual (do último lançamento) não vai para ele.
         cadastro = s.item_do_cadastro(req.cnpj, item_id)
         if cadastro is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         s.atualizar_item(req.cnpj, ItemCatalogo.model_validate(cadastro.model_copy(update=mudancas).model_dump()))
         atualizado = s.item(req.cnpj, item_id)
         if atualizado is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         estado = _item_estado(s, req.cnpj, atualizado)
     return ItemResposta(item=estado)
 
@@ -532,7 +550,7 @@ def arquivar_item(repo: Repositorio, cnpj: str, item_id: str, agora: datetime) -
     with repo.escrita() as s:
         _empresa(s, cnpj)
         if s.item(cnpj, item_id) is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         compram = s.clientes_que_compram(cnpj, item_id)
         if compram:
             raise ItemEmUso([ClienteQueCompra(cnpj=c.cliente.cnpj, nome=c.cliente.razaoSocial) for c in compram])
@@ -607,7 +625,7 @@ async def alterar_cliente(
         _empresa(s, req.cnpj)
         atual = s.cliente_b2b(req.cnpj, cnpj_cliente)
         if atual is None:
-            raise NaoEncontrado("Cliente não encontrado nesta empresa.")
+            raise NaoEncontrado(CLIENTE_NAO_ENCONTRADO)
         dados = atual.cliente.model_copy(
             update={campo: getattr(req, campo) for campo in enviados & {"razaoSocial", "uf", "municipio"}}
         )
@@ -630,6 +648,6 @@ def excluir_cliente(repo: Repositorio, cnpj: str, cnpj_cliente: str, agora: date
     with repo.escrita() as s:
         _empresa(s, cnpj)
         if not s.apagar_cliente_b2b(cnpj, cnpj_cliente):
-            raise NaoEncontrado("Cliente não encontrado nesta empresa.")
+            raise NaoEncontrado(CLIENTE_NAO_ENCONTRADO)
     repo.banco.esvaziar_wal()  # sem histórico também no WAL (S4)
     return ClienteExcluidoResposta(cnpjCliente=cnpj_cliente, excluidoEm=agora)

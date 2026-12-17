@@ -272,7 +272,7 @@ async def _listar_alertas(args: ListarAlertasArgs, amb: Ambiente) -> dict[str, A
     try:
         if cnpj is not None and amb.cnpjs is not None and cnpj not in amb.cnpjs:
             # O mesmo 404 das rotas para um CNPJ fora do alcance (ADR 0015).
-            raise consultas.NaoEncontrado("Empresa não cadastrada.")
+            raise consultas.NaoEncontrado(consultas.EMPRESA_NAO_CADASTRADA)
         lista = consultas.alertas(amb.repositorio, cnpj, args.abertos or None)
     except consultas.NaoEncontrado as e:
         raise FalhaFerramenta(e.mensagem) from None
