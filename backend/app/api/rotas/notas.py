@@ -26,13 +26,13 @@ from app.api.dependencias import (
     SessaoCookie,
     Token,
     abrir_estado,
+    abrir_estado_para_mudar,
     banco_da_organizacao,
     contas,
-    exigir_permissao_para_mudar,
     marcar_mock,
     so_no_modo_real,
 )
-from app.classificacao.candidatos import FORA_DAS_CANDIDATAS_NA_CORRECAO, classificacoes_da_ncm
+from app.classificacao.candidatos import FORA_DAS_CANDIDATAS_NA_CORRECAO, classificacao_valida
 from app.cnpj import PADRAO_CNPJ
 from app.config import Configuracao
 from app.contrato import (
@@ -77,8 +77,7 @@ async def nfe_importar(
     if cfg.modo == "mock":
         marcar_mock(response)
     else:
-        estado = await asyncio.to_thread(abrir_estado, cfg, espaco, sessao)
-        exigir_permissao_para_mudar(cfg, token, estado)
+        estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao)
     if (arquivo.content_type or "").split(";")[0].strip().lower() not in TIPOS_XML:
         raise HTTPException(status_code=415, detail="Envie o arquivo XML da NF-e.")
     # Lê no máximo o limite + 1 byte: não depende de UploadFile.size nem carrega mais que isso em memória.
@@ -134,8 +133,7 @@ def aplicar_alerta(
     """Resolve o alerta com o preço que a pessoa digitou (etapa 8, #129): o ContaAI só sugere o preço que volta à meta.
     Só com o clique do usuário (P3). Um alerta de empresa fora do alcance de quem chama responde como inexistente."""
     so_no_modo_real(cfg)
-    estado = abrir_estado(cfg, espaco, sessao)
-    exigir_permissao_para_mudar(cfg, token, estado)
+    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao)
     return consultas.aplicar(estado.repositorio, alerta_id, req.valorUnitario, agora_utc(), estado.cnpjs)
 
 
@@ -160,8 +158,7 @@ def aplicar_preco(
     """Lança o preço de venda escolhido na tela (ex.: a ação "aplicar_preco" do chat). Só com o clique do
     usuário (P3). O preço é decisão dele: o backend só confere o formato e o teto de sanidade."""
     so_no_modo_real(cfg)
-    estado = abrir_estado(cfg, espaco, sessao)
-    exigir_permissao_para_mudar(cfg, token, estado)
+    estado = abrir_estado_para_mudar(cfg, token, espaco, sessao)
     estado.exigir_empresa(req.cnpj)
     return consultas.aplicar_preco(estado.repositorio, req.cnpj, item_id, req.valorUnitario, agora_utc())
 
@@ -184,12 +181,10 @@ async def corrigir_classificacao(
     das candidatas para a NCM do item nos dados abertos do motor RR (ADR 0003), na data do cenário da empresa;
     o CST é o da fundamentação oficial. Depois disso, catálogo, alertas e explicação usam a nova."""
     so_no_modo_real(cfg)
-    estado = await asyncio.to_thread(abrir_estado, cfg, espaco, sessao)
-    exigir_permissao_para_mudar(cfg, token, estado)
+    estado = await asyncio.to_thread(abrir_estado_para_mudar, cfg, token, espaco, sessao)
     estado.exigir_empresa(req.cnpj)
     lido = await asyncio.to_thread(consultas.item_da_empresa, estado.repositorio, req.cnpj, item_id)
-    validas = await classificacoes_da_ncm(da, lido.item.ncm, lido.empresa.cenario.data)
-    escolhida = next((c for c in validas if c.cClassTrib == req.cClassTrib), None)
+    escolhida = await classificacao_valida(da, lido.item.ncm, req.cClassTrib, lido.empresa.cenario.data)
     if escolhida is None:
         raise HTTPException(status_code=422, detail=FORA_DAS_CANDIDATAS_NA_CORRECAO)
     return await asyncio.to_thread(
@@ -270,7 +265,7 @@ def recibo_da_nota(
             None,
         )
         if achado is None:
-            raise consultas.NaoEncontrado("Nota não encontrada para este fornecedor, com esta série e este número.")
+            raise consultas.NaoEncontrado(consultas.NOTA_NAO_ENCONTRADA)
         return achado
     estado = abrir_estado(cfg, espaco, sessao)
     estado.exigir_empresa(cnpj)

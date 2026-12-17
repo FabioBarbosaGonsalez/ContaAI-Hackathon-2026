@@ -21,7 +21,7 @@ os dois lados precisam ter os mesmos itens.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, Decimal
 from typing import Literal
 
 from app.cenarios.premissas import aviso_simulacao, br, premissas, simulado
@@ -37,13 +37,13 @@ from app.contrato import (
     RegimeCompararRequisicao,
     RegimeCompararResposta,
 )
+from app.dinheiro import C2, centavos
 from app.motores.cliente import Calculo, ClienteMotores
 from app.motores.conversao import LeituraItem
 from app.motores.requisicoes import Linha
 from app.precificacao.carrinho import aliquotas_premissa, calcular_venda, valor_linha, versoes_dos_calculos
 from app.precificacao.preco_alvo import CalculoRecusado
 
-C2 = Decimal("0.01")
 ZERO = Decimal("0.00")
 # Diferença aceita, por linha, entre base + CBS/IBS + IS e o preço da venda. O motor arredonda cada
 # tributo ao centavo, então a base em centavos raramente fecha exato (ADR 0003: "pode sobrar
@@ -56,7 +56,7 @@ FonteCredito = Literal["nfe", "motor", "custo_zero"]
 
 def _centavos(valor: Decimal) -> Decimal:
     """Só a escala: os motores devolvem centavos, mas um zero pode vir como "0"."""
-    return valor.quantize(C2)
+    return valor.quantize(C2)  # sem modo: ROUND_HALF_EVEN do contexto, de propósito
 
 
 def _tributo_hibrido(lei: LeituraItem) -> Decimal:
@@ -119,7 +119,7 @@ async def _bases_hibrido(
             alfa = a.t - beta * a.x
             if 1 + beta <= 0:
                 raise CalculoRecusado(f"O item {itens[n].id} não tem base que feche o preço no híbrido.")
-            bases[n] = ((v - alfa) / (1 + beta)).quantize(C2, ROUND_HALF_UP)
+            bases[n] = centavos((v - alfa) / (1 + beta))
         final = await avaliar(bases)
         calculos.append(final)
         for n, (v, lei) in enumerate(zip(vendas, final.itens, strict=True)):
@@ -288,17 +288,20 @@ def _aviso(req: RegimeCompararRequisicao) -> str:
     return f"{hibrido} e alíquotas efetivas do Simples assumidas (CBS {br(das.pCBSSN)}%, IBS {br(das.pIBSSN)}%)"
 
 
-async def comparar_regimes(req: RegimeCompararRequisicao, motores: ClienteMotores) -> RegimeCompararResposta:
-    vendas = [valor_linha(i.quantidade, i.valorUnitario) for i in req.itens]
+def _soma(itens: list[ItemComparado], campo: str) -> Decimal:
+    return sum((getattr(i, campo) for i in itens), ZERO)
 
-    linhas_trad = [Linha(i, i.quantidade, v) for i, v in zip(req.itens, vendas, strict=True)]
-    trad = await calcular_venda(motores, req, Regime.SIMPLES_TRADICIONAL, linhas_trad)
-    _recusar_nao_calculados(trad, req.itens, "a CBS/IBS do Simples tradicional")
 
-    bases, hib, calculos_rr = await _bases_hibrido(motores, req, vendas)
-    creditos, fontes, pelo_motor, compra = await _creditos_compras(motores, req)
-
-    itens = [
+def _itens_comparados(
+    req: RegimeCompararRequisicao,
+    vendas: list[Decimal],
+    trad: Calculo,
+    bases: list[Decimal],
+    hib: Calculo,
+    creditos: list[Decimal],
+    fontes: list[Literal["nfe", "motor", "custo_zero"]],
+) -> list[ItemComparado]:
+    return [
         ItemComparado(
             id=i.id,
             descricao=i.descricao,
@@ -317,13 +320,41 @@ async def comparar_regimes(req: RegimeCompararRequisicao, motores: ClienteMotore
         )
     ]
 
-    def soma(campo: str) -> Decimal:
-        return sum((getattr(i, campo) for i in itens), ZERO)
 
-    valor_venda, tributo_trad = soma("valorVenda"), soma("tributoTradicional")
-    debito, credito_compras = soma("debitoHibrido"), soma("creditoCompras")
-    preco_hib = soma("precoClienteHibrido")
-    tributo_liquido = debito - credito_compras
+def _lado_tradicional(itens: list[ItemComparado]) -> LadoTradicional:
+    valor_venda, tributo = _soma(itens, "valorVenda"), _soma(itens, "tributoTradicional")
+    return LadoTradicional(
+        precoCliente=valor_venda, tributo=tributo, creditoCliente=tributo, custoLiquidoCliente=valor_venda - tributo
+    )
+
+
+def _lado_hibrido(itens: list[ItemComparado]) -> LadoHibrido:
+    debito, credito_compras = _soma(itens, "debitoHibrido"), _soma(itens, "creditoCompras")
+    preco = _soma(itens, "precoClienteHibrido")
+    return LadoHibrido(
+        precoCliente=preco,
+        valorProdutos=_soma(itens, "valorProdutosHibrido"),
+        debito=debito,
+        impostoSeletivo=_soma(itens, "impostoSeletivoHibrido"),
+        creditoCompras=credito_compras,
+        tributoLiquido=debito - credito_compras,
+        creditoCliente=debito,
+        custoLiquidoCliente=preco - debito,
+    )
+
+
+async def comparar_regimes(req: RegimeCompararRequisicao, motores: ClienteMotores) -> RegimeCompararResposta:
+    vendas = [valor_linha(i.quantidade, i.valorUnitario) for i in req.itens]
+
+    linhas_trad = [Linha(i, i.quantidade, v) for i, v in zip(req.itens, vendas, strict=True)]
+    trad = await calcular_venda(motores, req, Regime.SIMPLES_TRADICIONAL, linhas_trad)
+    _recusar_nao_calculados(trad, req.itens, "a CBS/IBS do Simples tradicional")
+
+    bases, hib, calculos_rr = await _bases_hibrido(motores, req, vendas)
+    creditos, fontes, pelo_motor, compra = await _creditos_compras(motores, req)
+
+    itens = _itens_comparados(req, vendas, trad, bases, hib, creditos, fontes)
+    tradicional, hibrido = _lado_tradicional(itens), _lado_hibrido(itens)
     empate = await _empate_tradicional(
         motores, req, vendas, trad, [i.precoClienteHibrido - i.debitoHibrido for i in itens]
     )
@@ -335,25 +366,11 @@ async def comparar_regimes(req: RegimeCompararRequisicao, motores: ClienteMotore
         criterio="mesmo_preco_total_ao_cliente",
         cliente=req.cliente,
         data=req.data,
-        valorVenda=valor_venda,
-        tradicional=LadoTradicional(
-            precoCliente=valor_venda,
-            tributo=tributo_trad,
-            creditoCliente=tributo_trad,
-            custoLiquidoCliente=valor_venda - tributo_trad,
-        ),
-        hibrido=LadoHibrido(
-            precoCliente=preco_hib,
-            valorProdutos=soma("valorProdutosHibrido"),
-            debito=debito,
-            impostoSeletivo=soma("impostoSeletivoHibrido"),
-            creditoCompras=credito_compras,
-            tributoLiquido=tributo_liquido,
-            creditoCliente=debito,
-            custoLiquidoCliente=preco_hib - debito,
-        ),
-        diferencaCaixa=tributo_trad - tributo_liquido,
-        diferencaPrecoCliente=preco_hib - valor_venda,
+        valorVenda=tradicional.precoCliente,
+        tradicional=tradicional,
+        hibrido=hibrido,
+        diferencaCaixa=tradicional.tributo - hibrido.tributoLiquido,
+        diferencaPrecoCliente=hibrido.precoCliente - tradicional.precoCliente,
         itens=itens,
         empateTradicional=empate,
         fonteTradicional="motor",

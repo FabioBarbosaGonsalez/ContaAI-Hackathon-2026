@@ -48,9 +48,19 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
    que recebe o foco, como os formulários do catálogo; o botão que abre e fecha os formulários que pedem a senha
    (`useBotaoQueAbre`) e o aceite dos termos (`AceiteDosTermos`), em `formulario.tsx`; o clique simples
    (`cliqueSimples`, em `shell/navegacao.tsx`).
-4. **Textos** (tela e API): o jargão técnico sai do que a pessoa lê, e a meta de lucro fica com um nome só
-   ("margem" e "meta").
-5. **Refatoração do backend**, sem mudar a API.
+4. **Textos** (tela e API; feito no PR #256): o jargão técnico sai do que a pessoa lê, e a meta de lucro fica com um
+   nome só ("margem" e "meta").
+5. **Refatoração do backend**, sem mudar a API (feito no PR da parte 5): o preâmbulo das rotas que mudam o estado
+   (abrir o estado e conferir quem pode) numa função só, `abrir_estado_para_mudar`, em dez rotas, e o 401 "Entre com a
+   sua conta." em `exigir_sessao`, em vez de três cópias (`api/dependencias.py`); as frases de "não encontrado" em
+   constantes (`nfe/consultas.py`, junto de `NaoEncontrado`); a conferência da classificação entre as candidatas da
+   NCM em `classificacao_valida` (`classificacao/candidatos.py`), em vez de três; o arredondamento de dinheiro em
+   `app/dinheiro.py` (`centavos`, `quatro_casas`), sem mudar nenhum número, e os arredondamentos para cima, para baixo
+   e "meio para o par" mantidos onde são de propósito; a falha da calculadora no chat (sem o botão de corrigir a
+   classificação) e o arquivo de um espaço de avaliação que não pôde ser apagado agora vão para o log, e esse arquivo
+   sai numa criação seguinte, em vez de ficar para sempre; as funções longas quebradas em partes com nome.
+   Ficaram de fora o `restaurar` da demonstração e as rotas das sugestões, cujo preâmbulo tem um passo no meio, e a
+   exportação dos dados da empresa, que é um dicionário declarativo.
 
 ## Resumo
 

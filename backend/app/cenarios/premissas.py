@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from decimal import Decimal
 
-from app.contrato import EstadoItem, ItemBase, Operacao, Premissa, Regime
+from app.contrato import AliquotasNominais, EstadoItem, ItemBase, Operacao, Premissa, PremissasDas, Regime
 from app.motores.requisicoes import CST_IS_SEM_INCIDENCIA, IS_REVENDA_PREMISSA
 
 # As frases saem na tela: sem códigos internos (P6, ADR, "motor RR"), C7 de PENDENCIAS.md.
@@ -49,6 +49,80 @@ def _paga(itens: Sequence[object]) -> str:
     return "paga" if len(itens) == 1 else "pagam"
 
 
+def _premissas_das_aliquotas(
+    itens: Sequence[ItemBase], usou_rr: bool, ano: int, al: AliquotasNominais | None
+) -> list[Premissa]:
+    """As alíquotas nominais informadas e, com a calculadora do regime regular, o Imposto Seletivo que ela exige."""
+    if al is None:
+        if not usou_rr:
+            return []
+        return [
+            Premissa(
+                nome=f"Alíquotas de {ano}",
+                valor="as de referência da calculadora oficial do regime regular para a data",
+                fonte="Antes de 2027 nenhuma alíquota é informada: a calculadora oficial aplica as da base de "
+                "dados dela.",
+            )
+        ]
+    lista = [
+        Premissa(
+            nome=f"Alíquotas nominais de {ano}",
+            valor=f"CBS {br(al.cbs)}% · IBS estadual {br(al.ibsEstadual)}% · IBS municipal {br(al.ibsMunicipal)}%",
+            fonte=_com_rotulo(al.fonte, FONTE_USUARIO_ALIQUOTAS),
+        )
+    ]
+    sem_incidencia = [i for i in itens if i.impostoSeletivo and i.impostoSeletivo.cst == CST_IS_SEM_INCIDENCIA]
+    if usou_rr and al.impostoSeletivoAdValorem is None and sem_incidencia:
+        lista.append(
+            Premissa(
+                nome="Alíquota do Imposto Seletivo na revenda",
+                valor=f"{br(IS_REVENDA_PREMISSA)}% enviada à calculadora oficial: {_nomes(sem_incidencia)}",
+                fonte="Premissa do produto. A calculadora oficial do regime regular pede uma alíquota do Imposto Seletivo para "
+                "produto sujeito a ele, mesmo na revenda, em que não há nova incidência. Conferido na versão "
+                "1.7.2 da calculadora: nesse caso o Imposto Seletivo sai zero com qualquer alíquota, e a CBS e o "
+                "IBS não mudam.",
+            )
+        )
+    if usou_rr and al.impostoSeletivoAdValorem is not None and any(i.impostoSeletivo for i in itens):
+        lista.append(
+            Premissa(
+                nome="Alíquota do Imposto Seletivo",
+                valor=f"{br(al.impostoSeletivoAdValorem)}%",
+                fonte="Informada pelo usuário. A calculadora oficial do regime regular pede a alíquota do Imposto Seletivo "
+                "enquanto ela não está definida em lei. Sem efeito na revenda, em que não há nova incidência "
+                "do imposto.",
+            )
+        )
+    return lista
+
+
+def _premissas_do_simples(das: PremissasDas, itens: Sequence[ItemBase]) -> list[Premissa]:
+    lista = [
+        Premissa(
+            nome=f"Alíquotas efetivas do Simples (anexo {das.anexo}, atividade {das.cAtivSN})",
+            valor=f"CBS {br(das.pCBSSN)}% · IBS {br(das.pIBSSN)}%",
+            fonte=_com_rotulo(das.fonte, FONTE_USUARIO_DAS),
+        ),
+        Premissa(
+            nome="Crédito das compras no Simples tradicional",
+            valor="não aproveitado: entra no custo",
+            fonte="LC 214/2025, art. 47, §9º, I: o optante do Simples não se credita de IBS e CBS.",
+        ),
+    ]
+    com_tratamento = [i for i in itens if i.cst != "000"]
+    if com_tratamento:
+        lista.append(
+            Premissa(
+                nome="Redução de alíquota dentro do DAS",
+                valor=f"sem redução: {_nomes(com_tratamento)} {_paga(com_tratamento)} as alíquotas efetivas do anexo",
+                fonte="Premissa da equipe, ainda não validada. A calculadora oficial do Simples aplica as alíquotas "
+                "efetivas informadas, sem a redução que a classificação tributária dá no regime regular. Não "
+                "verificamos na lei se a redução vale dentro do DAS: validar com o contador.",
+            )
+        )
+    return lista
+
+
 def premissas(
     op: Operacao,
     regime: Regime,
@@ -58,75 +132,9 @@ def premissas(
     carga_atual_pct: Decimal | None = None,
     com_margem: bool = False,
 ) -> list[Premissa]:
-    ano = op.data.year
-    lista: list[Premissa] = []
-    al = op.aliquotasNominais
-    if al is not None:
-        lista.append(
-            Premissa(
-                nome=f"Alíquotas nominais de {ano}",
-                valor=f"CBS {br(al.cbs)}% · IBS estadual {br(al.ibsEstadual)}% · IBS municipal {br(al.ibsMunicipal)}%",
-                fonte=_com_rotulo(al.fonte, FONTE_USUARIO_ALIQUOTAS),
-            )
-        )
-        sem_incidencia = [i for i in itens if i.impostoSeletivo and i.impostoSeletivo.cst == CST_IS_SEM_INCIDENCIA]
-        if usou_rr and al.impostoSeletivoAdValorem is None and sem_incidencia:
-            lista.append(
-                Premissa(
-                    nome="Alíquota do Imposto Seletivo na revenda",
-                    valor=f"{br(IS_REVENDA_PREMISSA)}% enviada à calculadora oficial: {_nomes(sem_incidencia)}",
-                    fonte="Premissa do produto. A calculadora oficial do regime regular pede uma alíquota do Imposto Seletivo para "
-                    "produto sujeito a ele, mesmo na revenda, em que não há nova incidência. Conferido na versão "
-                    "1.7.2 da calculadora: nesse caso o Imposto Seletivo sai zero com qualquer alíquota, e a CBS e o "
-                    "IBS não mudam.",
-                )
-            )
-        if usou_rr and al.impostoSeletivoAdValorem is not None and any(i.impostoSeletivo for i in itens):
-            lista.append(
-                Premissa(
-                    nome="Alíquota do Imposto Seletivo",
-                    valor=f"{br(al.impostoSeletivoAdValorem)}%",
-                    fonte="Informada pelo usuário. A calculadora oficial do regime regular pede a alíquota do Imposto Seletivo "
-                    "enquanto ela não está definida em lei. Sem efeito na revenda, em que não há nova incidência "
-                    "do imposto.",
-                )
-            )
-    elif usou_rr:
-        lista.append(
-            Premissa(
-                nome=f"Alíquotas de {ano}",
-                valor="as de referência da calculadora oficial do regime regular para a data",
-                fonte="Antes de 2027 nenhuma alíquota é informada: a calculadora oficial aplica as da base de "
-                "dados dela.",
-            )
-        )
-
+    lista = _premissas_das_aliquotas(itens, usou_rr, op.data.year, op.aliquotasNominais)
     if regime == Regime.SIMPLES_TRADICIONAL and op.premissasDas is not None:
-        das = op.premissasDas
-        lista += [
-            Premissa(
-                nome=f"Alíquotas efetivas do Simples (anexo {das.anexo}, atividade {das.cAtivSN})",
-                valor=f"CBS {br(das.pCBSSN)}% · IBS {br(das.pIBSSN)}%",
-                fonte=_com_rotulo(das.fonte, FONTE_USUARIO_DAS),
-            ),
-            Premissa(
-                nome="Crédito das compras no Simples tradicional",
-                valor="não aproveitado: entra no custo",
-                fonte="LC 214/2025, art. 47, §9º, I: o optante do Simples não se credita de IBS e CBS.",
-            ),
-        ]
-        com_tratamento = [i for i in itens if i.cst != "000"]
-        if com_tratamento:
-            lista.append(
-                Premissa(
-                    nome="Redução de alíquota dentro do DAS",
-                    valor=f"sem redução: {_nomes(com_tratamento)} {_paga(com_tratamento)} as alíquotas efetivas do anexo",
-                    fonte="Premissa da equipe, ainda não validada. A calculadora oficial do Simples aplica as alíquotas "
-                    "efetivas informadas, sem a redução que a classificação tributária dá no regime regular. Não "
-                    "verificamos na lei se a redução vale dentro do DAS: validar com o contador.",
-                )
-            )
-
+        lista += _premissas_do_simples(op.premissasDas, itens)
     if creditos_pelo_motor:
         lista.append(
             Premissa(

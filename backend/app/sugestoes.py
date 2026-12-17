@@ -18,7 +18,13 @@ from datetime import datetime
 from decimal import Decimal
 
 from app.contrato import ClassificacaoCandidata, Sugestao, SugestaoRequisicao, SugestoesResposta
-from app.nfe.consultas import Conflito, NaoEncontrado, fonte_da_correcao
+from app.nfe.consultas import (
+    ITEM_NAO_ENCONTRADO,
+    SUGESTAO_NAO_ENCONTRADA,
+    Conflito,
+    NaoEncontrado,
+    fonte_da_correcao,
+)
 from app.persistencia.repositorio import Repositorio, SugestaoRegistro
 
 # Número nosso, sem norma: segura um contador que gere sugestões sem parar na empresa de um cliente.
@@ -45,7 +51,7 @@ def criar(repo: Repositorio, req: SugestaoRequisicao, autor_id: str, agora: date
     )
     with repo.escrita() as s:
         if s.item(req.cnpj, req.itemId) is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         if s.contar_sugestoes_pendentes(req.cnpj) >= MAX_PENDENTES:
             raise Conflito(f"Já há {MAX_PENDENTES} sugestões pendentes nesta empresa. Espere o cliente decidir.")
         s.inserir_sugestao(novo)
@@ -64,7 +70,7 @@ def pendente(repo: Repositorio, cnpj: str, sugestao_id: str) -> SugestaoRegistro
     with repo.leitura() as s:
         achada = s.sugestao(cnpj, sugestao_id)
     if achada is None:
-        raise NaoEncontrado("Sugestão não encontrada nesta empresa.")
+        raise NaoEncontrado(SUGESTAO_NAO_ENCONTRADA)
     if achada.situacao != "pendente":
         raise Conflito("Esta sugestão já foi decidida.")
     return achada
@@ -101,7 +107,7 @@ def aceitar(
             s.lancar_classificacao(cnpj, item_id, escolhida.cst, escolhida.cClassTrib, fonte, agora)
         decidida = s.sugestao(cnpj, sugestao.id)
     if decidida is None:  # acabou de ser gravada na mesma transação
-        raise NaoEncontrado("Sugestão não encontrada nesta empresa.")
+        raise NaoEncontrado(SUGESTAO_NAO_ENCONTRADA)
     return _saida(decidida, quem_e)
 
 
@@ -111,7 +117,7 @@ def recusar(repo: Repositorio, sugestao: SugestaoRegistro, agora: datetime, quem
             raise Conflito("Esta sugestão já foi decidida.")
         decidida = s.sugestao(sugestao.cnpj, sugestao.id)
     if decidida is None:
-        raise NaoEncontrado("Sugestão não encontrada nesta empresa.")
+        raise NaoEncontrado(SUGESTAO_NAO_ENCONTRADA)
     return _saida(decidida, quem_e)
 
 

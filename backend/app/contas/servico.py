@@ -66,6 +66,7 @@ PAPEIS_CONVIDAVEIS = ("membro", "contador")
 # Quem segura uma organização: com a saída da última pessoa destes papéis, a organização sai junto. O contador não
 # segura (decisão 3: ele só sugere, e a empresa é do cliente).
 PAPEIS_QUE_SEGURAM = ("dono", "membro")
+INTEGRANTE_NAO_ENCONTRADO = "Integrante não encontrado."
 CONVITE_NAO_ACHADO = "Convite não encontrado, já usado ou vencido. Peça um link novo a quem convidou."
 
 MENSAGEM_ENTRADA = "E-mail, senha ou código incorretos."
@@ -1190,7 +1191,7 @@ class Contas:
                 (sessao.organizacao_id, usuario_id),
             ).rowcount
             if apagado != 1:
-                raise RecusaNaOrganizacao("Integrante não encontrado.", 404)
+                raise RecusaNaOrganizacao(INTEGRANTE_NAO_ENCONTRADO, 404)
             c.execute(
                 "DELETE FROM sessoes WHERE organizacao_id = ? AND usuario_id = ?", (sessao.organizacao_id, usuario_id)
             )
@@ -1255,7 +1256,7 @@ class Contas:
                 (sessao.organizacao_id, usuario_id),
             ).fetchone()
             if alvo is None or usuario_id == sessao.usuario_id:
-                raise RecusaNaOrganizacao("Integrante não encontrado.", 404)
+                raise RecusaNaOrganizacao(INTEGRANTE_NAO_ENCONTRADO, 404)
             if alvo["papel"] != "membro":
                 raise RecusaNaOrganizacao(
                     "Só um membro recebe a posse. O contador só sugere; convide a pessoa como membro.", 422

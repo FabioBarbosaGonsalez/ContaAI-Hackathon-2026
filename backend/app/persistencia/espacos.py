@@ -7,13 +7,15 @@ tempo sem mexer nos dados uns dos outros nem no estado da demonstração.
 - O identificador é sorteado pelo servidor (`secrets.token_hex`, 128 bits) e funciona como a chave do espaço:
   quem não o tem não chega aos dados. Ele só vira nome de arquivo depois de conferido pelo padrão.
 - Validade fixa a partir da criação e teto de espaços ao mesmo tempo (configuráveis). A limpeza acontece ao
-  criar e ao abrir um espaço; não há processo em segundo plano.
+  criar e ao abrir um espaço; não há processo em segundo plano. Um arquivo que não pôde ser apagado (preso no
+  Windows) vai para o log e sai numa criação seguinte, que apaga todo arquivo de espaço sem registro.
 - O registro (id, criação, validade) fica num SQLite próprio, `registro.db`, na mesma pasta.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import secrets
 import sqlite3
@@ -25,6 +27,8 @@ from app.motores.cliente import ClienteMotores
 from app.persistencia.banco import ESPERA_ESCRITA_MS, Banco
 from app.persistencia.repositorio import Repositorio
 from app.persistencia.sementes import restaurar
+
+log = logging.getLogger("contaai.espacos")
 
 PADRAO_ID = r"^[0-9a-f]{32}$"
 _ID = re.compile(PADRAO_ID)
@@ -93,13 +97,31 @@ class Espacos:
         return self._novo_banco(self.pasta / f"{espaco_id}.db")
 
     def _apagar(self, espaco_id: str) -> None:
-        """Apaga o arquivo do espaço (e os do WAL). Um arquivo preso (Windows) fica para a próxima limpeza."""
+        """Apaga o arquivo do espaço (e os do WAL). Um arquivo preso (Windows) vai para o log e sai na próxima
+        criação, por _orfaos (#183, BK-10: antes a falha era engolida e o arquivo, já sem registro, não saía mais).
+        O log leva só o começo do id: o id inteiro é a chave do espaço."""
         base = self.pasta / f"{espaco_id}.db"
         for caminho in (base, base.with_name(base.name + "-wal"), base.with_name(base.name + "-shm")):
             try:
                 caminho.unlink(missing_ok=True)
-            except OSError:
-                pass
+            except OSError as e:
+                log.warning(
+                    "Espaço de avaliação %s…: o arquivo %s não foi apagado (%s); sai na próxima criação.",
+                    espaco_id[:6],
+                    caminho.name.removeprefix(espaco_id),
+                    type(e).__name__,
+                )
+
+    def _orfaos(self, conexao: sqlite3.Connection) -> list[str]:
+        """Ids com arquivo na pasta e sem registro: o que uma limpeza anterior não conseguiu apagar. Lido com o
+        registro travado (BEGIN IMMEDIATE), quando nenhum outro processo está no meio de uma cópia."""
+        registrados = {linha["id"] for linha in conexao.execute("SELECT id FROM espacos")}
+        no_disco = {
+            caminho.name.split(".", 1)[0]
+            for caminho in self.pasta.glob("*.db*")
+            if caminho.name.endswith((".db", ".db-wal", ".db-shm"))  # os que _apagar apaga
+        }
+        return sorted(i for i in no_disco - registrados if _ID.fullmatch(i))
 
     def _vencidos(self, conexao: sqlite3.Connection, agora: datetime) -> list[str]:
         linhas = conexao.execute("SELECT id FROM espacos WHERE julianday(expira_em) <= julianday(?)", (_utc(agora),))
@@ -115,7 +137,8 @@ class Espacos:
         try:
             conexao.execute("BEGIN IMMEDIATE")
             try:
-                vencidos = self._vencidos(conexao, agora)
+                self._vencidos(conexao, agora)
+                vencidos = self._orfaos(conexao)  # os que acabaram de vencer e os que ficaram presos antes
                 em_uso = conexao.execute("SELECT count(*) AS n, min(expira_em) AS proximo FROM espacos").fetchone()
                 if em_uso["n"] >= self.maximo:
                     proximo = datetime.fromisoformat(em_uso["proximo"])

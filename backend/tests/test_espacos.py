@@ -200,6 +200,32 @@ def test_teto_conta_so_os_validos_e_limpa_os_vencidos(gerenciador: Espacos) -> N
     assert gerenciador.abrir(novo.id, AGORA + timedelta(minutes=11)) == novo
 
 
+def test_arquivo_preso_vai_para_o_log_e_sai_na_criacao_seguinte(
+    gerenciador: Espacos, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#183, BK-10: a falha ao apagar era engolida e o arquivo, já sem registro, não saía mais."""
+    preso = gerenciador.criar(AGORA)
+    unlink = Path.unlink
+
+    def unlink_preso(self: Path, missing_ok: bool = False) -> None:
+        if self.name.startswith(preso.id):
+            raise PermissionError("arquivo em uso")
+        unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", unlink_preso)
+    with caplog.at_level("WARNING", logger="contaai.espacos"), pytest.raises(EspacoInexistente):
+        gerenciador.abrir(preso.id, AGORA + timedelta(minutes=10))
+    assert (gerenciador.pasta / f"{preso.id}.db").exists()
+    assert "não foi apagado (PermissionError)" in caplog.text
+    assert preso.id not in caplog.text  # só o começo do id: o id inteiro é a chave do espaço
+
+    valido = gerenciador.criar(AGORA + timedelta(minutes=10))
+    monkeypatch.setattr(Path, "unlink", unlink)  # o arquivo se soltou
+    gerenciador.criar(AGORA + timedelta(minutes=11))
+    assert not list(gerenciador.pasta.glob(f"{preso.id}*"))
+    assert gerenciador.abrir(valido.id, AGORA + timedelta(minutes=11)) == valido  # o registrado fica
+
+
 @pytest.mark.parametrize("ruim", ["../registro", "A" * 32, "a" * 31, "a" * 32 + "\n", "a" * 31 + "/"])
 def test_id_fora_do_padrao_nunca_vira_caminho(gerenciador: Espacos, ruim: str) -> None:
     with pytest.raises(EspacoInexistente):

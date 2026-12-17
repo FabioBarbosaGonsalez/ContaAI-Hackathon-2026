@@ -259,6 +259,13 @@ def abrir_estado(cfg: Configuracao, espaco_id: str | None, token_sessao: str | N
     return Estado(repo, cnpjs=_cnpjs_do_banco(repo))
 
 
+def exigir_sessao(sessao: SessaoAtiva | None) -> SessaoAtiva:
+    """401 para quem chega sem conta: as rotas da conta e da empresa própria só valem com a sessão."""
+    if sessao is None:
+        raise HTTPException(status_code=401, detail="Entre com a sua conta.")
+    return sessao
+
+
 def exigir_papel(sessao: SessaoAtiva, papeis: frozenset[str], detalhe: str) -> None:
     """403 para quem não tem um dos papéis da lista (C3-B, etapa 8)."""
     if sessao.papel not in papeis:
@@ -273,6 +280,16 @@ def exigir_permissao_para_mudar(cfg: Configuracao, token: str | None, estado: Es
         exigir_token(cfg, token)
     elif estado.sessao is not None:
         exigir_papel(estado.sessao, PAPEIS_QUE_EDITAM, RECUSA_EDICAO)
+
+
+def abrir_estado_para_mudar(
+    cfg: Configuracao, token: str | None, espaco_id: str | None, token_sessao: str | None
+) -> Estado:
+    """O preâmbulo de toda rota que muda o estado: abre onde a requisição grava e confere quem pode (token na
+    demonstração, papel na organização). Só no ramo do modo real, como abrir_estado."""
+    estado = abrir_estado(cfg, espaco_id, token_sessao)
+    exigir_permissao_para_mudar(cfg, token, estado)
+    return estado
 
 
 # Quem recebe este 401 (#183): desde o #182 a tela não manda o token, e ela trabalha num espaço de avaliação ou na

@@ -47,6 +47,13 @@ AVISO_EMPRESA_PROPRIA = (
 HISTORICO_MAX = 10
 
 
+# As frases do 404 que mais de um lugar diz: um texto só, para a tela e os testes não verem duas versões.
+ITEM_NAO_ENCONTRADO = "Item não encontrado no catálogo desta empresa."
+NOTA_NAO_ENCONTRADA = "Nota não encontrada para este fornecedor, com esta série e este número."
+CLIENTE_NAO_ENCONTRADO = "Cliente não encontrado nesta empresa."
+SUGESTAO_NAO_ENCONTRADA = "Sugestão não encontrada nesta empresa."
+
+
 class NaoEncontrado(Exception):
     def __init__(self, mensagem: str) -> None:
         super().__init__(mensagem)
@@ -167,7 +174,7 @@ def recibo_da_nota(repo: Repositorio, cnpj: str, cnpj_emitente: str, serie: str,
         _empresa(s, cnpj)
         gravada = s.nota_gravada(cnpj, cnpj_emitente, serie, numero)
         if gravada is None:
-            raise NaoEncontrado("Nota não encontrada para este fornecedor, com esta série e este número.")
+            raise NaoEncontrado(NOTA_NAO_ENCONTRADA)
         recibo = NfeImportarResposta.model_validate_json(gravada.recibo_json)
         atuais = [s.alerta(a.id) for a in recibo.alertas]
     alertas = [
@@ -191,7 +198,7 @@ def item_da_empresa(repo: Repositorio, cnpj: str, item_id: str) -> ItemDaEmpresa
         reg = _empresa(s, cnpj)
         cat = s.item(cnpj, item_id)
         if cat is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         return ItemDaEmpresa(reg, cat, s.preco_atual(cnpj, item_id) or cat.precoVenda)
 
 
@@ -201,7 +208,7 @@ def aplicar_preco(repo: Repositorio, cnpj: str, item_id: str, valor: Decimal, ag
         _empresa(s, cnpj)
         cat = s.item(cnpj, item_id)
         if cat is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         anterior = s.preco_atual(cnpj, item_id) or cat.precoVenda
         if anterior == valor:
             raise Conflito("Este já é o preço de venda atual do item.")
@@ -225,7 +232,7 @@ def corrigir_classificacao(
         reg = _empresa(s, cnpj)
         cat = s.item(cnpj, lido.id)
         if cat is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         if (cat.cst, cat.cClassTrib) != (lido.cst, lido.cClassTrib):
             raise Conflito("A classificação do item mudou enquanto a correção era conferida. Tente de novo.")
         if (cat.cst, cat.cClassTrib) == (escolhida.cst, escolhida.cClassTrib):
@@ -240,7 +247,7 @@ def corrigir_classificacao(
         )
         novo = s.item(cnpj, cat.id)
         if novo is None:
-            raise NaoEncontrado("Item não encontrado no catálogo desta empresa.")
+            raise NaoEncontrado(ITEM_NAO_ENCONTRADO)
         estado = _item_estado(s, cnpj, novo)
     return CorrigirClassificacaoResposta(
         cstAnterior=cat.cst,

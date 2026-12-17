@@ -13,9 +13,9 @@ from decimal import Decimal
 
 from app.classificacao import indice
 from app.contrato import BuscaNcmResposta, CandidatoNcm, ClassificacaoCandidata
+from app.dinheiro import C2
 from app.motores.dados_abertos import NCM_NEUTRA, DadosAbertos
 
-C2 = Decimal("0.01")
 INTEGRAL = "000001"
 AVISO_CANDIDATOS = "Candidatos para o usuário confirmar. A classificação fiscal é decisão do usuário ou do contador."
 # A recusa de uma classificação fora das candidatas. Não diz "não válida para a NCM": a 200001, por exemplo, o motor
@@ -64,6 +64,15 @@ async def classificacoes_da_ncm(da: DadosAbertos, ncm: str, data: date) -> list[
             )
         )
     return saida
+
+
+async def classificacao_valida(
+    da: DadosAbertos, ncm: str, c_class_trib: str, data: date
+) -> ClassificacaoCandidata | None:
+    """A candidata com este cClassTrib entre as da NCM, ou None se ele está fora delas. Cada chamador recusa com a
+    frase e o status do seu caso (FORA_DAS_CANDIDATAS, FORA_DAS_CANDIDATAS_NA_CORRECAO)."""
+    validas = await classificacoes_da_ncm(da, ncm, data)
+    return next((c for c in validas if c.cClassTrib == c_class_trib), None)
 
 
 async def candidato(da: DadosAbertos, ncm: str, data: date) -> CandidatoNcm | None:

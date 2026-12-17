@@ -30,7 +30,7 @@ import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from app.contrato import (
     Alerta,
@@ -48,6 +48,7 @@ from app.contrato import (
     Regime,
 )
 from app.dados_demo import ItemCatalogo
+from app.dinheiro import quatro_casas
 from app.empresa import item_base, item_entrada, operacao_da_empresa, regime_atual
 from app.motores.cliente import ClienteMotores
 from app.motores.requisicoes import Linha
@@ -57,7 +58,6 @@ from app.precificacao.carrinho import aliquotas_premissa, calcular_carrinho, pct
 from app.precificacao.lote import LOTE
 from app.precificacao.preco_alvo import CalculoRecusado, calcular_preco_alvo
 
-C4 = Decimal("0.0001")
 Relogio = Callable[[], datetime]
 TENTATIVAS = 2  # a primeira e uma nova, se o estado mudar no meio
 
@@ -157,7 +157,7 @@ def _sem_par(item: ItemLido, causa: CausaSemPar | None, motivo: str | None) -> I
     """A linha sem par com o que o cadastro a partir da nota precisa (C3b): o custo e o crédito da própria nota."""
     credito = None
     if item.ibscbs is not None and not item.ibscbs.monofasico:
-        credito = (item.ibscbs.credito / item.qCom).quantize(C4, ROUND_HALF_UP)
+        credito = quatro_casas(item.ibscbs.credito / item.qCom)
     return ItemNotaSemPar(
         nItem=item.nItem,
         codigoFornecedor=item.cProd,
@@ -180,7 +180,7 @@ async def _creditos(
     pelo_motor = []
     for c in casados:
         if c.lido.ibscbs is not None:
-            c.credito, c.fonte = (c.lido.ibscbs.credito / c.lido.qCom).quantize(C4, ROUND_HALF_UP), "nfe"
+            c.credito, c.fonte = quatro_casas(c.lido.ibscbs.credito / c.lido.qCom), "nfe"
         else:
             pelo_motor.append(c)
     if not pelo_motor:
@@ -209,7 +209,7 @@ async def creditos_pelo_motor(
         aliquotas_premissa(op),
     )
     return [
-        (lei.tributo_cbs_ibs() / qcom).quantize(C4, ROUND_HALF_UP) if lei.calculado else None
+        quatro_casas(lei.tributo_cbs_ibs() / qcom) if lei.calculado else None
         for (_, qcom, _), lei in zip(linhas, calculo.itens, strict=True)
     ]
 
@@ -378,19 +378,16 @@ async def importar_nota(
     )
 
 
-async def _importar(
-    nota: NotaLida, sha: str, repo: Repositorio, motores: ClienteMotores, relogio: Relogio
-) -> NfeImportarResposta:
-    leitura = await asyncio.to_thread(_ler, repo, nota, sha)
-    if isinstance(leitura, NfeImportarResposta):
-        return leitura
-    reg, casados = leitura.reg, leitura.casados
-    agora = relogio()
-
-    pelo_motor = await _creditos(motores, reg, nota, casados)
-
-    # Margens só dos itens que mudam de custo e já tinham custo (sem histórico não há "antes").
-    comparaveis = [c for c in casados if c.atualiza and c.anterior is not None]
+async def _alertas_de_margem(
+    motores: ClienteMotores,
+    reg: EmpresaRegistro,
+    nota: NotaLida,
+    leitura: _Leitura,
+    agora: datetime,
+) -> list[Alerta]:
+    """Os itens cujo novo custo derruba a margem abaixo da alvo. Só entram os que mudam de custo e já tinham custo
+    (sem histórico não há "antes")."""
+    comparaveis = [c for c in leitura.casados if c.atualiza and c.anterior is not None]
     antes = await margens(
         motores,
         reg,
@@ -410,28 +407,43 @@ async def _importar(
             continue
         if m_depois < c.cat.margemAlvoPct and m_depois < m_antes:
             alertas.append(await _alerta(motores, reg, nota, c, leitura.precos[c.cat.id], m_antes, m_depois, agora))
+    return alertas
+
+
+def _item_casado(c: _Casado) -> ItemNotaCasado:
+    return ItemNotaCasado(
+        nItem=c.lido.nItem,
+        itemId=c.cat.id,
+        codigoFornecedor=c.lido.cProd,
+        ncm=c.lido.ncm,
+        descricaoNota=c.lido.xProd,
+        quantidade=c.lido.qCom,
+        custoAnterior=c.anterior.custo_unitario if c.anterior else None,
+        custoNovo=c.lido.vUnCom,
+        variacaoPct=pct(c.lido.vUnCom - c.anterior.custo_unitario, c.anterior.custo_unitario)
+        if c.anterior and c.anterior.custo_unitario > 0
+        else None,
+        atualizaCusto=c.atualiza,
+        creditoCompraUnitario=c.credito,
+        fonteCredito=c.fonte,
+    )
+
+
+async def _importar(
+    nota: NotaLida, sha: str, repo: Repositorio, motores: ClienteMotores, relogio: Relogio
+) -> NfeImportarResposta:
+    leitura = await asyncio.to_thread(_ler, repo, nota, sha)
+    if isinstance(leitura, NfeImportarResposta):
+        return leitura
+    reg, casados = leitura.reg, leitura.casados
+    agora = relogio()
+
+    pelo_motor = await _creditos(motores, reg, nota, casados)
+    alertas = await _alertas_de_margem(motores, reg, nota, leitura, agora)
 
     resposta = NfeImportarResposta(
         nota=_resumo(nota),
-        itensCasados=[
-            ItemNotaCasado(
-                nItem=c.lido.nItem,
-                itemId=c.cat.id,
-                codigoFornecedor=c.lido.cProd,
-                ncm=c.lido.ncm,
-                descricaoNota=c.lido.xProd,
-                quantidade=c.lido.qCom,
-                custoAnterior=c.anterior.custo_unitario if c.anterior else None,
-                custoNovo=c.lido.vUnCom,
-                variacaoPct=pct(c.lido.vUnCom - c.anterior.custo_unitario, c.anterior.custo_unitario)
-                if c.anterior and c.anterior.custo_unitario > 0
-                else None,
-                atualizaCusto=c.atualiza,
-                creditoCompraUnitario=c.credito,
-                fonteCredito=c.fonte,
-            )
-            for c in casados
-        ],
+        itensCasados=[_item_casado(c) for c in casados],
         itensSemPar=leitura.sem_par,
         alertas=alertas,
         simulado=bool(pelo_motor) or bool(alertas),

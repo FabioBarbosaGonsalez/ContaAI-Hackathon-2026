@@ -24,6 +24,7 @@ from app.api.dependencias import (
     banco_da_organizacao,
     contas,
     cookie_apagado,
+    exigir_sessao,
     sessao_do_cookie,
     so_no_modo_real,
 )
@@ -145,10 +146,7 @@ def _sessao_aberta(cfg: Cfg, response: Response, nova: NovaSessao, agora: dateti
 
 
 def _exigir_sessao(cfg: Cfg, token: str | None) -> SessaoAtiva:
-    sessao = sessao_do_cookie(cfg, token)
-    if sessao is None:
-        raise HTTPException(status_code=401, detail="Entre com a sua conta.")
-    return sessao
+    return exigir_sessao(sessao_do_cookie(cfg, token))
 
 
 @rotas.post(
