@@ -6,7 +6,7 @@ FastAPI que orquestra os motores oficiais da Receita. Instruções no README da 
 |---|---|
 | `app/main.py` | Montagem da API: ciclo de vida, ordem dos middlewares, tratadores de erro e routers (ADR 0009) |
 | `app/api/` | Camada HTTP: dependências, middlewares, erros RFC 9457 (`problemas.py`) e as rotas por área (`rotas/`) |
-| `app/contrato.py` | Contrato da API (fonte do `docs/contrato/openapi.json`) |
+| `app/contrato/` | Contrato da API, um módulo por domínio (fonte do `docs/contrato/openapi.json`) |
 | `app/motores/` | Modelos das respostas, cliente tipado (httpx) e montagem das requisições aos motores |
 | `app/precificacao/` | Carrinho real, preço-alvo (ajuste afim + bisseção) e o lote de referência (`lote.py`, ADR 0011) |
 | `app/regime/` | Comparação Simples tradicional × híbrido (E3) |

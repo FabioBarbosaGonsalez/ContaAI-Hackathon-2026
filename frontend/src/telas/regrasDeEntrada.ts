@@ -22,7 +22,7 @@ export const ORGANIZACAO_MAXIMA = 120;
 export const PADRAO_CNPJ = /^[0-9A-Z]{12}[0-9]{2}$/u;
 /** Contrato: EmpresaCadastroRequisicao.razaoSocial (maxLength). */
 export const RAZAO_SOCIAL_MAXIMA = 150;
-/** O backend recusa caractere de controle nos textos do cadastro (contrato.py, _texto_de_cadastro). */
+/** O backend recusa caractere de controle nos textos do cadastro (contrato/empresa.py, _texto_de_cadastro). */
 // eslint-disable-next-line no-control-regex -- é justamente o que a regra procura
 const CONTROLE = /[\x00-\x1f\x7f]/u;
 

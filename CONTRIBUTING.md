@@ -75,7 +75,7 @@ No GitHub, o workflow **Golden** roda os mesmos testes de referência: sozinho n
 
 ## Mudou o contrato ou os dados de demonstração?
 
-- **Contrato** (`backend/app/contrato.py`): reexporte com `cd backend && uv run python scripts/exportar_openapi.py`. O teste `test_openapi_exportado_esta_atualizado` falha se o arquivo `docs/contrato/openapi.json` ficar para trás. Depois, regere os tipos da tela com `cd frontend && npm run contrato`; o CI roda `npm run contrato:checar` e falha se `frontend/src/api/esquema.gen.ts` ficar para trás. Registre a mudança no [ADR 0003](docs/adr/0003-contrato-da-api.md).
+- **Contrato** (`backend/app/contrato/`, um módulo por domínio, tudo reexportado por `app.contrato`): reexporte com `cd backend && uv run python scripts/exportar_openapi.py`. O teste `test_openapi_exportado_esta_atualizado` falha se o arquivo `docs/contrato/openapi.json` ficar para trás. Depois, regere os tipos da tela com `cd frontend && npm run contrato`; o CI roda `npm run contrato:checar` e falha se `frontend/src/api/esquema.gen.ts` ficar para trás. Registre a mudança no [ADR 0003](docs/adr/0003-contrato-da-api.md).
 - **Dados de demonstração** (`data/demo/`): com os motores de pé, regere as notas (`scripts/gerar_notas_demo.py`) e os mocks (`scripts/gerar_mocks.py`), e revise a diferença. Os testes `golden` exigem que notas e mocks sejam reproduzíveis a partir dos motores: nenhum número dos mocks é digitado à mão.
 
 ## Trocar a versão de um motor
