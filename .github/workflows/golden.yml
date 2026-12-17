@@ -22,7 +22,7 @@ on:
       - "backend/app/motores/**"
       - "backend/app/api/**"
       - "backend/app/main.py"
-      - "backend/app/contrato.py"
+      - "backend/app/contrato/**"
       - "backend/pyproject.toml"
       - "backend/uv.lock"
       - "backend/app/precificacao/**"

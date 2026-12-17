@@ -34,27 +34,27 @@ export const REGRAS_DA_CONTA = {
   senhaMaxima: 128,
   /** totp.py, DIGITOS */
   digitosDoCodigo: 6,
-  /** servico.py, CODIGOS_RECUPERACAO */
+  /** contas/comum.py, CODIGOS_RECUPERACAO */
   codigosDeRecuperacao: 10,
-  /** servico.py, FALHAS_PARA_ESPERAR */
+  /** contas/comum.py, FALHAS_PARA_ESPERAR */
   falhasParaEsperar: 5,
-  /** servico.py, ESPERA_INICIAL_S */
+  /** contas/comum.py, ESPERA_INICIAL_S */
   esperaInicialS: 30,
-  /** servico.py, ESPERA_MAXIMA_S */
+  /** contas/comum.py, ESPERA_MAXIMA_S */
   esperaMaximaS: 3600,
-  /** servico.py, FALHAS_PARA_BLOQUEAR */
+  /** contas/comum.py, FALHAS_PARA_BLOQUEAR */
   falhasParaBloquear: 100,
-  /** servico.py, SESSAO_OCIOSA (minutos) */
+  /** contas/comum.py, SESSAO_OCIOSA (minutos) */
   sessaoOciosaMin: 30,
-  /** servico.py, SESSAO_TOTAL (horas) */
+  /** contas/comum.py, SESSAO_TOTAL (horas) */
   sessaoTotalH: 8,
-  /** servico.py, PASSE (minutos) */
+  /** contas/comum.py, PASSE (minutos) */
   passeMin: 5,
-  /** servico.py, PENDENTE (minutos) */
+  /** contas/comum.py, PENDENTE (minutos) */
   pendenteMin: 30,
-  /** servico.py, CONVITE (dias; 3c-B) */
+  /** contas/comum.py, CONVITE (dias; 3c-B) */
   diasDoConvite: 7,
-  /** servico.py, MAX_INTEGRANTES (3c-B) */
+  /** contas/comum.py, MAX_INTEGRANTES (3c-B) */
   maxIntegrantes: 20,
   /** config.py, cota_chat_por_dia (3c-B, decisão D6) */
   perguntasPorDia: 10,

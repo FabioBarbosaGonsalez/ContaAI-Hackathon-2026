@@ -320,7 +320,7 @@ def test_aviso_legal_da_tela_e_o_do_backend() -> None:
     arquivo = RAIZ / "frontend" / "src" / "shell" / "aviso.ts"
     achado = re.search(r"AVISO_LEGAL\s*=\s*'([^']+)'", arquivo.read_text(encoding="utf-8"))
     assert achado is not None, "AVISO_LEGAL não encontrado em frontend/src/shell/aviso.ts"
-    assert achado.group(1) == AVISO_LEGAL, "O aviso legal da tela divergiu de AVISO_LEGAL em app/contrato.py."
+    assert achado.group(1) == AVISO_LEGAL, "O aviso legal da tela divergiu de AVISO_LEGAL em app/contrato/comum.py."
 
 
 def test_limite_da_nota_na_tela_e_o_do_backend() -> None:

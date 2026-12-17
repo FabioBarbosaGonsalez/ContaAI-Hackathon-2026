@@ -97,3 +97,9 @@ Conferido no texto de lei e no site da Receita. Nada abaixo vem de blog.
 - Frontend e agente trabalham sobre `docs/contrato/openapi.json` e sobre a API em modo mock (`uv run uvicorn app.main:app --reload`, documentação em `/docs`).
 - Os mocks e as notas são reproduzíveis: os testes `golden` regeram tudo a partir dos motores e exigem igualdade byte a byte, o que prova que nenhum número foi digitado.
 - As etapas E1 a E4 substituem o gerador de mocks (`scripts/gerar_mocks.py`) pelo código de produção. As fórmulas acima são o critério de aceite desse código. (Concluído na E4: todos os mocks saem do código de produção, com a referência como conferência; [ADR 0008](0008-nfe-historico-e-alertas.md).)
+
+## Revisão de 2026-12-17: o contrato dividido por domínio (L4, #184)
+
+- Código: o pacote `backend/app/contrato/` (`comum.py`, `calculo.py`, `nfe.py`, `catalogo.py`, `consultas.py`, `chat.py`, `problemas.py`, `contas.py`, `empresa.py`, `sugestoes.py`, `dados.py`), no lugar de `backend/app/contrato.py` (1.920 linhas).
+
+Um módulo por domínio, na ordem das seções do arquivo antigo. O que mais de um domínio usa fica em `comum.py`: as entradas e saídas comuns, `MAX_ITENS_POR_PEDIDO`, `PADRAO_ID_ITEM` e `EmpresaResumo`, que em `catalogo.py` criaria um import circular com `nfe.py`. O `__init__.py` reexporta os 198 nomes públicos, e quem importa continua com `from app.contrato import X`. Os corpos dos modelos não mudaram: o `docs/contrato/openapi.json` saiu idêntico byte a byte, e os tipos da tela também (`npm run contrato:checar`). O filtro de caminhos do workflow golden passou a olhar `backend/app/contrato/**`.

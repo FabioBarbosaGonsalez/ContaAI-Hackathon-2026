@@ -1,6 +1,6 @@
 """API do ContaAI: montagem da aplicação (rotas em app/api/rotas/, erros em app/api/problemas.py).
 
-Modo mock (CONTAAI_MODO=mock, padrão): as rotas seguem o contrato (app/contrato.py) e respondem com
+Modo mock (CONTAAI_MODO=mock, padrão): as rotas seguem o contrato (o pacote app/contrato) e respondem com
 os mocks gerados a partir dos motores oficiais, com o header X-ContaAI-Mock: 1.
 Modo real: as rotas calculam pelos motores (E1: carrinho e preço-alvo; E2: busca de NCM, explicação,
 erros e chat; E3: comparação de regimes; E4: NF-e, alertas, catálogo e painel do contador, com o estado
