@@ -18,7 +18,14 @@ import type { Alerta, Catalogo, LinhaSemPar, ReciboNota } from '../dados/pedidos
 import type { EstadoRecurso } from '../dados/recurso.ts';
 import { Link } from '../shell/navegacao.tsx';
 import { achadoDoRecibo, nomeDoItem, type ItemCasado } from './achadoDaNota.ts';
-import { Bloco, BotaoGravar, FalhaEmLinha, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import {
+  Bloco,
+  BotaoGravar,
+  FalhaDosAlertasAbertos,
+  FalhaEmLinha,
+  FalhaNoBloco,
+  ListaDePremissas,
+} from './comum.tsx';
 import { BotaoDesfazer, EfeitoDoPreco, NovoPreco, usePrecoDoAlerta, type PrecoDoAlerta } from './precoAplicado.tsx';
 import { ACAO_MUDAR_PRECO, cadastravelDaNota, type OrigemDaNota } from './regrasDoCatalogo.ts';
 
@@ -297,11 +304,14 @@ interface PropsRecibo {
   recursoDoCatalogo: EstadoRecurso<Catalogo>;
   /** Os ids dos alertas abertos agora, ou null sem a lista (aí quem decide é o backend, com 409). */
   abertos: ReadonlySet<string> | null;
+  /** O recurso da lista dos alertas abertos, para o recibo dizer quando ela falhou. */
+  recursoDosAlertas: EstadoRecurso<unknown>;
   aoAplicado: () => void;
   aoCadastrar: (origem: OrigemDaNota) => void;
 }
 
-export function Recibo({ recibo, catalogo, recursoDoCatalogo, abertos, aoAplicado, aoCadastrar }: PropsRecibo) {
+export function Recibo(props: PropsRecibo) {
+  const { recibo, catalogo, recursoDoCatalogo, abertos, recursoDosAlertas, aoAplicado, aoCadastrar } = props;
   const { nota } = recibo;
   const dependeDoCatalogo = recibo.alertas.length > 0 || recibo.itensSemPar.some((i) => !i.itemCadastrado);
   const catalogoFalhou = catalogo === undefined && recursoDoCatalogo.erro !== undefined && dependeDoCatalogo;
@@ -348,6 +358,7 @@ export function Recibo({ recibo, catalogo, recursoDoCatalogo, abertos, aoAplicad
       {recibo.alertas.length > 0 && (
         <div className="recibo__secao">
           <h3>Margem abaixo da meta depois desta nota</h3>
+          <FalhaDosAlertasAbertos alertas={recursoDosAlertas} />
           <ul className="lista">
             {recibo.alertas.map((a) => (
               <AlertaDoRecibo

@@ -2,12 +2,13 @@
 // alvo, no recibo da nota e no Painel. Nenhum número é refeito: a margem de agora é a do cálculo do catálogo.
 //
 // E o campo do novo preço (etapa 8, #129): o ContaAI só diz o preço que volta à meta; quem digita o novo preço é a
-// pessoa. O campo começa vazio, e nenhum botão grava o preço sugerido pronto.
+// pessoa. O campo começa vazio em cada alerta (quem o mostra põe a `key` do alerta), e nenhum botão grava o preço
+// sugerido pronto.
 
 import { useId, useState, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
 import { fraseDoErro } from '../api/problema.ts';
-import { useCalculo, useGravacao } from '../dados/empresa.ts';
+import { gravarPreco, useCalculo, useGravacao } from '../dados/empresa.ts';
 import { porcentagem, reais } from '../dados/formatar.ts';
 import type { Alerta, Catalogo } from '../dados/pedidos.ts';
 import { useSessao } from '../sessao/contexto.tsx';
@@ -179,6 +180,13 @@ export function usePrecoDoAlerta(alerta: Alerta) {
   const { api } = useSessao();
   const [falha, setFalha] = useState<string | null>(null);
   const [desfazendo, setDesfazendo] = useState(false);
+  // O quadro do preço aplicado (Painel) continua montado quando outro alerta é resolvido: a falha do anterior não passa
+  // para ele (revisão da L4, R2-11).
+  const [alertaDaFalha, setAlertaDaFalha] = useState(alerta.id);
+  if (alertaDaFalha !== alerta.id) {
+    setAlertaDaFalha(alerta.id);
+    setFalha(null);
+  }
 
   const aplicar = async (valor: string): Promise<PrecoDoAlerta | null> => {
     setFalha(null);
@@ -204,12 +212,7 @@ export function usePrecoDoAlerta(alerta: Alerta) {
     setDesfazendo(true);
     setFalha(null);
     try {
-      await chamar(
-        api.POST('/catalogo/{item_id}/preco', {
-          params: { path: { item_id: alerta.itemId } },
-          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: anterior },
-        }),
-      );
+      await gravarPreco(api, catalogo.empresa.cnpj, alerta.itemId, anterior);
       return true;
     } catch (erro) {
       setFalha(fraseDoErro(erro, 'Não foi possível desfazer.'));

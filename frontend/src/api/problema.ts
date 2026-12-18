@@ -150,6 +150,8 @@ export class ErroApi extends Error {
   readonly corpo: unknown;
   /** Segundos do Retry-After (429 e 503), se vieram. */
   readonly retryAfterS: number | null;
+  /** Quando o erro chegou (ms desde 1970): o Retry-After conta daqui. */
+  readonly recebidoEm: number = Date.now();
 
   constructor({ tipo, problema, corpo, retryAfterS, causa }: DadosErroApi) {
     super(mensagemDoErro(tipo, problema), { cause: causa });

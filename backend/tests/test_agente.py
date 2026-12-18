@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agente import provedor as modulo_provedor
-from app.agente.loop import RESPOSTA_LIMITE, RESPOSTA_SEGURA
+from app.agente.loop import AVISO_SEM_CLASSIFICACOES, RESPOSTA_LIMITE, RESPOSTA_SEGURA
 from app.agente.tipos import ChamadaFerramenta, Pedido, RespostaModelo
 from app.api.problemas import MENSAGEM_IA_NAO_CONFIGURADA
 from app.config import Configuracao, configuracao
@@ -114,6 +114,7 @@ def test_item_com_reg_011_vira_cartao_de_correcao(motores_falsos) -> None:
     (acao,) = [a for a in r.acoesPropostas if a.tipo == "corrigir_classificacao"]
     assert acao.itemId == "carne-bovina-kg" and acao.erro.codigo == "REG-011" and acao.ncm == "02013000"
     assert [c.cClassTrib for c in acao.candidatas] == ["200003", "000001"]  # sem a atual (200035)
+    assert r.avisoClassificacoes is None  # a calculadora respondeu: nada a avisar
     assert r.verificacao == "aprovada"
 
 
@@ -135,6 +136,9 @@ def test_sem_a_calculadora_o_cartao_de_correcao_some_e_vai_para_o_log(
     assert "REG-011" in r.resposta
     assert not [a for a in r.acoesPropostas if a.tipo == "corrigir_classificacao"]
     assert "NCM 02013000 indisponíveis" in caplog.text and "calculadora fora do ar" in caplog.text
+    # Revisão da L4 (decisão 1b): a pessoa também fica sabendo, e não só o log; sem o detalhe técnico da falha.
+    assert r.avisoClassificacoes == AVISO_SEM_CLASSIFICACOES
+    assert "fora do ar" not in r.avisoClassificacoes
 
 
 def test_correcao_confirmada_volta_a_calcular(motores_falsos) -> None:

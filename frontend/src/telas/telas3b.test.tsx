@@ -609,9 +609,34 @@ describe('Notas', () => {
       await screen.findByRole('region', { name: /^Recibo da nota/u });
       expect(xmls).toHaveBeenCalledTimes(1);
       expect(pedidosA(sessao, 'POST', '/nfe/importar')).toHaveLength(1);
+      // O clique que perdeu a vez diz por que não importou (revisão da L4, R3-12).
+      expect(within(secao).getByText(/^Outra nota estava sendo importada\./u)).toBeDefined();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('os alertas que não recarregaram avisam no recibo (revisão da L4, R3-10)', async () => {
+    let importou = false;
+    await montar(
+      '/notas',
+      api(SAUDE_REAL, (p) => {
+        if (ehPost(p, '/nfe/importar')) {
+          importou = true;
+          return json(reciboNota2);
+        }
+        return importou && new URL(p.url).pathname === '/alertas'
+          ? json({ type: 'about:blank', title: 'x', status: 503, detail: 'Fora do ar.' }, 503)
+          : undefined;
+      }),
+      true,
+    );
+    await escolherArquivo(arquivoXml());
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
+    const recibo = await screen.findByRole('region', { name: /^Recibo da nota/u });
+    const aviso = /^Não foi possível conferir se estes alertas continuam abertos/u;
+    expect(await within(recibo).findByText(aviso)).toBeDefined();
+    expect(within(recibo).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
   });
 
   it('o "Nota importada" de antes não volta depois de uma nota de exemplo que falhou (I-6)', async () => {

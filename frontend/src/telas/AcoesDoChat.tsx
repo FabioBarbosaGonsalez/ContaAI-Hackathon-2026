@@ -14,7 +14,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { chamar } from '../api/cliente.ts';
 import type { components } from '../api/esquema.gen.ts';
-import { useGravacao } from '../dados/empresa.ts';
+import { fraseDoErro } from '../api/problema.ts';
+import { gravarPreco, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
 import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatalogo } from '../dados/pedidos.ts';
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
@@ -23,7 +24,6 @@ import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoI
 import { AvisoDeGravar, DetalhesTecnicos, FalhaEmLinha, useBarreiraDeGravar, usePapelVivo } from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
 import { NovoPreco } from './precoAplicado.tsx';
-import { falhaDe } from './formulario.tsx';
 import { Sugerir, type PedidoDeSugestao } from './Sugestoes.tsx';
 
 type Acao = components['schemas']['ChatResposta']['acoesPropostas'][number];
@@ -84,16 +84,11 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
   const aplicar = async (valor: string) => {
     setFalha(null);
     try {
-      await chamar(
-        sessao.api.POST('/catalogo/{item_id}/preco', {
-          params: { path: { item_id: item.id } },
-          body: { cnpj: catalogo.empresa.cnpj, valorUnitario: valor },
-        }),
-      );
+      await gravarPreco(sessao.api, catalogo.empresa.cnpj, item.id, valor);
       setFeito(`Preço mudado: ${reais(valor)} por ${item.unidade}.`);
       sessao.mudancas.avisar();
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível mudar o preço.').texto);
+      setFalha(fraseDoErro(e, 'Não foi possível mudar o preço.'));
     }
   };
 
@@ -185,7 +180,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
       setFeito(`Classificação ${cClassTrib} gravada.`);
       sessao.mudancas.avisar();
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível gravar a classificação.').texto);
+      setFalha(fraseDoErro(e, 'Não foi possível gravar a classificação.'));
     } finally {
       setGravando(false);
     }

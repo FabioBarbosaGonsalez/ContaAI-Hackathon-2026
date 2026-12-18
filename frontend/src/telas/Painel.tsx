@@ -1,15 +1,16 @@
 // Painel do negócio (inventário §2): "qual item está perdendo margem e o que eu faço?".
 //
-// Na ordem do redesenho (ADR 0021, etapa 3), para o dono que abre o app e quer saber o que mudou e o que fazer:
-// 1. a faixa de situação no topo (etapa 8, #131): quantos produtos dão o lucro da meta, quantos precisam de preço novo e
-//    quantos têm o cadastro incompleto. Só contagens que a API já entrega (o catálogo e o cálculo); nenhuma série no
-//    tempo, porque a API não tem histórico;
-// 2. "O que fazer agora" (#130): a frase simples, a barra do lucro contra a meta, o preço de hoje ao lado do preço da
-//    meta e o campo do novo preço, que a pessoa digita (#129). Sem alerta aberto, o bloco diz isso e o caminho para
-//    importar a próxima nota;
-// 3. ao lado, "Meus produtos" (#132), a última nota de compra e o cadastro a corrigir (a carne com a NCM que não
-//    combina);
-// 4. a margem de cada item contra o alvo, e as premissas da simulação.
+// Na ordem do redesenho (ADR 0021, etapa 3), para o dono que abre o app e quer saber o que mudou e o que fazer. Os
+// blocos ficam em arquivos próprios; aqui ficam os pedidos à API e a ordem:
+// 1. a faixa de situação no topo (etapa 8, #131; ResumoDoPainel.tsx): quantos produtos dão o lucro da meta, quantos
+//    precisam de preço novo e quantos têm o cadastro incompleto. Só contagens que a API já entrega (o catálogo e o
+//    cálculo); nenhuma série no tempo, porque a API não tem histórico;
+// 2. "O que fazer agora" (#130; AlertaDoPainel.tsx): a frase simples, a barra do lucro contra a meta, o preço de hoje
+//    ao lado do preço da meta e o campo do novo preço, que a pessoa digita (#129). Sem alerta aberto, o bloco diz isso
+//    e o caminho para importar a próxima nota;
+// 3. ao lado, "Meus produtos" (#132) e a última nota de compra (ResumoDoPainel.tsx), e o cadastro a corrigir, como a
+//    carne com a NCM que não combina (MargensDoPainel.tsx);
+// 4. a margem de cada item contra a meta (MargensDoPainel.tsx), e as premissas da simulação.
 //
 // A empresa nova, sem itens (C3a, ADR 0018): não há margem nem cálculo (o carrinho pede pelo menos um item). O Painel
 // diz isso no lugar das margens e mostra a empresa cadastrada e a última nota.
@@ -52,20 +53,27 @@ function SugestoesPendentes() {
   const papel = usePapelNasSugestoes();
   const sugestoes = useSugestoes();
   const quantas = quantasPendentes(sugestoes.dados);
-  if (papel !== 'nenhum' && sugestoes.erro !== undefined && sugestoes.dados === undefined) {
-    return <FalhaDasSugestoes sugestoes={sugestoes} className="painel__sugestoes" polida />;
-  }
-  if (papel === 'nenhum' || quantas === 0) {
+  if (papel === 'nenhum') {
     return null;
+  }
+  // Também quando só a recarga falhou: a contagem de antes fica, com o aviso (revisão da L4, R3-1).
+  const falha = sugestoes.erro !== undefined && (
+    <FalhaDasSugestoes sugestoes={sugestoes} className="painel__sugestoes" polida />
+  );
+  if (quantas === 0) {
+    return falha;
   }
   const frase =
     papel === 'sugere'
       ? `${sugestoesEmPalavras(quantas)} sua${quantas === 1 ? '' : 's'} ${quantas === 1 ? 'espera' : 'esperam'} o dono ou um membro decidir.`
       : `${sugestoesEmPalavras(quantas)} do contador ${quantas === 1 ? 'espera' : 'esperam'} a decisão de quem edita a empresa.`;
   return (
-    <p className="painel__sugestoes">
-      {frase} <Link para="/catalogo">Ver no Catálogo</Link>
-    </p>
+    <>
+      {falha}
+      <p className="painel__sugestoes">
+        {frase} <Link para="/catalogo">Ver no Catálogo</Link>
+      </p>
+    </>
   );
 }
 
@@ -179,10 +187,7 @@ export function Painel() {
       {!semCalculo && <ResumoDoPainel catalogo={catalogo.dados} calculo={calculo.dados} />}
       <div className="grade">
         <BlocoAlerta
-          alertas={alertas.dados?.alertas}
-          erro={alertas.erro}
-          tentando={alertas.carregando}
-          aoTentar={alertas.recarregar}
+          recurso={alertas}
           aoAplicado={(a) => {
             setAplicado(a);
             recarregarTudo();

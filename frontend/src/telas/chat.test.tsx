@@ -374,6 +374,14 @@ describe('o painel do chat (etapa 4)', () => {
     expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('');
   });
 
+  it('quando a calculadora falha ao buscar as classificações, a resposta diz por que falta o cartão', async () => {
+    const aviso = 'A calculadora oficial não respondeu quando buscamos as classificações possíveis.';
+    await montar('/painel', null, { chat: [json({ ...chatMargem, avisoClassificacoes: aviso })] });
+    await abrirChat();
+    await perguntar('Corrige a classificação da carne');
+    expect(await painel().findByText(aviso)).toBeDefined();
+  });
+
   it('o exemplo que falha fica no campo para tentar de novo', async () => {
     await montar('/catalogo', null, { chat: [json(erroIa503, 503)] });
     const p = await abrirChat();

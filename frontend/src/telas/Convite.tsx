@@ -21,8 +21,8 @@ import { useCodigoDoConvite, useConta } from '../sessao/ganchos.ts';
 import { Link, navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { INICIO_DO_APP, ROTA_DO_CONVITE } from '../shell/rotas.ts';
-import { Carregando } from './comum.tsx';
-import { AvisoDeFalha, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { Carregando, FalhaNoBloco } from './comum.tsx';
+import { AvisoDeFalha, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { O_QUE_O_PAPEL_FAZ } from './Organizacao.tsx';
 import { PortaDaConta } from './PortaDaConta.tsx';
 import './conta.css';
@@ -88,11 +88,7 @@ function Aberto({ codigo, email, aoEncerrar }: { codigo: string; email: string; 
         sessao.convite.esquecer();
         return;
       }
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setAceitando(false);
     }
   };
@@ -103,12 +99,7 @@ function Aberto({ codigo, email, aoEncerrar }: { codigo: string; email: string; 
   if (convite.erro !== undefined) {
     return (
       <div className="vazio porta__curta">
-        <AvisoDeFalha texto={falhaDe(convite.erro).texto} />
-        <p>
-          <button type="button" className="botao-secundario" onClick={convite.recarregar}>
-            Tentar de novo
-          </button>
-        </p>
+        <FalhaNoBloco erro={convite.erro} aoTentar={convite.recarregar} tentando={convite.carregando} />
       </div>
     );
   }

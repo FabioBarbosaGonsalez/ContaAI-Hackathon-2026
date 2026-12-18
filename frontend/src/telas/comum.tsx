@@ -19,6 +19,7 @@ import { TEXTO_CRIANDO_ESPACO } from '../shell/demonstracao.tsx';
 import type { Gravacao } from '../dados/empresa.ts';
 import { porcentagem } from '../dados/formatar.ts';
 import { PREMISSA_REDUCAO_NO_DAS, type Premissa } from '../dados/pedidos.ts';
+import { falhaDe, rotuloDoEnvio, useRestante } from './formulario.tsx';
 
 interface PropsBloco {
   titulo: string;
@@ -146,6 +147,8 @@ function useRodadaDaFalha(tentando: boolean): number {
 
 interface PropsFalha {
   texto: string;
+  /** O erro do pedido: se é um 429, "Tentar de novo" espera o Retry-After. */
+  erro: unknown;
   aoTentar: () => void;
   tentando: boolean;
   /** A falha numa frase só (`<p>`), no meio de um bloco; sem ela, a falha que ocupa o bloco (`.falha`). */
@@ -160,7 +163,7 @@ interface PropsFalha {
  * texto nem sempre é lida (o mesmo motivo do Carregando). Se a tentativa dá certo e a falha some com o foco dentro, o
  * foco vai ao título do bloco.
  */
-function Falha({ texto, aoTentar, tentando, classeEmLinha, polida = false }: PropsFalha) {
+function Falha({ texto, erro, aoTentar, tentando, classeEmLinha, polida = false }: PropsFalha) {
   const alerta = usePapelVivo(polida ? 'status' : 'alert');
   const status = usePapelVivo('status');
   const rodada = useRodadaDaFalha(tentando);
@@ -176,7 +179,7 @@ function Falha({ texto, aoTentar, tentando, classeEmLinha, polida = false }: Pro
         <span key={rodada} role={alerta}>
           {texto}
         </span>{' '}
-        <BotaoTentar aoTentar={aoTentar} tentando={tentando} />
+        <BotaoTentar erro={erro} aoTentar={aoTentar} tentando={tentando} />
         {anuncio}
       </p>
     );
@@ -186,29 +189,41 @@ function Falha({ texto, aoTentar, tentando, classeEmLinha, polida = false }: Pro
       <p key={rodada} role={alerta}>
         {texto}
       </p>
-      <BotaoTentar aoTentar={aoTentar} tentando={tentando} />
+      <BotaoTentar erro={erro} aoTentar={aoTentar} tentando={tentando} />
       {anuncio}
     </div>
   );
 }
 
+interface PropsBotaoTentar {
+  erro: unknown;
+  aoTentar: () => void;
+  tentando: boolean;
+}
+
 /**
  * "Tentar de novo", que diz "Tentando…" enquanto o pedido novo não volta (#183, K-1): sem isso, o clique não dava sinal
- * e a pessoa clicava de novo. aria-disabled, e não disabled, para o botão não perder o foco de quem clicou.
+ * e a pessoa clicava de novo. Num 429, espera o Retry-After, como o botão dos formulários: tentar antes só renovaria o
+ * limite (revisão da L4, R3-8). O prazo conta de quando o erro chegou, e montar a falha de novo não o recomeça.
+ * aria-disabled, e não disabled, para o botão não perder o foco de quem clicou.
  */
-function BotaoTentar({ aoTentar, tentando }: { aoTentar: () => void; tentando: boolean }) {
+function BotaoTentar({ erro, aoTentar, tentando }: PropsBotaoTentar) {
+  const { esperaS } = falhaDe(erro);
+  const ate = erro instanceof ErroApi && esperaS !== null ? erro.recebidoEm + esperaS * 1000 : null;
+  const restanteMs = useRestante(ate);
+  const parado = tentando || (restanteMs !== null && restanteMs > 0);
   return (
     <button
       type="button"
       className="botao-texto"
-      aria-disabled={tentando || undefined}
+      aria-disabled={parado || undefined}
       onClick={() => {
-        if (!tentando) {
+        if (!parado) {
           aoTentar();
         }
       }}
     >
-      {tentando ? 'Tentando…' : 'Tentar de novo'}
+      {tentando ? 'Tentando…' : rotuloDoEnvio(false, restanteMs, '', 'Tentar de novo')}
     </button>
   );
 }
@@ -229,7 +244,7 @@ interface PropsFalhaNoBloco {
 /** Falha dentro do bloco que falhou, com "Tentar de novo" (app-screens §11), nunca uma faixa na tela toda. */
 export function FalhaNoBloco({ erro, aoTentar, tentando = false, polida = false }: PropsFalhaNoBloco) {
   const texto = fraseDoErro(erro, 'Não foi possível carregar.');
-  return <Falha texto={texto} aoTentar={aoTentar} tentando={tentando} polida={polida} />;
+  return <Falha texto={texto} erro={erro} aoTentar={aoTentar} tentando={tentando} polida={polida} />;
 }
 
 /**
@@ -240,22 +255,21 @@ export function SemCalculo({ onde }: { onde: string }) {
   return <p className="texto-suave">Depende do cálculo, que não carregou: veja o aviso em “{onde}”.</p>;
 }
 
-/** O que as sugestões do contador precisam para dizer que não carregaram (o recurso de dados/sugestoes.ts). */
-interface RecursoDasSugestoes {
-  erro: unknown;
-  carregando: boolean;
-  recarregar: () => void;
-}
-
 /**
  * As sugestões do contador não carregaram (#183, X-3): o mesmo aviso no Catálogo e no Painel. No Painel, antes, a
- * falha sumia sem aviso, e o contador não sabia que havia sugestão por ver.
+ * falha sumia sem aviso, e o contador não sabia que havia sugestão por ver. Se só a recarga falhou, as de antes
+ * continuam na tela, e a frase diz isso (revisão da L4, R3-1).
  */
-export function FalhaDasSugestoes(props: { sugestoes: RecursoDasSugestoes; className: string; polida?: boolean }) {
+export function FalhaDasSugestoes(props: { sugestoes: RecursoQueRecarrega; className: string; polida?: boolean }) {
   const { sugestoes, className, polida = false } = props;
   return (
     <Falha
-      texto="Não foi possível carregar as sugestões do contador."
+      texto={
+        sugestoes.dados === undefined
+          ? 'Não foi possível carregar as sugestões do contador.'
+          : 'Não foi possível atualizar as sugestões do contador: pode haver mudança que ainda não aparece aqui.'
+      }
+      erro={sugestoes.erro}
       aoTentar={sugestoes.recarregar}
       tentando={sugestoes.carregando}
       classeEmLinha={className}
@@ -264,7 +278,23 @@ export function FalhaDasSugestoes(props: { sugestoes: RecursoDasSugestoes; class
   );
 }
 
-/** O que FalhaDaRecarga lê de um recurso (o `EstadoRecurso` de dados/recurso.ts). */
+/**
+ * No recibo da nota, a lista dos alertas abertos falhou (revisão da L4, R3-10): sem ela, um alerta já resolvido pode
+ * voltar a pedir "Seu novo preço". A API recusa resolver o mesmo alerta duas vezes; o aviso diz por que isso acontece.
+ */
+export function FalhaDosAlertasAbertos({ alertas }: { alertas: RecursoQueRecarrega }) {
+  return alertas.erro === undefined ? null : (
+    <Falha
+      texto="Não foi possível conferir se estes alertas continuam abertos: algum pode já ter o preço mudado."
+      erro={alertas.erro}
+      aoTentar={alertas.recarregar}
+      tentando={alertas.carregando}
+      polida
+    />
+  );
+}
+
+/** O que os avisos de falha leem de um recurso (o `EstadoRecurso` de dados/recurso.ts). */
 interface RecursoQueRecarrega {
   dados: unknown;
   erro: unknown;
@@ -285,6 +315,7 @@ export function FalhaDaRecarga({ recurso, polida = false }: { recurso: RecursoQu
   return (
     <Falha
       texto={`Não foi possível atualizar. Abaixo, os dados de antes.${causa}`}
+      erro={recurso.erro}
       aoTentar={recurso.recarregar}
       tentando={recurso.carregando}
       polida={polida}

@@ -193,6 +193,24 @@ export function falhaDe(erro: unknown, frasePadrao = 'Não foi possível conclui
 }
 
 /**
+ * O `catch` de um envio: a frase vai a `setFalha`, e a espera do 429, se veio, a `esperar` (o `iniciar` do useEspera),
+ * que segura o botão. O resto do `catch` fica com quem envia, porque muda de um formulário para o outro: soltar o
+ * botão, apagar a senha, o caso do 409.
+ */
+export function falhouAoEnviar(
+  erro: unknown,
+  setFalha: (texto: string) => void,
+  esperar: (segundos: number) => void,
+  frasePadrao?: string,
+): void {
+  const { texto, esperaS } = falhaDe(erro, frasePadrao);
+  setFalha(texto);
+  if (esperaS !== null) {
+    esperar(esperaS);
+  }
+}
+
+/**
  * O aviso do erro do formulário. Ele recebe o foco quando aparece ou muda: quem usa teclado ou leitor de tela
  * fica sabendo na hora, e o Tab segue para o formulário (WCAG 3.3.1). `role="alert"` também o anuncia.
  */

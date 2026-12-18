@@ -7,7 +7,8 @@ import { espacoDaResposta, type SessaoEspaco } from './espaco.ts';
 import type { SessaoModo } from './modo.ts';
 
 /**
- * Cria um espaço (POST /espacos) e o ativa. Devolve o aviso que a API manda mostrar.
+ * Cria um espaço (POST /espacos) e o ativa. Devolve o aviso da API, escrito para quem integra: a tela não o
+ * mostra (DESCRICAO_ESPACO, em StatusSessao.tsx).
  * Lança ErroApi: 501 no modo mock, 503 /problemas/espacos-esgotados com Retry-After, 429.
  */
 export async function criarEspaco(cliente: ClienteApi, sessao: SessaoEspaco): Promise<string> {

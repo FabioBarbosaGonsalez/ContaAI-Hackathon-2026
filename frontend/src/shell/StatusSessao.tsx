@@ -82,6 +82,8 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
   const idDescricao = useId();
   const { criar, criando, erro } = useCriarEspaco();
   const { faixaFechada } = useOrientacao();
+  const contaNaoConferida = conta.tipo === 'erro' && !conta.naDemo;
+  const naDemonstracao = !contaNaoConferida && !(conta.tipo === 'conectada' && !conta.naDemo);
   // Com a faixa da demonstração fechada (UX-P9), a barra diz que os dados são fictícios (P10).
   const ficticios = faixaFechada && faixaFechavel(conta) ? ` · ${TEXTO_DADOS_FICTICIOS}` : '';
 
@@ -112,6 +114,10 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
   } else if (conta.tipo === 'conectada' && !conta.naDemo) {
     // A organização e o e-mail ficam no menu da conta, ao lado (MenuDaConta.tsx).
     conteudo = <BotaoDemonstracao className="botao-texto" {...(aoNavegar ? { aoEscolher: aoNavegar } : {})} />;
+  } else if (contaNaoConferida) {
+    // Sem isso, a barra dizia "Demonstração compartilhada" a quem pode ter conta (revisão da L4, R3-15). O "Tentar de
+    // novo" fica na página.
+    conteudo = <span className="status__texto">Conta não conferida</span>;
   } else if (espaco.tipo === 'ativo') {
     conteudo = (
       <>
@@ -194,7 +200,7 @@ export function StatusSessao({ descricaoVisivel = false, aoNavegar }: PropsStatu
           />
         )}
       </div>
-      {modo.tipo === 'pronto' && modo.saude.modo === 'real' && !(conta.tipo === 'conectada' && !conta.naDemo) && (
+      {modo.tipo === 'pronto' && modo.saude.modo === 'real' && naDemonstracao && (
         <p id={idDescricao} className={descricaoVisivel ? 'status__descricao' : 'so-leitor'}>
           {DESCRICAO_ESPACO}
         </p>

@@ -5,7 +5,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
-import { useCnpjDaTela, useGravacao } from '../dados/empresa.ts';
+import { gravarPreco, useCnpjDaTela, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
 import { alcanceDaClassificacao, recusaEmPalavras, type Candidata, type Catalogo, type ErroMotor, type ItemCatalogo } from '../dados/pedidos.ts';
 import { useRecurso } from '../dados/recurso.ts';
@@ -19,7 +19,7 @@ import {
   FalhaNoBloco,
   useBarreiraDeGravar,
 } from './comum.tsx';
-import { AvisoDeFalha, Campo, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AvisoDeFalha, Campo, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /**
@@ -73,19 +73,9 @@ export function Molde({ aberto, titulo, aoFechar, children, largo = false }: Pro
   );
 }
 
-/**
- * A falha de um diálogo que grava: a frase vai ao aviso, e a espera do 429 segura o botão, como nos formulários do
- * catálogo (#183, F-2). Antes, estes dois diálogos só mostravam a frase, e o botão seguia ativo durante a espera. A
- * espera fica no componente, que não desmonta com o diálogo: fechar e abrir de novo não a zera, porque o limite é do
- * servidor, e não da janela.
- */
-function falhouAoGravar(erro: unknown, setFalha: (texto: string) => void, esperar: (segundos: number) => void) {
-  const { texto, esperaS } = falhaDe(erro, 'Não foi possível gravar. Tente de novo.');
-  setFalha(texto);
-  if (esperaS !== null) {
-    esperar(esperaS);
-  }
-}
+// Nos dois diálogos, a espera do 429 (#183, F-2) fica no componente, que não desmonta com o diálogo: fechar e abrir de
+// novo não a zera, porque o limite é do servidor, e não da janela.
+const FRASE_NAO_GRAVOU = 'Não foi possível gravar. Tente de novo.';
 
 // ---------------------------------------------------------------------------
 // Corrigir a classificação
@@ -184,7 +174,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       aoGravar();
       fechar();
     } catch (erro) {
-      falhouAoGravar(erro, setFalha, espera.iniciar);
+      falhouAoEnviar(erro, setFalha, espera.iniciar, FRASE_NAO_GRAVOU);
     } finally {
       setGravando(false);
     }
@@ -285,16 +275,11 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
     setGravando(true);
     setFalha(null);
     try {
-      await chamar(
-        api.POST('/catalogo/{item_id}/preco', {
-          params: { path: { item_id: item.id } },
-          body: { cnpj, valorUnitario: valor },
-        }),
-      );
+      await gravarPreco(api, cnpj, item.id, valor);
       aoGravar();
       fechar();
     } catch (erro) {
-      falhouAoGravar(erro, setFalha, espera.iniciar);
+      falhouAoEnviar(erro, setFalha, espera.iniciar, FRASE_NAO_GRAVOU);
     } finally {
       setGravando(false);
     }

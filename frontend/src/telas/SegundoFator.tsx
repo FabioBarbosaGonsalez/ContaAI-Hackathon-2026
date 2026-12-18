@@ -20,7 +20,7 @@ import {
   baixarTexto,
   CampoCodigo,
   Contagem,
-  falhaDe,
+  falhouAoEnviar,
   rotuloDoEnvio,
   useEspera,
   useRestante,
@@ -140,12 +140,8 @@ export function PassoDoQr({ cadastro, recebidoEm, email, aoAtivar, aoRecomecar }
       const ativacao = await sessao.conta.ativar(sessao.api, normalizarCodigo(codigo));
       aoAtivar(ativacao);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setCodigo('');
-      setFalha(texto);
       setEnviando(false);
     }
   };

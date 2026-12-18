@@ -51,6 +51,10 @@ RESPOSTA_SEGURA = (
     "Não consegui escrever uma resposta com todos os números conferidos nas calculadoras oficiais. "
     "Os resultados estão nos cartões e na tabela da tela."
 )
+AVISO_SEM_CLASSIFICACOES = (
+    "A calculadora oficial não respondeu quando buscamos as classificações possíveis, e por isso falta aqui o cartão "
+    "para corrigir a classificação. Pergunte de novo em instantes ou corrija pelo Catálogo."
+)
 RESPOSTA_LIMITE = "O pedido precisou de mais consultas do que o limite por mensagem. Tente dividir a pergunta."
 PEDIDO_REESCRITA = (
     PREFIXO_VERIFICACAO + " A resposta anterior foi recusada: {motivo}. Reescreva usando só "
@@ -124,14 +128,14 @@ async def _conversar(
     return RESPOSTA_LIMITE, {}
 
 
-async def _candidatas_para(amb: Ambiente, ncm: str, atual: str) -> list[ClassificacaoCandidata]:
-    """As outras classificações da NCM, para o botão de corrigir. Sem a calculadora não há botão, e a resposta do chat
-    segue (#183, BK-9: antes a falha era engolida e o botão sumia sem deixar rastro; agora vai para o log)."""
+async def _candidatas_para(amb: Ambiente, ncm: str, atual: str) -> list[ClassificacaoCandidata] | None:
+    """As outras classificações da NCM, para o botão de corrigir. None: a calculadora falhou. Sem ela não há botão, e a
+    resposta do chat segue, com a falha no log (#183, BK-9) e o aviso à pessoa (avisoClassificacoes, revisão da L4)."""
     try:
         todas = await classificacoes_da_ncm(amb.dados_abertos, ncm, amb.data)
     except FalhaMotor as e:
         log.warning("Chat: classificações da NCM %s indisponíveis, sem o botão de corrigir: %s", ncm, e.mensagem)
-        return []
+        return None
     outras = [c for c in todas if c.cClassTrib != atual]
     # Primeiro as específicas do produto, depois a tributação integral.
     outras.sort(key=lambda c: (not c.especificaDoProduto, c.cClassTrib))
@@ -152,8 +156,10 @@ def _acao_buscar_ncm(conteudo: dict[str, Any], vistos: set[tuple[str, str]]) -> 
 
 async def _acoes_calcular_carrinho(
     conteudo: dict[str, Any], ctx: ContextoChat, amb: Ambiente, vistos: set[tuple[str, str]]
-) -> list[AcaoProposta]:
+) -> tuple[list[AcaoProposta], bool]:
+    """As correções propostas, e se faltou alguma porque a calculadora falhou."""
     acoes: list[AcaoProposta] = []
+    faltou = False
     for item in conteudo.get("itens", []):
         erro = next((e for e in item.get("erros", []) if e.get("codigo") in ERROS_DE_CLASSIFICACAO), None)
         original = next((i for i in ctx.itens if i.id == item.get("id")), None)
@@ -161,7 +167,9 @@ async def _acoes_calcular_carrinho(
             continue
         vistos.add(("corrigir", original.id))
         candidatas = await _candidatas_para(amb, original.ncm, original.cClassTrib)
-        if candidatas:
+        if candidatas is None:
+            faltou = True
+        elif candidatas:
             acoes.append(
                 AcaoCorrigirClassificacao(
                     tipo="corrigir_classificacao",
@@ -171,7 +179,7 @@ async def _acoes_calcular_carrinho(
                     candidatas=candidatas,
                 )
             )
-    return acoes
+    return acoes, faltou
 
 
 def _acao_preco_alvo(conteudo: dict[str, Any], ctx: ContextoChat, vistos: set[tuple[str, str]]) -> list[AcaoProposta]:
@@ -193,8 +201,10 @@ def _acao_preco_alvo(conteudo: dict[str, Any], ctx: ContextoChat, vistos: set[tu
     ]
 
 
-async def _acoes(rastro: Rastro, amb: Ambiente) -> list[AcaoProposta]:
+async def _acoes(rastro: Rastro, amb: Ambiente) -> tuple[list[AcaoProposta], bool]:
+    """As ações da resposta, e se faltou o cartão de corrigir de algum item porque a calculadora falhou."""
     acoes: list[AcaoProposta] = []
+    faltou = False
     vistos: set[tuple[str, str]] = set()
     ctx = amb.contexto
     for chamada, resultado in rastro.chamadas:
@@ -203,10 +213,12 @@ async def _acoes(rastro: Rastro, amb: Ambiente) -> list[AcaoProposta]:
         if chamada.nome == "buscar_ncm":
             acoes += _acao_buscar_ncm(resultado.conteudo, vistos)
         elif chamada.nome == "calcular_carrinho" and ctx is not None:
-            acoes += await _acoes_calcular_carrinho(resultado.conteudo, ctx, amb, vistos)
+            correcoes, faltou_aqui = await _acoes_calcular_carrinho(resultado.conteudo, ctx, amb, vistos)
+            acoes += correcoes
+            faltou = faltou or faltou_aqui
         elif chamada.nome == "preco_alvo" and ctx is not None:
             acoes += _acao_preco_alvo(resultado.conteudo, ctx, vistos)
-    return acoes
+    return acoes, faltou
 
 
 def _simulacao(rastro: Rastro) -> tuple[bool, str | None, list[Premissa]]:
@@ -273,9 +285,10 @@ async def responder_chat(req: ChatRequisicao, provedor: ProvedorLLM, cfg: Config
         raise ProvedorFalhou("A resposta demorou mais que o limite. Tente de novo.") from None
 
     simulado, aviso_sim, premissas = _simulacao(rastro)
+    acoes, faltou_classificacao = await _acoes(rastro, amb)
     resposta = ChatResposta(
         resposta=texto,
-        acoesPropostas=await _acoes(rastro, amb),
+        acoesPropostas=acoes,
         ferramentasChamadas=rastro.nomes,
         provedor=provedor.nome,
         verificacao=verificacao_final,
@@ -283,6 +296,7 @@ async def responder_chat(req: ChatRequisicao, provedor: ProvedorLLM, cfg: Config
         avisoSimulacao=aviso_sim,
         premissas=premissas,
         aviso=AVISO_LEGAL,
+        avisoClassificacoes=AVISO_SEM_CLASSIFICACOES if faltou_classificacao else None,
     )
     log.info(
         "chat provedor=%s ferramentas=%d verificacao=%s %.0f ms",

@@ -18,6 +18,7 @@
     "contrato": "openapi-typescript ../docs/contrato/openapi.json -o src/api/esquema.gen.ts",
     "contrato:checar": "openapi-typescript ../docs/contrato/openapi.json -o src/api/esquema.gen.ts --check",
     "seguranca": "node scripts/checar-seguranca.mjs",
+    "codigo-morto": "npx --yes knip@5.88.1",
     "e2e": "playwright test"
   },
   "dependencies": {

@@ -1,6 +1,7 @@
 // As contas do Catálogo, sem tela: a carga de CBS e IBS de cada linha, o valor por unidade, o achado, a comparação
 // entre os regimes, o impacto do item em palavras e as dicas dos cabeçalhos. Nenhuma alíquota é refeita aqui: são
-// somas e frases dos valores que o cálculo devolve (Catalogo.tsx).
+// somas e frases dos valores que o cálculo devolve (usadas em Catalogo.tsx,
+// TabelaDoCatalogo.tsx e ComparacaoDeRegimes.tsx).
 
 import { inteiro, noMeioDaFrase, porcentagem, reais, TRACO } from '../dados/formatar.ts';
 import {

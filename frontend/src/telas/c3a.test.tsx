@@ -428,6 +428,35 @@ describe('abrir o convite (etapa 7)', () => {
     expect(principal().queryByRole('button', { name: 'Aceitar o convite' })).toBeNull();
   });
 
+  it('a falha ao abrir o convite tenta de novo, e o botão diz que está tentando (revisão da L4, R3-11)', async () => {
+    let lidas = 0;
+    let liberar: () => void = () => undefined;
+    const segunda = new Promise<void>((resolver) => {
+      liberar = resolver;
+    });
+    const { sessao } = await montar('/convite', contaContadoraAntes as Conta, {
+      convite: CODIGO,
+      rotas: {
+        'POST /convites/abrir': async () => {
+          lidas += 1;
+          if (lidas === 1) {
+            return json({ type: 'about:blank', title: 'x', status: 503, detail: 'Fora do ar.' }, 503);
+          }
+          await segunda;
+          return json(conviteAberto);
+        },
+      },
+    });
+    expect(await principal().findByText('Fora do ar.')).toBeDefined();
+    fireEvent.click(principal().getByRole('button', { name: 'Tentar de novo' }));
+    const tentando = await principal().findByRole('button', { name: 'Tentando…' });
+    fireEvent.click(tentando);
+    expect(lidas).toBe(2);
+    liberar();
+    expect(await principal().findByRole('button', { name: 'Aceitar o convite' })).toBeDefined();
+    expect(sessao.convite.obter()).toBe(CODIGO);
+  });
+
   it('"Agora não" esquece o código, vai ao Painel e não aceita nada', async () => {
     const { sessao, pedidos } = await montar('/convite', contaContadoraAntes as Conta, { convite: CODIGO });
     fireEvent.click(await principal().findByRole('button', { name: 'Agora não' }));
@@ -651,6 +680,26 @@ describe('as sugestões do contador (etapa 9)', () => {
     expect(within(aviso.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
   });
 
+  it('no Painel, a recarga das sugestões que falha avisa e mantém a contagem (revisão da L4, R3-1)', async () => {
+    let lidas = 0;
+    const { sessao } = await montar('/painel', contaDona as Conta, {
+      rotas: {
+        'GET /sugestoes': () => {
+          lidas += 1;
+          return lidas === 1
+            ? json(sugestoesPendentes)
+            : json({ type: 'about:blank', title: 'x', status: 503, detail: 'Fora do ar.' }, 503);
+        },
+      },
+    });
+    await principal().findByText(/2 sugestões do contador esperam/u);
+    act(() => {
+      sessao.mudancas.avisar();
+    });
+    expect(await principal().findByText(/^Não foi possível atualizar as sugestões do contador/u)).toBeDefined();
+    expect(principal().getByText(/2 sugestões do contador esperam/u)).toBeDefined();
+  });
+
   it('na demonstração, nenhuma sugestão é pedida', async () => {
     const { pedidos } = await montar('/catalogo', null);
     await principal().findByRole('table', { name: /^Catálogo no/u });
@@ -661,6 +710,50 @@ describe('as sugestões do contador (etapa 9)', () => {
 
 // ---------------------------------------------------------------------------
 // #183: a nova tentativa dá sinal, a recarga que falhou não fica escondida, a espera do 429 vale ao cancelar
+
+describe('a conta que não pôde ser conferida (revisão da L4, R3-15)', () => {
+  const FRASE = /^Não foi possível conferir a sua conta, e por isso nenhum dado aparece aqui\./u;
+  const contaForaDoAr = () => json({ type: 'about:blank', title: 'x', status: 503, detail: 'Fora do ar.' }, 503);
+
+  it.each(['/painel', '/catalogo', '/regime', '/notas', '/clientes', '/contador'])(
+    '%s: diz isso e não mostra os dados fictícios no lugar dos da empresa',
+    async (caminho) => {
+      const { pedidos } = await montar(caminho, contaDona as Conta, { rotas: { 'GET /conta': contaForaDoAr } });
+      expect(principal().getByText(FRASE)).toBeDefined();
+      // Um pedido de dados que saísse um instante depois também reprova.
+      await act(async () => {
+        await new Promise((resolver) => setTimeout(resolver, 0));
+      });
+      expect(rotas(pedidos)).toEqual(['GET /saude', 'GET /conta']);
+      expect(screen.queryByText(/a empresa, as notas e o cliente são fictícios/u)).toBeNull();
+      expect(barra().getByText('Conta não conferida')).toBeDefined();
+      expect(barra().queryByRole('button', { name: /Criar meu espaço/u })).toBeNull();
+      expect(barra().queryByRole('button', { name: 'Chat' })).toBeNull();
+    },
+  );
+
+  it('"Tentar de novo" com a conta de volta mostra os dados da empresa', async () => {
+    let fora = true;
+    await montar('/painel', contaDona as Conta, {
+      rotas: { 'GET /conta': () => (fora ? contaForaDoAr() : json(contaDona)) },
+    });
+    fora = false;
+    fireEvent.click(principal().getByRole('button', { name: 'Tentar de novo' }));
+    expect(await principal().findByText(/2 sugestões do contador esperam/u)).toBeDefined();
+    expect(principal().queryByText(FRASE)).toBeNull();
+  });
+
+  it('a demonstração só aparece se a pessoa a escolhe, e a faixa continua a oferecer a conta', async () => {
+    const { sessao, pedidos } = await montar('/painel', contaDona as Conta, { rotas: { 'GET /conta': contaForaDoAr } });
+    fireEvent.click(principal().getByRole('link', { name: 'Explorar a demonstração' }));
+    expect(await principal().findByLabelText('Seu novo preço')).toBeDefined();
+    expect(deRota(pedidos, 'GET /catalogo')[0]?.comCookie).toBe(false);
+    expect(screen.getByText(/fictícios\. Não foi possível conferir a sua conta\./u)).toBeDefined();
+    // Uma nova falha ao conferir não desfaz a escolha.
+    await act(() => sessao.conta.carregar(sessao.api, sessao.modo));
+    expect(principal().queryByText(FRASE)).toBeNull();
+  });
+});
 
 const foraDoAr = () =>
   json({ type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'O serviço está fora do ar.' }, 503);

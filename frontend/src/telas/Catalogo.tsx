@@ -2,7 +2,8 @@
 //
 // A tabela é o catálogo calculado num regime, um lote de referência por item. Os dois regimes são calculados nos
 // motores, e o bloco "Tradicional × híbrido" (UX-P2) os põe lado a lado, com somas dos valores que a tabela mostra;
-// nenhuma alíquota é refeita na tela. A troca de regime só escolhe a tabela. As ações de cada linha: explicar
+// nenhuma alíquota é refeita na tela. A troca de regime só escolhe a tabela. A tabela fica em TabelaDoCatalogo.tsx, a
+// comparação em ComparacaoDeRegimes.tsx e as contas em contasDoCatalogo.ts. As ações de cada linha: explicar
 // ("Por que esse valor?"), mudar o preço e, na linha que precisa, corrigir a classificação, que ali é a ação
 // principal (UX-P6). Desde a C3b2: cadastrar o item e, em cada linha, editar o cadastro e arquivar
 // (CadastroDoItem.tsx).

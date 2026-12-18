@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CABECALHO_ESPACO, chamar, criarCliente } from '../api/cliente.ts';
 import { ErroApi } from '../api/problema.ts';
@@ -56,6 +59,20 @@ describe('middlewareDaSessao', () => {
       [null, null], // /busca/ncm
       [null, null], // POST /espacos: nem o espaço velho
     ]);
+  });
+
+  it('nenhum arquivo de produção volta a mandar o header do token (revisão da L4, R4-6)', () => {
+    // O teste de cima só pega um token que a sessão de teste tivesse; este pega o header escrito em qualquer lugar.
+    // Lido do disco, e não por import.meta.glob: com o glob, o knip dava todo arquivo de src/ como usado.
+    const raiz = fileURLToPath(new URL('..', import.meta.url));
+    const fontes = readdirSync(raiz, { recursive: true, encoding: 'utf8' })
+      .filter((arquivo) => /\.tsx?$/u.test(arquivo) && !/\.(?:test|gen)\.tsx?$/u.test(arquivo))
+      .map((arquivo) => ({ arquivo, texto: readFileSync(join(raiz, arquivo), 'utf8') }));
+    expect(fontes.length).toBeGreaterThan(50);
+    const semComentario = (texto: string) => texto.replace(/\/\*[\s\S]*?\*\//gu, '').replace(/^\s*\/\/.*$/gmu, '');
+    const procurado = CABECALHO_TOKEN.toLowerCase();
+    const comToken = fontes.filter(({ texto }) => semComentario(texto).toLowerCase().includes(procurado));
+    expect(comToken.map(({ arquivo }) => arquivo)).toEqual([]);
   });
 
   it('sem espaço ativo, não manda o header (vale a demonstração compartilhada)', async () => {

@@ -16,7 +16,7 @@ import { ErroApi, lerProblema, lerRetryAfter } from './problema.ts';
 
 /**
  * Headers do contrato (ADR 0010 e ADR 0011). O contrato também tem o `X-ContaAI-Token` da demonstração, para quem
- * integra a API; a tela não o manda (pendência C4, issue #182): na demonstração, ela grava pelo espaço próprio.
+ * integra a API; a tela não o manda (issue #182): na demonstração, ela grava pelo espaço próprio.
  */
 export const CABECALHO_ESPACO = 'X-ContaAI-Espaco';
 export const CABECALHO_MOCK = 'X-ContaAI-Mock';

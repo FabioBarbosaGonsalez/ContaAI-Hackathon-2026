@@ -1,7 +1,7 @@
 // Navegação entre as páginas, com a History API do navegador (sem biblioteca de rotas).
 //
 // - O endereço é a única fonte da página atual: voltar e avançar do navegador funcionam.
-// - O id do espaço e o token nunca entram no endereço (docs/seguranca.md, regras da interface, item 5).
+// - O id do espaço nunca entra no endereço (docs/seguranca.md, regras da interface, item 5).
 
 import {
   useSyncExternalStore,

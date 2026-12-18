@@ -140,6 +140,11 @@ class ChatResposta(_Modelo):
         description="Com a IA real configurada: por que esta resposta veio do roteiro (cota do dia, crédito ou falha "
         "da IA). Vazio quando a IA respondeu ou quando o ContaAI roda só com o roteiro (3c-B).",
     )
+    avisoClassificacoes: str | None = Field(
+        default=None,
+        description="A calculadora oficial não respondeu ao buscar as classificações de um item a corrigir: por que a "
+        "ação corrigir_classificacao dele não veio. Vazio quando não houve falha.",
+    )
     perguntasRestantes: int | None = Field(
         default=None, description="Perguntas à IA que ainda restam hoje (dia de Brasília). Vazio sem a IA real."
     )

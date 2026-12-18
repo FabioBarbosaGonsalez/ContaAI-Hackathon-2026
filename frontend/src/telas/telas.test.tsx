@@ -30,7 +30,10 @@ import {
   porUnidade,
 } from './contasDoCatalogo.ts';
 import { PRIMEIROS_PASSOS } from './PrimeirosPassos.tsx';
-import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
+import { lerPreco } from './regrasDoCatalogo.ts';
+
+/** Escrita aqui, e não importada: se o texto da tela mudar sem querer, o teste percebe (revisão da L4, R4-7). */
+const FRASE_DO_PRECO = 'Informe o preço em reais, maior que zero, com até 2 casas (ex.: 3,99).';
 
 beforeAll(() => {
   // O jsdom não implementa showModal/close do <dialog>; o comportamento real é conferido no Chrome.
@@ -197,6 +200,105 @@ describe('Painel', () => {
     expect(aplicar?.headers.get(CABECALHO_ESPACO)).toBe(ID_ESPACO);
     expect(aplicar?.headers.has('X-ContaAI-Token')).toBe(false);
     expect(aplicar && (await corpoDe(aplicar))).toEqual({ valorUnitario: '3.89' });
+  });
+
+  it('o próximo alerta entra com o campo vazio, e não com o preço do anterior (revisão da L4, R2-11)', async () => {
+    const [cerveja] = alertas.alertas;
+    const arroz = { ...cerveja, id: 'f'.repeat(32), itemId: 'arroz-5kg', descricaoItem: 'Arroz polido, pacote 5 kg' };
+    let aberto = true;
+    let liberar: () => void = () => undefined;
+    const recarga = new Promise<void>((resolver) => {
+      liberar = resolver;
+    });
+    const responder = api(SAUDE_REAL, (pedido) => {
+      const url = new URL(pedido.url);
+      if (pedido.method === 'POST' && url.pathname.endsWith('/aplicar')) {
+        aberto = false;
+        return json({ alerta: cerveja, precoAnterior: '3.79', precoNovo: '3.89' });
+      }
+      return url.pathname === '/alertas' ? json({ alertas: aberto ? [cerveja, arroz] : [arroz] }) : undefined;
+    });
+    const sessao = await montar(
+      '/painel',
+      async (pedido) => {
+        if (new URL(pedido.url).pathname === '/alertas' && !aberto) {
+          await recarga;
+        }
+        return responder(pedido);
+      },
+      true,
+    );
+    const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
+    await within(bloco).findByRole('heading', { level: 3, name: 'Cerveja de malte, lata 350 ml' });
+    fireEvent.change(within(bloco).getByLabelText('Seu novo preço'), { target: { value: '3,89' } });
+    within(bloco).getByRole('button', { name: 'Mudar o preço' }).focus();
+    fireEvent.click(within(bloco).getByRole('button', { name: 'Mudar o preço' }));
+    expect(await within(bloco).findByRole('heading', { level: 3, name: arroz.descricaoItem })).toBeDefined();
+    // A lista nova ainda não chegou, e o alerta resolvido já saiu: não há como clicar nele outra vez.
+    expect(within(bloco).queryByRole('heading', { level: 3, name: 'Cerveja de malte, lata 350 ml' })).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(within(bloco).getByRole('heading', { level: 2, name: 'O que fazer agora' }));
+    });
+    expect(within(bloco).getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
+    await act(async () => {
+      liberar();
+      await recarga;
+    });
+    expect(within(bloco).getByRole('heading', { level: 3, name: arroz.descricaoItem })).toBeDefined();
+    expect(within(bloco).getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
+    expect(sessao.pedidos.filter((p) => p.url.endsWith('/aplicar'))).toHaveLength(1);
+  });
+
+  it('a recarga dos alertas que falha avisa e mantém os de antes (revisão da L4, R3-9)', async () => {
+    let fora = false;
+    const sessao = await montar(
+      '/painel',
+      api(SAUDE_REAL, (pedido) =>
+        new URL(pedido.url).pathname === '/alertas' && fora
+          ? json({ type: 'about:blank', title: 'x', status: 503, detail: 'Fora do ar.' }, 503)
+          : undefined,
+      ),
+    );
+    const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
+    await within(bloco).findByLabelText('Seu novo preço');
+    fora = true;
+    act(() => {
+      sessao.mudancas.avisar();
+    });
+    const aviso = /Não foi possível atualizar\. Abaixo, os dados de antes\. Fora do ar\./u;
+    expect(await within(bloco).findByText(aviso)).toBeDefined();
+    expect(within(bloco).getByRole('heading', { level: 3, name: 'Cerveja de malte, lata 350 ml' })).toBeDefined();
+  });
+
+  it('resolvido o único alerta, a tela só diz que não há outro com a lista nova (revisão da L4)', async () => {
+    let aplicado = false;
+    let fora = true;
+    await montar(
+      '/painel',
+      api(SAUDE_REAL, (pedido) => {
+        const url = new URL(pedido.url);
+        if (pedido.method === 'POST' && url.pathname.endsWith('/aplicar')) {
+          aplicado = true;
+          return json({ alerta: alertas.alertas[0], precoAnterior: '3.79', precoNovo: '3.97' });
+        }
+        if (url.pathname !== '/alertas' || !aplicado) {
+          return undefined;
+        }
+        return fora
+          ? json({ type: 'about:blank', title: 'x', status: 503, detail: 'Fora do ar.' }, 503)
+          : json({ alertas: [] });
+      }),
+      true,
+    );
+    const bloco = await screen.findByRole('region', { name: 'O que fazer agora' });
+    fireEvent.change(await within(bloco).findByLabelText('Seu novo preço'), { target: { value: '3,97' } });
+    fireEvent.click(within(bloco).getByRole('button', { name: 'Mudar o preço' }));
+    await within(bloco).findByText(/Não foi possível atualizar\./u);
+    expect(within(bloco).queryByText('Nenhum item com a margem abaixo da meta.')).toBeNull();
+    expect(within(bloco).queryByLabelText('Seu novo preço')).toBeNull();
+    fora = false;
+    fireEvent.click(within(bloco).getByRole('button', { name: 'Tentar de novo' }));
+    expect(await within(bloco).findByText('Nenhum item com a margem abaixo da meta.')).toBeDefined();
   });
 
   it('na demonstração, o primeiro Mudar o preço cria o espaço sozinho e segue com a gravação (melhoria 3)', async () => {
