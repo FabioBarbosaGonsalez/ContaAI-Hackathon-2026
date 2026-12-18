@@ -1,10 +1,18 @@
 # Atualizações de dependências.
+#
+# As versões menores e as correções de cada bloco vêm juntas num PR só (groups, #73); cada versão maior vem no seu
+# próprio PR. Os grupos não valem para as atualizações de segurança, que continuam uma por PR. Os blocos com uma
+# imagem só (os dois motores e o cloudflared) não têm o que agrupar.
+# Nos PRs do npm, o auto-merge é ligado pelo .github/workflows/dependabot-automerge.yml (#74).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
     labels: [dependencias]
 
   # Backend Python (pyproject.toml + uv.lock)
@@ -12,6 +20,9 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+    groups:
+      backend:
+        update-types: [minor, patch]
     labels: [dependencias]
 
   # Frontend (frontend/package.json + package-lock.json). O cooldown espera 7 dias depois de cada
@@ -22,6 +33,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      tela:
+        update-types: [minor, patch]
     labels: [dependencias]
     # Versões maiores barradas de propósito (ADR 0012). As menores e as correções continuam.
     ignore:
@@ -45,6 +59,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      lighthouse:
+        update-types: [minor, patch]
     labels: [dependencias]
 
   # Imagens base dos motores (eclipse-temurin). A versão dos motores da Receita é fixada
@@ -67,7 +84,18 @@ updates:
     directory: /deploy
     schedule:
       interval: weekly
+    groups:
+      imagens-do-deploy:
+        update-types: [minor, patch]
     labels: [dependencias]
+    # A imagem segue a versão que o CI testa. As correções (3.12.x e 24.x) continuam.
+    ignore:
+      # Python 3.12 (backend/.python-version, mypy e CI). A 3.13 em diante conta como versão menor.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Node 24 (engines do frontend/package.json e CI).
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker-compose
     directory: /deploy
