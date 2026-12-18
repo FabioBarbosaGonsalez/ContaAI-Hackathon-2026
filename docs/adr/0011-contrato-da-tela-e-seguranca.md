@@ -3,7 +3,7 @@
 - Status: aceito
 - Data: 2026-11-25
 - Etapa: antes da E5 (PR 1 dos três aprovados: o contrato do backend)
-- Código: `backend/app/contrato.py`, `backend/app/nfe/consultas.py`, `backend/app/api/rotas/notas.py`, `backend/app/api/rotas/explicacao.py`, `backend/app/api/middlewares.py`, `backend/app/main.py`, `backend/app/persistencia/` (migração 0002, repositório e sementes), `backend/app/precificacao/lote.py` e `data/demo/sementes.json`
+- Código: `backend/app/contrato/`, `backend/app/nfe/consultas.py`, `backend/app/api/rotas/notas.py`, `backend/app/api/rotas/explicacao.py`, `backend/app/api/middlewares.py`, `backend/app/main.py`, `backend/app/persistencia/` (migração 0002, repositório e sementes), `backend/app/precificacao/lote.py` e `data/demo/sementes.json`
 
 ## Contexto
 
@@ -91,7 +91,7 @@ Em 2026-11-25, o usuário aprovou as quatro decisões recomendadas. Ele também 
 | CSRF | POST com `Origin` fora de `CONTAAI_CORS_ORIGENS` → 403, inclusive `Origin: null`. O navegador sempre manda Origin num POST de outra origem, até num formulário simples, que não passa pelo preflight. Sem Origin (curl, scripts), segue. Corpo `text/plain` ou de formulário não é lido como JSON (422). Reforçado na C1 ([ADR 0015](0015-contas.md)): também no DELETE, `Sec-Fetch-Site: cross-site` → 403 e cookie da sessão sem Origin → 403 | `verificar_origem` |
 | DNS rebinding | Só os hosts de `CONTAAI_HOSTS_PERMITIDOS` (padrão: `127.0.0.1` e `localhost`) → senão 400. Uma página de outro domínio que passe a resolver para 127.0.0.1 chega com o Host dela | `verificar_host` |
 | Corpo gigante | JSON acima de `CONTAAI_TAMANHO_MAX_JSON_BYTES` (1 MB) → 413 antes de ser lido. Corpo em pedaços (sem Content-Length) → 411. Antes, só a NF-e tinha limite | `limitar_corpo` |
-| Número extremo | **Achado e corrigido:** `"1e999999"` ou 35 dígitos no valor derrubavam o cálculo com erro 500, e `"1e-999999"` ia ao motor. Agora valores aceitam até 10 casas (como o leitor da NF-e), quantidades e percentuais até 4, com teto de R$ 1 bilhão por unidade e 1 bilhão de unidades. O teto é escolha de projeto, não regra fiscal | `contrato.py` |
+| Número extremo | **Achado e corrigido:** `"1e999999"` ou 35 dígitos no valor derrubavam o cálculo com erro 500, e `"1e-999999"` ia ao motor. Agora valores aceitam até 10 casas (como o leitor da NF-e), quantidades e percentuais até 4, com teto de R$ 1 bilhão por unidade e 1 bilhão de unidades. O teto é escolha de projeto, não regra fiscal | `contrato/comum.py` |
 | Abuso | As rotas novas entram no limite por IP. Os ids de item seguem um padrão fixo (`^[a-z0-9][a-z0-9-]{0,63}$`), validado também nas sementes | `middlewares.py`, `dados_demo.py` |
 | Leitura por outro site | `Cross-Origin-Resource-Policy: same-origin` (era `same-site`): uma `<img>` ou um `<script>` de outro site não lê a resposta. Não afeta o `fetch` em modo CORS da tela (MDN e padrão Fetch) | `middlewares.py` |
 | Asserts | `assert` some com `python -O`. Os 5 do app viraram checagens explícitas: no leitor da NF-e, um campo ausente viraria erro 500 | `leitor.py` e outros |

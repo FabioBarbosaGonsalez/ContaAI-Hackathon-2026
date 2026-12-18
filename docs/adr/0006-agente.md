@@ -1,6 +1,6 @@
 # ADR 0006 — Agente: IA independente do provedor, ferramentas, verificador e busca de NCM
 
-- Status: aceito (a IA real fica pendente: ver "Pendências")
+- Status: aceito (a IA real entrou depois: ver a revisão de 2026-11-28 e o [ADR 0019](0019-contador-seletor-e-chat.md))
 - Data: 2026-11-24
 - Etapa: E2 (E2-00 a E2-08)
 - Código: `backend/app/agente/`, `backend/app/classificacao/`, `backend/app/explicacao.py`, `backend/app/motores/dados_abertos.py`, `backend/app/seguranca.py`, `backend/scripts/gerar_indice_ncm.py`

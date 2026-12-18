@@ -31,7 +31,7 @@ O mapa, gravado no plano antes do código, achou:
 
 | O quê | Onde | Resultado |
 |---|---|---|
-| A ordem das empresas no `GET /conta` | `backend/app/contas/servico.py` | `ORDER BY cnpj`: até o seletor do 3c, a tela abre a primeira |
+| A ordem das empresas no `GET /conta` | `backend/app/contas/conta.py` e `organizacao.py` | `ORDER BY cnpj`: até o seletor do 3c, a tela abre a primeira |
 | O que vai às calculadoras | `backend/app/motores/requisicoes.py` | os itens, a data, a UF, o município, o anexo e a atividade. Nunca o CNPJ nem a razão social |
 | As referências | API real com os motores RR 1.7.2 e SN 1.0.2 | 27 UFs (sem o "EX"), com o nome em maiúsculas; 646 municípios em SP e 497 no RS; 4 atividades (01 e 02 no anexo I, 03 e 04 no anexo II), na data do cenário (16/03/2027) |
 | A definição do híbrido | [ADR 0003](0003-contrato-da-api.md), item 1 e a opção pelo regime regular | no tradicional, a CBS e o IBS ficam dentro do DAS; no híbrido, são cobrados por fora (LC 214/2025, art. 41, §3º) |

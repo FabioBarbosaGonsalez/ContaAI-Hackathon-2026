@@ -19,7 +19,7 @@ import {
   FalhaNoBloco,
   useBarreiraDeGravar,
 } from './comum.tsx';
-import { AvisoDeFalha, Campo, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AvisoDeFalha, Campo, falhouAoGravar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /**
@@ -174,7 +174,7 @@ export function CorrigirClassificacao({ pedido, catalogo, aoFechar, aoGravar }: 
       aoGravar();
       fechar();
     } catch (erro) {
-      falhouAoEnviar(erro, setFalha, espera.iniciar, FRASE_NAO_GRAVOU);
+      falhouAoGravar(erro, setFalha, espera.iniciar, FRASE_NAO_GRAVOU);
     } finally {
       setGravando(false);
     }
@@ -279,7 +279,7 @@ export function AlterarPreco({ item, aoFechar, aoGravar }: PropsPreco) {
       aoGravar();
       fechar();
     } catch (erro) {
-      falhouAoEnviar(erro, setFalha, espera.iniciar, FRASE_NAO_GRAVOU);
+      falhouAoGravar(erro, setFalha, espera.iniciar, FRASE_NAO_GRAVOU);
     } finally {
       setGravando(false);
     }

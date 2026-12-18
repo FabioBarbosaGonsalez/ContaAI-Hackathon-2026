@@ -103,7 +103,7 @@ class AcaoCorrigirClassificacao(_Modelo):
 
 
 class AcaoAplicarPreco(_Modelo):
-    """Preço-alvo calculado: a tela aplica no item se o usuário confirmar."""
+    """Preço para a meta, calculado: a tela aplica no item se o usuário confirmar."""
 
     tipo: Literal["aplicar_preco"]
     itemId: str

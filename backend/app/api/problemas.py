@@ -68,7 +68,7 @@ TIPOS: dict[str, TipoProblema] = {
             title="Cálculo sem resposta",
             status=[422],
             descricao="O cálculo pedido não tem resposta: margem impossível, item que o motor não calcula, base do "
-            "híbrido que não fecha ou preço-alvo que não converge. `erros` traz os erros do motor quando eles "
+            "híbrido que não fecha ou preço para a meta que não converge. `erros` traz os erros do motor quando eles "
             "explicam a recusa.",
         ),
         TipoProblema(

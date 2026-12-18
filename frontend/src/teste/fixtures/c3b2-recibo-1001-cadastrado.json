@@ -6,8 +6,8 @@
     "premissas": [
       {
         "nome": "Nota de homologação",
-        "valor": "tpAmb 2: sem valor fiscal",
-        "fonte": "Campo ide/tpAmb da própria nota. As notas da demonstração são fictícias (data/demo)."
+        "valor": "nota de teste, sem valor fiscal",
+        "fonte": "A própria nota diz que é do ambiente de testes (homologação). As notas da demonstração são fictícias."
       }
     ],
     "jaImportada": false,

@@ -4,7 +4,7 @@
   "tipo": "preco",
   "valorUnitario": "6.05",
   "cClassTrib": null,
-  "motivo": "Preço para a margem-alvo (cálculo do ContaAI).",
+  "motivo": "Preço para a meta (cálculo do ContaAI).",
   "autor": "contadora@exemplo.test",
   "criadaEm": "2026-11-28T20:39:46.906426Z",
   "situacao": "pendente",

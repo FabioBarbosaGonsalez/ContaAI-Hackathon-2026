@@ -176,7 +176,7 @@ Revisão estrutural feita antes do primeiro commit da E4. Todos os itens foram a
 | A3 | Duas notas do mesmo item ao mesmo tempo liam o mesmo custo anterior | Checagem otimista dentro da transação de escrita, uma nova tentativa e, depois, 409 | `test_nota_concorrente_no_meio_refaz_a_importacao_com_o_custo_novo` e `test_estado_que_muda_nas_duas_tentativas_da_409_sem_gravar` |
 | A4 | A pasta `data/demo` dependia do layout do código-fonte: no container, as sementes não seriam achadas | `CONTAAI_PASTA_DEMO`; 503 sem o caminho quando faltam sementes; manifesto preso à pasta | `test_pasta_das_sementes_configuravel_e_erro_sem_caminho` e `test_manifesto_nao_sai_da_pasta_de_dados` |
 | A5 | 3 `# type: ignore` na importação | `fonte` tipada como `FonteCredito`; a chamada ao motor usa o item do contrato (`item_base`) | mypy à parte (ver Consequências) |
-| A6 | Datas com convenções diferentes (UTC, -03:00, hora real × 2027) | Convenção no ADR 0003 e em `app/contrato.py`; data da nota gravada com o fuso dela e ordenada pelo instante; relógio dos mocks em UTC | `test_datas_de_fusos_diferentes_ficam_na_ordem_do_instante` |
+| A6 | Datas com convenções diferentes (UTC, -03:00, hora real × 2027) | Convenção no ADR 0003 e em `app/contrato/`; data da nota gravada com o fuso dela e ordenada pelo instante; relógio dos mocks em UTC | `test_datas_de_fusos_diferentes_ficam_na_ordem_do_instante` |
 
 A migração `0001_inicial.sql` foi editada no pacote A (datas, `CHECK` e índice por `julianday`). Isso só é aceitável porque ela nunca foi aplicada fora de bancos temporários: a E4 ainda não tinha commit. Depois do merge, qualquer mudança é uma migração nova, e o hash em `schema_migrations` impede a edição.
 

@@ -101,7 +101,7 @@ async def buscar_candidatos(da: DadosAbertos, texto: str, data: date, limite: in
         candidatos=candidatos,
         aviso=AVISO_CANDIDATOS,
         fonte=(
-            "Índice local de NCM tirado dos dados abertos da calculadora oficial; classificações conferidas na "
-            f"calculadora oficial em {data.isoformat()}."
+            f"Índice local de NCM tirado dos dados abertos da calculadora oficial, versão {idx.versaoApp}; "
+            f"classificações conferidas na calculadora oficial em {data.isoformat()}."
         ),
     )

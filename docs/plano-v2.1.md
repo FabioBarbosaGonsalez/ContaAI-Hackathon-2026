@@ -884,7 +884,7 @@ Branch `feat/3c-contador` (rebaseada na main bdca3c1, depois do PR #31).
   `claude-opus-5-5`; `output_config.effort` = `CONTAAI_LLM_ESFORCO`, padrão `medium`; `fallbacks: "default"` com o beta
   `server-side-fallback-2026-07-01`, desligável por `CONTAAI_LLM_FALLBACKS`). Raciocínio preservado: a resposta volta
   como veio (`Mensagem.extras`) e as ferramentas não mudam na conversa (última rodada com `tool_choice: none`).
-- `app/agente/cota.py` e `app/contas/migracoes/0004_uso_do_chat.sql`: cota por conta (`CONTAAI_COTA_CHAT_POR_DIA`,
+- `app/agente/cota.py` e `app/contas/migracoes/0004_chat_com_ia.sql`: cota por conta (`CONTAAI_COTA_CHAT_POR_DIA`,
   10) e da demonstração somada (`CONTAAI_COTA_CHAT_DEMO_POR_DIA`, 30, número nosso), por dia de Brasília; reserva antes
   de chamar a IA e devolução se ela falhar. Sem cota, sem crédito (pausa de 1 h no processo) ou com a IA fora do ar: o
   roteiro responde, com `avisoIa`. `ChatResposta` ganhou `avisoIa` e `perguntasRestantes`. Provedor mal configurado

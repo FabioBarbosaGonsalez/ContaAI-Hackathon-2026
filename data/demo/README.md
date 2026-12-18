@@ -27,9 +27,9 @@ Cada item do catálogo traz `cnpjFornecedor` e `codigoFornecedor`: o código do 
 | Cerveja de malte, lata 350 ml | 22030000 | 000001 + IS 200007 | Alerta de margem pela nota 2 |
 | Chocolate não recheado, barra 90 g | 18063210 | 000001 | Referência de alíquota cheia |
 | Biscoito doce, pacote 140 g | 19053100 | 000001 | Venda ao cliente B2B sem redução (no lugar do arroz) |
-| Carne bovina desossada, resfriada (kg) | 02013000 | 200035 (errada de propósito) | Autocorreção do REG-011 |
+| Carne bovina desossada, resfriada (kg) | 02013000 | 200035 (errada de propósito) | Correção da classificação (REG-011 e VSN-047) |
 
-As classificações e descrições de NCM vêm dos dados abertos do motor RR 1.7.2 e do exemplo oficial (`docs/exemplos.md`). A fonte de cada uma está no próprio JSON.
+As classificações e descrições de NCM vêm dos dados abertos do motor RR 1.7.2 e do exemplo oficial (`docs/exemplos.md` do repositório da [calculadora do regime regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular)). A fonte de cada uma está no próprio JSON.
 
 - **Item comum:** o chocolate foi escolhido porque, nos dados abertos, não tem nenhuma classificação com redução específica do produto (ADR 0003).
 - **Biscoito:** mesmo critério do chocolate. Conferido também no motor RR 1.7.2: 200003 (Anexo I) e 200034 (Anexo VII) são recusadas com REG-011, e a NCM não é tributada pelo IS. Entrou na venda ao cliente B2B no lugar do arroz (ADR 0007). Preço e custo são fictícios.

@@ -19,14 +19,14 @@
         "ibsEstadual": "0.05",
         "ibsMunicipal": "0.05",
         "impostoSeletivoAdValorem": "10.0",
-        "fonte": "Simulação do ContaAI: entradas do exemplo oficial da calculadora RR"
+        "fonte": "Simulação do ContaAI: entradas do exemplo da documentação da calculadora oficial do regime regular"
       },
       "premissasDas": {
         "anexo": "I",
         "cAtivSN": "01",
         "pCBSSN": "1.1612",
         "pIBSSN": "0.0129",
-        "fonte": "Simulação do ContaAI: valores de exemplo do esquema do motor SN, até a empresa informar os da apuração dela"
+        "fonte": "Simulação do ContaAI: valores de exemplo da documentação da calculadora oficial do Simples, até a empresa informar os da apuração dela"
       }
     },
     "cargaAtualPct": null

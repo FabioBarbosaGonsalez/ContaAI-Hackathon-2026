@@ -1,7 +1,7 @@
 // Os pedidos de cálculo montados só com o que o GET /catalogo devolveu (ADR 0011).
 //
 // Nenhuma alíquota, data ou premissa fica escrita na tela (P6): tudo vem de `cenario.operacao`. O lote de
-// cada linha é `loteReferencia`, o mesmo da explicação e do preço-alvo. A conta é a do teste do backend
+// cada linha é `loteReferencia`, o mesmo da explicação e do preço para a meta. A conta é a do teste do backend
 // test_tela.py::entrada, que confere a margem refeita pela tela contra a do alerta.
 
 import type { components } from '../api/esquema.gen.ts';
@@ -194,14 +194,14 @@ export function semReducaoNoDas(
   return regime === 'simples_tradicional' && item.cst !== '000' && linha !== undefined && calculado(linha);
 }
 
-/** Margem abaixo do alvo: o único dado que leva a cor negativa na tela. */
+/** Margem abaixo da meta: o único dado que leva a cor negativa na tela. */
 export function abaixoDoAlvo(margemPct: string | null | undefined, alvoPct: string): boolean {
   return margemPct !== null && margemPct !== undefined && Number(margemPct) < Number(alvoPct);
 }
 
 /**
  * A situação do produto (etapa 8, #131 e #132), a mesma da bolinha (`.situacao--*`, tokens `--bolinha-*`): `ok` dá o
- * lucro da meta, `alerta` precisa de preço novo (margem abaixo do alvo), `incompleto` ficou sem margem (o item fora
+ * lucro da meta, `alerta` precisa de preço novo (margem abaixo da meta), `incompleto` ficou sem margem (o item fora
  * das contas, com o cadastro a completar). A margem é a do cálculo do backend, a mesma do Catálogo.
  */
 export type SituacaoDoItem = 'ok' | 'alerta' | 'incompleto';

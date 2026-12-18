@@ -71,7 +71,7 @@
         "codigo": "AE-ARZ-5"
       },
       "ncmDescricaoOficial": "Arroz semibranqueado ou branqueado, mesmo polido ou brunido (glaciado*) - Não parboilizado - Polido ou brunido",
-      "classificacaoFonte": "Exemplo oficial (docs/exemplos.md). Redução específica do produto confirmada nos dados abertos: Anexo I da LC 214/2025, redução de 100%.",
+      "classificacaoFonte": "Exemplo da documentação da calculadora oficial do regime regular. Redução específica do produto confirmada nos dados abertos: Anexo I da LC 214/2025, redução de 100%.",
       "margemAlvoPct": "15",
       "precoVenda": "27.90",
       "custoAtual": {
@@ -109,7 +109,7 @@
         "codigo": "AE-CRV-350"
       },
       "ncmDescricaoOficial": "Cervejas de malte.",
-      "classificacaoFonte": "Exemplo oficial (docs/exemplos.md); 000001 = tributação integral, com crédito para o adquirente (dados abertos).",
+      "classificacaoFonte": "Exemplo da documentação da calculadora oficial do regime regular; 000001 = tributação integral, com crédito para o adquirente (dados abertos).",
       "margemAlvoPct": "15",
       "precoVenda": "3.79",
       "custoAtual": {
@@ -150,7 +150,7 @@
         "codigo": "AE-CHO-90"
       },
       "ncmDescricaoOficial": "Chocolate e outras preparações alimentícias que contenham cacau - Não recheados - Chocolate",
-      "classificacaoFonte": "Nenhuma classificação com redução específica do produto nos dados abertos (comparação com NCM de máquina 84381000); tributação integral.",
+      "classificacaoFonte": "Nenhuma classificação com redução específica do produto nos dados abertos (comparação com a NCM de uma máquina, 84381000); tributação integral.",
       "margemAlvoPct": "20",
       "precoVenda": "5.99",
       "custoAtual": {
@@ -191,7 +191,7 @@
         "codigo": "AE-BIS-140"
       },
       "ncmDescricaoOficial": "Bolachas e biscoitos, adicionados de edulcorantes",
-      "classificacaoFonte": "Nenhuma classificação com redução específica do produto nos dados abertos (comparação com NCM de máquina 84381000, ADR 0003). Conferido no motor RR 1.7.2 em 2027-03-16: 200003 (Anexo I) e 200034 (Anexo VII) são recusadas com REG-011, e a NCM não é tributada pelo IS. Tributação integral.",
+      "classificacaoFonte": "Nenhuma classificação com redução específica do produto nos dados abertos (comparação com a NCM de uma máquina, 84381000). Conferido na calculadora oficial do regime regular, versão 1.7.2, na data de 2027-03-16: 200003 (Anexo I) e 200034 (Anexo VII) são recusadas, e a NCM não é tributada pelo Imposto Seletivo. Tributação integral.",
       "margemAlvoPct": "20",
       "precoVenda": "4.49",
       "custoAtual": {
@@ -232,7 +232,7 @@
         "codigo": "AE-CRN-KG"
       },
       "ncmDescricaoOficial": "Carnes de animais da espécie bovina, frescas ou refrigeradas - Desossadas",
-      "classificacaoFonte": "Classificação errada de propósito, igual ao item 4 do exemplo oficial: provoca REG-011 no motor RR e VSN-047 no motor SN. Nos dados abertos, 200003 e 000001 são válidas para esta NCM; a escolha é do usuário (P3).",
+      "classificacaoFonte": "Classificação errada de propósito, igual ao item 4 do exemplo oficial: as calculadoras oficiais do regime regular e do Simples a recusam. Nos dados abertos, 200003 e 000001 são válidas para esta NCM; a escolha é do usuário.",
       "margemAlvoPct": "12",
       "precoVenda": "39.90",
       "custoAtual": {

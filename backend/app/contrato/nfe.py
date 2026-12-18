@@ -102,7 +102,7 @@ class Alerta(_Simulacao):
     custoNovo: Decimal | None = None
     precoAtual: Decimal
     precoSugerido: Decimal | None = Field(
-        description="Preço-alvo (POST /item/preco-alvo) com o custo novo. Vazio quando a margem-alvo é impossível."
+        description="Preço para a meta (POST /item/preco-alvo) com o custo novo. Vazio quando a margem-alvo é impossível."
     )
     motivoSemPreco: str | None = None
     origem: OrigemAlerta

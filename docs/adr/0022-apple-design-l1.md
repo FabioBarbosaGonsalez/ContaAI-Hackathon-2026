@@ -1,6 +1,6 @@
 # ADR 0022: o redesenho Apple Design (etapa L1)
 
-- Status: em andamento (fundação, shell e componentes comuns; as telas seguem nas issues da etapa)
+- Status: aceito e aplicado em todas as telas (etapa L1); faltam só as fotos dos produtos (#133)
 - Data: 2026-12-12
 - Etapa: L1, issue #125 (fundação #153, shell #154, componentes comuns #155)
 - Atualiza: o [ADR 0021](0021-redesenho-vidro-perolado.md) (o vidro perolado continua; muda onde o vidro aparece)

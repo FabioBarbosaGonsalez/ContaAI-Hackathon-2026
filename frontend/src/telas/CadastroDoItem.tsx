@@ -15,7 +15,7 @@
 
 import { useRef, useState, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
-import { ErroApi } from '../api/problema.ts';
+import { ErroApi, fraseDaGravacao } from '../api/problema.ts';
 import { useEmpresaDaTela, useGravacao } from '../dados/empresa.ts';
 import { cnpj as formatarCnpj, ncm as formatarNcm, porcentagem, reais, reaisPorUnidade } from '../dados/formatar.ts';
 import { alcanceDaClassificacao, type Catalogo, type Esquemas, type ItemCatalogo } from '../dados/pedidos.ts';
@@ -29,8 +29,7 @@ import {
   AvisoDeFalha,
   Campo,
   GrupoDeOpcoes,
-  falhaDe,
-  falhouAoEnviar,
+  falhouAoGravar,
   rotuloDoEnvio,
   useEspera,
   type Opcao,
@@ -290,7 +289,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
       const { dados } = await chamar(api.POST('/catalogo/itens', { body: corpo }));
       aoCadastrado(dados.item);
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível cadastrar o item. Tente de novo.');
+      falhouAoGravar(e, setFalha, espera.iniciar, 'Não foi possível cadastrar o item. Tente de novo.');
       setEnviando(false);
     }
   };
@@ -624,7 +623,7 @@ function ArquivarItem({ item, cnpj, aoArquivado }: PropsArquivar) {
       await chamar(api.POST('/catalogo/{item_id}/arquivar', { params: { path: { item_id: item.id } }, body: { cnpj } }));
       aoArquivado();
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível arquivar o item. Tente de novo.').texto);
+      setFalha(fraseDaGravacao(e, 'Não foi possível arquivar o item. Tente de novo.'));
       setClientes(clientesDoConflito(e));
       setEnviando(false);
     }
@@ -772,7 +771,7 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
       const { dados } = await chamar(api.PATCH('/catalogo/{item_id}', { params: { path: { item_id: item.id } }, body: corpo }));
       aoAlterado(dados.item);
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar o item. Tente de novo.');
+      falhouAoGravar(e, setFalha, espera.iniciar, 'Não foi possível salvar o item. Tente de novo.');
       setEnviando(false);
     }
   };

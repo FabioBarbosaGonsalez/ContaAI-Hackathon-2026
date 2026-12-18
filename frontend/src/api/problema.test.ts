@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErroApi, fraseDoErro, lerProblema, lerRetryAfter } from './problema.ts';
+import { ErroApi, fraseDaGravacao, fraseDoErro, lerProblema, lerRetryAfter } from './problema.ts';
 
 describe('lerProblema', () => {
   it('aproveita um problema da RFC 9457 e usa o status da resposta', () => {
@@ -93,5 +93,30 @@ describe('fraseDoErro (#183, D-3)', () => {
     const padrao = 'Não foi possível gravar.';
     expect(fraseDoErro(new Error('TypeError interno'), padrao)).toBe(padrao);
     expect(fraseDoErro(undefined, 'Não foi possível carregar.')).toBe('Não foi possível carregar.');
+  });
+});
+
+describe('fraseDaGravacao', () => {
+  it.each(['rede', 'tempo', 'formato'] as const)('sem a resposta (%s), manda conferir antes de repetir', (tipo) => {
+    const frase = fraseDaGravacao(new ErroApi({ tipo }), 'Não gravou.');
+    expect(frase).toMatch(/pode já ter sido concluído: recarregue a página e confira antes de repetir\.$/u);
+    expect(frase).not.toMatch(/tente de novo/iu);
+  });
+
+  it('no chat, manda conferir no lugar dito, sem recarregar', () => {
+    const frase = fraseDaGravacao(new ErroApi({ tipo: 'tempo' }), 'Não gravou.', 'confira no Catálogo antes de repetir.');
+    expect(frase).toMatch(/concluído: confira no Catálogo antes de repetir\.$/u);
+    expect(frase).not.toMatch(/recarregue/iu);
+  });
+
+  it('com a resposta da API, ou sem o pedido ter saído, a frase é a de sempre', () => {
+    const recusado = new ErroApi({
+      tipo: 'resposta',
+      problema: { type: 'about:blank', title: 'Conflict', status: 409, detail: 'Já existe.' },
+    });
+    expect(fraseDaGravacao(recusado, 'Não gravou.')).toBe('Já existe.');
+    const entrada = new ErroApi({ tipo: 'entrada' });
+    expect(fraseDaGravacao(entrada, 'Não gravou.')).toBe(entrada.message);
+    expect(fraseDaGravacao(new Error('segredo interno'), 'Não gravou.')).toBe('Não gravou.');
   });
 });

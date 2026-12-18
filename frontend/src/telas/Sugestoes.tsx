@@ -9,13 +9,13 @@
 
 import { useId, useState, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
+import { fraseDaGravacao } from '../api/problema.ts';
 import { instante, ncm as formatarNcm, reais } from '../dados/formatar.ts';
 import type { Catalogo, ItemCatalogo } from '../dados/pedidos.ts';
 import type { PapelNasSugestoes, Sugestao } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { Carregando, DoItem, FalhaEmLinha, FalhaNoBloco, useFocoAoSumir } from './comum.tsx';
 import { Molde, OpcaoCandidata, useCandidatas } from './Dialogos.tsx';
-import { falhaDe } from './formulario.tsx';
 import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
 
 /** O tamanho máximo do motivo (SugestaoRequisicao.motivo, `maxLength` do contrato). */
@@ -136,7 +136,7 @@ export function Sugerir({ pedido, catalogo, aoFechar, aoSugerido }: PropsSugerir
       aoSugerido(`Sugestão enviada para ${item.descricao}: o dono ou um membro aceita ou recusa.`);
       fechar();
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível enviar a sugestão.').texto);
+      setFalha(fraseDaGravacao(e, 'Não foi possível enviar a sugestão.'));
     } finally {
       setEnviando(false);
     }
@@ -330,7 +330,7 @@ export function SugestoesDoItem({ sugestoes, item, cnpj, papel, aoDecidir }: Pro
           : `Sugestão recusada: ${item.descricao} não mudou.`,
       );
     } catch (e) {
-      setFalha(falhaDe(e, 'Não foi possível gravar a decisão.').texto);
+      setFalha(fraseDaGravacao(e, 'Não foi possível gravar a decisão.'));
     } finally {
       setOcupada(null);
     }

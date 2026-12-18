@@ -4,8 +4,8 @@
 - Data: 2026-11-28
 - Etapa: 3c-B do [plano v2.1](../plano-v2.1.md), o backend antes das telas
 - Código:
-  - `backend/app/contas/migracoes/0003_convites.sql` e `0004_chat_com_ia.sql`; `backend/app/contas/servico.py` (convites,
-    integrantes, posse, saída, seletor, termos novos e o aceite do chat com IA); `backend/app/contas/aviso_ia.py`;
+  - `backend/app/contas/migracoes/0003_convites.sql` e `0004_chat_com_ia.sql`; `backend/app/contas/organizacao.py` (convites,
+    integrantes, posse, saída e seletor) e `conta.py` (termos novos e o aceite do chat com IA); `backend/app/contas/aviso_ia.py`;
   - `backend/app/api/rotas/organizacao.py`, `sugestoes.py`, `contas.py` (`/conta/termos`, `/conta/ia`,
     `/conta/ia/retirar`), `notas.py` (o painel da carteira) e `agente.py` (o consentimento, a cota e a troca para o
     roteiro);

@@ -3,7 +3,7 @@
 - Status: aceito
 - Data: 2026-11-24
 - Etapa: E0-05 (contrato e mocks) e E0-06 (dados de demonstração)
-- Código: `backend/app/contrato.py` · contrato exportado: `docs/contrato/openapi.json` · mocks: `backend/app/mocks/`
+- Código: `backend/app/contrato/` · contrato exportado: `docs/contrato/openapi.json` · mocks: `backend/app/mocks/`
 
 ## Contexto
 
@@ -11,7 +11,7 @@ O plano (seção 9) lista as rotas e os campos principais, mas não define o sig
 
 ## Decisão
 
-O contrato é o conjunto de modelos Pydantic em `app/contrato.py`. O OpenAPI é exportado para `docs/contrato/openapi.json`, e um teste falha quando o contrato muda sem reexportar. As rotas da seção 9 existem todas. Na Etapa 0 elas respondem com mocks (`CONTAAI_MODO=mock`, header `X-ContaAI-Mock: 1`), e o modo real devolve 501 até a Etapa 1. `GET /saude` já é real.
+O contrato é o conjunto de modelos Pydantic em `app/contrato/`. O OpenAPI é exportado para `docs/contrato/openapi.json`, e um teste falha quando o contrato muda sem reexportar. As rotas da seção 9 existem todas. Na Etapa 0 elas respondem com mocks (`CONTAAI_MODO=mock`, header `X-ContaAI-Mock: 1`), e o modo real devolve 501 até a Etapa 1. `GET /saude` já é real.
 
 ### Mudanças em relação à seção 9 do plano
 
@@ -103,3 +103,7 @@ Conferido no texto de lei e no site da Receita. Nada abaixo vem de blog.
 - Código: o pacote `backend/app/contrato/` (`comum.py`, `calculo.py`, `nfe.py`, `catalogo.py`, `consultas.py`, `chat.py`, `problemas.py`, `contas.py`, `empresa.py`, `sugestoes.py`, `dados.py`), no lugar de `backend/app/contrato.py` (1.920 linhas).
 
 Um módulo por domínio, na ordem das seções do arquivo antigo. O que mais de um domínio usa fica em `comum.py`: as entradas e saídas comuns, `MAX_ITENS_POR_PEDIDO`, `PADRAO_ID_ITEM` e `EmpresaResumo`, que em `catalogo.py` criaria um import circular com `nfe.py`. O `__init__.py` reexporta os 198 nomes públicos, e quem importa continua com `from app.contrato import X`. Os corpos dos modelos não mudaram: o `docs/contrato/openapi.json` saiu idêntico byte a byte, e os tipos da tela também (`npm run contrato:checar`). O filtro de caminhos do workflow golden passou a olhar `backend/app/contrato/**`.
+
+## Revisão de 2026-12-18: "preço para a meta" nas descrições (L4, #202)
+
+As descrições do contrato dizem "preço para a meta" no lugar de "preço-alvo", como a tela (decisão do usuário). Só o texto mudou: nomes de campos, rotas (`/item/preco-alvo`) e tipos continuam os mesmos, e "motor" fica nas descrições, que são para quem integra a API. A fonte da busca de NCM volta a dizer a versão do índice, sem a rota.

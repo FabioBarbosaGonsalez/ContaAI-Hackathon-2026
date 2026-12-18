@@ -7,7 +7,7 @@
 
 import { useId, useState, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
-import { fraseDoErro } from '../api/problema.ts';
+import { fraseDaGravacao } from '../api/problema.ts';
 import { gravarPreco, useCalculo, useGravacao } from '../dados/empresa.ts';
 import { porcentagem, reais } from '../dados/formatar.ts';
 import type { Alerta, Catalogo } from '../dados/pedidos.ts';
@@ -203,7 +203,7 @@ export function usePrecoDoAlerta(alerta: Alerta) {
       );
       return { anterior: dados.precoAnterior, novo: dados.precoNovo };
     } catch (erro) {
-      setFalha(fraseDoErro(erro, 'Não foi possível mudar o preço.'));
+      setFalha(fraseDaGravacao(erro, 'Não foi possível mudar o preço.'));
       return null;
     }
   };
@@ -219,7 +219,7 @@ export function usePrecoDoAlerta(alerta: Alerta) {
       await gravarPreco(api, catalogo.empresa.cnpj, alerta.itemId, anterior);
       return true;
     } catch (erro) {
-      setFalha(fraseDoErro(erro, 'Não foi possível desfazer.'));
+      setFalha(fraseDaGravacao(erro, 'Não foi possível desfazer.'));
       return false;
     } finally {
       setDesfazendo(false);

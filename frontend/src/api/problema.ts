@@ -176,3 +176,24 @@ export class ErroApi extends Error {
 export function fraseDoErro(erro: unknown, padrao: string): string {
   return erro instanceof ErroApi ? erro.message : padrao;
 }
+
+const RECARREGUE_E_CONFIRA = 'recarregue a página e confira antes de repetir.';
+
+/** O pedido saiu, e a resposta não chegou (ou chegou ilegível): não dá para saber se a API gravou. */
+const GRAVACAO_INCERTA: Readonly<Partial<Record<TipoErroApi, string>>> = {
+  rede: 'Sem conexão com o ContaAI.',
+  tempo: 'O ContaAI demorou demais para responder.',
+  formato: 'O ContaAI respondeu de forma inesperada.',
+};
+
+/**
+ * Como `fraseDoErro`, para os pedidos que gravam: sem a resposta, "tente de novo" levaria a gravar duas vezes
+ * (#202). Quem só lê, calcula ou entra na conta continua com `fraseDoErro`. `comoConferir` é
+ * para a tela que não pode mandar recarregar (no chat, a conversa se perderia).
+ */
+export function fraseDaGravacao(erro: unknown, padrao: string, comoConferir = RECARREGUE_E_CONFIRA): string {
+  const incerta = erro instanceof ErroApi ? GRAVACAO_INCERTA[erro.tipo] : undefined;
+  return incerta === undefined
+    ? fraseDoErro(erro, padrao)
+    : `${incerta} O pedido pode já ter sido concluído: ${comoConferir}`;
+}

@@ -1225,7 +1225,7 @@ export interface components {
     schemas: {
         /**
          * AcaoAplicarPreco
-         * @description Preço-alvo calculado: a tela aplica no item se o usuário confirmar.
+         * @description Preço para a meta, calculado: a tela aplica no item se o usuário confirmar.
          */
         AcaoAplicarPreco: {
             /**
@@ -1350,7 +1350,7 @@ export interface components {
             precoAtual: string;
             /**
              * Precosugerido
-             * @description Preço-alvo (POST /item/preco-alvo) com o custo novo. Vazio quando a margem-alvo é impossível.
+             * @description Preço para a meta (POST /item/preco-alvo) com o custo novo. Vazio quando a margem-alvo é impossível.
              */
             precoSugerido: string | null;
             /** Motivosempreco */
@@ -1714,7 +1714,7 @@ export interface components {
             clientesB2B: components["schemas"]["ClienteB2BEstado"][];
             /**
              * Lotereferencia
-             * @description Unidades por cálculo de item no catálogo, na explicação e no preço-alvo (CBS/IBS a cada N unidades). A tela usa este número, nunca uma cópia própria.
+             * @description Unidades por cálculo de item no catálogo, na explicação e no preço para a meta (CBS/IBS a cada N unidades). A tela usa este número, nunca uma cópia própria.
              */
             loteReferencia: number;
             /** Itens */
@@ -1728,7 +1728,7 @@ export interface components {
         /**
          * CenarioEmpresa
          * @description O cenário que a empresa usa em todo cálculo: o mesmo dos alertas (ADR 0011). A tela monta o carrinho,
-         *     o preço-alvo, a comparação de regimes, a explicação e o contexto do chat com `operacao`, sem repetir
+         *     o preço para a meta, a comparação de regimes, a explicação e o contexto do chat com `operacao`, sem repetir
          *     nenhuma alíquota no próprio código (P6: são premissas, impressas nas respostas).
          */
         CenarioEmpresa: {
@@ -3015,7 +3015,7 @@ export interface components {
             custoUnitario?: number | string | null;
             /**
              * Creditocompraunitario
-             * @description CBS + IBS da compra por unidade, lida do grupo IBSCBS da NF-e. No carrinho e no preço-alvo só é usada no Simples tradicional, onde entra no custo; na comparação de regimes é o crédito das compras do híbrido. Ausente: o backend calcula no motor RR sobre o custo, na data e com as alíquotas da operação, com a hipótese exibida de fornecedor no regime regular.
+             * @description CBS + IBS da compra por unidade, lida do grupo IBSCBS da NF-e. No carrinho e no preço para a meta só é usada no Simples tradicional, onde entra no custo; na comparação de regimes é o crédito das compras do híbrido. Ausente: o backend calcula no motor RR sobre o custo, na data e com as alíquotas da operação, com a hipótese exibida de fornecedor no regime regular.
              */
             creditoCompraUnitario?: number | string | null;
         };
@@ -3791,7 +3791,7 @@ export interface components {
         /**
          * ProblemaCalculo
          * @description 422 /problemas/calculo-recusado: o cálculo pedido não tem resposta (margem impossível, item que o
-         *     motor não calcula, preço-alvo que não converge). Traz os erros do motor quando eles explicam a recusa.
+         *     motor não calcula, preço para a meta que não converge). Traz os erros do motor quando eles explicam a recusa.
          */
         ProblemaCalculo: {
             /**
