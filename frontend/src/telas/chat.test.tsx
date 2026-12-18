@@ -97,7 +97,7 @@ interface Pedido {
   espaco: string | null;
 }
 
-type Rotas = Record<string, (pedido: Pedido) => Response>;
+type Rotas = Record<string, (pedido: Pedido) => Response | Promise<Response>>;
 
 interface Opcoes {
   rotas?: Rotas;
@@ -130,7 +130,7 @@ async function montar(
     pedidos.push(pedido);
     const especial = rotas[pedido.rota];
     if (especial) {
-      const resposta = especial(pedido);
+      const resposta = await especial(pedido);
       if (resposta.ok && ['POST /conta/ia', 'POST /conta/ia/retirar'].includes(pedido.rota)) {
         contaAtual = (await resposta.clone().json()) as Conta;
       }
@@ -188,7 +188,7 @@ async function perguntar(texto: string) {
   const p = painel();
   const campo = await p.findByLabelText('Sua pergunta');
   await waitFor(() => {
-    expect(p.getByRole<HTMLButtonElement>('button', { name: 'Perguntar' }).disabled).toBe(false);
+    expect(p.getByRole('button', { name: 'Perguntar' }).getAttribute('aria-disabled')).toBeNull();
   });
   fireEvent.change(campo, { target: { value: texto } });
   fireEvent.click(p.getByRole('button', { name: 'Perguntar' }));
@@ -269,7 +269,7 @@ describe('o painel do chat (etapa 4)', () => {
     const p = painel();
     const campo = await p.findByLabelText('Sua pergunta');
     await waitFor(() => {
-      expect(p.getByRole<HTMLButtonElement>('button', { name: 'Perguntar' }).disabled).toBe(false);
+      expect(p.getByRole('button', { name: 'Perguntar' }).getAttribute('aria-disabled')).toBeNull();
     });
     fireEvent.change(campo, { target: { value: texto } });
     return campo;
@@ -312,6 +312,109 @@ describe('o painel do chat (etapa 4)', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('em tela de toque com teclado físico, Ctrl+Enter envia, e a dica diz isso (#202, R3-2)', async () => {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: true, media: consulta }));
+    try {
+      const { pedidos } = await montar('/catalogo', null);
+      await abrirChat();
+      const campo = await escrever('Quero 20% de margem no chocolate');
+      expect(painel().getByText(/Num teclado, Ctrl\+Enter também envia\./u)).toBeDefined();
+      expect(fireEvent.keyDown(campo, { key: 'Enter', ctrlKey: true })).toBe(false);
+      expect(await painel().findByText(chatMargem.resposta)).toBeDefined();
+      expect(deRota(pedidos, 'POST /chat')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('no computador, Shift+Enter e o Enter da composição de um acento (IME) não enviam (revisão da L4, R4-8)', async () => {
+    const { pedidos } = await montar('/catalogo', null);
+    await abrirChat();
+    const campo = await escrever('Quero 20% de margem no chocolate');
+    expect(fireEvent.keyDown(campo, { key: 'Enter', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(campo, { key: 'Enter', isComposing: true })).toBe(true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(deRota(pedidos, 'POST /chat')).toHaveLength(0);
+  });
+
+  it('a pergunta vazia é recusada num alerta, a dica fica, e a segunda recusa é lida de novo (#202, R3-3)', async () => {
+    const { pedidos } = await montar('/catalogo', null);
+    await abrirChat();
+    const campo = await escrever('');
+    const p = painel();
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    const alerta = await p.findByRole('alert');
+    expect(alerta.textContent).toBe('Escreva a pergunta.');
+    const dica = p.getByText(/^Enter envia; Shift\+Enter quebra a linha\./u);
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(campo.getAttribute('aria-describedby')?.split(' ')).toEqual([alerta.id, dica.id]);
+    fireEvent.keyDown(campo, { key: 'Enter' });
+    await waitFor(() => {
+      expect(p.getByRole('alert')).not.toBe(alerta);
+    });
+    fireEvent.change(campo, { target: { value: 'O' } });
+    expect(p.queryByRole('alert')).toBeNull();
+    expect(campo.getAttribute('aria-describedby')).toBe(dica.id);
+    expect(deRota(pedidos, 'POST /chat')).toHaveLength(0);
+  });
+
+  it('o log já está na tela antes da primeira pergunta, e o foco não se perde quando ela falha (#202)', async () => {
+    let liberar: () => void = () => undefined;
+    let pedidas = 0;
+    await montar('/catalogo', null, {
+      rotas: {
+        'POST /chat': () => {
+          pedidas += 1;
+          return pedidas > 1
+            ? json(chatMargem)
+            : new Promise<Response>((resolver) => {
+                liberar = () => {
+                  resolver(json(erroIa503, 503));
+                };
+              });
+        },
+      },
+    });
+    await abrirChat();
+    const campo = await escrever('Quero 20% de margem no chocolate');
+    const p = painel();
+    const log = p.getByRole('log', { name: 'Mensagens' });
+    expect(log.textContent).toBe('');
+    const botao = p.getByRole<HTMLButtonElement>('button', { name: 'Perguntar' });
+    botao.focus();
+    fireEvent.click(botao);
+    // aria-disabled, e não disabled: o botão clicado guarda o foco enquanto a resposta não vem.
+    const respondendo = await p.findByRole<HTMLButtonElement>('button', { name: 'Respondendo…' });
+    expect(respondendo.disabled).toBe(false);
+    expect(respondendo.getAttribute('aria-disabled')).toBe('true');
+    expect(p.getByRole('log', { name: 'Mensagens' })).toBe(log);
+    expect(log.textContent).toContain('Respondendo…');
+    expect(document.activeElement).toBe(respondendo);
+    await waitFor(() => {
+      expect(pedidas).toBe(1);
+    });
+    liberar();
+    const tentar = await p.findByRole('button', { name: 'Tentar de novo' });
+    // "Tentar de novo" some no clique: o foco vai ao campo da pergunta.
+    tentar.focus();
+    fireEvent.click(tentar);
+    expect(document.activeElement).toBe(campo);
+    expect(await p.findByText(chatMargem.resposta)).toBeDefined();
+  });
+
+  it('a conversa é um log com a lista dentro: a lista não perde o papel (#202, R3-18)', async () => {
+    await montar('/catalogo', null);
+    await abrirChat();
+    await perguntar('Quero 20% de margem no chocolate');
+    await painel().findByText(chatMargem.resposta);
+    const log = painel().getByRole('log', { name: 'Mensagens' });
+    const lista = log.querySelector(':scope > ol');
+    expect(lista?.hasAttribute('role')).toBe(false);
+    expect(lista?.children).toHaveLength(2);
   });
 
   it('sem empresa na conta (a primeira vez), a barra não tem o chat', async () => {
@@ -542,6 +645,39 @@ describe('o aviso do chat com IA (etapa 6)', () => {
     expect((pedido?.corpo as CorpoDoChat).contexto?.cnpj).toBe(CNPJ_CONTA);
   });
 
+  it('gravado o aceite, uma região que já estava na tela diz isso, e o foco vai à pergunta (#202, C21-3)', async () => {
+    let liberar: () => void = () => undefined;
+    await montar('/catalogo', contaDona as Conta, {
+      saude: saudeComIa,
+      rotas: {
+        'POST /conta/ia': () =>
+          new Promise<Response>((resolver) => {
+            liberar = () => {
+              resolver(json(contaComAceite));
+            };
+          }),
+      },
+    });
+    const p = await abrirChat();
+    const botao = await p.findByRole('button', { name: 'Aceitar e responder com a IA' });
+    const regiao = p.getAllByRole('status').find((s) => s.textContent === '');
+    expect(regiao).toBeDefined();
+    botao.focus();
+    fireEvent.click(botao);
+    // aria-disabled, e não disabled: o botão guarda o foco enquanto grava (R3-17).
+    const gravando = await p.findByRole<HTMLButtonElement>('button', { name: 'Gravando…' });
+    expect(gravando.disabled).toBe(false);
+    expect(gravando.getAttribute('aria-disabled')).toBe('true');
+    await act(async () => {
+      await Promise.resolve();
+      liberar();
+    });
+    expect(await p.findByText('Aceite gravado. O chat responde com a IA.')).toBe(regiao);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(p.getByLabelText('Sua pergunta'));
+    });
+  });
+
   it('na conta com o aceite gravado, a caixa não aparece', async () => {
     await montar('/catalogo', contaComAceite as Conta, { saude: saudeComIa });
     const p = await abrirChat();
@@ -572,8 +708,14 @@ describe('os cartões das ações (etapa 7)', () => {
     expect(cartao.getByLabelText<HTMLInputElement>('Seu novo preço').value).toBe('');
     expect(cartao.queryByRole('button', { name: /^Aplicar/u })).toBeNull();
     fireEvent.change(cartao.getByLabelText('Seu novo preço'), { target: { value: '5,79' } });
-    fireEvent.click(cartao.getByRole('button', { name: 'Mudar o preço' }));
+    const mudar = cartao.getByRole('button', { name: 'Mudar o preço' });
+    mudar.focus();
+    fireEvent.click(mudar);
     expect(await cartao.findByText('Preço mudado: R$ 5,79 por UN.')).toBeDefined();
+    // O campo e o botão saem: o foco vai ao título do cartão, e não ao body (#202, C21-2).
+    await waitFor(() => {
+      expect(document.activeElement).toBe(cartao.getByRole('heading', { name: /^Preço de venda · Chocolate/u }));
+    });
     // O "Preço mudado" é lido pelo role="log" da conversa, sem outra região viva dentro dele (#183).
     expect(p.getByRole('log').querySelectorAll('[role="alert"], [role="status"]')).toHaveLength(0);
     const [envio] = deRota(pedidos, 'POST /catalogo/chocolate-barra/preco');
@@ -621,8 +763,13 @@ describe('os cartões das ações (etapa 7)', () => {
     }
     const [escolhida] = acao.candidatas;
     fireEvent.click(await p.findByRole('radio', { name: new RegExp(`^${escolhida?.cClassTrib ?? ''}`, 'u') }));
-    fireEvent.click(p.getByRole('button', { name: 'Gravar a classificação' }));
+    const gravar = p.getByRole('button', { name: 'Gravar a classificação' });
+    gravar.focus();
+    fireEvent.click(gravar);
     expect(await p.findByText(`Classificação ${escolhida?.cClassTrib ?? ''} gravada.`)).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(p.getByRole('heading', { name: /^Classificação · /u }));
+    });
     expect(deRota(pedidos, 'POST /catalogo/carne-bovina-kg/classificacao')[0]?.corpo).toEqual({
       cnpj: CNPJ_DEMO,
       cClassTrib: escolhida?.cClassTrib,
@@ -768,7 +915,7 @@ describe('os estados do chat (etapa 8)', () => {
     const p = painel();
     expect(await p.findByText(erro429.detail)).toBeDefined();
     const botao = await p.findByRole('button', { name: /^Aguarde (1 min 00 s|59 s)$/u });
-    expect((botao as HTMLButtonElement).disabled).toBe(true);
+    expect((botao as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
     expect(p.getByLabelText<HTMLTextAreaElement>('Sua pergunta').value).toBe('Quero 20% de margem no chocolate');
   });
 

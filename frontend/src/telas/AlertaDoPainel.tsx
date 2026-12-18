@@ -181,7 +181,8 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
 
 /**
  * Depois de "Aplicar" (melhoria 4 do teste da demo): o preço lançado, a margem de antes e a de agora contra o alvo,
- * e "Desfazer", que lança de novo o preço anterior (o alerta continua fechado: a API não reabre alerta).
+ * e "Desfazer", que lança de novo o preço anterior (o alerta continua fechado: a API não reabre alerta). O quadro em
+ * volta, com o role="status", é do BlocoAlerta.
  */
 function PrecoAplicado({
   aplicado,
@@ -200,7 +201,7 @@ function PrecoAplicado({
     }
   };
   return (
-    <div className="painel__aplicado" role="status" tabIndex={-1}>
+    <>
       {aplicado.desfeito ? (
         <p>
           Preço de {noMeioDaFrase(alerta.descricaoItem)} de volta a <span className="num">{reais(aplicado.anterior)}</span>.
@@ -221,7 +222,7 @@ function PrecoAplicado({
         </>
       )}
       <FalhaEmLinha texto={preco.falha} />
-    </div>
+    </>
   );
 }
 
@@ -271,9 +272,16 @@ export function BlocoAlerta(props: {
       classeDoTitulo="titulo-bloco"
       extra={total > 1 ? <span className="bloco__meta">{inteiro(total)} alertas abertos</span> : undefined}
     >
-      {aplicado !== null && (
-        <PrecoAplicado aplicado={aplicado} catalogo={props.catalogo} aoMudar={props.aoMudarAplicado} />
-      )}
+      {/* Já na tela antes do preço mudado: uma região viva que nasce com o texto nem sempre é lida (#202, C21-2). */}
+      <div
+        className={aplicado === null ? 'so-leitor' : 'painel__aplicado'}
+        role="status"
+        tabIndex={aplicado === null ? undefined : -1}
+      >
+        {aplicado !== null && (
+          <PrecoAplicado aplicado={aplicado} catalogo={props.catalogo} aoMudar={props.aoMudarAplicado} />
+        )}
+      </div>
       <FalhaDaRecarga recurso={recurso} polida />
       {corpo}
     </Bloco>

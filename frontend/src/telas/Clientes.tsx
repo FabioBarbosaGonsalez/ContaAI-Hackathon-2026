@@ -23,7 +23,15 @@ import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { CamposDoLocal } from './camposDaEmpresa.tsx';
-import { AvisoDeGravar, Bloco, Carregando, FalhaDaRecarga, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
+import {
+  AvisoDeGravar,
+  Bloco,
+  Carregando,
+  FalhaDaRecarga,
+  FalhaNoBloco,
+  useBarreiraDeGravar,
+  useFocoAoSumir,
+} from './comum.tsx';
 import { Molde } from './Dialogos.tsx';
 import { AvisoDeFalha, Campo, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpjDeTerceiro, FRASE_DA_QUANTIDADE, lerQuantidade } from './regrasDoCatalogo.ts';
@@ -350,7 +358,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
         <button type="button" className="botao-secundario" onClick={aoFechar}>
           Cancelar
         </button>
-        <button type="submit" className="botao-principal" disabled={enviando || espera.aguardando}>
+        <button type="submit" className="botao-principal" aria-disabled={enviando || espera.aguardando || undefined}>
           {rotuloDoEnvio(enviando, espera.restanteMs, 'Salvando…', cliente === null ? 'Cadastrar o cliente' : 'Salvar o cliente')}
         </button>
       </div>
@@ -399,7 +407,8 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
         <button
           type="button"
           className="botao-perigo"
-          disabled={enviando || espera.aguardando}
+          // aria-disabled, e não disabled: o botão clicado não perde o foco (#202, R3-17). A guarda é do `excluir`.
+          aria-disabled={enviando || espera.aguardando || undefined}
           onClick={() => {
             if (!barreira.barrar()) {
               void excluir();
@@ -416,15 +425,60 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
 // ---------------------------------------------------------------------------
 // A página
 
-function Tabela({
-  catalogo,
-  aoAlterar,
-  aoExcluir,
-}: {
+interface PropsTabela {
   catalogo: Catalogo;
   aoAlterar: (c: ClienteB2B) => void;
   aoExcluir: (c: ClienteB2B) => void;
-}) {
+}
+
+/** Excluído o cliente, a linha sai com o botão que tinha o foco, e ele vai ao título da lista (#202, C21-4). */
+function LinhaDoCliente({ catalogo, cliente: c, aoAlterar, aoExcluir }: PropsTabela & { cliente: ClienteB2B }) {
+  const ref = useFocoAoSumir<HTMLTableRowElement>();
+  return (
+    <tr ref={ref}>
+      <th scope="row" className="tabela__item">
+        <span className="tabela__nome">{c.nome}</span>
+        <span className="tabela__sub">
+          <span className="num">{formatarCnpj(c.cnpj)}</span>
+        </span>
+      </th>
+      <td data-rotulo="Local">
+        <NomeDoMunicipio uf={c.uf} codigo={c.municipio} />
+      </td>
+      <td data-rotulo="Itens por mês" className="num">
+        {inteiro(c.compraMensal.length)}
+      </td>
+      <td data-rotulo="Compra mensal" className="clientes__compra">
+        {compraEmPalavras(catalogo, c)}
+        <span className="tabela__sub tabela__sub--texto">{c.compraMensalDescricao}</span>
+      </td>
+      <td className="tabela__acoes">
+        <button
+          type="button"
+          className="botao-texto"
+          aria-label={`Alterar ${c.nome}`}
+          onClick={() => {
+            aoAlterar(c);
+          }}
+        >
+          Alterar
+        </button>
+        <button
+          type="button"
+          className="botao-texto"
+          aria-label={`Excluir ${c.nome}`}
+          onClick={() => {
+            aoExcluir(c);
+          }}
+        >
+          Excluir
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function Tabela({ catalogo, aoAlterar, aoExcluir }: PropsTabela) {
   return (
     <div className="tabela__moldura">
       <table className="tabela tabela--lista tabela--linhas">
@@ -444,46 +498,7 @@ function Tabela({
         </thead>
         <tbody>
           {catalogo.clientesB2B.map((c) => (
-            <tr key={c.cnpj}>
-              <th scope="row" className="tabela__item">
-                <span className="tabela__nome">{c.nome}</span>
-                <span className="tabela__sub">
-                  <span className="num">{formatarCnpj(c.cnpj)}</span>
-                </span>
-              </th>
-              <td data-rotulo="Local">
-                <NomeDoMunicipio uf={c.uf} codigo={c.municipio} />
-              </td>
-              <td data-rotulo="Itens por mês" className="num">
-                {inteiro(c.compraMensal.length)}
-              </td>
-              <td data-rotulo="Compra mensal" className="clientes__compra">
-                {compraEmPalavras(catalogo, c)}
-                <span className="tabela__sub tabela__sub--texto">{c.compraMensalDescricao}</span>
-              </td>
-              <td className="tabela__acoes">
-                <button
-                  type="button"
-                  className="botao-texto"
-                  aria-label={`Alterar ${c.nome}`}
-                  onClick={() => {
-                    aoAlterar(c);
-                  }}
-                >
-                  Alterar
-                </button>
-                <button
-                  type="button"
-                  className="botao-texto"
-                  aria-label={`Excluir ${c.nome}`}
-                  onClick={() => {
-                    aoExcluir(c);
-                  }}
-                >
-                  Excluir
-                </button>
-              </td>
-            </tr>
+            <LinhaDoCliente key={c.cnpj} catalogo={catalogo} cliente={c} aoAlterar={aoAlterar} aoExcluir={aoExcluir} />
           ))}
         </tbody>
       </table>
@@ -566,9 +581,13 @@ export function Clientes() {
             <button
               type="button"
               className="botao-principal"
-              disabled={semItens}
+              // aria-disabled, e não disabled: o teclado chega ao botão, e o motivo é lido (#202, C21-11).
+              aria-disabled={semItens || undefined}
               aria-describedby={motivo === null ? undefined : idMotivo}
               onClick={() => {
+                if (semItens) {
+                  return;
+                }
                 const abrir = () => {
                   setSalvo(null);
                   setEditando('novo');

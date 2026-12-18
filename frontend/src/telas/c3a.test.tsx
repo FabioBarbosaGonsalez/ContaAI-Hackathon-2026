@@ -288,7 +288,7 @@ describe('as pessoas da organização (etapa 6)', () => {
       rotas: { [`POST /organizacao/convites/${convitesPendentes.convites[0]?.id ?? ''}/cancelar`]: () => new Response(null, { status: 204 }) },
     });
     const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
-    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite' }));
+    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite, contadora@exemplo.test' }));
     await waitFor(() => {
       expect(rotas(pedidos)).toContain(`POST /organizacao/convites/${convitesPendentes.convites[0]?.id ?? ''}/cancelar`);
     });
@@ -303,11 +303,11 @@ describe('as pessoas da organização (etapa 6)', () => {
     const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
     // A contadora não recebe a posse: só um membro.
     await lista.findByText('contadora@exemplo.test');
-    expect(lista.queryByRole('button', { name: 'Passar a posse…' })).toBeNull();
-    fireEvent.click(lista.getByRole('button', { name: 'Tirar da organização…' }));
+    expect(lista.queryByRole('button', { name: /^Passar a posse…/u })).toBeNull();
+    fireEvent.click(lista.getByRole('button', { name: 'Tirar da organização…, contadora@exemplo.test' }));
     expect(deRota(pedidos, rota)).toHaveLength(0);
     expect(lista.getByText(/O acesso desta pessoa à organização/u)).toBeDefined();
-    fireEvent.click(lista.getByRole('button', { name: 'Tirar da organização' }));
+    fireEvent.click(lista.getByRole('button', { name: 'Tirar da organização, contadora@exemplo.test' }));
     await waitFor(() => {
       expect(deRota(pedidos, rota)).toHaveLength(1);
     });
@@ -329,8 +329,8 @@ describe('as pessoas da organização (etapa 6)', () => {
       },
     });
     const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
-    fireEvent.click(await lista.findByRole('button', { name: 'Passar a posse…' }));
-    fireEvent.click(lista.getByRole('button', { name: 'Passar a posse' }));
+    fireEvent.click(await lista.findByRole('button', { name: 'Passar a posse…, membro@exemplo.test' }));
+    fireEvent.click(lista.getByRole('button', { name: 'Passar a posse, membro@exemplo.test' }));
     expect(await principal().findByText('Só o dono da organização convida, vê e tira as pessoas e passa a posse.')).toBeDefined();
     expect(deRota(pedidos, 'POST /organizacao/posse')[0]?.corpo).toEqual({ integrante: membro.id });
     expect(principal().queryByRole('region', { name: 'Integrantes' })).toBeNull();
@@ -565,7 +565,7 @@ describe('as sugestões do contador (etapa 9)', () => {
     expect(sugestoes.textContent).toContain('Sugestão do contador');
     expect(sugestoes.textContent).toContain(sugestaoClassificacao.motivo);
     expect(within(sugestoes).getByText('Esperando o dono ou um membro aceitar ou recusar.')).toBeDefined();
-    expect(within(sugestoes).queryByRole('button', { name: 'Aceitar' })).toBeNull();
+    expect(within(sugestoes).queryByRole('button', { name: /^Aceitar/u })).toBeNull();
   });
 
   it('sugerir o preço confere o motivo e o preço, e envia com o CNPJ e o item', async () => {
@@ -625,7 +625,7 @@ describe('as sugestões do contador (etapa 9)', () => {
     const sugestoes = within(linha.nextElementSibling as HTMLElement);
     expect(sugestoes.getByText(/preço de venda de R\$\s4,49 por UN \(hoje R\$\s4,20\)/u)).toBeDefined();
     const catalogos = deRota(pedidos, 'GET /catalogo').length;
-    fireEvent.click(sugestoes.getByRole('button', { name: 'Aceitar' }));
+    fireEvent.click(sugestoes.getByRole('button', { name: /^Aceitar, preço de R\$\s4,49 para Chocolate/u }));
     expect(await principal().findByText('Sugestão aceita: Chocolate ao leite 90 g passou a ter o preço sugerido.')).toBeDefined();
     expect(deRota(pedidos, `POST /sugestoes/${sugestaoPreco.id}/aceitar`)[0]?.corpo).toEqual({ cnpj: CNPJ });
     await waitFor(() => {
@@ -636,7 +636,7 @@ describe('as sugestões do contador (etapa 9)', () => {
   it('a dona recusa: nada muda no item', async () => {
     const { pedidos } = await montar('/catalogo', contaDona as Conta);
     const linha = (await principal().findByText(ARROZ.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
-    fireEvent.click(within(linha.nextElementSibling as HTMLElement).getByRole('button', { name: 'Recusar' }));
+    fireEvent.click(within(linha.nextElementSibling as HTMLElement).getByRole('button', { name: /^Recusar, classificação \d{6} para Arroz/u }));
     expect(await principal().findByText('Sugestão recusada: Arroz tipo 1, pacote 5 kg não mudou.')).toBeDefined();
     expect(deRota(pedidos, `POST /sugestoes/${sugestaoClassificacao.id}/recusar`)[0]?.corpo).toEqual({ cnpj: CNPJ });
   });
@@ -646,7 +646,7 @@ describe('as sugestões do contador (etapa 9)', () => {
       rotas: { [`POST /sugestoes/${sugestaoPreco.id}/aceitar`]: () => json(erroJaDecidida, 409) },
     });
     const linha = (await principal().findByText(CHOCOLATE.descricao, NO_CATALOGO)).closest('tr') as HTMLElement;
-    fireEvent.click(within(linha.nextElementSibling as HTMLElement).getByRole('button', { name: 'Aceitar' }));
+    fireEvent.click(within(linha.nextElementSibling as HTMLElement).getByRole('button', { name: /^Aceitar, preço de R\$\s4,49 para Chocolate/u }));
     expect(await principal().findByText(erroJaDecidida.detail)).toBeDefined();
   });
 
@@ -674,9 +674,10 @@ describe('as sugestões do contador (etapa 9)', () => {
   it('X-3 (#183): no Painel, as sugestões que não carregaram avisam, como no Catálogo', async () => {
     const falha = { type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'Fora do ar.' };
     await montar('/painel', contaDona as Conta, { rotas: { 'GET /sugestoes': () => json(falha, 503) } });
-    const aviso = await principal().findByText(/^Não foi possível carregar as sugestões do contador\./u);
     // No Painel, lida na fila (role="status"): a falha que interrompe é a do cálculo (#183).
-    expect(aviso.getAttribute('role')).toBe('status');
+    const aviso = await principal().findByText(/^Não foi possível carregar as sugestões do contador\./u, {
+      selector: '[role="status"]',
+    });
     expect(within(aviso.parentElement as HTMLElement).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
   });
 
@@ -772,7 +773,7 @@ describe('estados de falha das telas (#183)', () => {
       },
     });
     const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
-    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite' }));
+    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite, contadora@exemplo.test' }));
     expect(await pendentes.findByText(/Não foi possível atualizar\./u)).toBeDefined();
     expect(pendentes.getByText('contadora@exemplo.test')).toBeDefined();
   });
@@ -788,9 +789,9 @@ describe('estados de falha das telas (#183)', () => {
       },
     });
     const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
-    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite' }));
+    fireEvent.click(await pendentes.findByRole('button', { name: 'Cancelar o convite, contadora@exemplo.test' }));
     expect(await pendentes.findByText('Muitas tentativas.')).toBeDefined();
-    const botao = pendentes.getByRole<HTMLButtonElement>('button', { name: /^Aguarde \d+ s$/u });
+    const botao = pendentes.getByRole<HTMLButtonElement>('button', { name: /^Aguarde \d+ s, contadora@exemplo\.test$/u });
     // aria-disabled, e não disabled: o botão não perde o foco de quem clicou (#183).
     expect(botao.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(botao);
@@ -854,7 +855,10 @@ describe('foco e anúncios na Organização (#183)', () => {
       expect(document.activeElement).toBe(copiar);
     });
     expect(secao.getAllByRole('status')).toContain(status);
-    expect(status.textContent).toMatch(/^Convite criado/u);
+    // A validade e que o link não volta: quem só ouve não lê o quadro em volta do botão (#202, C21-6).
+    expect(status.textContent).toMatch(
+      /^Convite criado para contadora@exemplo\.test\. Vale até .+\. Copie o link e mande à pessoa: ele não aparece de novo\.$/u,
+    );
   });
 
   it('M-1: o e-mail do convite tem o teclado de e-mail e não começa com maiúscula', async () => {
@@ -867,14 +871,17 @@ describe('foco e anúncios na Organização (#183)', () => {
   it('B-2: a confirmação de tirar recebe o foco; Cancelar o devolve ao botão que a abriu', async () => {
     await montar('/organizacao', contaDona as Conta);
     const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
-    fireEvent.click(await lista.findByRole('button', { name: 'Tirar da organização…' }));
+    fireEvent.click(await lista.findByRole('button', { name: 'Tirar da organização…, contadora@exemplo.test' }));
     const pergunta = lista.getByText(/O acesso desta pessoa à organização/u);
+    // A pergunta focada diz quem sai, e nenhum grupo em volta a repete como nome (#202, C21-7).
+    expect(pergunta.textContent).toMatch(/^Tirar contadora@exemplo\.test\?/u);
+    expect(lista.queryByRole('group')).toBeNull();
     await waitFor(() => {
       expect(document.activeElement).toBe(pergunta);
     });
     fireEvent.click(lista.getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => {
-      expect(document.activeElement).toBe(lista.getByRole('button', { name: 'Tirar da organização…' }));
+      expect(document.activeElement).toBe(lista.getByRole('button', { name: 'Tirar da organização…, contadora@exemplo.test' }));
     });
   });
 
@@ -892,8 +899,8 @@ describe('foco e anúncios na Organização (#183)', () => {
       },
     });
     const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
-    fireEvent.click(await lista.findByRole('button', { name: 'Tirar da organização…' }));
-    const tirar = lista.getByRole('button', { name: 'Tirar da organização' });
+    fireEvent.click(await lista.findByRole('button', { name: 'Tirar da organização…, contadora@exemplo.test' }));
+    const tirar = lista.getByRole('button', { name: 'Tirar da organização, contadora@exemplo.test' });
     tirar.focus();
     fireEvent.click(tirar);
     const titulo = lista.getByRole('heading', { name: 'Integrantes' });
@@ -919,10 +926,10 @@ describe('foco e anúncios na Organização (#183)', () => {
       },
     });
     const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
-    const botao = await pendentes.findByRole('button', { name: 'Cancelar o convite' });
+    const botao = await pendentes.findByRole('button', { name: 'Cancelar o convite, contadora@exemplo.test' });
     botao.focus();
     fireEvent.click(botao);
-    const cancelando = await pendentes.findByRole('button', { name: 'Cancelando…' });
+    const cancelando = await pendentes.findByRole('button', { name: 'Cancelando…, contadora@exemplo.test' });
     expect(cancelando.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(cancelando);
     await act(async () => {
@@ -934,4 +941,203 @@ describe('foco e anúncios na Organização (#183)', () => {
       expect(document.activeElement).toBe(titulo);
     });
   });
+
+  it('cancelado o convite, a região já na tela diz qual, e a linha não oferece cancelar de novo (#202, C21-1)', async () => {
+    const id = convitesPendentes.convites[0]?.id ?? '';
+    let lidas = 0;
+    let liberar: () => void = () => undefined;
+    const { pedidos } = await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/convites/${id}/cancelar`]: () => new Response(null, { status: 204 }),
+        'GET /organizacao/convites': () => {
+          lidas += 1;
+          return lidas === 1
+            ? json(convitesPendentes)
+            : new Promise<Response>((resolver) => {
+                liberar = () => {
+                  resolver(json({ convites: [] }));
+                };
+              });
+        },
+      },
+    });
+    const pendentes = within(principal().getByRole('region', { name: 'Convites pendentes' }));
+    const botao = await pendentes.findByRole('button', { name: /^Cancelar o convite/u });
+    const regiao = pendentes.getByRole('status');
+    expect(regiao.textContent).toBe('');
+    fireEvent.click(botao);
+    await waitFor(() => {
+      expect(regiao.textContent).toBe('Convite para contadora@exemplo.test cancelado.');
+    });
+    const cancelado = pendentes.getByRole('button', { name: 'Cancelado, contadora@exemplo.test' });
+    expect(cancelado.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(cancelado);
+    await waitFor(() => {
+      expect(lidas).toBe(2); // a lista nova foi pedida e ainda não chegou
+    });
+    await act(async () => {
+      liberar();
+      await Promise.resolve();
+    });
+    expect(await pendentes.findByText('Nenhum convite pendente.')).toBeDefined();
+    expect(deRota(pedidos, `POST /organizacao/convites/${id}/cancelar`)).toHaveLength(1);
+  });
+
+  it('tirada a pessoa, a região já na tela diz quem, e a linha não volta a mostrar os botões (#202, C21-1)', async () => {
+    const contadora = integrantes.integrantes.find((i) => !i.voce);
+    let lidas = 0;
+    await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/integrantes/${contadora?.id ?? ''}/remover`]: () => new Response(null, { status: 204 }),
+        'GET /organizacao/integrantes': () => {
+          lidas += 1;
+          return lidas === 1 ? json(integrantes) : new Promise<Response>(() => undefined);
+        },
+      },
+    });
+    const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
+    fireEvent.click(await lista.findByRole('button', { name: /^Tirar da organização…/u }));
+    const regiao = lista.getByRole('status');
+    expect(regiao.textContent).toBe('');
+    fireEvent.click(lista.getByRole('button', { name: /^Tirar da organização,/u }));
+    await waitFor(() => {
+      expect(regiao.textContent).toBe('contadora@exemplo.test saiu da organização.');
+    });
+    expect(lista.getByText('Saiu da organização')).toBeDefined();
+    expect(lista.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('foco nas sugestões, no Contador e na conta não conferida (#202)', () => {
+  it('tirada a pessoa, a linha não volta a oferecer, mesmo se a lista recarregou durante o pedido (C21-1)', async () => {
+    const contadora = integrantes.integrantes.find((i) => !i.voce);
+    let lidas = 0;
+    let liberar: () => void = () => undefined;
+    await montar('/organizacao', contaDona as Conta, {
+      rotas: {
+        [`POST /organizacao/integrantes/${contadora?.id ?? ''}/remover`]: () =>
+          new Promise<Response>((resolver) => {
+            liberar = () => {
+              resolver(new Response(null, { status: 204 }));
+            };
+          }),
+        'GET /organizacao/integrantes': () => {
+          lidas += 1;
+          return lidas <= 2 ? json(integrantes) : new Promise<Response>(() => undefined);
+        },
+      },
+    });
+    const lista = within(principal().getByRole('region', { name: 'Integrantes' }));
+    fireEvent.click(await lista.findByRole('button', { name: /^Tirar da organização…/u }));
+    fireEvent.click(lista.getByRole('button', { name: /^Tirar da organização,/u }));
+    // Enquanto o pedido não volta, um convite criado recarrega as listas.
+    const secao = within(principal().getByRole('region', { name: 'Convidar alguém' }));
+    fireEvent.change(secao.getByLabelText('E-mail da pessoa'), { target: { value: 'contadora@exemplo.test' } });
+    fireEvent.click(secao.getByRole('radio', { name: /^Contador/u }));
+    fireEvent.click(secao.getByRole('button', { name: 'Criar o convite' }));
+    await secao.findByRole('button', { name: 'Copiar o link' });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(lidas).toBe(2);
+    await act(async () => {
+      liberar();
+      await Promise.resolve();
+    });
+    expect(await lista.findByText('Saiu da organização')).toBeDefined();
+    expect(lista.queryByRole('button')).toBeNull();
+  });
+
+  it('aceita a sugestão, o botão guarda o foco enquanto grava e, quando a linha sai, o título o recebe (R3-16)', async () => {
+    let aceita = false;
+    let liberar: () => void = () => undefined;
+    await montar('/catalogo', contaDona as Conta, {
+      rotas: {
+        [`POST /sugestoes/${sugestaoPreco.id}/aceitar`]: () =>
+          new Promise<Response>((resolver) => {
+            liberar = () => {
+              aceita = true;
+              resolver(json(sugestaoAceita));
+            };
+          }),
+        'GET /sugestoes': () =>
+          json(
+            aceita
+              ? { ...sugestoesPendentes, sugestoes: sugestoesPendentes.sugestoes.filter((s) => s.id !== sugestaoPreco.id) }
+              : sugestoesPendentes,
+          ),
+      },
+    });
+    const botao = await principal().findByRole('button', { name: /^Aceitar, preço de/u });
+    botao.focus();
+    fireEvent.click(botao);
+    const gravando = await principal().findByRole<HTMLButtonElement>('button', { name: /^Gravando…, preço de/u });
+    expect(gravando.disabled).toBe(false);
+    expect(gravando.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(gravando);
+    await act(async () => {
+      liberar();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(principal().queryByRole('button', { name: /preço de/u })).toBeNull();
+      expect(document.activeElement?.tagName).toBe('H2');
+    });
+  });
+
+  it('decidida a sugestão, a linha não a oferece de novo até a lista nova chegar (#202)', async () => {
+    let lidas = 0;
+    const rota = `POST /sugestoes/${sugestaoPreco.id}/aceitar`;
+    const { pedidos } = await montar('/catalogo', contaDona as Conta, {
+      rotas: {
+        'GET /sugestoes': () => {
+          lidas += 1;
+          return lidas === 1 ? json(sugestoesPendentes) : new Promise<Response>(() => undefined);
+        },
+      },
+    });
+    fireEvent.click(await principal().findByRole('button', { name: /^Aceitar, preço de/u }));
+    await principal().findByText(/^Sugestão aceita:/u);
+    expect(principal().queryByRole('button', { name: /^Aceitar, preço de/u })).toBeNull();
+    for (const botao of principal().getAllByRole('button', { name: /, preço de/u })) {
+      expect(botao.getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(botao);
+    }
+    expect(deRota(pedidos, rota)).toHaveLength(1);
+    // A sugestão do outro item continua a poder ser decidida.
+    const outra = principal().getByRole('button', { name: /^Aceitar, classificação/u });
+    expect(outra.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('Contador: "Abrir o Painel" guarda o foco enquanto troca de organização (R3-17)', async () => {
+    const { pedidos } = await montar('/contador', contaContadoraPropria as Conta, {
+      rotas: { 'POST /conta/organizacao': () => new Promise<Response>(() => undefined) },
+    });
+    const [botao] = await principal().findAllByRole<HTMLButtonElement>('button', { name: /^Abrir o Painel/u });
+    botao?.focus();
+    fireEvent.click(botao as HTMLButtonElement);
+    const abrindo = await principal().findByRole<HTMLButtonElement>('button', { name: /^Abrindo…/u });
+    expect(abrindo.disabled).toBe(false);
+    expect(abrindo.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(abrindo);
+    fireEvent.click(abrindo);
+    await waitFor(() => {
+      expect(deRota(pedidos, 'POST /conta/organizacao')).toHaveLength(1);
+    });
+  });
+
+  it.each(['/painel', '/conta'])(
+    '%s: "Tentar de novo" que falha outra vez leva o foco ao título, e a falha é um alerta',
+    async (caminho) => {
+      const { pedidos } = await montar(caminho, contaDona as Conta, { rotas: { 'GET /conta': foraDoAr } });
+      const botao = await principal().findByRole('button', { name: 'Tentar de novo' });
+      botao.focus();
+      fireEvent.click(botao);
+      await waitFor(() => {
+        expect(deRota(pedidos, 'GET /conta')).toHaveLength(2);
+        expect(principal().getByRole('alert').textContent).toMatch(/^Não foi possível conferir a sua conta/u);
+        expect(document.activeElement).toBe(principal().getByRole('heading', { level: 1 }));
+      });
+    },
+  );
 });

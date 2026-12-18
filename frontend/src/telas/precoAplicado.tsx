@@ -59,14 +59,18 @@ interface PropsNovoPreco {
   principal?: boolean;
   /** Sem a frase da meta, quando a tela já mostra o preço da meta ao lado (o cartão do chat). */
   semMeta?: boolean;
+  /** Aonde o foco vai quando o preço muda e o campo sai da tela; sem ele, ao título da seção em volta. */
+  destinoDoFoco?: (formulario: HTMLElement) => HTMLElement | null;
 }
 
 /**
  * "Para voltar à sua meta: R$ 3,97", o campo "Seu novo preço" vazio e "Mudar o preço" (etapa 8, #129). Preço vazio,
- * zero, negativo ou com mais de 2 casas é recusado no campo, antes de ir à API.
+ * zero, negativo ou com mais de 2 casas é recusado no campo, antes de ir à API. Mudado o preço, o formulário some com o
+ * botão que tinha o foco, e o foco não cai no body (#202, C21-2).
  */
-export function NovoPreco({ sugerido, aoGravar, principal = false, semMeta = false }: PropsNovoPreco) {
+export function NovoPreco({ sugerido, aoGravar, principal = false, semMeta = false, destinoDoFoco }: PropsNovoPreco) {
   const gravacao = useGravacao();
+  const ref = useFocoAoSumir<HTMLFormElement>(destinoDoFoco);
   const idMotivo = useId();
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -96,7 +100,7 @@ export function NovoPreco({ sugerido, aoGravar, principal = false, semMeta = fal
   };
 
   return (
-    <form className="novo-preco" onSubmit={aoEnviar} noValidate>
+    <form ref={ref} className="novo-preco" onSubmit={aoEnviar} noValidate>
       {!semMeta && (
         <p className="novo-preco__meta">
           Para voltar à sua meta: <span className="num dinheiro">{reais(sugerido)}</span>

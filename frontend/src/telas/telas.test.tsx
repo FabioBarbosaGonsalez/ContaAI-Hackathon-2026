@@ -336,9 +336,16 @@ describe('Painel', () => {
       }),
     );
     fireEvent.change(await screen.findByLabelText('Seu novo preço'), { target: { value: '3,97' } });
+    const bloco = screen.getByRole('region', { name: 'O que fazer agora' });
+    const regiao = within(bloco)
+      .getAllByRole('status')
+      .find((s) => s.textContent === '');
+    expect(regiao).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Mudar o preço' }));
     // Melhoria 4: depois de aplicar, o efeito e o "Desfazer" ficam no bloco.
     const efeito = await screen.findByText(/^Preço aplicado:/u);
+    // O quadro é a região que já estava na tela, vazia (#202, C21-2).
+    expect(efeito.closest('[role="status"]')).toBe(regiao);
     expect(efeito.textContent).toContain('(era R$ 3,79)');
     expect(screen.getByRole('button', { name: 'Desfazer' })).toBeDefined();
     expect(ordem).toEqual(['espaco', 'aplicar']);
@@ -931,7 +938,8 @@ describe('estados de falha (#183)', () => {
     expect(await within(alerta).findByText('x')).toBeDefined();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(within(margens).getByRole('alert')).toBeDefined();
-    expect(within(alerta).getByText('x').closest('[role="status"]')).not.toBeNull();
+    // A frase já está à vista e passa para a região de status, que nasceu vazia (#202, C21-5).
+    expect(await within(alerta).findByText('x', { selector: '[role="status"]' })).toBeDefined();
   });
 
   it('E-1: no Catálogo, as premissas apontam para a falha da tabela', async () => {

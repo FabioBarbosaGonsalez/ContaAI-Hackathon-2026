@@ -31,7 +31,7 @@ import { useConta, useModo } from '../sessao/ganchos.ts';
 import { Link, useCaminho } from '../shell/navegacao.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
 import { AcoesDaResposta } from './AcoesDoChat.tsx';
-import { DentroDeRegiaoViva, FalhaNoBloco, ListaDePremissas } from './comum.tsx';
+import { DentroDeRegiaoViva, FalhaNoBloco, ListaDePremissas, useFocoAoSumir } from './comum.tsx';
 import { useDialogo } from './Dialogos.tsx';
 import { AvisoDeFalha, CaixaDeMarcar, falhaDe, formatarRestante, useEspera } from './formulario.tsx';
 import { TEXTO_AVISO_IA, VERSAO_AVISO_IA } from './legal.ts';
@@ -178,26 +178,60 @@ function useAceite(aceiteDaConversa: string | null): Aceite {
   return { tipo: 'conversa', aceito: aceiteDaConversa === VERSAO_AVISO_IA };
 }
 
-function AvisoDaIa({ aceite, chave }: { aceite: Exclude<Aceite, { tipo: 'sem-ia' }>; chave: string }) {
+interface PropsAvisoDaIa {
+  aceite: Exclude<Aceite, { tipo: 'sem-ia' }>;
+  chave: string;
+  /** O campo da pergunta: aonde o foco vai quando o pedido do aceite sai da tela. */
+  campoDaPergunta: () => HTMLElement | null;
+}
+
+/**
+ * O pedido do aceite, ou a frase de quem já aceitou. A região de status fica montada nos dois casos, vazia até o aceite
+ * ser gravado: uma região viva que nasce com o texto nem sempre é lida (#202, C21-3).
+ */
+function AvisoDaIa({ aceite, chave, campoDaPergunta }: PropsAvisoDaIa) {
+  const [gravado, setGravado] = useState(false);
+  const aceitoNaConta = aceite.tipo === 'conta' && aceite.aceito;
+  return (
+    <>
+      <p className="so-leitor" role="status">
+        {gravado && aceitoNaConta ? 'Aceite gravado. O chat responde com a IA.' : ''}
+      </p>
+      {aceitoNaConta ? (
+        <p className="chat__ia texto-suave">
+          Responde com a IA: você aceitou o envio à Anthropic (EUA). Retire o aceite em{' '}
+          <Link para={ROTA_DA_CONTA.caminho}>{ROTA_DA_CONTA.nome}</Link>.
+        </p>
+      ) : (
+        <PedidoDoAceite
+          aceite={aceite}
+          chave={chave}
+          campoDaPergunta={campoDaPergunta}
+          aoGravar={() => {
+            setGravado(true);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function PedidoDoAceite({ aceite, chave, campoDaPergunta, aoGravar }: PropsAvisoDaIa & { aoGravar: () => void }) {
   const sessao = useSessao();
   const idTitulo = useId();
+  const ref = useFocoAoSumir<HTMLElement>(campoDaPergunta);
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
 
-  if (aceite.tipo === 'conta' && aceite.aceito) {
-    return (
-      <p className="chat__ia texto-suave">
-        Responde com a IA: você aceitou o envio à Anthropic (EUA). Retire o aceite em{' '}
-        <Link para={ROTA_DA_CONTA.caminho}>{ROTA_DA_CONTA.nome}</Link>.
-      </p>
-    );
-  }
-
   const aceitarNaConta = async () => {
+    if (enviando) {
+      return;
+    }
     setEnviando(true);
     setFalha(null);
     try {
       await sessao.conta.aceitarIa(sessao.api, VERSAO_AVISO_IA);
+      aoGravar();
     } catch (e) {
       setFalha(falhaDe(e, 'Não foi possível gravar o aceite. Tente de novo.').texto);
     } finally {
@@ -206,7 +240,7 @@ function AvisoDaIa({ aceite, chave }: { aceite: Exclude<Aceite, { tipo: 'sem-ia'
   };
 
   return (
-    <section className="chat__aviso-ia" aria-labelledby={idTitulo}>
+    <section ref={ref} className="chat__aviso-ia" aria-labelledby={idTitulo}>
       <h3 id={idTitulo}>Responder com a IA</h3>
       <p>{TEXTO_AVISO_IA}</p>
       {aceite.tipo === 'conversa' ? (
@@ -227,7 +261,13 @@ function AvisoDaIa({ aceite, chave }: { aceite: Exclude<Aceite, { tipo: 'sem-ia'
         <>
           <AvisoDeFalha texto={falha} />
           <p className="chat__comandos">
-            <button type="button" className="botao-principal" disabled={enviando} onClick={() => void aceitarNaConta()}>
+            <button
+              type="button"
+              className="botao-principal"
+              // aria-disabled, e não disabled: o botão clicado não perde o foco enquanto grava (#202, R3-17).
+              aria-disabled={enviando || undefined}
+              onClick={() => void aceitarNaConta()}
+            >
               {enviando ? 'Gravando…' : 'Aceitar e responder com a IA'}
             </button>
           </p>
@@ -266,11 +306,14 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   const espera = useEspera();
   const [problema, setProblema] = useState<Problema | null>(null);
   const [recusa, setRecusa] = useState<string | null>(null);
+  // Cada recusa é um alerta novo: a segunda pergunta vazia é dita de novo (#202, R3-3).
+  const [vezDaRecusa, setVezDaRecusa] = useState(0);
   // Em tela de toque, o teclado não tem Shift+Enter: o Enter quebra a linha e só o botão envia (#183, J-1).
   const [toque] = useState(telaDeToque);
   const idTitulo = useId();
   const idCampo = useId();
   const idAjuda = useId();
+  const idRecusa = useId();
   const refCampo = useRef<HTMLTextAreaElement>(null);
   const refFim = useRef<HTMLDivElement>(null);
   const refRascunho = useRef(rascunho);
@@ -308,9 +351,10 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
     : null;
   const pronto = chave !== null && (catalogo.dados !== undefined || semCatalogo);
   const ocupado = estado.pendente !== null;
+  const vazia = quantas === 0 && !ocupado;
 
   const perguntar = async (texto: string) => {
-    if (chave === null || !pronto || espera.aguardando) {
+    if (chave === null || !pronto || ocupado || espera.aguardando) {
       return;
     }
     setProblema(null);
@@ -329,6 +373,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
       }
       refCampo.current?.focus();
     } else if (resultado.tipo === 'recusada') {
+      setVezDaRecusa((v) => v + 1);
       if (resultado.motivo === 'vazia') {
         setRecusa('Escreva a pergunta.');
       } else if (resultado.motivo === 'longa') {
@@ -360,9 +405,11 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
   };
 
   const enviarComEnter = (evento: KeyboardEvent<HTMLTextAreaElement>) => {
-    // No computador, Enter envia e Shift+Enter quebra a linha; em tela de toque, o Enter é sempre a quebra de linha.
+    // No computador, Enter envia e Shift+Enter quebra a linha; em tela de toque, o Enter é a quebra de linha. Nos dois,
+    // Ctrl+Enter (ou Cmd+Enter) envia: é o caminho de quem usa um teclado físico no tablet (#202, R3-2).
     // Durante a composição de um acento (IME), o Enter é da composição.
-    if (!toque && evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent.isComposing) {
+    const envia = evento.ctrlKey || evento.metaKey || (!toque && !evento.shiftKey);
+    if (evento.key === 'Enter' && envia && !evento.nativeEvent.isComposing) {
       evento.preventDefault();
       void perguntar(rascunho);
     }
@@ -406,7 +453,10 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
         </div>
       </div>
 
-      {aceite.tipo !== 'sem-ia' && chave !== null && <AvisoDaIa aceite={aceite} chave={chave} />}
+      {aceite.tipo !== 'sem-ia' && chave !== null && (
+        // A chave é a da conversa: o "Aceite gravado" de uma empresa não passa para a outra.
+        <AvisoDaIa key={chave} aceite={aceite} chave={chave} campoDaPergunta={() => refCampo.current} />
+      )}
       {semCatalogo && (
         <>
           <p className="aviso-neutro">{FRASE_SEM_CONTEXTO}</p>
@@ -419,7 +469,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
         <h3 id={idTitulo} className="so-leitor">
           Conversa
         </h3>
-        {quantas === 0 && !ocupado ? (
+        {vazia && (
           <div className="chat__vazio">
             <p className="texto-suave">Nenhuma pergunta ainda. Clique num exemplo para perguntar:</p>
             <ul className="chat__exemplos">
@@ -434,6 +484,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
                     onClick={() => {
                       aoEscrever(exemplo);
                       refRascunho.current = exemplo;
+                      refCampo.current?.focus(); // os exemplos saem da tela com a pergunta (#202)
                       void perguntar(exemplo);
                     }}
                   >
@@ -443,43 +494,47 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
               ))}
             </ul>
           </div>
-        ) : (
-          // role="log": a resposta nova é lida quando chega, sem tirar o foco do campo.
-          <ol className="chat__mensagens" role="log" aria-label="Mensagens">
-            {/* O log lê o que entra nele: o que fica dentro não abre outra região viva (#183). */}
-            <DentroDeRegiaoViva>
-              {estado.entradas.map((entrada, i) => (
-                // A conversa só cresce no fim (e é apagada inteira): a posição identifica a mensagem.
-                <li
-                  key={i}
-                  className={entrada.papel === 'usuario' ? 'chat__mensagem chat__mensagem--pessoa' : 'chat__mensagem'}
-                >
-                  {entrada.papel === 'usuario' ? (
-                    <>
-                      <p className="chat__quem">Você</p>
-                      <p className="chat__texto">{entrada.texto}</p>
-                    </>
-                  ) : (
-                    <Resposta entrada={entrada} catalogo={catalogo.dados} catalogoFalhou={semCatalogo} />
-                  )}
-                </li>
-              ))}
-              {estado.pendente !== null && (
-                <li className="chat__mensagem chat__mensagem--pessoa">
-                  <p className="chat__quem">Você</p>
-                  <p className="chat__texto">{estado.pendente}</p>
-                </li>
-              )}
-              {estado.pendente !== null && (
-                <li className="chat__mensagem">
-                  <p className="chat__quem texto-suave">
-                    Respondendo… Com a IA, a resposta pode levar até um minuto e meio.
-                  </p>
-                </li>
-              )}
-            </DentroDeRegiaoViva>
-          </ol>
         )}
+        {/* role="log": a resposta nova é lida quando chega, sem tirar o foco do campo. Fica em volta da lista, e não
+            nela, para a lista continuar lista (#202, R3-18), e já está na tela, vazio, antes da primeira pergunta. */}
+        <div role="log" aria-label="Mensagens" className={vazia ? 'so-leitor' : undefined}>
+          {!vazia && (
+            <ol className="chat__mensagens">
+              {/* O log lê o que entra nele: o que fica dentro não abre outra região viva (#183). */}
+              <DentroDeRegiaoViva>
+                {estado.entradas.map((entrada, i) => (
+                  // A conversa só cresce no fim (e é apagada inteira): a posição identifica a mensagem.
+                  <li
+                    key={i}
+                    className={entrada.papel === 'usuario' ? 'chat__mensagem chat__mensagem--pessoa' : 'chat__mensagem'}
+                  >
+                    {entrada.papel === 'usuario' ? (
+                      <>
+                        <p className="chat__quem">Você</p>
+                        <p className="chat__texto">{entrada.texto}</p>
+                      </>
+                    ) : (
+                      <Resposta entrada={entrada} catalogo={catalogo.dados} catalogoFalhou={semCatalogo} />
+                    )}
+                  </li>
+                ))}
+                {estado.pendente !== null && (
+                  <li className="chat__mensagem chat__mensagem--pessoa">
+                    <p className="chat__quem">Você</p>
+                    <p className="chat__texto">{estado.pendente}</p>
+                  </li>
+                )}
+                {estado.pendente !== null && (
+                  <li className="chat__mensagem">
+                    <p className="chat__quem texto-suave">
+                      Respondendo… Com a IA, a resposta pode levar até um minuto e meio.
+                    </p>
+                  </li>
+                )}
+              </DentroDeRegiaoViva>
+            </ol>
+          )}
+        </div>
         <div ref={refFim} />
       </section>
 
@@ -492,7 +547,10 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
                 type="button"
                 className="botao-secundario"
                 disabled={ocupado || espera.aguardando}
-                onClick={() => void perguntar(problema.pergunta)}
+                onClick={() => {
+                  refCampo.current?.focus(); // este botão sai da tela com a falha (#202)
+                  void perguntar(problema.pergunta);
+                }}
               >
                 Tentar de novo
               </button>
@@ -511,7 +569,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
             className="campo__texto"
             rows={3}
             value={rascunho}
-            aria-describedby={idAjuda}
+            aria-describedby={recusa === null ? idAjuda : `${idRecusa} ${idAjuda}`}
             aria-invalid={recusa === null ? undefined : true}
             onChange={(e) => {
               aoEscrever(e.target.value);
@@ -519,16 +577,21 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
             }}
             onKeyDown={enviarComEnter}
           />
+          {recusa !== null && (
+            <p key={vezDaRecusa} id={idRecusa} className="campo__erro" role="alert">
+              {recusa}
+            </p>
+          )}
           <p id={idAjuda} className="campo__ajuda">
-            {recusa ??
-              `${toque ? DICA_TOQUE : DICA_TECLADO} ${inteiro(tamanho)} de ${inteiro(MAX_CARACTERES)} caracteres.`}
+            {toque ? DICA_TOQUE : DICA_TECLADO} {inteiro(tamanho)} de {inteiro(MAX_CARACTERES)} caracteres.
           </p>
         </div>
         <p className="chat__comandos">
           <button
             type="submit"
             className="botao-principal"
-            disabled={!pronto || ocupado || espera.aguardando}
+            // aria-disabled, e não disabled: o botão clicado não perde o foco (#202). A guarda é do `perguntar`.
+            aria-disabled={!pronto || ocupado || espera.aguardando || undefined}
           >
             {rotuloDoEnvio}
           </button>
@@ -571,7 +634,7 @@ function telaDeToque(): boolean {
 }
 
 const DICA_TECLADO = 'Enter envia; Shift+Enter quebra a linha.';
-const DICA_TOQUE = 'Enter quebra a linha; o botão Perguntar envia.';
+const DICA_TOQUE = 'Enter quebra a linha; o botão Perguntar envia. Num teclado, Ctrl+Enter também envia.';
 
 /** O Esc fecha o chat também quando ele não é modal (o navegador só faz isso sozinho no modal). */
 function useFecharComEsc(ref: RefObject<HTMLDialogElement | null>) {

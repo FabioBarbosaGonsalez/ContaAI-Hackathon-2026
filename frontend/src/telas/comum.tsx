@@ -91,9 +91,13 @@ export function FalhaEmLinha({ texto, id }: { texto: string | null; id?: string 
   );
 }
 
-/** O primeiro título da seção (ou do diálogo) em volta do nó: aonde o foco vai quando o que o tinha some. */
+/**
+ * O primeiro título da seção (ou do diálogo) em volta do nó: aonde o foco vai quando o que o tinha some. Fora de uma
+ * seção (a falha da recarga no topo do Painel e das Notas), é o título da página (#202, C21-9).
+ */
 function tituloEmVolta(no: HTMLElement): HTMLElement | null {
-  return no.parentElement?.closest('section, dialog')?.querySelector<HTMLElement>('h1, h2, h3, h4') ?? null;
+  const volta = no.parentElement?.closest('section, dialog') ?? no.closest('main');
+  return volta?.querySelector<HTMLElement>('h1, h2, h3, h4') ?? null;
 }
 
 /**
@@ -145,6 +149,35 @@ function useRodadaDaFalha(tentando: boolean): number {
   return rodada;
 }
 
+/** Quanto a região vazia fica na tela antes de receber a frase: o tempo de o leitor de tela conhecê-la. */
+const ESPERA_DA_REGIAO_MS = 100;
+
+/**
+ * Uma frase lida na fila (role="status") que já aparece na tela ao nascer (#202, C21-5). Uma região viva que nasce com
+ * o texto nem sempre é lida: ela nasce vazia, e a frase, que até ali é só desenho (aria-hidden), passa para dentro dela
+ * logo depois. Para quem vê, nada muda. Sem `papel` (dentro do log do chat, que já lê o que entra), é só o texto.
+ */
+function FrasePolida({ texto, papel }: { texto: string; papel: 'status' | undefined }) {
+  const [naRegiao, setNaRegiao] = useState(false);
+  useEffect(() => {
+    const relogio = setTimeout(() => {
+      setNaRegiao(true);
+    }, ESPERA_DA_REGIAO_MS);
+    return () => {
+      clearTimeout(relogio);
+    };
+  }, []);
+  if (papel === undefined) {
+    return <span>{texto}</span>;
+  }
+  return (
+    <>
+      {!naRegiao && <span aria-hidden="true">{texto}</span>}
+      <span role={papel}>{naRegiao ? texto : ''}</span>
+    </>
+  );
+}
+
 interface PropsFalha {
   texto: string;
   /** O erro do pedido: se é um 429, "Tentar de novo" espera o Retry-After. */
@@ -164,7 +197,7 @@ interface PropsFalha {
  * foco vai ao título do bloco.
  */
 function Falha({ texto, erro, aoTentar, tentando, classeEmLinha, polida = false }: PropsFalha) {
-  const alerta = usePapelVivo(polida ? 'status' : 'alert');
+  const alerta = usePapelVivo('alert');
   const status = usePapelVivo('status');
   const rodada = useRodadaDaFalha(tentando);
   const ref = useFocoAoSumir<HTMLElement>();
@@ -176,9 +209,13 @@ function Falha({ texto, erro, aoTentar, tentando, classeEmLinha, polida = false 
   if (classeEmLinha !== undefined) {
     return (
       <p ref={ref as RefObject<HTMLParagraphElement>} className={classeEmLinha}>
-        <span key={rodada} role={alerta}>
-          {texto}
-        </span>{' '}
+        {polida ? (
+          <FrasePolida key={rodada} texto={texto} papel={status} />
+        ) : (
+          <span key={rodada} role={alerta}>
+            {texto}
+          </span>
+        )}{' '}
         <BotaoTentar erro={erro} aoTentar={aoTentar} tentando={tentando} />
         {anuncio}
       </p>
@@ -186,9 +223,15 @@ function Falha({ texto, erro, aoTentar, tentando, classeEmLinha, polida = false 
   }
   return (
     <div ref={ref as RefObject<HTMLDivElement>} className="falha">
-      <p key={rodada} role={alerta}>
-        {texto}
-      </p>
+      {polida ? (
+        <p key={rodada}>
+          <FrasePolida texto={texto} papel={status} />
+        </p>
+      ) : (
+        <p key={rodada} role={alerta}>
+          {texto}
+        </p>
+      )}
       <BotaoTentar erro={erro} aoTentar={aoTentar} tentando={tentando} />
       {anuncio}
     </div>
@@ -677,6 +720,8 @@ interface PropsBotaoGravar {
   onClick: () => void;
   children: ReactNode;
   idMotivo: string;
+  /** Por que o botão está desligado, quando é por algo que a pessoa faz na tela (#202, C21-8): à vista e lido nele. */
+  falta?: string | null;
 }
 
 /**
@@ -684,15 +729,18 @@ interface PropsBotaoGravar {
  * aria-disabled, e não disabled (#183): o botão clicado guarda o foco enquanto grava ("Importar nota"), em vez de o
  * foco cair no body.
  */
-export function BotaoGravar({ gravacao, ocupado = false, principal = false, onClick, children, idMotivo }: PropsBotaoGravar) {
+export function BotaoGravar(props: PropsBotaoGravar) {
+  const { gravacao, ocupado = false, principal = false, onClick, children, idMotivo, falta = null } = props;
   const { tentou, barrar } = useBarreiraDeGravar(gravacao);
+  const idFalta = `${idMotivo}-falta`;
+  const descricao = [gravacao.pode ? null : idMotivo, falta === null ? null : idFalta].filter((id) => id !== null);
   return (
     <div className="gravar">
       <button
         type="button"
         className={principal ? 'botao-principal' : 'botao-secundario'}
         aria-disabled={ocupado || undefined}
-        aria-describedby={gravacao.pode ? undefined : idMotivo}
+        aria-describedby={descricao.length === 0 ? undefined : descricao.join(' ')}
         onClick={() => {
           if (ocupado) {
             return;
@@ -704,6 +752,11 @@ export function BotaoGravar({ gravacao, ocupado = false, principal = false, onCl
       >
         {children}
       </button>
+      {falta !== null && (
+        <p id={idFalta} className="gravar__motivo">
+          {falta}
+        </p>
+      )}
       <AvisoDeGravar gravacao={gravacao} tentou={tentou} id={idMotivo} />
     </div>
   );

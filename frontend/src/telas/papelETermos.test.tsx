@@ -165,10 +165,10 @@ describe('o papel na gravação (só o dono e o membro mudam os dados da empresa
   it('o contador não importa nota: escolhe o arquivo, e o clique diz por quê (C6)', async () => {
     const { pedidos } = await montar('/notas', contaCom('contador'));
     const botao = await principal().findByRole('button', { name: 'Importar nota' });
-    expect(motivoDe(botao)).toBe(MOTIVO_DO_CONTADOR);
     const campo = principal().getByLabelText('Arquivo XML da NF-e');
     expect(campo).toHaveProperty('disabled', false);
     fireEvent.change(campo, { target: { files: [new File(['<NFe/>'], 'nfe.xml', { type: 'text/xml' })] } });
+    expect(motivoDe(botao)).toBe(MOTIVO_DO_CONTADOR);
     fireEvent.click(botao);
     expect((await principal().findByRole('alert')).textContent).toBe(MOTIVO_DO_CONTADOR);
     expect(deRota(pedidos, 'POST /nfe/importar')).toHaveLength(0);
