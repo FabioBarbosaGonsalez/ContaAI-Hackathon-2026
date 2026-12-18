@@ -14,7 +14,7 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
 import type { components } from '../api/esquema.gen.ts';
-import { fraseDoErro } from '../api/problema.ts';
+import { fraseDaGravacao } from '../api/problema.ts';
 import { gravarPreco, useGravacao } from '../dados/empresa.ts';
 import { ncm as formatarNcm, porcentagem, reais } from '../dados/formatar.ts';
 import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatalogo } from '../dados/pedidos.ts';
@@ -39,6 +39,8 @@ type CorrigirClassificacao = components['schemas']['AcaoCorrigirClassificacao'];
 type ConfirmarClassificacao = components['schemas']['AcaoConfirmarClassificacao'];
 
 export const FRASE_ITEM_FORA = 'Este item não está mais no catálogo da empresa.';
+/** Recarregar a página apagaria a conversa: depois de uma gravação sem resposta, a pessoa confere no Catálogo. */
+const CONFIRA_NO_CATALOGO = 'confira no Catálogo antes de repetir.';
 export const FRASE_CONTADOR_NAO_CADASTRA = 'O contador só sugere: quem cadastra o item é o dono ou um membro.';
 
 /** O motivo da sugestão de preço, só com os números da proposta (o contador confere e muda o que quiser). */
@@ -95,7 +97,7 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
       setFeito(`Preço mudado: ${reais(valor)} por ${item.unidade}.`);
       sessao.mudancas.avisar();
     } catch (e) {
-      setFalha(fraseDoErro(e, 'Não foi possível mudar o preço.'));
+      setFalha(fraseDaGravacao(e, 'Não foi possível mudar o preço.', CONFIRA_NO_CATALOGO));
     }
   };
 
@@ -202,7 +204,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
       setFeito(`Classificação ${cClassTrib} gravada.`);
       sessao.mudancas.avisar();
     } catch (e) {
-      setFalha(fraseDoErro(e, 'Não foi possível gravar a classificação.'));
+      setFalha(fraseDaGravacao(e, 'Não foi possível gravar a classificação.', CONFIRA_NO_CATALOGO));
     } finally {
       setGravando(false);
     }

@@ -48,7 +48,7 @@ sh iniciar.sh                                            # Linux e macOS
 
 Na primeira vez, o script cria o `deploy/.env` (fica só na sua máquina, fora do git) com segredos novos, pergunta se você quer usar a IA e sobe os dois motores, a API e a tela. A primeira subida leva de 5 a 10 minutos, porque os motores são compilados. No fim, ele mostra o endereço (**http://localhost:8088**), diz se o chat responde com a IA ou pelo roteiro, mostra o comando para parar e abre o endereço no navegador. O chat não pede token nem cadastro. É o mesmo deploy de [deploy/LEIA-ME.md](deploy/LEIA-ME.md), em HTTP só na sua máquina, sem nenhuma mudança no código.
 
-**A IA no chat.** Cada pessoa usa a **própria chave da API do Claude** ([console.anthropic.com](https://console.anthropic.com/)): o script pergunta por ela, e cada pergunta gasta crédito dessa chave. A chave do time nunca vai para o repositório. Sem chave (é só apertar Enter), o chat responde pelo roteiro da demonstração, sem IA e sem custo, e todas as contas continuam saindo dos motores oficiais. Para pôr ou trocar a chave depois: `.\iniciar.ps1 -ConfigurarIA` no Windows, `sh iniciar.sh --configurar-ia` no Linux e no macOS.
+**A IA no chat.** Cada pessoa usa a **própria chave da API do Claude** ([console.anthropic.com](https://console.anthropic.com/)): o script pergunta por ela, e cada pergunta gasta crédito dessa chave. A chave do time nunca vai para o repositório. Sem chave (é só apertar Enter), o chat responde pelo roteiro da demonstração, sem IA e sem custo, e todas as contas continuam saindo das calculadoras oficiais. Para pôr ou trocar a chave depois: `.\iniciar.ps1 -ConfigurarIA` no Windows, `sh iniciar.sh --configurar-ia` no Linux e no macOS.
 
 Para parar: `docker compose -f deploy/compose.yml --env-file deploy/.env stop`. Para subir de novo, o mesmo script (ele mantém o `deploy/.env` e os dados).
 
@@ -70,7 +70,7 @@ flowchart LR
     T["tunel · cloudflared<br/>plano B, opcional"] -.->|"http://web:80"| W
     W["web · Caddy<br/>HTTPS e a tela (Vite + React)"] -->|"/api/*"| API
     subgraph API["api · FastAPI"]
-        AG["Agente<br/>só chama as ferramentas"] -->|"ferramentas"| CALC["Preço-alvo, regimes,<br/>NF-e e alertas"]
+        AG["Agente<br/>só chama as ferramentas"] -->|"ferramentas"| CALC["Preço para a meta, regimes,<br/>NF-e e alertas"]
     end
     CALC --> RR
     CALC --> SN
@@ -87,7 +87,7 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 |---|---|
 | Motor Regime Regular 1.7.2 (Receita, Java 25) | CBS e IBS por item, dados abertos e memória de cálculo. O IS sai de valor ou alíquota informados: as regras de cálculo do IS estão previstas para a Release 16 do motor |
 | Motor Simples Nacional 1.0.2 (Receita, Java 25) | Lado "Simples tradicional" da decisão de regime: CBS e IBS por item a partir das alíquotas efetivas informadas ([ADR 0001](docs/adr/0001-lado-tradicional-do-simples.md)) |
-| Backend (FastAPI) | Orquestra, preço-alvo, comparação de regimes, leitura de NF-e e alertas |
+| Backend (FastAPI) | Orquestra, preço para a meta, comparação de regimes, leitura de NF-e e alertas |
 | Agente (tool use, provedor de IA trocável) | Só chama as ferramentas do backend; não faz conta. Toda resposta passa pelo verificador de números |
 | Proxy (Caddy; E6) | HTTPS, a tela estática e a API em `/api`, com os cabeçalhos de segurança e sem log de acesso. Os motores ficam numa rede sem internet ([ADR 0020](docs/adr/0020-deploy.md)) |
 | Frontend (Vite + React, páginas estáticas; E5) | Páginas estáticas no lugar do Next.js previsto no plano, para ter uma CSP estrita sem servidor Node ([ADR 0011](docs/adr/0011-contrato-da-tela-e-seguranca.md), decisão 1). Fundação: cliente tipado do contrato, espaço de avaliação, tokens do estilo, shell, CSP com Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)). Estilo vidro perolado com barra lateral ([ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md)) |
@@ -150,7 +150,7 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 
 As etapas E0 a E5 e as contas (C1 a C3) estão feitas: os motores oficiais em containers, o núcleo de cálculo, o agente (com o Claude e a troca para o roteiro), a decisão de regime, a NF-e com os alertas, as contas com segundo fator, a empresa própria, o contador, o seletor e o chat na tela. O detalhe de cada etapa está no [plano v2.1](docs/plano-v2.1.md) e nos ADRs.
 
-A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 12 testes de ponta a ponta. Está no ar em https://contaai-demo.westus2.cloudapp.azure.com, numa VM da Microsoft Azure (West US 2).
+A **E6 (entrega)** está em andamento: o deploy está empacotado e testado na máquina de desenvolvimento ([deploy/](deploy/LEIA-ME.md), [ADR 0020](docs/adr/0020-deploy.md)), com o segredo do segundo fator cifrado e 26 testes de ponta a ponta. Está no ar em https://contaai-demo.westus2.cloudapp.azure.com, numa VM da Microsoft Azure (West US 2).
 
 ## Time
 
@@ -159,7 +159,7 @@ O ContaAI foi feito por um time dividido em cinco frentes. A seção descreve o 
 | Frente | Escopo | O que entregou |
 |---|---|---|
 | **F1 · Motores e infra** | Motores, Docker e deploy | Os dois motores oficiais da Receita em containers, com a versão fixada e conferida pelo SHA ([ADR 0002](docs/adr/0002-motores-em-containers.md)); o deploy com Caddy, redes isoladas e backup, no ar na Azure ([ADR 0020](docs/adr/0020-deploy.md)); o CI com testes, auditoria de dependências, varredura de segredos e CodeQL |
-| **F2 · Backend** | FastAPI, preço-alvo, regimes e NF-e | O núcleo de cálculo e o preço-alvo ([ADR 0004](docs/adr/0004-nucleo-de-calculo.md), [ADR 0005](docs/adr/0005-preco-alvo-e-premissas.md)), a comparação Simples tradicional × híbrido ([ADR 0007](docs/adr/0007-comparacao-de-regimes.md)), a NF-e com os alertas de margem ([ADR 0008](docs/adr/0008-nfe-historico-e-alertas.md)), as contas com segundo fator e a empresa própria ([ADR 0015](docs/adr/0015-contas.md), [ADR 0017](docs/adr/0017-empresa-propria.md)) |
+| **F2 · Backend** | FastAPI, preço para a meta, regimes e NF-e | O núcleo de cálculo e o preço para a meta ([ADR 0004](docs/adr/0004-nucleo-de-calculo.md), [ADR 0005](docs/adr/0005-preco-alvo-e-premissas.md)), a comparação Simples tradicional × híbrido ([ADR 0007](docs/adr/0007-comparacao-de-regimes.md)), a NF-e com os alertas de margem ([ADR 0008](docs/adr/0008-nfe-historico-e-alertas.md)), as contas com segundo fator e a empresa própria ([ADR 0015](docs/adr/0015-contas.md), [ADR 0017](docs/adr/0017-empresa-propria.md)) |
 | **F3 · Agente** | IA com ferramentas | O agente que só chama as ferramentas do backend, com o verificador de números e a busca de NCM ([ADR 0006](docs/adr/0006-agente.md)); o chat com o Claude, o aviso de envio dos dados, as cotas do dia e a troca para o roteiro sem IA ([ADR 0019](docs/adr/0019-contador-seletor-e-chat.md)) |
 | **F4 · Interface** | Telas | A tela em Vite + React com CSP estrita e Trusted Types ([ADR 0012](docs/adr/0012-fundacao-do-frontend.md)); Painel, Catálogo, Notas, Regime, contas, empresa e contador; o redesenho em vidro perolado ([ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md)) |
 | **F5 · Pitch e dados** | Demonstração, vídeo e validação | Os dados fictícios da demonstração ([data/demo](data/demo/README.md)), o [roteiro do vídeo](docs/roteiro-do-video.md), o [roteiro do pitch](docs/pitch.md) e a [validação com contadores](docs/validacao.md) |

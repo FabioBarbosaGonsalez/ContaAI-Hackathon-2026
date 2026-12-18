@@ -32,7 +32,7 @@ import {
   type Atividades,
 } from './camposDaEmpresa.tsx';
 import { PortaDaConta } from './PortaDaConta.tsx';
-import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhouAoGravar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpj, conferirRazaoSocial, normalizarCnpj } from './regrasDeEntrada.ts';
 import './conta.css';
 import './empresa.css';
@@ -124,7 +124,7 @@ function Formulario({ atividades }: { atividades: EstadoRecurso<Atividades> }) {
       const mostrar = (texto: string) => {
         setFalha({ texto, jaCadastrada });
       };
-      falhouAoEnviar(e, mostrar, espera.iniciar, 'Não foi possível cadastrar a empresa. Tente de novo.');
+      falhouAoGravar(e, mostrar, espera.iniciar, 'Não foi possível cadastrar a empresa. Tente de novo.');
       setEnviando(false);
     }
   };

@@ -39,7 +39,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
    recarregar; cancelar um convite respeita a espera do 429. Peças em `frontend/src/telas/comum.tsx`.
 2. **Foco e anúncios** (leitor de tela e teclado; feito no PR #252 e no #254): o foco não cai no body quando o botão
    que o tinha some (`useFocoAoSumir`), as falhas e confirmações são anunciadas sem região viva duplicada, e os botões
-   repetidos dizem de qual item são (`DoItem`). O que a revisão deixou está no C21 do PENDENCIAS.
+   repetidos dizem de qual item são (`DoItem`). O que a revisão deixou saiu na revisão completa da L4 (#263).
 3. **Duplicação na tela** (feito no PR da parte 3): aplicar e desfazer o preço de um alerta numa peça só
    (`usePrecoDoAlerta`, em `precoAplicado.tsx`), usada pelo Painel e pelo recibo da nota; a falha na linha
    (`FalhaEmLinha`, em `comum.tsx`) no lugar de onze cópias; a frase do erro da API num lugar só (`fraseDoErro`, em
@@ -109,7 +109,8 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 
 - **Tela:** `frontend/src/telas/Inicio.tsx`, `frontend/src/telas/publicas.css`
 - **API:** `GET /saude` (modo e versões dos motores; `backend/app/api/rotas/operacao.py`)
-- **Testes:** `frontend/src/telas/publicas.test.tsx`, `frontend/e2e/publicas.spec.ts`
+- **Testes:** `frontend/src/telas/publicas.test.tsx`, `inicioEstatico.test.tsx`; `frontend/src/shell/llms.test.ts`,
+  `robots.test.ts`, `sitemap.test.ts`, `securityTxt.test.ts`; `frontend/e2e/publicas.spec.ts`
 - **Docs:** [ADR 0016](adr/0016-telas-de-entrada.md)
 
 ### 2. Criar conta
@@ -129,7 +130,7 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 - **API:** `POST /sessoes`, `POST /sessoes/codigo`, `GET /conta`, `DELETE /sessoes/atual`, `DELETE /sessoes`
 - **Backend:** `backend/app/contas/servico.py` (tentativas), `sessao.py` (sessão), `segundo_fator.py`; CSRF em `backend/app/api/middlewares.py`
 - **Testes:** `frontend/src/telas/entrar.test.tsx`, `conta.test.tsx`; `frontend/src/sessao/conta.test.ts`,
-  `abas.test.ts`; `backend/tests/test_contas.py`; `frontend/e2e/conta.spec.ts`
+  `abas.test.ts`; `backend/tests/test_contas.py`, `test_tentativas_por_origem.py`; `frontend/e2e/conta.spec.ts`
 - **Docs:** [ADR 0015](adr/0015-contas.md), [ADR 0016](adr/0016-telas-de-entrada.md)
 
 ### 4. Segundo fator (TOTP)
@@ -232,9 +233,11 @@ PRs por tema, e não um por categoria, porque vários atravessam categorias:
 
 ### 14. Painel
 
-- **Tela:** `frontend/src/telas/Painel.tsx` (com `AlertaDoPainel.tsx`, `MargensDoPainel.tsx`, `ResumoDoPainel.tsx` e `PrimeirosPassos.tsx`); `frontend/src/dados/empresa.ts`, `recurso.ts`
+- **Tela:** `frontend/src/telas/Painel.tsx` (com `AlertaDoPainel.tsx`, `MargensDoPainel.tsx`, `ResumoDoPainel.tsx` e `PrimeirosPassos.tsx`), `precoAplicado.tsx` (o preço novo e o "Desfazer"); `frontend/src/dados/empresa.ts`, `recurso.ts`,
+  `formatar.ts`, `tipoDoProduto.ts` (a imagem do produto)
 - **API:** `GET /catalogo`, `GET /alertas`, `POST /carrinho/calcular` (o que o Painel lê)
-- **Testes:** `frontend/src/telas/telas.test.tsx`, `empresa.test.tsx`; `frontend/src/dados/dados.test.ts`
+- **Testes:** `frontend/src/telas/telas.test.tsx`, `empresa.test.tsx`, `testeDaDemo.test.tsx`;
+  `frontend/src/dados/dados.test.ts`, `recurso.test.ts`, `tipoDoProduto.test.ts`
 - **Docs:** [ADR 0013](adr/0013-telas-painel-e-catalogo.md); `.taste-skill/app/critica-3a.md`
 
 ## F. Catálogo e itens
@@ -262,7 +265,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 ### 17. Classificação e busca de NCM
 
 - **Tela:** `frontend/src/telas/Dialogos.tsx` (corrigir a classificação, REG-011/VSN-047), `CadastroDoItem.tsx`
-- **API:** `GET /busca/ncm`, `POST /catalogo/{item_id}/classificacao`
+- **API:** `GET /busca/ncm` (`backend/app/api/rotas/classificacao.py`), `POST /catalogo/{item_id}/classificacao`
 - **Backend:** `backend/app/classificacao/indice.py`, `candidatos.py`, `indice-ncm.json.gz`;
   `backend/scripts/gerar_indice_ncm.py`
 - **Testes:** `backend/tests/test_indice.py`, `test_rotas_e2.py`, `test_tela.py`
@@ -334,7 +337,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 25. Lista de notas, recibo e itens sem par
 
-- **Tela:** `frontend/src/telas/EnvioDaNota.tsx` (as notas de exemplo, na tela `Notas.tsx`); `frontend/src/dados/notasDeExemplo.ts`
+- **Tela:** `frontend/src/telas/EnvioDaNota.tsx` (as notas de exemplo), `NotasImportadas.tsx` (a lista) e `ReciboDaNota.tsx`, na tela `Notas.tsx`; `frontend/src/dados/notasDeExemplo.ts`
 - **API:** `GET /notas`, `GET /notas/{cnpj_emitente}/{serie}/{numero}`
 - **Backend:** `backend/app/nfe/consultas.py`
 - **Dados:** `data/demo/notas/*.xml`, `data/demo/carteira/notas/*.xml`; `backend/scripts/gerar_notas_demo.py`
@@ -344,7 +347,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 26. Alertas de margem e aplicar preço
 
-- **Tela:** `frontend/src/telas/AlertaDoPainel.tsx` (Painel) e `ReciboDaNota.tsx`, `achadoDaNota.ts` (Notas) (os alertas)
+- **Tela:** `frontend/src/telas/AlertaDoPainel.tsx` (Painel) e `ReciboDaNota.tsx`, `achadoDaNota.ts` (Notas); o preço novo em `precoAplicado.tsx`
 - **API:** `GET /alertas`, `POST /alertas/{alerta_id}/aplicar`
 - **Backend:** `backend/app/nfe/importacao.py`, `consultas.py`
 - **Testes:** `backend/tests/test_nfe.py`; `frontend/src/telas/telas.test.tsx`; `frontend/e2e/espaco.spec.ts`
@@ -380,9 +383,10 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 ### 29. Shell, navegação, estilo e acessibilidade
 
 - **Tela:** `frontend/src/shell/Shell.tsx`, `navegacao.tsx`, `rotas.ts`, `paginas.tsx`, `Pagina.tsx`, `Marca.tsx`,
-  `Rodape.tsx`, `aviso.ts`, `BarreiraDeErro.tsx`, `shell.css`; `frontend/src/telas/comum.tsx`, `telas.css`;
-  `frontend/src/estilo/tokens.css`, `base.css`, `estilo.ts`; `frontend/src/App.tsx`, `main.tsx`, `index.html`
-- **Testes:** `frontend/src/shell/navegacao.test.tsx`, `frontend/src/estilo/tokens.test.ts`,
+  `Rodape.tsx`, `Icones.tsx`, `abrirChat.ts`, `canonico.ts`, `telasSobDemanda.ts`, `aviso.ts`, `BarreiraDeErro.tsx`, `shell.css`; `frontend/src/telas/comum.tsx`, `telas.css`;
+  `frontend/src/estilo/tokens.css`, `base.css`, `estilo.ts`, `origem.ts`; `frontend/src/sessao/orientacao.ts`; `frontend/src/App.tsx`, `main.tsx`, `index.html`
+- **Testes:** `frontend/src/shell/navegacao.test.tsx`, `canonico.test.ts`, `paginas.test.ts`, `sobDemanda.test.tsx`;
+  `frontend/e2e/teclado.spec.ts`; `frontend/src/estilo/tokens.test.ts`,
   `frontend/src/App.test.tsx`, `frontend/src/telas/comum.test.tsx` (as peças de falha)
 - **Docs:** [ADR 0012](adr/0012-fundacao-do-frontend.md); `.taste-skill/app/` (direção e críticas das telas); F1
 
@@ -404,13 +408,13 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 - **Backend:** `backend/app/persistencia/banco.py`, `repositorio.py`, `sementes.py`, `migracoes/*.sql`;
   `backend/app/contas/migracoes/*.sql`, `backend/app/contas/__main__.py`; `backend/app/dados_demo.py`
 - **Dados:** `data/demo/sementes.json`
-- **Testes:** `backend/tests/test_subida.py`, `test_migracao_0003.py`, `test_dados_demo.py`
+- **Testes:** `backend/tests/test_subida.py`, `test_migracao_0003.py`, `test_banco_transacao.py`, `test_dados_demo.py`
 - **Docs:** [ADR 0008](adr/0008-nfe-historico-e-alertas.md), `backend/app/contas/LEIA-ME.md`; F7
 
 ### 32. Deploy, CI e documentação
 
 - **Deploy:** `deploy/compose.yml`, `Caddyfile`, `api.Dockerfile`, `web.Dockerfile`, `backup.sh`, `.env.example`,
-  `LEIA-ME.md`; `docker-compose.yml`, `Makefile`; `frontend/scripts/cabecalhos-do-proxy.mjs`
+  `LEIA-ME.md`; `docker-compose.yml`, `Makefile`; `frontend/scripts/cabecalhos-do-proxy.mjs` (conferido por `frontend/src/shell/proxy.test.ts`)
 - **CI:** `.github/workflows/ci.yml`, `codeql.yml`, `e2e.yml`, `golden.yml`, `release.yml`; `.github/dependabot.yml`
 - **Documentação:** `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/plano-v2.1.md`,
   `docs/adr/`, `docs/pitch.md`, `docs/roteiro-do-video.md`, `docs/validacao.md`

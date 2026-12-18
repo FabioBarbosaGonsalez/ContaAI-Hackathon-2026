@@ -15,7 +15,7 @@
   - `frontend/src/sessao/conta.ts` (as ações da conta na `SessaoConta`);
   - backend: a entrada numa conta pendente, o tipo `/problemas/conta-bloqueada` e o nome da organização (revisões da C2b no [ADR 0015](0015-contas.md)).
 - Código da C2c:
-  - `frontend/src/dados/notasDeExemplo.ts` e a seção das notas de exemplo em `frontend/src/telas/Notas.tsx`;
+  - `frontend/src/dados/notasDeExemplo.ts` e a seção das notas de exemplo em `frontend/src/telas/EnvioDaNota.tsx`;
   - `frontend/src/shell/navegacao.tsx` (`ArquivoParaBaixar`);
   - `frontend/vite.config.ts` (`server.fs.allow` e `build.assetsInlineLimit`).
 

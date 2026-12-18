@@ -49,7 +49,7 @@ class ProblemaMotor(Problema):
 
 class ProblemaCalculo(Problema):
     """422 /problemas/calculo-recusado: o cálculo pedido não tem resposta (margem impossível, item que o
-    motor não calcula, preço-alvo que não converge). Traz os erros do motor quando eles explicam a recusa."""
+    motor não calcula, preço para a meta que não converge). Traz os erros do motor quando eles explicam a recusa."""
 
     erros: list[ErroMotor] = []
 

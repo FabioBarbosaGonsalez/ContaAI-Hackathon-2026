@@ -29,6 +29,8 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
   final e o `/404.html` com a resposta certa; o "Carregando…" anunciado ao leitor de tela; o aviso de tela que não
   carregou com título e foco; os cartões da inicial em listas com títulos; preload das fontes; a tela baixada quando
   a pessoa aponta para o link; cache de um dia para as imagens; e testes que falhavam às vezes desde o #171.
+- **Gravação sem resposta:** quando a conexão cai ou o tempo acaba ao gravar, a tela manda conferir antes de repetir,
+  em vez de só "tente de novo" (#202).
 
 ### Documentação
 

@@ -5,12 +5,12 @@
 Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.
 
 - Para quem: o dono de uma ME ou EPP do Simples e o contador que o atende.
-- Como funciona: o dono conversa com o copiloto sobre o que vende. Os números saem dos motores oficiais da Receita Federal (Regime Regular 1.7.2 e Simples Nacional 1.0.2, código aberto sob licença MIT, usados sem alteração). A IA não faz aritmética tributária: chama as ferramentas do backend e explica o que voltou, e cada resposta passa por um verificador de números.
+- Como funciona: o dono conversa com o copiloto sobre o que vende. Os números saem das calculadoras oficiais da Receita Federal (Regime Regular 1.7.2 e Simples Nacional 1.0.2, código aberto sob licença MIT, usadas sem alteração). A IA não faz aritmética tributária: chama as ferramentas do backend e explica o que voltou, e cada resposta passa por um verificador de números.
 - De 2027 em diante, as alíquotas são premissas do usuário, e cada resultado mostra que é simulação.
 - A demonstração não pede cadastro e usa uma distribuidora fictícia: empresas, CNPJs e notas são todos fictícios.
 - Telas: Painel (qual item está perdendo margem e o preço que a recupera), Catálogo (a CBS e o IBS de cada item, no Simples tradicional e no híbrido), Regime (tradicional ou híbrido para vender a empresas: o crédito do cliente e o caixa), Notas (o que a nota de compra mudou no custo e na margem) e Contador (a carteira de clientes).
 - Com uma conta (e-mail, senha e aplicativo autenticador), o dono cadastra a própria empresa e convida pessoas para a organização, com o papel de membro ou de contador; a empresa tem o próprio catálogo, as notas de compra que importou e os clientes empresa. O contador sugere preço ou classificação, e nada muda na empresa até o dono ou um membro aceitar.
-- No chat, a IA tem uma cota por dia; acabada a cota, o chat responde pelo roteiro, sem IA, e as contas continuam saindo dos motores oficiais.
+- No chat, a IA tem uma cota por dia; acabada a cota, o chat responde pelo roteiro, sem IA, e as contas continuam saindo das calculadoras oficiais.
 - Feito no Hackathon 2026, Trilha 05: Pagamentos e finanças. Código sob licença MIT.
 
 ## Páginas
@@ -30,5 +30,5 @@ Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não subs
 
 ## Optional
 
-- [Calculadora oficial do regime regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular): motor da Receita Federal, licença MIT
-- [Calculadora oficial do Simples Nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional): motor da Receita Federal, licença MIT
+- [Calculadora oficial do regime regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular): código da Receita Federal, licença MIT
+- [Calculadora oficial do Simples Nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional): código da Receita Federal, licença MIT

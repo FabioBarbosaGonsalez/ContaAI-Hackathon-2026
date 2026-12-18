@@ -11,6 +11,7 @@ import {
   CampoSenha,
   Contagem,
   falhaDe,
+  falhouAoGravar,
   TIPO_CONTA_BLOQUEADA,
   formatarRestante,
   rotuloDoEnvio,
@@ -307,5 +308,23 @@ describe('AceiteDosTermos', () => {
     expect(caixa.getAttribute('name')).toBe('termos');
     expect(caixa.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText('Falta marcar.')).toBeTruthy();
+  });
+});
+
+describe('falhouAoGravar', () => {
+  it('sem a resposta, manda conferir antes de repetir', () => {
+    const setFalha = vi.fn<(texto: string) => void>();
+    const esperar = vi.fn<(segundos: number) => void>();
+    falhouAoGravar(new ErroApi({ tipo: 'tempo' }), setFalha, esperar);
+    expect(setFalha).toHaveBeenLastCalledWith(expect.stringContaining('confira antes de repetir'));
+    expect(esperar).not.toHaveBeenCalled();
+  });
+
+  it('no 429, a frase é a da API, e a espera segura o botão', () => {
+    const setFalha = vi.fn<(texto: string) => void>();
+    const esperar = vi.fn<(segundos: number) => void>();
+    falhouAoGravar(problema(429, 'Muitas tentativas.', 30), setFalha, esperar);
+    expect(setFalha).toHaveBeenLastCalledWith('Muitas tentativas.');
+    expect(esperar).toHaveBeenCalledWith(30);
   });
 });

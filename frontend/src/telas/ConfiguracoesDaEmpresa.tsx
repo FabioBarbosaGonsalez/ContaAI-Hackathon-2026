@@ -40,7 +40,7 @@ import {
   Campo,
   CampoSenha,
   GrupoDeOpcoes,
-  falhouAoEnviar,
+  falhouAoGravar,
   rotuloDoEnvio,
   useBotaoQueAbre,
   useEspera,
@@ -223,7 +223,7 @@ function FormularioDosDados({ empresa, atividades, cnpj, aoSalvar }: PropsGravac
     try {
       aoSalvar(await configurar(corpo), FRASE_SALVO);
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar. Tente de novo.');
+      falhouAoGravar(e, setFalha, espera.iniciar, 'Não foi possível salvar. Tente de novo.');
       setEnviando(false);
     }
   };
@@ -330,7 +330,7 @@ function FormularioDasAliquotas({ empresa, cnpj, aoSalvar }: PropsGravacao & { e
     try {
       aoSalvar(await configurar(corpo), qual === 'salvar' ? FRASE_SALVO : 'As alíquotas voltaram aos valores da simulação.');
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar. Tente de novo.');
+      falhouAoGravar(e, setFalha, espera.iniciar, 'Não foi possível salvar. Tente de novo.');
       setEnviando(null);
     }
   };
@@ -467,7 +467,7 @@ function ExcluirEmpresa({ empresa, email, aoExcluir }: { empresa: Empresa; email
       await sessao.conta.excluirEmpresa(sessao.api, cnpj, senha, normalizarCnpj(confirmacao));
       aoExcluir();
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar);
+      falhouAoGravar(e, setFalha, espera.iniciar);
       setSenha('');
       setEnviando(false);
     }

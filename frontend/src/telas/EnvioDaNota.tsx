@@ -4,7 +4,7 @@
 
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { TEMPO_LIMITE_PADRAO_MS } from '../api/cliente.ts';
-import { fraseDoErro } from '../api/problema.ts';
+import { fraseDaGravacao } from '../api/problema.ts';
 import { ACEITA_NOTA, conferirArquivoDaNota } from '../api/upload.ts';
 import { importarNota, useEmpresaDaTela, useGravacao } from '../dados/empresa.ts';
 import { notasDeExemplo, type NotaDeExemplo } from '../dados/notasDeExemplo.ts';
@@ -120,7 +120,7 @@ function TestarComNota(props: PropsDoExemplo & { nota: NotaDeExemplo }) {
       const arquivo = new File([await resposta.blob()], nota.arquivo, { type: 'text/xml' });
       recibo = (await importarNota(api, arquivo)).dados;
     } catch (erro) {
-      setFalha(fraseDoErro(erro, 'Não foi possível importar a nota de exemplo.'));
+      setFalha(fraseDaGravacao(erro, 'Não foi possível importar a nota de exemplo.'));
       return;
     } finally {
       liberar();
@@ -227,7 +227,7 @@ export function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => vo
     try {
       recibo = (await importarNota(api, arquivo)).dados;
     } catch (erro) {
-      setFalha(fraseDoErro(erro, 'Não foi possível importar a nota.'));
+      setFalha(fraseDaGravacao(erro, 'Não foi possível importar a nota.'));
       return;
     } finally {
       liberar();

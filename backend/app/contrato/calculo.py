@@ -1,4 +1,4 @@
-"""Contrato da API: cálculo do carrinho, preço-alvo e comparação de regimes."""
+"""Contrato da API: cálculo do carrinho, preço para a meta e comparação de regimes."""
 
 from __future__ import annotations
 

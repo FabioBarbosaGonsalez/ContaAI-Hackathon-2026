@@ -19,14 +19,14 @@
         "ibsEstadual": "0.05",
         "ibsMunicipal": "0.05",
         "impostoSeletivoAdValorem": "10.0",
-        "fonte": "Simulação do ContaAI: entradas do exemplo oficial da calculadora RR"
+        "fonte": "Simulação do ContaAI: entradas do exemplo da documentação da calculadora oficial do regime regular"
       },
       "premissasDas": {
         "anexo": "I",
         "cAtivSN": "01",
         "pCBSSN": "1.1612",
         "pIBSSN": "0.0129",
-        "fonte": "Simulação do ContaAI: valores de exemplo do esquema do motor SN, até a empresa informar os da apuração dela"
+        "fonte": "Simulação do ContaAI: valores de exemplo da documentação da calculadora oficial do Simples, até a empresa informar os da apuração dela"
       }
     },
     "cargaAtualPct": null
@@ -48,7 +48,7 @@
         "codigo": "AE-CHO-90"
       },
       "ncmDescricaoOficial": "Chocolate e outras preparações alimentícias que contenham cacau - Não recheados - Chocolate",
-      "classificacaoFonte": "Escolhida no cadastro do item em 2026-11-28 (UTC), com a confirmação do usuário (P3): 000001 (Situações tributadas integralmente pelo IBS e CBS.), válida para a NCM nos dados abertos do motor RR em 2027-03-16.",
+      "classificacaoFonte": "Escolhida no cadastro do item em 2026-11-28 (UTC), com a confirmação do usuário: 000001 (Situações tributadas integralmente pelo IBS e CBS.), válida para a NCM na calculadora oficial em 2027-03-16.",
       "margemAlvoPct": "20",
       "precoVenda": "4.20",
       "custoAtual": {
@@ -82,7 +82,7 @@
         "codigo": "ARZ-5"
       },
       "ncmDescricaoOficial": "Arroz - Arroz semibranqueado ou branqueado, mesmo polido ou brunido (glaciado*) - Não parboilizado - Polido ou brunido",
-      "classificacaoFonte": "Escolhida no cadastro do item em 2026-11-28 (UTC), com a confirmação do usuário (P3): 200003 (Vendas de produtos destinados à alimentação humana (Anexo I)), válida para a NCM nos dados abertos do motor RR em 2027-03-16.",
+      "classificacaoFonte": "Escolhida no cadastro do item em 2026-11-28 (UTC), com a confirmação do usuário: 200003 (Vendas de produtos destinados à alimentação humana (Anexo I)), válida para a NCM na calculadora oficial em 2027-03-16.",
       "margemAlvoPct": "18",
       "precoVenda": "27.90",
       "custoAtual": null,

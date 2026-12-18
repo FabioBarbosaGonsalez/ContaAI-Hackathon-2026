@@ -27,6 +27,7 @@ def test_busca_real_usa_indice_e_valida_no_motor(motores_falsos) -> None:
     corpo = BuscaNcmResposta.model_validate(r.json())
     assert corpo.candidatos[0].ncm == "22030000" and corpo.candidatos[0].tributadoPeloImpostoSeletivo
     assert "Índice local de NCM" in (corpo.fonte or "") and "2027-03-16" in (corpo.fonte or "")
+    assert "versão 1.7.2" in (corpo.fonte or "")  # a versão do índice (#202)
     # NCMs fora do recorte falso respondem 404 no motor e ficam de fora (não estão vigentes na data).
     assert all(c.ncm in {"22030000", "10063021", "02013000", "18063210", "84381000"} for c in corpo.candidatos)
 

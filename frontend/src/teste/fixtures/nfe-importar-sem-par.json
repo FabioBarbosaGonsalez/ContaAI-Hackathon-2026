@@ -5,17 +5,17 @@
     {
       "nome": "Alíquotas nominais de 2027 (crédito das compras)",
       "valor": "CBS 8.8% · IBS estadual 0.05% · IBS municipal 0.05%",
-      "fonte": "Cenário de demonstração (data/demo): entradas do exemplo oficial da calculadora RR. Não são alíquotas oficiais (P6)."
+      "fonte": "Cenário de demonstração: entradas do exemplo da documentação da calculadora oficial do regime regular. Não são alíquotas oficiais."
     },
     {
       "nome": "Crédito da compra sem grupo IBSCBS na nota",
-      "valor": "calculado no motor RR sobre o custo, na data da nota: Chocolate não recheado, barra 90 g",
-      "fonte": "Hipótese de fornecedor no regime regular (plano, E3), com as alíquotas do cenário da empresa."
+      "valor": "calculado sobre o custo, pela calculadora oficial do regime regular, na data da nota: Chocolate não recheado, barra 90 g",
+      "fonte": "Supõe um fornecedor no regime regular, com as alíquotas do cenário da empresa."
     },
     {
       "nome": "Nota de homologação",
-      "valor": "tpAmb 2: sem valor fiscal",
-      "fonte": "Campo ide/tpAmb da própria nota. As notas da demonstração são fictícias (data/demo)."
+      "valor": "nota de teste, sem valor fiscal",
+      "fonte": "A própria nota diz que é do ambiente de testes (homologação). As notas da demonstração são fictícias."
     }
   ],
   "jaImportada": false,

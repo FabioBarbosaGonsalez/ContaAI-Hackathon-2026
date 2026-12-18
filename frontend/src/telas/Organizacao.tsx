@@ -32,7 +32,7 @@ import {
   BotaoCopiar,
   Campo,
   GrupoDeOpcoes,
-  falhouAoEnviar,
+  falhouAoGravar,
   rotuloDoEnvio,
   useBotaoQueAbre,
   useEspera,
@@ -155,7 +155,7 @@ function Convidar({ aoConvidar }: { aoConvidar: () => void }) {
       setPapel(null);
       aoConvidar();
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar);
+      falhouAoGravar(e, setFalha, espera.iniciar);
     } finally {
       setEnviando(false);
     }
@@ -296,7 +296,7 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
       setAviso(`Convite para ${convite.email} cancelado.`);
       aoMudar();
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar);
+      falhouAoGravar(e, setFalha, espera.iniciar);
     } finally {
       setCancelando(null);
     }
@@ -465,7 +465,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
         }, 0);
       }
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar);
+      falhouAoGravar(e, setFalha, espera.iniciar);
     } finally {
       setEnviando(false);
     }
@@ -586,7 +586,7 @@ function Sair({ conta }: { conta: Conta }) {
       await sessao.conta.sairDaOrganizacao(sessao.api);
       navegar(INICIO_DO_APP, { substituir: true });
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar);
+      falhouAoGravar(e, setFalha, espera.iniciar);
       setEnviando(false);
     }
   };

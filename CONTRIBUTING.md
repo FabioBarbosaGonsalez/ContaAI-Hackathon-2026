@@ -71,12 +71,12 @@ cd backend && uv run pytest -m golden
 
 No Linux e no macOS, `make lint`, `make tipos`, `make test`, `make cobertura`, `make auditoria`, `make tela-checar` e `make golden` fazem o mesmo. O CI também roda o pip-audit (dependências) e o gitleaks (segredos no histórico); ver [docs/seguranca.md](docs/seguranca.md). No Windows sem `make`, use os comandos acima.
 
-No GitHub, o workflow **Golden** roda os mesmos testes de referência: sozinho nos PRs que mexem em `motores/`, `backend/app/motores/`, `backend/app/precificacao/`, `backend/app/cenarios/`, `backend/scripts/`, `backend/tests/golden/` ou `data/demo/`, e à mão em Actions → Golden → Run workflow. Ele não é exigido pela proteção da `main`, porque o build dos motores leva alguns minutos; confira o resultado antes de aprovar.
+No GitHub, o workflow **Golden** roda os mesmos testes de referência: sozinho nos PRs que mexem nos motores, no backend que calcula ou no contrato, nas respostas gravadas, em `backend/scripts/` ou em `data/demo/` (a lista completa está em `paths`, no [golden.yml](.github/workflows/golden.yml)), e à mão em Actions → Golden → Run workflow. Ele não é exigido pela proteção da `main`, porque o build dos motores leva alguns minutos; confira o resultado antes de aprovar.
 
 ## Mudou o contrato ou os dados de demonstração?
 
 - **Contrato** (`backend/app/contrato/`, um módulo por domínio, tudo reexportado por `app.contrato`): reexporte com `cd backend && uv run python scripts/exportar_openapi.py`. O teste `test_openapi_exportado_esta_atualizado` falha se o arquivo `docs/contrato/openapi.json` ficar para trás. Depois, regere os tipos da tela com `cd frontend && npm run contrato`; o CI roda `npm run contrato:checar` e falha se `frontend/src/api/esquema.gen.ts` ficar para trás. Registre a mudança no [ADR 0003](docs/adr/0003-contrato-da-api.md).
-- **Dados de demonstração** (`data/demo/`): com os motores de pé, regere as notas (`scripts/gerar_notas_demo.py`) e os mocks (`scripts/gerar_mocks.py`), e revise a diferença. Os testes `golden` exigem que notas e mocks sejam reproduzíveis a partir dos motores: nenhum número dos mocks é digitado à mão.
+- **Dados de demonstração** (`data/demo/`): com os motores de pé, regere as notas (`backend/scripts/gerar_notas_demo.py`) e os mocks (`backend/scripts/gerar_mocks.py`), e revise a diferença. Os testes `golden` exigem que notas e mocks sejam reproduzíveis a partir dos motores: nenhum número dos mocks é digitado à mão.
 
 ## Trocar a versão de um motor
 

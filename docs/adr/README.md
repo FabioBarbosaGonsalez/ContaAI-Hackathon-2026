@@ -9,7 +9,7 @@ Cada ADR registra uma decisão: o contexto, o que foi decidido, as alternativas 
 | [0003](0003-contrato-da-api.md) | Contrato da API do backend | aceito | O contrato da API, as fórmulas de preço, margem e regimes, e os achados da investigação |
 | [0004](0004-nucleo-de-calculo.md) | Núcleo de cálculo: clientes dos motores e carrinho real | aceito | Os clientes tipados dos motores, o carrinho real e o comportamento verificado dos motores |
 | [0005](0005-preco-alvo-e-premissas.md) | Preço-alvo, cache e premissas de 2027 | aceito | O preço-alvo (afim + bisseção), o cache e as premissas de 2027 com presets de fonte verificada |
-| [0006](0006-agente.md) | Agente: IA independente do provedor, ferramentas, verificador e busca de NCM | aceito (a IA real fica pendente: ver "Pendências") | O agente que só chama ferramentas, o verificador de números e a busca de NCM; a IA real entrou depois, no ADR 0019 |
+| [0006](0006-agente.md) | Agente: IA independente do provedor, ferramentas, verificador e busca de NCM | aceito (a IA real entrou depois, no ADR 0019) | O agente que só chama ferramentas, o verificador de números e a busca de NCM |
 | [0007](0007-comparacao-de-regimes.md) | Comparação Simples tradicional × híbrido para uma venda B2B | aceito | A comparação de regimes, o crédito das compras e o preço de empate |
 | [0008](0008-nfe-historico-e-alertas.md) | NF-e de compra, histórico de custo, alertas de margem e painel do contador | aceito | A NF-e de compra, o estado em SQLite com migrações, os alertas de margem e o painel do contador |
 | [0009](0009-camada-http-e-erros.md) | Camada HTTP em routers e erros no formato da RFC 9457 | aceito | As rotas em routers, os erros no formato da RFC 9457 e a ordem dos middlewares |
@@ -25,6 +25,6 @@ Cada ADR registra uma decisão: o contexto, o que foi decidido, as alternativas 
 | [0019](0019-contador-seletor-e-chat.md) | O contador, o seletor de organização, as sugestões e o chat com a IA real (3c-B) | aceito (3c-B; as telas entram na 3c-a e na 3c-b) | Convites, o seletor de organização, as sugestões do contador e o chat com o Claude (cota, consentimento e roteiro) |
 | [0020](0020-deploy.md) | O deploy (E6) | aceito (E6a; a E6b e as próximas partes entram como revisões) | Caddy, redes isoladas, IP real, sem log de acesso, backup, o segredo do TOTP cifrado e os testes de ponta a ponta |
 | [0021](0021-redesenho-vidro-perolado.md) | O redesenho da interface (vidro perolado e barra lateral) | aceito e concluído (etapas 0 a 8); atualizado pelo ADR 0022 | O estilo vidro perolado com a barra lateral, que substitui a parte visual dos ADRs 0012 e 0013 |
-| [0022](0022-apple-design-l1.md) | O redesenho Apple Design (etapa L1) | em andamento (fundação, shell e componentes comuns) | A fundação visual da L1: conteúdo em cartão sólido, vidro só no que flutua, e o que muda em relação ao ADR 0021 |
+| [0022](0022-apple-design-l1.md) | O redesenho Apple Design (etapa L1) | aceito e aplicado em todas as telas (etapa L1); faltam só as fotos dos produtos (#133) | A fundação visual da L1: conteúdo em cartão sólido, vidro só no que flutua, e o que muda em relação ao ADR 0021 |
 
 A visão de conjunto, com o caminho de um pedido, está em [docs/arquitetura.md](../arquitetura.md).

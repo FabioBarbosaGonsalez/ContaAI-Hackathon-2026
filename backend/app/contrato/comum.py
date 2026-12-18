@@ -124,7 +124,7 @@ class ItemEntrada(ItemBase):
     creditoCompraUnitario: ValorEntrada | None = Field(
         default=None,
         ge=0,
-        description="CBS + IBS da compra por unidade, lida do grupo IBSCBS da NF-e. No carrinho e no preço-alvo só é "
+        description="CBS + IBS da compra por unidade, lida do grupo IBSCBS da NF-e. No carrinho e no preço para a meta só é "
         "usada no Simples tradicional, onde entra no custo; na comparação de regimes é o crédito das compras do "
         "híbrido. Ausente: o backend calcula no motor RR sobre o custo, na data e com as alíquotas da operação, com "
         "a hipótese exibida de fornecedor no regime regular.",

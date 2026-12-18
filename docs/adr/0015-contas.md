@@ -3,7 +3,7 @@
 - Status: aceito
 - Data: 2026-11-26
 - Etapa: C1 do [plano v2.1](../plano-v2.1.md) (as telas de entrada vêm na C2)
-- Código: `backend/app/contas/` (`servico.py`, `senha.py`, `totp.py`, `migracoes/0001_contas.sql`, `__main__.py`), `backend/app/api/rotas/contas.py`, `backend/app/api/dependencias.py` (`abrir_estado`, `Estado`), `backend/app/api/middlewares.py` (`verificar_origem`), `frontend/vite.config.ts` (proxy `/api`), `frontend/src/api/` (`config.ts`, `cliente.ts`), `backend/tests/test_contas.py`
+- Código: `backend/app/contas/` (`servico.py` e as partes listadas na revisão de 2026-12-17, `senha.py`, `totp.py`, `migracoes/0001_contas.sql`, `__main__.py`), `backend/app/api/rotas/contas.py`, `backend/app/api/dependencias.py` (`abrir_estado`, `Estado`), `backend/app/api/middlewares.py` (`verificar_origem`), `frontend/vite.config.ts` (proxy `/api`), `frontend/src/api/` (`config.ts`, `cliente.ts`), `backend/tests/test_contas.py`
 
 ## Contexto
 
@@ -182,7 +182,7 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 
 ## Revisão de 2026-11-26: o aceite dos termos (B0, antes da C2)
 
-- Código: `backend/app/contas/termos.py`, `backend/app/contas/migracoes/0002_termos.sql`, `CadastroRequisicao.termosAceitos` e `ContaResposta.termos` em `backend/app/contrato.py`.
+- Código: `backend/app/contas/termos.py`, `backend/app/contas/migracoes/0002_termos.sql`, `CadastroRequisicao.termosAceitos` e `ContaResposta.termos` em `backend/app/contrato/contas.py`.
 - Decisão do usuário (plano v2.1, C2, decisão 5): uma caixa obrigatória no cadastro, com a versão aceita e a data gravadas.
 
 **O que mudou:**
@@ -201,7 +201,7 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 
 ## Revisão de 2026-11-26: a conta pendente pela entrada (C2b)
 
-- Código: `Contas.entrar` em `backend/app/contas/servico.py`, a rota `POST /sessoes` em `backend/app/api/rotas/contas.py` e `EntrarAtivacaoResposta` em `backend/app/contrato.py`.
+- Código: `Contas.entrar` em `backend/app/contas/entrada.py`, a rota `POST /sessoes` em `backend/app/api/rotas/contas.py` e `EntrarAtivacaoResposta` em `backend/app/contrato/contas.py`.
 - Decisão do usuário (plano v2.1, C2b, decisão 1).
 
 **O problema:** o passe da ativação dura 5 minutos, e o cadastro pendente, 30. Quem deixava o passe vencer no passo do QR não tinha saída: o cadastro de novo dava 409 ("Este e-mail já tem uma conta. Entre com a senha e o código."), e a entrada só aceitava conta ativa. O e-mail ficava preso por até 25 minutos.
@@ -222,7 +222,7 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 
 ## Revisão de 2026-11-26: varredura do projeto
 
-- Código: `backend/app/contas/totp.py`, os padrões do contrato (`backend/app/contrato.py`, as rotas, `backend/app/dados_demo.py`, `backend/app/persistencia/sementes.py`, `backend/app/nfe/leitor.py`), `backend/app/api/mensagens.py`, a ferramenta `listar_alertas` em `backend/app/agente/ferramentas.py` e o cache `banco()` em `backend/app/api/dependencias.py`.
+- Código: `backend/app/contas/totp.py`, os padrões do contrato (`backend/app/contrato/`, as rotas, `backend/app/dados_demo.py`, `backend/app/persistencia/sementes.py`, `backend/app/nfe/leitor.py`), `backend/app/api/mensagens.py`, a ferramenta `listar_alertas` em `backend/app/agente/ferramentas.py` e o cache `banco()` em `backend/app/api/dependencias.py`.
 
 **O que estava errado:**
 - **Código do segundo fator em dígitos de outra escrita dava 500.** No Pydantic (e no `re` do Python), o `\d` aceita qualquer dígito Unicode, como os árabes (`١٢٣٤٥٦`). O contrato deixava o código passar, e o `hmac.compare_digest` recusa texto fora do ASCII com `TypeError`. Reproduzido no `POST /contas/ativar`. O mesmo `\d` deixava passar CNPJ, NCM, CST e cClassTrib nessas escritas, no contrato e no XML da NF-e.
@@ -240,7 +240,7 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 
 ## Revisão de 2026-11-26: organização só com espaços (C2b, etapa 6)
 
-- Código: `backend/app/contrato.py` (`NomeDaOrganizacao`).
+- Código: `backend/app/contrato/contas.py` (`NomeDaOrganizacao`).
 
 **O que estava errado:** o nome da organização tinha só `min_length=1` no contrato, e a rota tira os espaços das pontas depois (`req.organizacao.strip()`). Um nome só com espaços, como `" "`, passava pelo contrato, virava `""` e criava a organização sem nome (201). Reproduzido com teste antes do conserto. Achado ao escrever o formulário de Criar conta, que já recusa esse nome antes de enviar.
 
@@ -250,7 +250,7 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 
 ## Revisão de 2026-11-27: o 429 da conta bloqueada (C2b, etapa 8)
 
-- Código: `backend/app/contas/servico.py` (`ContaBloqueada`), `backend/app/api/problemas.py` (tipo `conta-bloqueada` e tratador), `backend/app/api/rotas/contas.py` (`_recusa`) e, na tela, `frontend/src/telas/formulario.tsx` (`falhaDe`).
+- Código: `backend/app/contas/comum.py` (`ContaBloqueada`), `backend/app/api/problemas.py` (tipo `conta-bloqueada` e tratador), `backend/app/api/rotas/contas.py` (`recusa`) e, na tela, `frontend/src/telas/formulario.tsx` (`falhaDe`).
 
 **O que estava errado:** a espera crescente e o bloqueio em 100 falhas saíam com o mesmo 429, o mesmo `type` (`about:blank`) e, no teto, o mesmo `Retry-After` de 3600 s. A tela de Entrar só tinha a frase para diferenciar, e mostraria "Aguarde 60 min" para uma conta que não volta sozinha: só o administrador desbloqueia (`python -m app.contas desbloquear <e-mail>`). O mesmo valia para a ativação e para excluir a conta.
 
@@ -311,4 +311,4 @@ As rotas de conta respondem 501 no modo mock, como as outras que mudam o estado.
 
 - Código: `backend/app/contas/` (`comum.py`, `entrada.py`, `segundo_fator.py`, `sessao.py`, `conta.py`, `exclusao.py`, `organizacao.py` e `servico.py`), no lugar de um `servico.py` de 1.301 linhas.
 
-Cada parte é uma classe (`ParteDaEntrada`, `ParteDoSegundoFator`, `ParteDaSessao`, `ParteDaConta`, `ParteDaExclusao`, `ParteDaOrganizacao`), e `Contas`, em `servico.py`, junta todas. As tentativas (o contador da conta, o dos e-mails sem conta e as origens conhecidas do #180), a limpeza e o desbloqueio ficam em `servico.py`, porque a entrada, o segundo fator e a exclusão dependem delas. Limites, erros, tipos e apoio ficam em `comum.py` e continuam importáveis de `app.contas.servico`. As constantes das tentativas são lidas do namespace de `servico.py`, como antes. `BaseDasContas` declara, só para o mypy, o que uma parte usa de outra; em tempo de execução não tem nenhum método. O comportamento não mudou: o único trecho reescrito é o do e-mail sem conta no `entrar`, que passou para `Contas._falha_sem_conta` com as mesmas três linhas. Os testes ficaram como estavam (885 verdes). As constantes que os termos citam agora são lidas de `contas/comum.py` pelo `frontend/src/telas/legal.test.ts`.
+Cada parte é uma classe (`ParteDaEntrada`, `ParteDoSegundoFator`, `ParteDaSessao`, `ParteDaConta`, `ParteDaExclusao`, `ParteDaOrganizacao`), e `Contas`, em `servico.py`, junta todas. As tentativas (o contador da conta, o dos e-mails sem conta e as origens conhecidas do #180), a limpeza e o desbloqueio ficam em `servico.py`, porque a entrada, o segundo fator e a exclusão dependem delas. Limites, erros, tipos e apoio ficam em `comum.py` e continuam importáveis de `app.contas.servico`. As constantes das tentativas são lidas do namespace de `servico.py`, como antes. `BaseDasContas` declara, só para o mypy, o que uma parte usa de outra; em tempo de execução não tem nenhum método. O comportamento não mudou: o único trecho reescrito é o do e-mail sem conta no `entrar`, que passou para `Contas._falha_sem_conta` com as mesmas três linhas. Os testes ficaram como estavam. As constantes que os termos citam agora são lidas de `contas/comum.py` pelo `frontend/src/telas/legal.test.ts`.

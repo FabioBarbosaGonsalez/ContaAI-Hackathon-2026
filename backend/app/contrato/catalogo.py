@@ -47,7 +47,7 @@ class ItemCatalogoEstado(ItemBase):
 
 class CenarioEmpresa(_Modelo):
     """O cenário que a empresa usa em todo cálculo: o mesmo dos alertas (ADR 0011). A tela monta o carrinho,
-    o preço-alvo, a comparação de regimes, a explicação e o contexto do chat com `operacao`, sem repetir
+    o preço para a meta, a comparação de regimes, a explicação e o contexto do chat com `operacao`, sem repetir
     nenhuma alíquota no próprio código (P6: são premissas, impressas nas respostas)."""
 
     descricao: str = Field(description='Ex.: "Simulação de março de 2027".')
@@ -81,7 +81,7 @@ class CatalogoResposta(_Modelo):
         description="Clientes empresa desta empresa (fictícios na demonstração)."
     )
     loteReferencia: int = Field(
-        description="Unidades por cálculo de item no catálogo, na explicação e no preço-alvo (CBS/IBS a cada "
+        description="Unidades por cálculo de item no catálogo, na explicação e no preço para a meta (CBS/IBS a cada "
         "N unidades). A tela usa este número, nunca uma cópia própria."
     )
     itens: list[ItemCatalogoEstado]

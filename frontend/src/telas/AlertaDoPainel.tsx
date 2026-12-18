@@ -180,7 +180,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
 }
 
 /**
- * Depois de "Aplicar" (melhoria 4 do teste da demo): o preço lançado, a margem de antes e a de agora contra o alvo,
+ * Depois de "Aplicar" (melhoria 4 do teste da demo): o preço lançado, a margem de antes e a de agora contra a meta,
  * e "Desfazer", que lança de novo o preço anterior (o alerta continua fechado: a API não reabre alerta). O quadro em
  * volta, com o role="status", é do BlocoAlerta.
  */

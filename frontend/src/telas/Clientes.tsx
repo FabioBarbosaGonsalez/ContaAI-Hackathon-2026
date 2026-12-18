@@ -33,7 +33,7 @@ import {
   useFocoAoSumir,
 } from './comum.tsx';
 import { Molde } from './Dialogos.tsx';
-import { AvisoDeFalha, Campo, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AvisoDeFalha, Campo, falhouAoGravar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpjDeTerceiro, FRASE_DA_QUANTIDADE, lerQuantidade } from './regrasDoCatalogo.ts';
 import { conferirRazaoSocial, normalizarCnpj } from './regrasDeEntrada.ts';
 import './conta.css';
@@ -242,7 +242,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
         aoSalvo(`Cliente salvo: ${dados.cliente.nome}.`);
       }
     } catch (e) {
-      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar o cliente. Tente de novo.');
+      falhouAoGravar(e, setFalha, espera.iniciar, 'Não foi possível salvar o cliente. Tente de novo.');
       setEnviando(false);
     }
   };
@@ -387,7 +387,7 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
       aoExcluido();
     } catch (e) {
       // O 429 segura o botão até o Retry-After, como no formulário do cliente (#183, C-3).
-      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível excluir o cliente. Tente de novo.');
+      falhouAoGravar(e, setFalha, espera.iniciar, 'Não foi possível excluir o cliente. Tente de novo.');
       setEnviando(false);
     }
   };

@@ -24,7 +24,7 @@ import {
   type SelectHTMLAttributes,
   type Ref,
 } from 'react';
-import { ErroApi, fraseDoErro } from '../api/problema.ts';
+import { ErroApi, fraseDaGravacao, fraseDoErro } from '../api/problema.ts';
 import './conta.css';
 import { REGRAS_DA_CONTA, VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 
@@ -174,6 +174,8 @@ export interface Falha {
   bloqueada: boolean;
 }
 
+const FRASE_NAO_CONCLUIU = 'Não foi possível concluir. Tente de novo.';
+
 /** O tipo do 429 da conta bloqueada (backend, app/api/problemas.py). As outras esperas são about:blank. */
 export const TIPO_CONTA_BLOQUEADA = '/problemas/conta-bloqueada';
 
@@ -181,7 +183,7 @@ export const TIPO_CONTA_BLOQUEADA = '/problemas/conta-bloqueada';
  * A conta bloqueada também responde 429 com Retry-After (1 h, para clientes automáticos não insistirem), mas a
  * tela não mostra contagem: "Aguarde 60 min" daria a entender que a conta volta sozinha (plano v2.1, C2b).
  */
-export function falhaDe(erro: unknown, frasePadrao = 'Não foi possível concluir. Tente de novo.'): Falha {
+export function falhaDe(erro: unknown, frasePadrao = FRASE_NAO_CONCLUIU): Falha {
   const texto = fraseDoErro(erro, frasePadrao);
   if (!(erro instanceof ErroApi)) {
     return { texto, esperaS: null, bloqueada: false };
@@ -205,6 +207,20 @@ export function falhouAoEnviar(
 ): void {
   const { texto, esperaS } = falhaDe(erro, frasePadrao);
   setFalha(texto);
+  if (esperaS !== null) {
+    esperar(esperaS);
+  }
+}
+
+/** Como `falhouAoEnviar`, para o envio que grava: sem a resposta, a frase manda conferir antes de repetir (#202). */
+export function falhouAoGravar(
+  erro: unknown,
+  setFalha: (texto: string) => void,
+  esperar: (segundos: number) => void,
+  frasePadrao = FRASE_NAO_CONCLUIU,
+): void {
+  const { esperaS } = falhaDe(erro);
+  setFalha(fraseDaGravacao(erro, frasePadrao));
   if (esperaS !== null) {
     esperar(esperaS);
   }
