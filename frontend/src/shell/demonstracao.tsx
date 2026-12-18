@@ -84,7 +84,9 @@ export function AvisoDemonstracao() {
   const conta = useConta();
   const contasLigadas = useContasLigadas();
   const { faixaFechada } = useOrientacao();
-  if (modo.tipo !== 'pronto' || (conta.tipo === 'conectada' && !conta.naDemo)) {
+  // Fora da demonstração não há faixa: na conta, e quando não deu para conferir a conta e a pessoa não escolheu a
+  // demonstração (a página e a barra já dizem isso).
+  if (modo.tipo !== 'pronto' || ((conta.tipo === 'conectada' || conta.tipo === 'erro') && !conta.naDemo)) {
     return null;
   }
   // Fechada, a barra continua dizendo que os dados são fictícios (StatusSessao, P10).

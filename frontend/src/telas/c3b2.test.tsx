@@ -214,7 +214,10 @@ describe('cadastrar o item pelo Catálogo', () => {
       precoVenda: '4.20',
       margemAlvoPct: '20',
     });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // O diálogo fecha num efeito, logo depois de a frase aparecer: sem a espera, o teste falhava às vezes.
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     await waitFor(() => {
       expect(deRota(pedidos, 'GET /catalogo').length).toBeGreaterThanOrEqual(2);
     });

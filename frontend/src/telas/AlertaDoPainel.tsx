@@ -1,13 +1,14 @@
 // "O que fazer agora", no Painel (etapa 8, #130): o primeiro alerta aberto com a frase simples, a barra da margem
 // contra a meta e o campo do novo preço; os outros alertas; o preço que o "Aplicar" acabou de lançar, com o "Desfazer";
-// e a resposta da tela quando não há alerta. Também a imagem do produto, que "Meus produtos" usa.
+// e a resposta da tela quando não há alerta. Também a imagem do produto, que "Meus produtos" (ResumoDoPainel.tsx) usa.
 
 import { dataDoDocumento, inteiro, noMeioDaFrase, porcentagem, reais } from '../dados/formatar.ts';
 import { NOME_REGIME, type Alerta, type Catalogo } from '../dados/pedidos.ts';
+import type { EstadoRecurso } from '../dados/recurso.ts';
 import { Icone } from '../shell/Icones.tsx';
 import { Link } from '../shell/navegacao.tsx';
-import { Bloco, Carregando, escalaDeMargens, FalhaEmLinha, FalhaNoBloco } from './comum.tsx';
-import { BotaoDesfazer, EfeitoDoPreco, NovoPreco, usePrecoDoAlerta } from './precoAplicado.tsx';
+import { Bloco, Carregando, escalaDeMargens, FalhaDaRecarga, FalhaEmLinha, FalhaNoBloco, useFocoAoSumir } from './comum.tsx';
+import { BotaoDesfazer, EfeitoDoPreco, NovoPreco, usePrecoDoAlerta, type PrecoDoAlerta } from './precoAplicado.tsx';
 import type { PedidoDeExplicacao } from './Explicacao.tsx';
 
 /**
@@ -94,10 +95,8 @@ function BarraDaMeta({ alerta }: { alerta: Alerta }) {
 }
 
 /** O preço que o "Aplicar" do Painel acabou de lançar (melhoria 4): o efeito na margem e o "Desfazer". */
-export interface Aplicado {
+export interface Aplicado extends PrecoDoAlerta {
   alerta: Alerta;
-  anterior: string;
-  novo: string;
   desfeito: boolean;
 }
 
@@ -110,6 +109,8 @@ interface PropsAlerta {
 
 function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta) {
   const preco = usePrecoDoAlerta(alerta);
+  // Resolvido, o alerta sai da tela com o botão que tinha o foco: o foco vai ao título do bloco, e não ao body.
+  const refAcoes = useFocoAoSumir<HTMLDivElement>();
 
   // O preço que a pessoa digitou (etapa 8, #129): o alerta fica resolvido com ele, e não com o sugerido.
   const aplicar = async (valor: string) => {
@@ -142,7 +143,7 @@ function AlertaPrincipal({ alerta, outros, aoAplicado, aoExplicar }: PropsAlerta
       {alerta.precoSugerido === null ? (
         <p>{alerta.motivoSemPreco ?? 'Não há preço que alcance a sua meta.'}</p>
       ) : (
-        <div className="agora__acoes">
+        <div ref={refAcoes} className="agora__acoes">
           <NovoPreco sugerido={alerta.precoSugerido} principal semMeta aoGravar={aplicar} />
           <button
             type="button"
@@ -225,29 +226,41 @@ function PrecoAplicado({
 }
 
 export function BlocoAlerta(props: {
-  alertas: Alerta[] | undefined;
-  erro: unknown;
-  tentando: boolean;
-  aoTentar: () => void;
+  recurso: EstadoRecurso<{ alertas: Alerta[] }>;
   aoAplicado: (aplicado: Aplicado) => void;
   aoExplicar: (p: PedidoDeExplicacao) => void;
   aplicado: Aplicado | null;
   catalogo: Catalogo | undefined;
   aoMudarAplicado: (aplicado: Aplicado) => void;
 }) {
-  const { alertas, erro, tentando, aoTentar } = props;
+  const { recurso, aplicado } = props;
+  // O alerta que a pessoa acabou de resolver sai da lista de antes, enquanto a nova não chega (ou se ela falhar): um
+  // segundo clique pediria à API um alerta já fechado. Com a lista nova, quem diz o que está aberto é a API.
+  const listaDeAntes = recurso.carregando || recurso.erro !== undefined;
+  const alertas = recurso.dados?.alertas.filter((a) => !listaDeAntes || a.id !== aplicado?.alerta.id);
   let corpo;
-  if (erro !== undefined) {
+  if (recurso.erro !== undefined && alertas === undefined) {
     // A falha dos alertas é lida na fila: a do cálculo, em Margens, é que interrompe (#183).
-    corpo = <FalhaNoBloco erro={erro} aoTentar={aoTentar} tentando={tentando} polida />;
-  } else if (alertas === undefined) {
+    corpo = (
+      <FalhaNoBloco erro={recurso.erro} aoTentar={recurso.recarregar} tentando={recurso.carregando} polida />
+    );
+  } else if (alertas === undefined || (alertas.length === 0 && recurso.carregando)) {
     corpo = <Carregando linhas={4} />;
+  } else if (alertas.length === 0 && recurso.erro !== undefined) {
+    corpo = null; // só a lista nova diria que não há outro alerta: fica o aviso da recarga que falhou
   } else if (alertas.length === 0) {
     corpo = <NenhumAlerta />;
   } else {
     const [primeiro, ...outros] = alertas;
     corpo = primeiro && (
-      <AlertaPrincipal alerta={primeiro} outros={outros} aoAplicado={props.aoAplicado} aoExplicar={props.aoExplicar} />
+      // A chave é o alerta: o preço digitado e a falha são dele, e não passam para o próximo (revisão da L4, R2-11).
+      <AlertaPrincipal
+        key={primeiro.id}
+        alerta={primeiro}
+        outros={outros}
+        aoAplicado={props.aoAplicado}
+        aoExplicar={props.aoExplicar}
+      />
     );
   }
   const total = alertas?.length ?? 0;
@@ -258,15 +271,16 @@ export function BlocoAlerta(props: {
       classeDoTitulo="titulo-bloco"
       extra={total > 1 ? <span className="bloco__meta">{inteiro(total)} alertas abertos</span> : undefined}
     >
-      {props.aplicado !== null && (
-        <PrecoAplicado aplicado={props.aplicado} catalogo={props.catalogo} aoMudar={props.aoMudarAplicado} />
+      {aplicado !== null && (
+        <PrecoAplicado aplicado={aplicado} catalogo={props.catalogo} aoMudar={props.aoMudarAplicado} />
       )}
+      <FalhaDaRecarga recurso={recurso} polida />
       {corpo}
     </Bloco>
   );
 }
 
-/** A resposta da tela quando nenhum item está abaixo do alvo, no bloco "O que fazer agora". */
+/** A resposta da tela quando nenhum item está abaixo da meta, no bloco "O que fazer agora". */
 function NenhumAlerta() {
   return (
     <div className="margens__achado">

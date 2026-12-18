@@ -58,8 +58,11 @@ export type EstadoConta =
   | { tipo: 'conectada'; conta: Conta; naDemo: boolean }
   /** A pessoa tinha entrado, e a API respondeu 401: a sessão venceu ou foi encerrada em outro aparelho. */
   | { tipo: 'encerrada' }
-  /** O GET /conta falhou por outro motivo (rede, 5xx). A tela segue como quem não tem conta. */
-  | { tipo: 'erro'; erro: ErroApi };
+  /**
+   * O GET /conta falhou por outro motivo (rede, 5xx): não dá para saber se há conta. `naDemo`: a pessoa escolheu ver a
+   * demonstração assim mesmo; sem a escolha, a tela não mostra dados fictícios a quem pode ter conta.
+   */
+  | { tipo: 'erro'; erro: ErroApi; naDemo: boolean };
 
 /** O arquivo dos dados da conta, pronto para salvar. */
 export interface ArquivoDosDados {
@@ -159,7 +162,11 @@ export class SessaoConta {
         this.mudar(anterior.tipo === 'conectada' ? { tipo: 'encerrada' } : { tipo: 'anonima' });
         return;
       }
-      this.mudar({ tipo: 'erro', erro: erro instanceof ErroApi ? erro : new ErroApi({ tipo: 'rede', causa: erro }) });
+      this.mudar({
+        tipo: 'erro',
+        erro: erro instanceof ErroApi ? erro : new ErroApi({ tipo: 'rede', causa: erro }),
+        naDemo: (anterior.tipo === 'conectada' || anterior.tipo === 'erro') && anterior.naDemo,
+      });
     }
   }
 
@@ -177,9 +184,12 @@ export class SessaoConta {
     }
   }
 
-  /** Quem tem conta passa a ver a demonstração (sem o cookie nos pedidos de dados). */
+  /**
+   * Quem tem conta passa a ver a demonstração (sem o cookie nos pedidos de dados). Vale também quando não deu para
+   * conferir a conta: aí a demonstração só aparece por esta escolha.
+   */
   verDemonstracao(): void {
-    if (this.estado.tipo === 'conectada' && !this.estado.naDemo) {
+    if ((this.estado.tipo === 'conectada' || this.estado.tipo === 'erro') && !this.estado.naDemo) {
       this.mudar({ ...this.estado, naDemo: true });
     }
   }

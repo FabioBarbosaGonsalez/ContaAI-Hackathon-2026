@@ -32,7 +32,7 @@ import {
   BotaoCopiar,
   Campo,
   GrupoDeOpcoes,
-  falhaDe,
+  falhouAoEnviar,
   rotuloDoEnvio,
   useBotaoQueAbre,
   useEspera,
@@ -155,11 +155,7 @@ function Convidar({ aoConvidar }: { aoConvidar: () => void }) {
       setPapel(null);
       aoConvidar();
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar);
     } finally {
       setEnviando(false);
     }
@@ -292,11 +288,7 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
       );
       aoMudar();
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar);
     } finally {
       setCancelando(null);
     }
@@ -438,11 +430,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
         }, 0);
       }
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar);
     } finally {
       setEnviando(false);
     }
@@ -554,11 +542,7 @@ function Sair({ conta }: { conta: Conta }) {
       await sessao.conta.sairDaOrganizacao(sessao.api);
       navegar(INICIO_DO_APP, { substituir: true });
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setEnviando(false);
     }
   };

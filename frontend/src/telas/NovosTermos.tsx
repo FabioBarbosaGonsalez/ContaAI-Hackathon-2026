@@ -15,7 +15,7 @@ import { BotaoDemonstracao } from '../shell/demonstracao.tsx';
 import { Link } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
-import { AceiteDosTermos, AvisoDeFalha, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AceiteDosTermos, AvisoDeFalha, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { VERSAO_TERMOS, dataDaVersao } from './legal.ts';
 import './conta.css';
 
@@ -56,11 +56,7 @@ export function NovosTermos({ conta }: { conta: Conta }) {
       // Na resposta, a conta vem com os termos atuais, e o Shell mostra a página pedida.
       await sessao.conta.aceitarTermos(sessao.api, VERSAO_TERMOS);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setEnviando(false);
     }
   };

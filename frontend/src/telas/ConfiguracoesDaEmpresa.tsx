@@ -40,7 +40,7 @@ import {
   Campo,
   CampoSenha,
   GrupoDeOpcoes,
-  falhaDe,
+  falhouAoEnviar,
   rotuloDoEnvio,
   useBotaoQueAbre,
   useEspera,
@@ -223,11 +223,7 @@ function FormularioDosDados({ empresa, atividades, cnpj, aoSalvar }: PropsGravac
     try {
       aoSalvar(await configurar(corpo), FRASE_SALVO);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível salvar. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar. Tente de novo.');
       setEnviando(false);
     }
   };
@@ -334,11 +330,7 @@ function FormularioDasAliquotas({ empresa, cnpj, aoSalvar }: PropsGravacao & { e
     try {
       aoSalvar(await configurar(corpo), qual === 'salvar' ? FRASE_SALVO : 'As alíquotas voltaram aos valores da simulação.');
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível salvar. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar. Tente de novo.');
       setEnviando(null);
     }
   };
@@ -475,12 +467,8 @@ function ExcluirEmpresa({ empresa, email, aoExcluir }: { empresa: Empresa; email
       await sessao.conta.excluirEmpresa(sessao.api, cnpj, senha, normalizarCnpj(confirmacao));
       aoExcluir();
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setSenha('');
-      setFalha(texto);
       setEnviando(false);
     }
   };

@@ -25,7 +25,16 @@ import { Link } from '../shell/navegacao.tsx';
 import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { AvisoDeGravar, Carregando, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Molde } from './Dialogos.tsx';
-import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera, type Opcao } from './formulario.tsx';
+import {
+  AvisoDeFalha,
+  Campo,
+  GrupoDeOpcoes,
+  falhaDe,
+  falhouAoEnviar,
+  rotuloDoEnvio,
+  useEspera,
+  type Opcao,
+} from './formulario.tsx';
 import {
   ACAO_MUDAR_PRECO,
   CODIGO_MAXIMO,
@@ -281,11 +290,7 @@ function FormularioDoItem({ catalogo, origem, doChat, aoFechar, aoCadastrado }: 
       const { dados } = await chamar(api.POST('/catalogo/itens', { body: corpo }));
       aoCadastrado(dados.item);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível cadastrar o item. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível cadastrar o item. Tente de novo.');
       setEnviando(false);
     }
   };
@@ -767,11 +772,7 @@ function FormularioDeAlteracao({ item, cnpj, aoFechar, aoAlterado, aoArquivado }
       const { dados } = await chamar(api.PATCH('/catalogo/{item_id}', { params: { path: { item_id: item.id } }, body: corpo }));
       aoAlterado(dados.item);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível salvar o item. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar o item. Tente de novo.');
       setEnviando(false);
     }
   };

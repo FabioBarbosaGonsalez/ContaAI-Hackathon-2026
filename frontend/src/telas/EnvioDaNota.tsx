@@ -3,6 +3,7 @@
 // notas de exemplo por props.
 
 import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { TEMPO_LIMITE_PADRAO_MS } from '../api/cliente.ts';
 import { fraseDoErro } from '../api/problema.ts';
 import { ACEITA_NOTA, conferirArquivoDaNota } from '../api/upload.ts';
 import { importarNota, useEmpresaDaTela, useGravacao } from '../dados/empresa.ts';
@@ -25,6 +26,9 @@ interface PropsDoExemplo {
 
 /** O valor de `importando` quando é o arquivo escolhido que está sendo importado (não tem nome de exemplo). */
 const IMPORTANDO_O_ARQUIVO = '(arquivo escolhido)';
+
+/** Na demonstração, o espaço é criado antes, e outra importação pode começar nesse meio tempo: o clique diz por quê. */
+const FRASE_PERDEU_A_VEZ = 'Outra nota estava sendo importada. Espere ela terminar e clique de novo.';
 
 /**
  * As notas fictícias de data/demo/notas para baixar (C2c). Aparecem também na demonstração compartilhada e no
@@ -99,22 +103,30 @@ function TestarComNota(props: PropsDoExemplo & { nota: NotaDeExemplo }) {
     // A vez é conferida na hora, e não pelo `importando` do clique: na demonstração, o espaço é criado antes, e
     // outra importação pode ter começado nesse meio tempo (#183).
     if (!reservar(nota.arquivo)) {
+      setFalha(FRASE_PERDEU_A_VEZ);
       return;
     }
     setFalha(null);
+    let recibo: ReciboNota;
     try {
-      const resposta = await fetch(nota.endereco, { credentials: 'same-origin' });
+      // Com tempo limite, como os pedidos à API: sem ele, um arquivo que não chega prendia a vez de importar (R3-12).
+      const resposta = await fetch(nota.endereco, {
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(TEMPO_LIMITE_PADRAO_MS),
+      });
       if (!resposta.ok) {
         throw new Error('arquivo');
       }
       const arquivo = new File([await resposta.blob()], nota.arquivo, { type: 'text/xml' });
-      const { dados } = await importarNota(api, arquivo);
-      aoImportada(dados);
+      recibo = (await importarNota(api, arquivo)).dados;
     } catch (erro) {
       setFalha(fraseDoErro(erro, 'Não foi possível importar a nota de exemplo.'));
+      return;
     } finally {
       liberar();
     }
+    // Fora do try: a nota já entrou, e um erro ao mostrá-la não pode dizer que a importação falhou.
+    aoImportada(recibo);
   };
 
   // O motivo discreto já aparece uma vez, no botão "Importar nota" acima: aqui, só o aviso depois do clique.
@@ -203,22 +215,28 @@ export function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => vo
   };
 
   const enviar = async () => {
-    if (arquivo === null || !reservar(IMPORTANDO_O_ARQUIVO)) {
+    if (arquivo === null) {
+      return;
+    }
+    if (!reservar(IMPORTANDO_O_ARQUIVO)) {
+      setFalha(FRASE_PERDEU_A_VEZ);
       return;
     }
     setFalha(null);
+    let recibo: ReciboNota;
     try {
-      const { dados } = await importarNota(api, arquivo);
-      setArquivo(null);
-      if (refCampo.current) {
-        refCampo.current.value = '';
-      }
-      importada(dados);
+      recibo = (await importarNota(api, arquivo)).dados;
     } catch (erro) {
       setFalha(fraseDoErro(erro, 'Não foi possível importar a nota.'));
+      return;
     } finally {
       liberar();
     }
+    setArquivo(null);
+    if (refCampo.current) {
+      refCampo.current.value = '';
+    }
+    importada(recibo);
   };
 
   return (

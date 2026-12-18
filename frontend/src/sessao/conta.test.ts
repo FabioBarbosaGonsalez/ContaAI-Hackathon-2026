@@ -116,12 +116,16 @@ describe('SessaoConta', () => {
     expect(sessao.obter().tipo).toBe('anonima');
   });
 
-  it('outra falha do /conta vira erro, e a tela segue como quem não tem conta', async () => {
+  it('outra falha do /conta vira erro, e a demonstração só vale se a pessoa a escolhe (R3-15)', async () => {
     const { cliente, modo, sessao } = montar('real', () => json({ title: 'Erro', status: 500, detail: null }, 500));
     await modo.carregar(cliente);
     await sessao.carregar(cliente, modo);
-    expect(sessao.obter().tipo).toBe('erro');
+    expect(sessao.obter()).toMatchObject({ tipo: 'erro', naDemo: false });
     expect(sessao.naConta()).toBe(false);
+    sessao.verDemonstracao();
+    expect(sessao.obter()).toMatchObject({ tipo: 'erro', naDemo: true });
+    await sessao.carregar(cliente, modo);
+    expect(sessao.obter()).toMatchObject({ tipo: 'erro', naDemo: true });
   });
 
   it('chamadas ao mesmo tempo esperam o mesmo pedido', async () => {

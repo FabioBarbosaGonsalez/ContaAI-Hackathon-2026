@@ -30,7 +30,7 @@ import {
   Campo,
   AceiteDosTermos,
   CampoSenha,
-  falhaDe,
+  falhouAoEnviar,
   rotuloDoEnvio,
   useEspera,
 } from './formulario.tsx';
@@ -113,11 +113,11 @@ function DadosDaConta({ aoCadastrar }: { aoCadastrar: (email: string, cadastro: 
       });
       aoCadastrar(enviado, cadastro);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha({ texto, jaTemConta: e instanceof ErroApi && e.status === 409 });
+      const jaTemConta = e instanceof ErroApi && e.status === 409;
+      const mostrar = (texto: string) => {
+        setFalha({ texto, jaTemConta });
+      };
+      falhouAoEnviar(e, mostrar, espera.iniciar);
       setEnviando(false);
     }
   };

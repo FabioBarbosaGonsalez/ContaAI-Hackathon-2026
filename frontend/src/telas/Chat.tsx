@@ -142,6 +142,9 @@ function Resposta({
           {resposta.premissas.length > 0 && <ListaDePremissas premissas={resposta.premissas} compacta />}
         </div>
       )}
+      {resposta.avisoClassificacoes !== null && resposta.avisoClassificacoes !== undefined && (
+        <p className="aviso-neutro chat__nota">{resposta.avisoClassificacoes}</p>
+      )}
       {resposta.acoesPropostas.length > 0 && (
         <AcoesDaResposta acoes={resposta.acoesPropostas} catalogo={catalogo} catalogoFalhou={catalogoFalhou} />
       )}
@@ -300,7 +303,7 @@ function Conversa({ rascunho, aoEscrever, aoFechar }: PropsConversa) {
 
   // O catálogo que falhou não impede a pergunta: o chat vai sem contexto e diz o que não faz.
   const semCatalogo = catalogo.dados === undefined && catalogo.erro !== undefined;
-  const contexto = catalogo.dados !== undefined && empresa.tipo !== 'esperando' && empresa.tipo !== 'sem-empresa'
+  const contexto = catalogo.dados !== undefined && (empresa.tipo === 'demonstracao' || empresa.tipo === 'conta')
     ? contextoDoCatalogo(catalogo.dados, empresa.cnpj)
     : null;
   const pronto = chave !== null && (catalogo.dados !== undefined || semCatalogo);

@@ -21,7 +21,7 @@ import type { Conta as DadosDaConta } from '../sessao/conta.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { useConta, useModo } from '../sessao/ganchos.ts';
 import { BotaoMinhaConta } from '../shell/demonstracao.tsx';
-import { FRASE_SAIR_FALHOU, useSair } from '../shell/MenuDaConta.tsx';
+import { fraseDeSair, useSair } from '../shell/MenuDaConta.tsx';
 import { Link, navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { ROTA_DA_CONTA } from '../shell/rotas.ts';
@@ -33,6 +33,7 @@ import {
   CampoSenha,
   baixarTexto,
   falhaDe,
+  falhouAoEnviar,
   rotuloDoEnvio,
   useBotaoQueAbre,
   useEspera,
@@ -191,12 +192,8 @@ function BaixarDados({ email }: { email: string }) {
       setAviso(FRASE_ARQUIVO_BAIXADO);
       setEnviando(false);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setSenha('');
-      setFalha(texto);
       setEnviando(false);
     }
   };
@@ -338,8 +335,8 @@ function Sessao({ conta }: { conta: DadosDaConta }) {
     try {
       await sessao.conta.sairDeTodos(sessao.api);
       navegar('/', { substituir: true });
-    } catch {
-      setErroDeTodos(FRASE_SAIR_FALHOU);
+    } catch (e) {
+      setErroDeTodos(fraseDeSair(e));
       setSaindoDeTodos(false);
     }
   };
@@ -404,12 +401,8 @@ function ExcluirConta({ email, aoExcluir }: { email: string; aoExcluir: () => vo
       await sessao.conta.excluir(sessao.api, senha);
       aoExcluir();
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setSenha('');
-      setFalha(texto);
       setEnviando(false);
     }
   };

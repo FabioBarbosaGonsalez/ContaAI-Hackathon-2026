@@ -1799,6 +1799,11 @@ export interface components {
              */
             avisoIa?: string | null;
             /**
+             * Avisoclassificacoes
+             * @description A calculadora oficial não respondeu ao buscar as classificações de um item a corrigir: por que a ação corrigir_classificacao dele não veio. Vazio quando não houve falha.
+             */
+            avisoClassificacoes?: string | null;
+            /**
              * Perguntasrestantes
              * @description Perguntas à IA que ainda restam hoje (dia de Brasília). Vazio sem a IA real.
              */

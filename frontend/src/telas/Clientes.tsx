@@ -25,7 +25,7 @@ import { ROTA_DOS_CLIENTES } from '../shell/rotas.ts';
 import { CamposDoLocal } from './camposDaEmpresa.tsx';
 import { AvisoDeGravar, Bloco, Carregando, FalhaDaRecarga, FalhaNoBloco, useBarreiraDeGravar } from './comum.tsx';
 import { Molde } from './Dialogos.tsx';
-import { AvisoDeFalha, Campo, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AvisoDeFalha, Campo, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpjDeTerceiro, FRASE_DA_QUANTIDADE, lerQuantidade } from './regrasDoCatalogo.ts';
 import { conferirRazaoSocial, normalizarCnpj } from './regrasDeEntrada.ts';
 import './conta.css';
@@ -234,11 +234,7 @@ function FormularioDoCliente({ catalogo, cliente, aoFechar, aoSalvo }: PropsForm
         aoSalvo(`Cliente salvo: ${dados.cliente.nome}.`);
       }
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível salvar o cliente. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível salvar o cliente. Tente de novo.');
       setEnviando(false);
     }
   };
@@ -383,11 +379,7 @@ function ExcluirCliente({ cliente, empresa, aoFechar, aoExcluido }: { cliente: C
       aoExcluido();
     } catch (e) {
       // O 429 segura o botão até o Retry-After, como no formulário do cliente (#183, C-3).
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível excluir o cliente. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
-      setFalha(texto);
+      falhouAoEnviar(e, setFalha, espera.iniciar, 'Não foi possível excluir o cliente. Tente de novo.');
       setEnviando(false);
     }
   };

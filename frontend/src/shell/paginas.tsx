@@ -2,6 +2,7 @@
 // Entrar, Criar conta e Sua conta na C2b, a primeira vez e o cadastro da empresa na C3a, e o Contador na 3c-a.
 // As páginas do app chegam sob demanda (#171, telasSobDemanda.ts); as públicas ficam no pacote principal.
 
+import { useSessao } from '../sessao/contexto.tsx';
 import { CriarConta } from '../telas/CriarConta.tsx';
 import { Entrar } from '../telas/Entrar.tsx';
 import { Inicio } from '../telas/Inicio.tsx';
@@ -61,6 +62,34 @@ export function PrimeiraVez({ titulo, dono }: { titulo: string; dono: boolean })
             </p>
           </>
         )}
+      </div>
+    </Pagina>
+  );
+}
+
+/**
+ * O GET /conta falhou (revisão da L4, R3-15): a página mantém o título e diz que não sabe de quem são os dados, em vez
+ * de mostrar os fictícios a quem pode ter conta. A demonstração continua a um clique, por escolha.
+ */
+export function ContaNaoConferida({ titulo }: { titulo: string }) {
+  const sessao = useSessao();
+  return (
+    <Pagina titulo={titulo}>
+      <div className="vazio">
+        <p role="alert">
+          Não foi possível conferir a sua conta, e por isso nenhum dado aparece aqui. Tente de novo em instantes ou veja
+          a demonstração, com dados fictícios.
+        </p>
+        <p className="primeira-vez__acoes">
+          <button
+            type="button"
+            className="botao-principal"
+            onClick={() => void sessao.conta.carregar(sessao.api, sessao.modo)}
+          >
+            Tentar de novo
+          </button>
+          <BotaoDemonstracao className="botao-secundario" />
+        </p>
       </div>
     </Pagina>
   );

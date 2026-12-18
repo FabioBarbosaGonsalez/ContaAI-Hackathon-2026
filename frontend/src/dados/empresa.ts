@@ -59,6 +59,11 @@ export const CNPJ_DEMONSTRACAO = '36817420000113';
 export type EmpresaDaTela =
   /** A API ainda não respondeu ao /saude ou, no modo real, a tela ainda não sabe se há conta. */
   | { tipo: 'esperando' }
+  /**
+   * A API não disse quem entrou (o GET /conta falhou). Quem tem conta veria dados fictícios no lugar dos seus: nenhum
+   * dado é pedido até a pessoa tentar de novo ou escolher a demonstração (revisão da L4, R3-15).
+   */
+  | { tipo: 'conta-nao-conferida' }
   | { tipo: 'demonstracao'; cnpj: string }
   | { tipo: 'conta'; cnpj: string; organizacao: string; papel: Papel }
   /** A conta ainda não cadastrou a empresa. Só o dono cadastra (ADR 0017, etapa 8). */
@@ -78,6 +83,9 @@ export function useEmpresaDaTela(): EmpresaDaTela {
       ? { tipo: 'sem-empresa', papel: organizacao.papel }
       : { tipo: 'conta', cnpj, organizacao: organizacao.id, papel: organizacao.papel };
   }
+  if (conta.tipo === 'erro' && !conta.naDemo) {
+    return { tipo: 'conta-nao-conferida' };
+  }
   return { tipo: 'demonstracao', cnpj: CNPJ_DEMONSTRACAO };
 }
 
@@ -91,14 +99,14 @@ export function useCnpjDaTela(): string | null {
  * De onde vêm os dados: o espaço próprio, a demonstração compartilhada ou a organização da conta. Entra na chave
  * de todo dado, junto do CNPJ: trocar de espaço, de conta ou de empresa nunca mostra o dado da anterior.
  *
- * Devolve null (nenhum pedido sai) enquanto a API não responde, enquanto a tela não sabe se há conta e na conta sem
- * empresa (ADR 0016 e ADR 0018).
+ * Devolve null (nenhum pedido sai) enquanto a API não responde, enquanto a tela não sabe se há conta (também quando não
+ * deu para conferir) e na conta sem empresa (ADR 0016 e ADR 0018).
  */
 export function useOrigemDosDados(): string | null {
   const modo = useModo();
   const espaco = useEspaco();
   const empresa = useEmpresaDaTela();
-  if (modo.tipo !== 'pronto' || empresa.tipo === 'esperando' || empresa.tipo === 'sem-empresa') {
+  if (modo.tipo !== 'pronto' || (empresa.tipo !== 'demonstracao' && empresa.tipo !== 'conta')) {
     return null;
   }
   if (empresa.tipo === 'conta') {
@@ -239,11 +247,21 @@ export function importarNota(api: ClienteApi, arquivo: File): Promise<Resposta<R
   );
 }
 
-/** `espaco`: o motivo é estar na demonstração compartilhada, e criar o espaço próprio libera a gravação. */
+/**
+ * Lança o preço de venda de um item (POST /catalogo/{item_id}/preco): "Mudar preço" no Catálogo, o cartão do chat e o
+ * "Desfazer" de um alerta. `valorUnitario` já vem conferido, no formato "3.99" (lerPreco).
+ */
+export async function gravarPreco(api: ClienteApi, cnpj: string, itemId: string, valorUnitario: string): Promise<void> {
+  await chamar(
+    api.POST('/catalogo/{item_id}/preco', { params: { path: { item_id: itemId } }, body: { cnpj, valorUnitario } }),
+  );
+}
+
 /** Na demonstração compartilhada: ela é de todos, e gravar pede o espaço próprio (ADR 0010). */
 export const MOTIVO_DA_DEMONSTRACAO =
   'Na demonstração compartilhada só dá para ver. Para gravar, crie o seu espaço de teste.';
 
+/** `espaco`: o motivo é estar na demonstração compartilhada, e criar o espaço próprio libera a gravação. */
 export type Gravacao = { pode: true } | { pode: false; motivo: string; espaco?: true };
 
 /**
@@ -258,6 +276,9 @@ export function useGravacao(): Gravacao {
   const empresa = useEmpresaDaTela();
   if (modo.tipo !== 'pronto' || empresa.tipo === 'esperando') {
     return { pode: false, motivo: 'O ContaAI ainda está carregando. Espere um instante e tente de novo.' };
+  }
+  if (empresa.tipo === 'conta-nao-conferida') {
+    return { pode: false, motivo: 'Não foi possível conferir a sua conta. Tente de novo em instantes.' };
   }
   if (empresa.tipo === 'sem-empresa') {
     return { pode: false, motivo: 'Cadastre a empresa para gravar.' };

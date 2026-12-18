@@ -1,7 +1,7 @@
 // As peças comuns de falha (checagem 4 da revisão por funcionalidade, #183): a nova tentativa dá sinal, e a falha de
 // uma recarga com os dados antigos na tela não fica escondida.
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ErroApi } from '../api/problema.ts';
 import { Bloco, DentroDeRegiaoViva, FalhaDaRecarga, FalhaNoBloco } from './comum.tsx';
@@ -45,6 +45,36 @@ describe('FalhaNoBloco', () => {
     expect(botao.hasAttribute('disabled')).toBe(false);
     fireEvent.click(botao);
     expect(aoTentar).not.toHaveBeenCalled();
+  });
+
+  it('no 429, "Tentar de novo" espera o Retry-After, sem recomeçar ao montar de novo (revisão da L4, R3-8)', () => {
+    vi.useFakeTimers();
+    try {
+      const aoTentar = vi.fn();
+      const erro = new ErroApi({
+        tipo: 'resposta',
+        problema: { type: 'about:blank', title: 'x', status: 429, detail: 'Muitos pedidos.' },
+        retryAfterS: 30,
+      });
+      const { unmount } = render(<FalhaNoBloco erro={erro} aoTentar={aoTentar} />);
+      const botao = screen.getByRole('button', { name: 'Aguarde 30 s' });
+      expect(botao.getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(botao);
+      expect(aoTentar).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      unmount();
+      render(<FalhaNoBloco erro={erro} aoTentar={aoTentar} />);
+      expect(screen.getByRole('button', { name: 'Aguarde 20 s' })).toBeDefined();
+      act(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+      expect(aoTentar).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('o "Tentando de novo…" entra numa região de status que já estava na tela, vazia (#183)', () => {

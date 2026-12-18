@@ -33,7 +33,7 @@ import {
   CampoRecuperacao,
   CampoSenha,
   Contagem,
-  falhaDe,
+  falhouAoEnviar,
   rotuloDoEnvio,
   useEspera,
   useRestante,
@@ -104,13 +104,9 @@ function Credenciais({ emailInicial, aviso, aoPedirCodigo, aoPedirAtivacao }: Pr
         aoPedirCodigo(enviado);
       }
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       // A senha errada sai do campo; o e-mail fica (a frase não diz qual dos dois estava errado).
       setSenha('');
-      setFalha(texto);
       setEnviando(false);
     }
   };
@@ -214,12 +210,8 @@ function SegundaEtapa({ email, recebidoEm, aoEntrar, aoVencer }: PropsCodigo) {
       );
       aoEntrar(entrada);
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e);
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
+      falhouAoEnviar(e, setFalha, espera.iniciar);
       setCodigo('');
-      setFalha(texto);
       setEnviando(false);
     }
   };

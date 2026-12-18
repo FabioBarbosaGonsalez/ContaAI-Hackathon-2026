@@ -193,7 +193,6 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
           <button
             type="button"
             className="botao-secundario"
-           
             onClick={
               aoSugerir
                 ? () => {
@@ -215,7 +214,6 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
             <button
               type="button"
               className="botao-texto"
-             
               onClick={() => {
                 aoSugerir('preco');
               }}
@@ -228,7 +226,6 @@ function Linha(props: PropsLinha & { comReducao: boolean }) {
               <button
                 type="button"
                 className="botao-texto"
-               
                 onClick={() => {
                   aoSugerir('classificacao');
                 }}

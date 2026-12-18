@@ -36,6 +36,7 @@ function ReciboAberto(props: {
   doEnvio: ReciboNota | null;
   catalogo: EstadoRecurso<Catalogo>;
   abertos: ReadonlySet<string> | null;
+  recursoDosAlertas: EstadoRecurso<unknown>;
   aoAplicado: () => void;
   aoCadastrar: (origem: OrigemDaNota) => void;
 }) {
@@ -61,6 +62,7 @@ function ReciboAberto(props: {
         catalogo={props.catalogo.dados}
         recursoDoCatalogo={props.catalogo}
         abertos={props.abertos}
+        recursoDosAlertas={props.recursoDosAlertas}
         aoAplicado={props.aoAplicado}
         aoCadastrar={props.aoCadastrar}
       />
@@ -136,6 +138,7 @@ export function Notas() {
               doEnvio={aberta.doEnvio}
               catalogo={catalogo}
               abertos={abertos}
+              recursoDosAlertas={alertas}
               aoAplicado={recarregar}
               aoCadastrar={setOrigem}
             />

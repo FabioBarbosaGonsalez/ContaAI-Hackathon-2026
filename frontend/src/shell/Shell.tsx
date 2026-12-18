@@ -39,7 +39,7 @@ import '../telas/telas.css';
 import { BotaoDoChat, PainelDoChat, type PerguntaDeFora } from '../telas/Chat.tsx';
 import { Carregando } from '../telas/comum.tsx';
 import { ContextoAbrirChat } from './abrirChat.ts';
-import { NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
+import { ContaNaoConferida, NaoEncontrada, PAGINAS, PAGINAS_PUBLICAS, PrimeiraVez } from './paginas.tsx';
 import { Rodape } from './Rodape.tsx';
 import {
   ROTA_DOS_CLIENTES,
@@ -352,16 +352,25 @@ export function Shell() {
   if (ehPaginaDosClientes(caminho)) {
     return (
       <ShellDoApp chave={chave} atual={destinoAtual(caminho)} chat={comChat}>
-        {empresa.tipo === 'sem-empresa' ? <PrimeiraVez titulo={ROTA_DOS_CLIENTES.nome} dono={empresa.papel === 'dono'} /> : <Clientes />}
+        {empresa.tipo === 'sem-empresa' ? (
+          <PrimeiraVez titulo={ROTA_DOS_CLIENTES.nome} dono={empresa.papel === 'dono'} />
+        ) : empresa.tipo === 'conta-nao-conferida' ? (
+          <ContaNaoConferida titulo={ROTA_DOS_CLIENTES.nome} />
+        ) : (
+          <Clientes />
+        )}
       </ShellDoApp>
     );
   }
 
   const rota = rotaDe(caminho);
-  // Na conta sem empresa, as páginas do app dão lugar à primeira vez, que leva ao cadastro (C3a).
+  // Sem saber se há conta (revisão da L4, R3-15), nenhuma página mostra dados. Na conta sem empresa, as páginas do app
+  // dão lugar à primeira vez, que leva ao cadastro (C3a).
   let pagina: ReactNode;
   if (rota === null) {
     pagina = <NaoEncontrada />;
+  } else if (empresa.tipo === 'conta-nao-conferida') {
+    pagina = <ContaNaoConferida titulo={rota.nome} />;
   } else if (empresa.tipo === 'sem-empresa' && rota.caminho !== '/contador') {
     pagina = <PrimeiraVez titulo={rota.nome} dono={empresa.papel === 'dono'} />;
   } else {

@@ -32,7 +32,7 @@ import {
   type Atividades,
 } from './camposDaEmpresa.tsx';
 import { PortaDaConta } from './PortaDaConta.tsx';
-import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhaDe, rotuloDoEnvio, useEspera } from './formulario.tsx';
+import { AvisoDeFalha, Campo, GrupoDeOpcoes, falhouAoEnviar, rotuloDoEnvio, useEspera } from './formulario.tsx';
 import { conferirCnpj, conferirRazaoSocial, normalizarCnpj } from './regrasDeEntrada.ts';
 import './conta.css';
 import './empresa.css';
@@ -116,16 +116,15 @@ function Formulario({ atividades }: { atividades: EstadoRecurso<Atividades> }) {
       });
       navegar(INICIO_DO_APP, { substituir: true });
     } catch (e) {
-      const { texto, esperaS } = falhaDe(e, 'Não foi possível cadastrar a empresa. Tente de novo.');
-      if (esperaS !== null) {
-        espera.iniciar(esperaS);
-      }
       const jaCadastrada = e instanceof ErroApi && e.status === 409;
       if (jaCadastrada) {
         // Outra aba pode ter cadastrado: a conta é lida de novo, e a página passa a levar ao Painel.
         void sessao.conta.carregar(api, sessao.modo);
       }
-      setFalha({ texto, jaCadastrada });
+      const mostrar = (texto: string) => {
+        setFalha({ texto, jaCadastrada });
+      };
+      falhouAoEnviar(e, mostrar, espera.iniciar, 'Não foi possível cadastrar a empresa. Tente de novo.');
       setEnviando(false);
     }
   };

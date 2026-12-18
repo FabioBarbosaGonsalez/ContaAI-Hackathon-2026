@@ -145,6 +145,23 @@ describe('menu da conta na barra', () => {
     expect(location.pathname).toBe('/painel');
   });
 
+  it('Sair com 429 diz quanto esperar (revisão da L4, R3-14)', async () => {
+    const { sessao } = await montar('/painel', {
+      rotas: {
+        'DELETE /sessoes/atual': () =>
+          json({ type: 'about:blank', title: 'x', status: 429, detail: 'Muitos pedidos.' }, 429, {
+            'Retry-After': '30',
+          }),
+      },
+    });
+    fireEvent.click(botaoDoMenu());
+    await clicar('Sair', barra());
+    expect(
+      barra().getByText('Não foi possível sair agora. A sessão pode continuar aberta: tente de novo em 30 s.'),
+    ).toBeDefined();
+    expect(sessao.conta.obter().tipo).toBe('conectada');
+  });
+
   it('aparece também na demonstração e nas páginas públicas; não aparece para quem não entrou', async () => {
     const { sessao } = await montar('/painel');
     act(() => {

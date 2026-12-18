@@ -280,5 +280,6 @@
   "premissas": [],
   "aviso": "Estimativa baseada nas calculadoras oficiais. Não é parecer fiscal e não substitui o contador.",
   "avisoIa": null,
+  "avisoClassificacoes": null,
   "perguntasRestantes": null
 }

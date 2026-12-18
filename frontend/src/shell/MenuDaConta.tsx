@@ -19,11 +19,18 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { NOME_DO_PAPEL } from '../dados/empresa.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import type { Conta, OrganizacaoNoSeletor } from '../sessao/conta.ts';
-import { falhaDe } from '../telas/formulario.tsx';
+import { falhaDe, formatarRestante } from '../telas/formulario.tsx';
 import { Link, navegar } from './navegacao.tsx';
 import { ROTA_DA_CONTA, ROTA_DA_EMPRESA, ROTA_DA_ORGANIZACAO } from './rotas.ts';
 
-export const FRASE_SAIR_FALHOU = 'Não foi possível sair agora. A sessão pode continuar aberta: tente de novo.';
+const SAIR_FALHOU = 'Não foi possível sair agora. A sessão pode continuar aberta: tente de novo';
+export const FRASE_SAIR_FALHOU = `${SAIR_FALHOU}.`;
+
+/** A frase de sair que falhou; num 429, com o tempo do Retry-After. Sempre diz que a sessão pode continuar aberta. */
+export function fraseDeSair(erro: unknown): string {
+  const { esperaS } = falhaDe(erro);
+  return esperaS === null ? FRASE_SAIR_FALHOU : `${SAIR_FALHOU} em ${formatarRestante(esperaS * 1000)}.`;
+}
 
 /** Sair neste aparelho e ir à página inicial. `erro` é a frase para mostrar se o pedido falhar. */
 export function useSair(): { sair: () => Promise<void>; saindo: boolean; erro: string | null } {
@@ -36,8 +43,8 @@ export function useSair(): { sair: () => Promise<void>; saindo: boolean; erro: s
     try {
       await sessao.conta.sair(sessao.api);
       navegar('/', { substituir: true });
-    } catch {
-      setErro(FRASE_SAIR_FALHOU);
+    } catch (e) {
+      setErro(fraseDeSair(e));
       setSaindo(false);
     }
   };

@@ -19,7 +19,7 @@ async function tipoDoProblema(resposta: Response): Promise<unknown> {
 
 /**
  * - O id do espaço só vai às rotas que o declaram no contrato. O token da demonstração (`X-ContaAI-Token`) não
- *   vai a nenhuma: a tela não o tem (pendência C4, issue #182).
+ *   vai a nenhuma: a tela não o tem (issue #182).
  * - Um header que quem chamou já pôs não é trocado.
  * - O cookie da sessão (ADR 0016):
  *   - as rotas da conta, as da empresa da conta (`/empresas`), as da organização e as das sugestões sempre o levam
