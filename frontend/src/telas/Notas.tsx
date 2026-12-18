@@ -88,7 +88,7 @@ export function Notas() {
   const [irAoRecibo, setIrAoRecibo] = useState(0);
   const refRecibo = useRef<HTMLDivElement>(null);
 
-  // Quem abre um recibo pela lista vai até ele (o recibo fica no alto da página).
+  // Quem abre um recibo pela lista, ou cadastra um item dele, vai até ele (o recibo fica no alto da página).
   useEffect(() => {
     if (irAoRecibo > 0) {
       refRecibo.current?.focus({ preventScroll: true });
@@ -115,6 +115,8 @@ export function Notas() {
     setSalvo(`Item cadastrado: ${item.descricao}, com o custo desta nota.`);
     // Depois do cadastro, o recibo é o gravado: a linha passa a citar o item.
     setAberta((a) => (a === null ? a : { ...a, doEnvio: null, leitura: a.leitura + 1 }));
+    // O recibo é montado de novo, sem o botão que abriu o cadastro: o foco vai à nota aberta (#202, C21-4).
+    setIrAoRecibo((n) => n + 1);
     recarregar();
   };
 
@@ -126,12 +128,18 @@ export function Notas() {
     <Pagina titulo="Notas" {...(empresa ? { subtitulo: empresa.razaoSocial } : {})}>
       <div className="grade">
         {aberta !== null && (
-          <div ref={refRecibo} tabIndex={-1} className="notas__aberta">
-            {salvo !== null && (
-              <p className="conta__salvo" role="status">
-                {salvo}
-              </p>
-            )}
+          // Com nome, porque recebe o foco (#202, R3-19).
+          <div
+            ref={refRecibo}
+            tabIndex={-1}
+            className="notas__aberta"
+            role="group"
+            aria-label={`Nota ${aberta.chave.numero} aberta`}
+          >
+            {/* Já na tela antes da frase: uma região viva que nasce com o texto nem sempre é lida (#202, C21-4). */}
+            <p className={salvo === null ? 'so-leitor' : 'conta__salvo'} role="status">
+              {salvo}
+            </p>
             <ReciboAberto
               key={`${aberta.chave.cnpjEmitente}:${aberta.chave.serie}:${aberta.chave.numero}:${String(aberta.leitura)}`}
               chave={aberta.chave}

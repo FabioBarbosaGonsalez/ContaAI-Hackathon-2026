@@ -40,6 +40,9 @@ interface PrecoAplicado extends PrecoDoAlerta {
   desfeito: boolean;
 }
 
+/** A linha do alerta: aonde o foco vai quando o campo do novo preço sai dela. */
+const linhaDoAlerta = (no: HTMLElement) => no.closest('li');
+
 function AlertaDoRecibo(props: {
   alerta: Alerta;
   aberto: boolean | null;
@@ -69,6 +72,8 @@ function AlertaDoRecibo(props: {
   // o que mudou.
   const jaAplicado = aplicado !== null || aberto === false || (alerta.aplicadoEm !== null && alerta.aplicadoEm !== undefined);
 
+  const mudouAqui = aplicado !== null && !aplicado.desfeito;
+
   let acao;
   if (aplicado !== null) {
     acao = aplicado.desfeito ? (
@@ -90,25 +95,31 @@ function AlertaDoRecibo(props: {
   } else if (jaAplicado) {
     acao = null;
   } else {
-    acao = <NovoPreco sugerido={alerta.precoSugerido} aoGravar={aplicar} />;
+    acao = <NovoPreco sugerido={alerta.precoSugerido} aoGravar={aplicar} destinoDoFoco={linhaDoAlerta} />;
   }
 
   return (
     <li className="recibo__alerta">
       <div className="recibo__alerta-texto">
         <span>{alerta.descricaoItem}</span>
-        {jaAplicado && !(aplicado?.desfeito ?? false) ? (
-          <span className="texto-suave recibo__efeito" role="status">
-            Preço aplicado: <span className="num dinheiro">{reais(aplicado?.novo ?? alerta.precoSugerido)}</span>
-            {aplicado !== null && (
-              <>
-                {' '}
-                (era <span className="num">{reais(aplicado.anterior)}</span>)
-              </>
-            )}
-            . <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
+        {/* Já na tela, vazia, antes de mudar o preço: uma região viva que nasce com o texto nem sempre é lida (#202,
+            C21-2). O preço que já estava aplicado ao abrir o recibo não é novidade e fica fora dela. */}
+        <span className={mudouAqui ? 'texto-suave recibo__efeito' : 'so-leitor'} role="status">
+          {mudouAqui && (
+            <>
+              Preço aplicado: <span className="num dinheiro">{reais(aplicado.novo)}</span> (era{' '}
+              <span className="num">{reais(aplicado.anterior)}</span>).{' '}
+              <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
+            </>
+          )}
+        </span>
+        {jaAplicado && aplicado === null && (
+          <span className="texto-suave recibo__efeito">
+            Preço aplicado: <span className="num dinheiro">{reais(alerta.precoSugerido)}</span>.{' '}
+            <EfeitoDoPreco alerta={alerta} catalogo={catalogo} />
           </span>
-        ) : (
+        )}
+        {(!jaAplicado || aplicado?.desfeito === true) && (
           <span className="texto-suave">
             Com o custo novo, a margem fica em <span className="num negativo">{porcentagem(alerta.margemDepoisPct)}</span>{' '}
             (a meta é <span className="num">{porcentagem(alerta.margemAlvoPct)}</span>). Preço de hoje:{' '}

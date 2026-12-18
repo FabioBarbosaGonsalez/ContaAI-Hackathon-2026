@@ -397,8 +397,17 @@ describe('"Cadastrar este item" na tela de Notas', () => {
     digitar(d.getByLabelText('Descrição do item'), 'Chocolate ao leite 90 g');
     digitar(d.getByLabelText('Preço de venda por unidade (R$)'), '4,20');
     digitar(d.getByLabelText('Meta de margem (%)'), '20');
+    const aberta = principal().getByRole('group', { name: 'Nota 1001 aberta' });
+    const regiao = [...aberta.children].find((e) => e.getAttribute('role') === 'status');
+    expect(regiao?.textContent).toBe('');
     fireEvent.click(d.getByRole('button', { name: 'Cadastrar o item' }));
-    await principal().findByText(`Item cadastrado: ${itemDaNota.item.descricao}, com o custo desta nota.`);
+    // A frase entra na região que já estava na tela, e o foco vai à nota aberta, que tem nome (#202, C21-4 e R3-19).
+    expect(
+      await principal().findByText(`Item cadastrado: ${itemDaNota.item.descricao}, com o custo desta nota.`),
+    ).toBe(regiao);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(aberta);
+    });
     expect(deRota(pedidos, 'POST /catalogo/itens')[0]?.corpo).toEqual({
       cnpj: CNPJ,
       descricao: 'Chocolate ao leite 90 g',
@@ -472,7 +481,13 @@ describe('a página "Clientes empresa"', () => {
   it('o catálogo vazio não deixa montar a compra e leva ao Catálogo', async () => {
     await montar(ROTA_DOS_CLIENTES.caminho);
     await principal().findByText('Nenhum cliente empresa cadastrado.');
-    expect(principal().getByRole('button', { name: 'Cadastrar cliente' })).toHaveProperty('disabled', true);
+    // aria-disabled, e não disabled: dá para chegar ao botão e ouvir o motivo (#202, C21-11).
+    const cadastrar = principal().getByRole<HTMLButtonElement>('button', { name: 'Cadastrar cliente' });
+    expect(cadastrar.disabled).toBe(false);
+    expect(cadastrar.getAttribute('aria-disabled')).toBe('true');
+    expect(document.getElementById(cadastrar.getAttribute('aria-describedby') ?? '')?.textContent).toBe(FRASE_SEM_ITENS);
+    fireEvent.click(cadastrar);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(principal().getByText(FRASE_SEM_ITENS)).toBeTruthy();
     expect(principal().getByRole('link', { name: 'cadastre os itens' }).getAttribute('href')).toBe('/catalogo');
   });
@@ -639,7 +654,13 @@ describe('a página "Clientes empresa"', () => {
     expect(regiao).toBeDefined();
     fireEvent.click(botao);
     fireEvent.click(dialogo('Excluir o cliente').getByRole('button', { name: 'Excluir Mercado Exemplo Ltda' }));
+    // O navegador devolve o foco ao botão que abriu o diálogo; o jsdom não faz isso.
+    botao.focus();
     expect(await principal().findByText('Cliente excluído: Mercado Exemplo Ltda.')).toBe(regiao);
+    // A linha sai com o botão: o foco vai ao título da lista, e não ao body (#202, C21-4).
+    await waitFor(() => {
+      expect(document.activeElement).toBe(principal().getByRole('heading', { name: 'Clientes' }));
+    });
   });
 
   it('excluir com 429 espera o Retry-After e segura o botão (#183, C-3)', async () => {
@@ -657,7 +678,8 @@ describe('a página "Clientes empresa"', () => {
     fireEvent.click(d.getByRole('button', { name: 'Excluir Mercado Exemplo Ltda' }));
     expect(await d.findByText('Muitas tentativas.')).toBeTruthy();
     const aguarde = d.getByRole<HTMLButtonElement>('button', { name: /^Aguarde \d+ s$/u });
-    expect(aguarde.disabled).toBe(true);
+    expect(aguarde.disabled).toBe(false);
+    expect(aguarde.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(aguarde);
     expect(deRota(pedidos, 'POST /clientes/11222333000181/excluir')).toHaveLength(1);
   });

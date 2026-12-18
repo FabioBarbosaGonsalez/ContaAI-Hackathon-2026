@@ -218,8 +218,13 @@ export function Contador() {
                       <button
                         type="button"
                         className="botao-secundario"
-                        disabled={trocando !== null}
-                        onClick={() => void abrir(linha)}
+                        // aria-disabled, e não disabled: o botão clicado não perde o foco (#202, R3-17).
+                        aria-disabled={trocando !== null || undefined}
+                        onClick={() => {
+                          if (trocando === null) {
+                            void abrir(linha);
+                          }
+                        }}
                       >
                         {abrindo === empresa.cnpj ? 'Abrindo…' : 'Abrir o Painel'}
                         {/* De qual empresa é (#183, J-2): eram N "Abrir o Painel" iguais para o leitor de tela. */}

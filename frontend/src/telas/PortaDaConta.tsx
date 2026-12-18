@@ -17,6 +17,7 @@ import { useConta, useModo } from '../sessao/ganchos.ts';
 import { BotaoDemonstracao } from '../shell/demonstracao.tsx';
 import { Link, navegar } from '../shell/navegacao.tsx';
 import { destinoDepoisDeEntrar } from '../shell/rotas.ts';
+import { useFocoAoSumir } from './comum.tsx';
 
 /**
  * Depois de entrar ou de criar a conta: o convite, quando a pessoa chegou por um link de convite nesta aba (3c-a), ou
@@ -47,6 +48,24 @@ function Espera({ texto }: { texto: string }) {
   );
 }
 
+/**
+ * A falha com "Tentar de novo" no lugar do conteúdo. O clique troca a falha pela espera, e o botão some: o foco vai ao
+ * título da página. Se falha de novo, a frase é lida outra vez, porque o alerta nasce de novo (#202).
+ */
+function FalhaDaPorta({ texto, aoTentar }: { texto: string; aoTentar: () => void }) {
+  const ref = useFocoAoSumir<HTMLDivElement>();
+  return (
+    <div ref={ref} className="vazio porta__curta">
+      <p role="alert">{texto}</p>
+      <p>
+        <button type="button" className="botao-secundario" onClick={aoTentar}>
+          Tentar de novo
+        </button>
+      </p>
+    </div>
+  );
+}
+
 export function PortaDaConta({ exige, fluxoAberto = false, paraQue = 'ver a sua conta', children }: PropsPorta) {
   const sessao = useSessao();
   const modo = useModo();
@@ -65,16 +84,13 @@ export function PortaDaConta({ exige, fluxoAberto = false, paraQue = 'ver a sua 
   }
   if (modo.tipo === 'erro') {
     return (
-      <div className="vazio porta__curta">
-        <p>
-          Não conseguimos falar com o ContaAI: não dá para entrar nem criar a conta agora. Tente de novo em instantes.
-        </p>
-        <p>
-          <button type="button" className="botao-secundario" onClick={() => void carregarSessao(sessao)}>
-            Tentar de novo
-          </button>
-        </p>
-      </div>
+      <FalhaDaPorta
+        texto={
+          'Não conseguimos falar com o ContaAI: não dá para entrar nem criar a conta agora. ' +
+          'Tente de novo em instantes.'
+        }
+        aoTentar={() => void carregarSessao(sessao)}
+      />
     );
   }
   if (modo.saude.modo === 'mock') {
@@ -103,18 +119,10 @@ export function PortaDaConta({ exige, fluxoAberto = false, paraQue = 'ver a sua 
   }
   if (conta.tipo === 'erro') {
     return (
-      <div className="vazio porta__curta">
-        <p>Não foi possível conferir a sua conta.</p>
-        <p>
-          <button
-            type="button"
-            className="botao-secundario"
-            onClick={() => void sessao.conta.carregar(sessao.api, sessao.modo)}
-          >
-            Tentar de novo
-          </button>
-        </p>
-      </div>
+      <FalhaDaPorta
+        texto="Não foi possível conferir a sua conta."
+        aoTentar={() => void sessao.conta.carregar(sessao.api, sessao.modo)}
+      />
     );
   }
   return (

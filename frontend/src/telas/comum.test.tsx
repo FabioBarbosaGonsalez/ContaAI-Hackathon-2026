@@ -110,6 +110,21 @@ describe('FalhaNoBloco', () => {
     });
   });
 
+  it('fora de uma seção, o foco vai ao título da página (#202, C21-9)', async () => {
+    const Tela = ({ falhou }: { falhou: boolean }) => (
+      <main>
+        <h1 tabIndex={-1}>Notas</h1>
+        <div>{falhou ? <FalhaNoBloco erro={erroDaApi()} aoTentar={vi.fn()} /> : <p>Pronto</p>}</div>
+      </main>
+    );
+    const { rerender } = render(<Tela falhou />);
+    screen.getByRole('button', { name: 'Tentar de novo' }).focus();
+    rerender(<Tela falhou={false} />);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Notas' }));
+    });
+  });
+
   it('a falha que some sem o foco dentro não mexe no foco', async () => {
     const Tela = ({ falhou }: { falhou: boolean }) => (
       <>
@@ -182,10 +197,17 @@ describe('FalhaDaRecarga', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('polida, é lida na fila (role="status"): no Painel, a do cálculo é que interrompe (#183)', () => {
+  it('polida, é lida na fila: a frase entra numa região de status que nasceu vazia (#183 e #202, C21-5)', async () => {
     render(<FalhaDaRecarga recurso={recurso({})} polida />);
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByText(/^Não foi possível atualizar\./u).getAttribute('role')).toBe('status');
+    const regioes = screen.getAllByRole('status');
+    expect(regioes.map((r) => r.textContent)).toEqual(['', '']);
+    // A frase já está à vista, uma vez só, e fora do que o leitor de tela lê.
+    expect(screen.getByText(/^Não foi possível atualizar\./u).getAttribute('aria-hidden')).toBe('true');
+    await waitFor(() => {
+      expect(regioes[0]?.textContent).toMatch(/^Não foi possível atualizar\./u);
+    });
+    expect(screen.getAllByText(/^Não foi possível atualizar\./u)).toEqual([regioes[0]]);
   });
 
   it('enquanto tenta, o botão diz "Tentando…"', () => {

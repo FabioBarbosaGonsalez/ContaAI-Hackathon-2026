@@ -13,7 +13,7 @@
 //   organização, a única pessoa, o dono com outro membro) vem com a frase da API.
 // - Os e-mails vêm da API e vão como texto (o React escapa).
 
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
 import { NOME_DO_PAPEL, PAPEIS_QUE_ADMINISTRAM } from '../dados/empresa.ts';
 import { instante } from '../dados/formatar.ts';
@@ -26,7 +26,7 @@ import { useConta } from '../sessao/ganchos.ts';
 import { navegar } from '../shell/navegacao.tsx';
 import { Pagina } from '../shell/Pagina.tsx';
 import { INICIO_DO_APP, ROTA_DA_ORGANIZACAO } from '../shell/rotas.ts';
-import { Carregando, FalhaDaRecarga, FalhaNoBloco, useFocoAoSumir } from './comum.tsx';
+import { Carregando, DoItem, FalhaDaRecarga, FalhaNoBloco, useFocoAoSumir } from './comum.tsx';
 import {
   AvisoDeFalha,
   BotaoCopiar,
@@ -171,7 +171,9 @@ function Convidar({ aoConvidar }: { aoConvidar: () => void }) {
       </p>
       {/* Montada antes da frase, para o leitor de tela a ler (uma região que nasce com o texto nem sempre é lida). */}
       <p className="so-leitor" role="status">
-        {criado !== null ? `Convite criado para ${criado.email}. Copie o link e mande à pessoa.` : ''}
+        {criado !== null &&
+          `Convite criado para ${criado.email}. Vale até ${instante(criado.expiraEm)}. ` +
+            'Copie o link e mande à pessoa: ele não aparece de novo.'}
       </p>
       {criado !== null ? (
         <LinkCriado
@@ -254,6 +256,7 @@ function LinhaDoConvite(props: { convite: ConvitePendente; ocupado: boolean; rot
         }}
       >
         {props.rotulo}
+        <DoItem nome={convite.email} />
       </button>
     </li>
   );
@@ -272,6 +275,8 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
   }, [versao, recarregar]);
   const espera = useEspera();
   const [cancelando, setCancelando] = useState<string | null>(null);
+  const [cancelados, setCancelados] = useState<readonly string[]>([]);
+  const [aviso, setAviso] = useState('');
   const [falha, setFalha] = useState<string | null>(null);
 
   const cancelar = async (convite: ConvitePendente) => {
@@ -280,12 +285,15 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
     }
     setCancelando(convite.id);
     setFalha(null);
+    setAviso('');
     try {
       await chamar(
         sessao.api.POST('/organizacao/convites/{convite_id}/cancelar', {
           params: { path: { convite_id: convite.id } },
         }),
       );
+      setCancelados((ids) => [...ids, convite.id]);
+      setAviso(`Convite para ${convite.email} cancelado.`);
       aoMudar();
     } catch (e) {
       falhouAoEnviar(e, setFalha, espera.iniciar);
@@ -306,15 +314,23 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
   } else {
     corpo = (
       <ul className="org__lista">
-        {convites.dados.convites.map((c) => (
-          <LinhaDoConvite
-            key={c.id}
-            convite={c}
-            ocupado={cancelando !== null || espera.aguardando}
-            rotulo={rotuloDoEnvio(cancelando === c.id, espera.restanteMs, 'Cancelando…', 'Cancelar o convite')}
-            aoCancelar={() => void cancelar(c)}
-          />
-        ))}
+        {convites.dados.convites.map((c) => {
+          // Cancelado, o convite fica na lista de antes até a nova chegar: o botão não o oferece de novo (#202, C21-1).
+          const cancelado = cancelados.includes(c.id);
+          return (
+            <LinhaDoConvite
+              key={c.id}
+              convite={c}
+              ocupado={cancelado || cancelando !== null || espera.aguardando}
+              rotulo={
+                cancelado
+                  ? 'Cancelado'
+                  : rotuloDoEnvio(cancelando === c.id, espera.restanteMs, 'Cancelando…', 'Cancelar o convite')
+              }
+              aoCancelar={() => void cancelar(c)}
+            />
+          );
+        })}
       </ul>
     );
   }
@@ -324,6 +340,10 @@ function Pendentes({ organizacao, versao, aoMudar }: { organizacao: string; vers
       <h2 id="org-pendentes">Convites pendentes</h2>
       <p className="campo__ajuda">
         Cancelado, o link deixa de valer. O link não aparece de novo: para outro, crie um convite novo.
+      </p>
+      {/* Já na tela antes da frase: uma região viva que nasce com o texto nem sempre é lida (#202, C21-1). */}
+      <p className="so-leitor" role="status">
+        {aviso}
       </p>
       <AvisoDeFalha texto={falha} />
       <FalhaDaRecarga recurso={convites} />
@@ -344,6 +364,7 @@ const PERGUNTA_DA_CONFIRMACAO = {
 
 interface PropsConfirmacaoNaLinha {
   tipo: 'tirar' | 'posse';
+  email: string;
   ocupado: boolean;
   rotulo: string;
   aoConfirmar: () => void;
@@ -353,19 +374,20 @@ interface PropsConfirmacaoNaLinha {
 /**
  * A confirmação de tirar alguém ou passar a posse, na linha (#183, B-2). Os botões que a abrem somem, então o foco vai
  * à pergunta, e não ao botão que confirma: um Enter sem querer não tira ninguém. Cancelar devolve o foco ao botão que
- * abriu; depois de tirar, a linha some e o foco vai ao título da lista.
+ * abriu; depois de tirar, o foco vai ao título da lista. A pergunta e o botão dizem de quem se trata, e nada em volta
+ * leva a pergunta como nome: um grupo com ela a fazia ser lida duas vezes (#202, C21-7).
  */
-function ConfirmacaoNaLinha({ tipo, ocupado, rotulo, aoConfirmar, aoCancelar }: PropsConfirmacaoNaLinha) {
-  const id = useId();
+function ConfirmacaoNaLinha({ tipo, email, ocupado, rotulo, aoConfirmar, aoCancelar }: PropsConfirmacaoNaLinha) {
   const refPergunta = useRef<HTMLParagraphElement>(null);
   const ref = useFocoAoSumir<HTMLDivElement>();
   useEffect(() => {
     refPergunta.current?.focus();
   }, []);
   return (
-    <div ref={ref} className="org__confirmacao" role="group" aria-labelledby={id}>
-      <p ref={refPergunta} id={id} tabIndex={-1}>
-        {PERGUNTA_DA_CONFIRMACAO[tipo]}
+    <div ref={ref} className="org__confirmacao">
+      <p ref={refPergunta} tabIndex={-1}>
+        {tipo === 'tirar' ? 'Tirar ' : 'Passar a posse a '}
+        <span translate="no">{email}</span>? {PERGUNTA_DA_CONFIRMACAO[tipo]}
       </p>
       <p className="conta__acoes">
         <button
@@ -379,6 +401,7 @@ function ConfirmacaoNaLinha({ tipo, ocupado, rotulo, aoConfirmar, aoCancelar }: 
           }}
         >
           {rotulo}
+          <DoItem nome={email} />
         </button>
         <button type="button" className="botao-secundario" disabled={ocupado} onClick={aoCancelar}>
           Cancelar
@@ -400,6 +423,14 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
     }
   }, [versao, recarregar]);
   const [confirmando, setConfirmando] = useState<Confirmacao>(null);
+  // Quem foi tirado, com a lista em que ainda aparece: quem volta por um convite novo vem noutra lista, com os botões.
+  const [tirados, setTirados] = useState<readonly { id: string; lista: unknown }[]>([]);
+  // A lista da tela quando o pedido volta: ela pode ter recarregado enquanto ele estava a caminho.
+  const refDados = useRef(lista.dados);
+  useEffect(() => {
+    refDados.current = lista.dados;
+  }, [lista.dados]);
+  const [aviso, setAviso] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const espera = useEspera();
@@ -411,6 +442,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
     }
     setEnviando(true);
     setFalha(null);
+    setAviso('');
     const { tipo, integrante } = confirmando;
     try {
       if (tipo === 'tirar') {
@@ -420,6 +452,9 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
           }),
         );
         setConfirmando(null);
+        const naTela = refDados.current;
+        setTirados((t) => [...t, { id: integrante.id, lista: naTela }]);
+        setAviso(`${integrante.email} saiu da organização.`);
         aoMudar();
       } else {
         // Quem passou vira membro: a conta é lida de novo, e a página deixa de mostrar esta lista. A lista sai com o
@@ -446,6 +481,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
       <ul ref={refLista} className="org__lista">
         {lista.dados.integrantes.map((i) => {
           const aqui = confirmando?.integrante.id === i.id ? confirmando : null;
+          const saiu = tirados.some((t) => t.id === i.id && t.lista === lista.dados);
           return (
             <li key={i.id} className="org__linha">
               <span className="org__quem">
@@ -455,7 +491,9 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
                   {i.voce ? ' · você' : ''} · desde {instante(i.desde)}
                 </span>
               </span>
-              {!i.voce && i.papel !== 'dono' && aqui === null && (
+              {/* Até a lista nova chegar, a linha não volta a oferecer o que já foi feito (#202, C21-1). */}
+              {saiu && <span className="campo__ajuda">Saiu da organização</span>}
+              {!saiu && !i.voce && i.papel !== 'dono' && aqui === null && (
                 <span className="conta__acoes">
                   {i.papel === 'membro' && (
                     <button
@@ -469,6 +507,7 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
                       }}
                     >
                       Passar a posse…
+                      <DoItem nome={i.email} />
                     </button>
                   )}
                   <button
@@ -482,12 +521,14 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
                     }}
                   >
                     Tirar da organização…
+                    <DoItem nome={i.email} />
                   </button>
                 </span>
               )}
               {aqui !== null && (
                 <ConfirmacaoNaLinha
                   tipo={aqui.tipo}
+                  email={i.email}
                   ocupado={enviando || espera.aguardando}
                   rotulo={rotuloDoEnvio(
                     enviando,
@@ -517,6 +558,9 @@ function Integrantes({ organizacao, versao, aoMudar }: { organizacao: string; ve
   return (
     <section className="conta__secao" aria-labelledby="org-integrantes">
       <h2 id="org-integrantes">Integrantes</h2>
+      <p className="so-leitor" role="status">
+        {aviso}
+      </p>
       <AvisoDeFalha texto={falha} />
       <FalhaDaRecarga recurso={lista} />
       {corpo}

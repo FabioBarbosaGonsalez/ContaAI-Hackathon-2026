@@ -282,6 +282,7 @@ export function Envio({ aoImportada }: { aoImportada: (recibo: ReciboNota) => vo
               gravacao={gravacao}
               principal
               ocupado={importando !== null || arquivo === null}
+              falta={importando === null && arquivo === null ? 'Escolha o arquivo XML primeiro.' : null}
               idMotivo={idMotivo}
               onClick={() => void enviar()}
             >

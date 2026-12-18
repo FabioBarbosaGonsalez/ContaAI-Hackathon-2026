@@ -11,7 +11,7 @@
 //   com a descrição, a NCM e a classificação escolhidas. O contador não cadastra item: o cartão só mostra as opções.
 // - Depois de gravar, a página embaixo do painel pede os dados de novo (sessao/mudancas.ts).
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode, type SubmitEvent } from 'react';
 import { chamar } from '../api/cliente.ts';
 import type { components } from '../api/esquema.gen.ts';
 import { fraseDoErro } from '../api/problema.ts';
@@ -21,7 +21,14 @@ import { alcanceDaClassificacao, recusaEmPalavras, type Catalogo, type ItemCatal
 import { usePapelNasSugestoes } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
 import { CadastrarItem, FRASE_DO_SELETIVO, type ItemDoChat } from './CadastroDoItem.tsx';
-import { AvisoDeGravar, DetalhesTecnicos, FalhaEmLinha, useBarreiraDeGravar, usePapelVivo } from './comum.tsx';
+import {
+  AvisoDeGravar,
+  DetalhesTecnicos,
+  FalhaEmLinha,
+  useBarreiraDeGravar,
+  useFocoAoSumir,
+  usePapelVivo,
+} from './comum.tsx';
 import { OpcaoCandidata } from './Dialogos.tsx';
 import { NovoPreco } from './precoAplicado.tsx';
 import { Sugerir, type PedidoDeSugestao } from './Sugestoes.tsx';
@@ -143,6 +150,21 @@ function CartaoDoPreco({ acao, item, catalogo, aoSugerir }: { acao: AplicarPreco
 // ---------------------------------------------------------------------------
 // Corrigir a classificação
 
+interface PropsFormularioDaCorrecao {
+  onSubmit: (evento: SubmitEvent<HTMLFormElement>) => void;
+  children: ReactNode;
+}
+
+/** Gravada a classificação, o formulário some com o botão que tinha o foco, e ele vai ao título do cartão (#202). */
+function FormularioDaCorrecao({ onSubmit, children }: PropsFormularioDaCorrecao) {
+  const ref = useFocoAoSumir<HTMLFormElement>();
+  return (
+    <form ref={ref} className="chat__acao__formulario" onSubmit={onSubmit}>
+      {children}
+    </form>
+  );
+}
+
 function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirClassificacao; item: ItemCatalogo; catalogo: Catalogo; aoSugerir: (p: PedidoDeSugestao) => void }) {
   const sessao = useSessao();
   const gravacao = useGravacao();
@@ -160,7 +182,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
   };
 
   const gravar = async (formulario: HTMLFormElement) => {
-    if (barreira.barrar()) {
+    if (gravando || barreira.barrar()) {
       return;
     }
     const cClassTrib = escolhida(formulario);
@@ -197,8 +219,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
       {feito !== null ? (
         <Feito texto={feito} />
       ) : (
-        <form
-          className="chat__acao__formulario"
+        <FormularioDaCorrecao
           onSubmit={(e) => {
             e.preventDefault();
             const formulario = e.currentTarget;
@@ -229,7 +250,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
               <button
                 type="submit"
                 className="botao-secundario"
-                disabled={gravando}
+                aria-disabled={gravando || undefined}
                 aria-describedby={gravacao.pode ? undefined : idMotivo}
               >
                 {gravando ? 'Gravando…' : 'Gravar a classificação'}
@@ -237,7 +258,7 @@ function CartaoDaCorrecao({ acao, item, catalogo, aoSugerir }: { acao: CorrigirC
               <AvisoDeGravar gravacao={gravacao} tentou={barreira.tentou} id={idMotivo} />
             </div>
           )}
-        </form>
+        </FormularioDaCorrecao>
       )}
     </Cartao>
   );

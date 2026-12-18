@@ -170,7 +170,15 @@ describe('Notas', () => {
     const descricao = document.getElementById(links[0]?.getAttribute('aria-describedby') ?? '');
     expect(descricao?.textContent).toBe('A cerveja sobe de R$ 2,60 para R$ 3,05 e gera um alerta de margem.');
     // Sem arquivo, importar fica desligado (aria-disabled, #183), mas baixar continua valendo.
-    expect(screen.getByRole('button', { name: 'Importar nota' }).getAttribute('aria-disabled')).toBe('true');
+    const importar = screen.getByRole('button', { name: 'Importar nota' });
+    expect(importar.getAttribute('aria-disabled')).toBe('true');
+    // O botão desligado diz o motivo, junto do da demonstração; com o arquivo, só o da demonstração (#202, C21-8).
+    const motivos = () =>
+      (importar.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
+    expect(motivos()).toEqual([MOTIVO_DA_DEMONSTRACAO, 'Escolha o arquivo XML primeiro.']);
+    await escolherArquivo(arquivoXml());
+    expect(motivos()).toEqual([MOTIVO_DA_DEMONSTRACAO]);
+    expect(screen.queryByText('Escolha o arquivo XML primeiro.')).toBeNull();
   });
 
   it('no modo mock, as notas de exemplo também aparecem', async () => {
@@ -289,8 +297,18 @@ describe('Notas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
     const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1002' });
     fireEvent.change(await within(recibo).findByLabelText('Seu novo preço'), { target: { value: '3,97' } });
-    fireEvent.click(within(recibo).getByRole('button', { name: 'Mudar o preço' }));
+    const mudar = within(recibo).getByRole('button', { name: 'Mudar o preço' });
+    const linhaDoAlerta = mudar.closest('li');
+    const regiao = linhaDoAlerta?.querySelector('.recibo__alerta-texto [role="status"]');
+    expect(regiao?.textContent).toBe('');
+    mudar.focus();
+    fireEvent.click(mudar);
     const efeito = await within(recibo).findByText(/^Preço aplicado:/u);
+    // O resultado entra na região que já estava na tela, e o foco vai à linha do alerta (#202, C21-2).
+    expect(efeito).toBe(regiao);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(linhaDoAlerta);
+    });
     expect(efeito.textContent).toContain('R$ 3,97');
     expect(efeito.textContent).toContain('(era R$ 3,79)');
     // B5: a linha não diz mais "a margem fica em 11,19%… preço de hoje".
@@ -318,9 +336,11 @@ describe('Notas', () => {
     await escolherArquivo(arquivoXml());
     fireEvent.click(screen.getByRole('button', { name: 'Importar nota' }));
     const recibo = await screen.findByRole('region', { name: 'Recibo da nota 1002' });
-    expect(within(recibo).getByRole('status').textContent).toBe(
+    // A outra região do recibo é a do alerta, vazia até o preço mudar.
+    expect(within(recibo).getAllByRole('status').map((s) => s.textContent)).toEqual([
       'Esta nota já tinha sido importada: nada foi gravado de novo. Este é o recibo da primeira vez.',
-    );
+      '',
+    ]);
   });
 
   it('itens sem par viram pergunta, com o motivo da API, e a nota sem a CBS e o IBS destacados diz de onde veio o crédito', async () => {

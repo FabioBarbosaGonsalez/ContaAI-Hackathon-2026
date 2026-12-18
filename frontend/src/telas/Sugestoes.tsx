@@ -13,7 +13,7 @@ import { instante, ncm as formatarNcm, reais } from '../dados/formatar.ts';
 import type { Catalogo, ItemCatalogo } from '../dados/pedidos.ts';
 import type { PapelNasSugestoes, Sugestao } from '../dados/sugestoes.ts';
 import { useSessao } from '../sessao/contexto.tsx';
-import { Carregando, FalhaEmLinha, FalhaNoBloco } from './comum.tsx';
+import { Carregando, DoItem, FalhaEmLinha, FalhaNoBloco, useFocoAoSumir } from './comum.tsx';
 import { Molde, OpcaoCandidata, useCandidatas } from './Dialogos.tsx';
 import { falhaDe } from './formulario.tsx';
 import { FRASE_DO_PRECO, lerPreco } from './regrasDoCatalogo.ts';
@@ -245,10 +245,75 @@ interface PropsLinha {
   aoDecidir: (frase: string) => void;
 }
 
+interface PropsLinhaDaSugestao {
+  sugestao: Sugestao;
+  item: ItemCatalogo;
+  decide: boolean;
+  /** O id da sugestão cuja decisão está sendo gravada. */
+  ocupada: string | null;
+  /** A decisão já foi gravada, e a lista nova ainda não chegou. */
+  decidida: boolean;
+  aoDecidir: (acao: 'aceitar' | 'recusar') => void;
+}
+
+/**
+ * Uma sugestão pendente. Os botões dizem de qual sugestão são (#202, R3-6) e ficam com aria-disabled enquanto a decisão
+ * é gravada, para não perder o foco; quando a linha sai, ele vai ao título da tabela (R3-16 e R3-17).
+ */
+function LinhaDaSugestao({ sugestao: s, item, decide, ocupada, decidida, aoDecidir }: PropsLinhaDaSugestao) {
+  const ref = useFocoAoSumir<HTMLLIElement>();
+  const oQue = s.tipo === 'preco' ? `preço de ${reais(s.valorUnitario)}` : `classificação ${s.cClassTrib ?? '—'}`;
+  const nome = `${oQue} para ${item.descricao}`;
+  const parada = decidida || ocupada !== null;
+  const decidir = (acao: 'aceitar' | 'recusar') => {
+    if (!parada) {
+      aoDecidir(acao);
+    }
+  };
+  return (
+    <li ref={ref} className="sugestoes__item">
+      <p className="sugestoes__texto">
+        <span className="sugestoes__selo">Sugestão do contador</span> <span translate="no">{s.autor}</span>, em{' '}
+        {instante(s.criadaEm)}: {oQueSugere(s, item)}. Motivo: {s.motivo}
+      </p>
+      {decide ? (
+        <p className="sugestoes__acoes">
+          <button
+            type="button"
+            className="botao-secundario"
+            aria-disabled={parada || undefined}
+            onClick={() => {
+              decidir('aceitar');
+            }}
+          >
+            {decidida ? 'Decidida' : ocupada === s.id ? 'Gravando…' : 'Aceitar'}
+            <DoItem nome={nome} />
+          </button>
+          <button
+            type="button"
+            className="botao-texto"
+            aria-disabled={parada || undefined}
+            onClick={() => {
+              decidir('recusar');
+            }}
+          >
+            Recusar
+            <DoItem nome={nome} />
+          </button>
+        </p>
+      ) : (
+        <p className="campo__ajuda">Esperando o dono ou um membro aceitar ou recusar.</p>
+      )}
+    </li>
+  );
+}
+
 /** As sugestões pendentes de um item, na linha dele: quem decide aceita ou recusa; o contador vê que esperam. */
 export function SugestoesDoItem({ sugestoes, item, cnpj, papel, aoDecidir }: PropsLinha) {
   const { api } = useSessao();
   const [ocupada, setOcupada] = useState<string | null>(null);
+  // As já decididas ficam na lista de antes até a nova chegar: a linha não as oferece de novo (#202).
+  const [decididas, setDecididas] = useState<readonly string[]>([]);
   const [falha, setFalha] = useState<string | null>(null);
 
   const decidir = async (s: Sugestao, acao: 'aceitar' | 'recusar') => {
@@ -257,6 +322,7 @@ export function SugestoesDoItem({ sugestoes, item, cnpj, papel, aoDecidir }: Pro
     try {
       const caminho = acao === 'aceitar' ? '/sugestoes/{sugestao_id}/aceitar' : '/sugestoes/{sugestao_id}/recusar';
       await chamar(api.POST(caminho, { params: { path: { sugestao_id: s.id } }, body: { cnpj } }));
+      setDecididas((ids) => [...ids, s.id]);
       const oQue = s.tipo === 'preco' ? 'o preço sugerido' : 'a classificação sugerida';
       aoDecidir(
         acao === 'aceitar'
@@ -273,34 +339,15 @@ export function SugestoesDoItem({ sugestoes, item, cnpj, papel, aoDecidir }: Pro
   return (
     <ul className="sugestoes">
       {sugestoes.map((s) => (
-        <li key={s.id} className="sugestoes__item">
-          <p className="sugestoes__texto">
-            <span className="sugestoes__selo">Sugestão do contador</span> <span translate="no">{s.autor}</span>, em{' '}
-            {instante(s.criadaEm)}: {oQueSugere(s, item)}. Motivo: {s.motivo}
-          </p>
-          {papel === 'decide' ? (
-            <p className="sugestoes__acoes">
-              <button
-                type="button"
-                className="botao-secundario"
-                disabled={ocupada !== null}
-                onClick={() => void decidir(s, 'aceitar')}
-              >
-                {ocupada === s.id ? 'Gravando…' : 'Aceitar'}
-              </button>
-              <button
-                type="button"
-                className="botao-texto"
-                disabled={ocupada !== null}
-                onClick={() => void decidir(s, 'recusar')}
-              >
-                Recusar
-              </button>
-            </p>
-          ) : (
-            <p className="campo__ajuda">Esperando o dono ou um membro aceitar ou recusar.</p>
-          )}
-        </li>
+        <LinhaDaSugestao
+          key={s.id}
+          sugestao={s}
+          item={item}
+          decide={papel === 'decide'}
+          ocupada={ocupada}
+          decidida={decididas.includes(s.id)}
+          aoDecidir={(acao) => void decidir(s, acao)}
+        />
       ))}
       {falha !== null && (
         <li>
