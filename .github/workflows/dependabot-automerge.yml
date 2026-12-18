@@ -1,0 +1,58 @@
+name: Auto-merge do Dependabot
+
+# Liga o auto-merge nos PRs do Dependabot que só trazem correções e versões menores do npm (#74). O workflow não
+# aprova nada: o PR entra quando uma pessoa aprova e o check "CI" fica verde, como a proteção da main exige.
+#
+# Ficam de fora, com merge à mão:
+# - versões maiores, de qualquer ecossistema;
+# - backend (uv), motores e imagens do deploy: o auto-merge só espera os checks exigidos, e o Golden e o Ponta a
+#   ponta, que testam essas mudanças, não são exigidos;
+# - as GitHub Actions: mudam os próprios workflows, que merecem leitura.
+#
+# Segurança: evento pull_request (e não pull_request_target), sem checkout e sem rodar nada do PR.
+# A leitura do PR usa só o primeiro commit, o do Dependabot. Quem segura um commit posterior de outra pessoa é a
+# proteção da main: um push novo invalida a aprovação.
+# O que é feito com o GITHUB_TOKEN não dispara outros workflows, então o merge pode não rodar o CI e o CodeQL de push
+# na main. Os dois já rodaram no PR, com o branch em dia com a main, e o CodeQL roda também toda semana.
+
+on: pull_request
+
+permissions: {}
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  automerge:
+    name: Ligar o auto-merge (npm, patch e minor)
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write       # ligar o auto-merge
+      pull-requests: write  # ligar o auto-merge
+    steps:
+      # Confere que o primeiro commit é do Dependabot e assinado, e lê dele o que o PR atualiza (MIT, do GitHub).
+      - name: Ler o que o PR atualiza
+        id: dados
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # Confere cada dependência, e não o resumo "update-type": num grupo, o resumo ignora a dependência cujo tipo
+      # ele não conseguiu calcular.
+      - name: Ligar o auto-merge
+        if: steps.dados.outputs.package-ecosystem == 'npm_and_yarn'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          DEPENDENCIAS: ${{ steps.dados.outputs.updated-dependencies-json }}
+        run: |
+          if jq -e 'length > 0 and all(.[]; .updateType | IN("version-update:semver-patch", "version-update:semver-minor"))' <<< "$DEPENDENCIAS" > /dev/null; then
+            gh pr merge --auto --squash "$PR"
+            echo "Auto-merge ligado: entra com 1 aprovação e o CI verde." >> "$GITHUB_STEP_SUMMARY"
+          else
+            # O PR pode ter mudado depois de ligado: desliga, se for o caso.
+            if [ "$(gh pr view "$PR" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+              gh pr merge --disable-auto "$PR"
+            fi
+            echo "Há versão maior ou de tipo desconhecido: merge à mão." >> "$GITHUB_STEP_SUMMARY"
+          fi

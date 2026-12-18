@@ -44,6 +44,13 @@ Os tipos: `feat` (funcionalidade), `fix` (correção), `docs`, `test`, `refactor
 - Quem abriu o PR não aprova o próprio PR, e um novo push depois da aprovação invalida a aprovação.
 - Force push e exclusão da `main` são bloqueados.
 
+## PRs do Dependabot
+
+Toda semana o Dependabot abre um PR por grupo com as versões menores e as correções, e um PR para cada versão maior.
+
+- **npm, versões menores e correções:** o auto-merge já vem ligado. Leia o PR e aprove; ele entra sozinho quando o CI passar. Se o branch ficar para trás da `main`, comente `@dependabot rebase` e aprove depois: um push novo invalida a aprovação, e quem fez o último push não conta como aprovador.
+- **Todo o resto** (versões maiores, backend, motores, imagens do deploy e GitHub Actions): merge à mão, depois de conferir o **Golden** e o **Ponta a ponta** quando eles rodarem no PR.
+
 ## Antes de abrir o PR
 
 ```bash

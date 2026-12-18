@@ -415,7 +415,7 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 - **Deploy:** `deploy/compose.yml`, `Caddyfile`, `api.Dockerfile`, `web.Dockerfile`, `backup.sh`, `.env.example`,
   `LEIA-ME.md`; `docker-compose.yml`, `Makefile`; `frontend/scripts/cabecalhos-do-proxy.mjs` (conferido por `frontend/src/shell/proxy.test.ts`)
-- **CI:** `.github/workflows/ci.yml`, `codeql.yml`, `e2e.yml`, `golden.yml`, `release.yml`; `.github/dependabot.yml`
+- **CI:** `.github/workflows/ci.yml`, `codeql.yml`, `dependabot-automerge.yml`, `e2e.yml`, `golden.yml`, `release.yml`; `.github/dependabot.yml`
 - **Documentação:** `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/plano-v2.1.md`,
   `docs/adr/`, `docs/pitch.md`, `docs/roteiro-do-video.md`, `docs/validacao.md`
 - **Docs:** [ADR 0020](adr/0020-deploy.md); P1 a P4, U1 a U5
