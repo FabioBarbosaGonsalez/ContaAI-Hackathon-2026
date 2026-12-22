@@ -1,0 +1,17 @@
+name: Instalar o uv
+description: >-
+  Instala o uv (MIT OR Apache-2.0) na versão da imagem do deploy, lida do deploy/api.Dockerfile. Assim o CI testa o
+  mesmo uv que monta a API no ar, e um PR do Dependabot que troca essa imagem já roda com a versão nova.
+  Pede o checkout e o setup-python antes.
+runs:
+  using: composite
+  steps:
+    - name: Instalar o uv do deploy
+      shell: bash
+      run: |
+        versao=$(sed -nE 's|^FROM ghcr\.io/astral-sh/uv:([0-9]+\.[0-9]+\.[0-9]+)@sha256:.*|\1|p' deploy/api.Dockerfile)
+        if ! [[ "$versao" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error file=deploy/api.Dockerfile::Não achei a versão do uv na linha FROM ghcr.io/astral-sh/uv:X.Y.Z@sha256:..."
+          exit 1
+        fi
+        pip install "uv==$versao"

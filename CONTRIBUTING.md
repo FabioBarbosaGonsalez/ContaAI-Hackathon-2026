@@ -6,7 +6,7 @@
 2. Crie uma branch a partir da `main` com o tipo, o número da issue e uma descrição curta: `<tipo>/<issue>-<descricao>`.
 3. Commits pequenos, no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/): `<tipo>(<escopo opcional>): <o que muda>`.
 4. Abra um Pull Request para a `main` preenchendo o modelo, com `Closes #N` para cada issue que ele resolve, o label e o milestone.
-5. O PR só entra com o check **CI** verde, **1 aprovação de outra pessoa** e todos os comentários resolvidos.
+5. O PR só entra com os checks **CI** e **Título do PR** verdes, **1 aprovação de outra pessoa** e todos os comentários resolvidos.
 
 ### Exemplos
 
@@ -33,10 +33,12 @@ Os tipos: `feat` (funcionalidade), `fix` (correção), `docs`, `test`, `refactor
 
 **Pull Request**:
 
-- Título no mesmo padrão do commit.
+- Título no mesmo padrão do commit: no squash, ele vira o commit da `main`. O check **Título do PR** confere o tipo; se ficar vermelho, edite o título e ele roda de novo sozinho.
 - No corpo, uma linha `Closes #N` por issue resolvida; o GitHub fecha cada uma quando o PR entra.
 - Um label `tipo:*` (ele decide a seção da nota de release; ver [Releases](#releases)) e, quando houver, o `etapa:*` e o `frente:*`.
 - O milestone da etapa, quando ela tiver um.
+
+O CI comenta no PR a cobertura de testes do backend e da tela, num comentário só, atualizado a cada push. Num PR de fork, a tabela fica no resumo do job "Cobertura no PR".
 
 ## Regras da `main`
 
@@ -57,7 +59,7 @@ Toda semana o Dependabot abre um PR por grupo com as versões menores e as corre
 uv run --project backend ruff check . && uv run --project backend ruff format --check .   # lint (na raiz)
 cd backend && uv run mypy                                     # tipos
 cd backend && uv run coverage run -m pytest && uv run coverage report   # testes do CI + cobertura (mínimo 90%)
-cd frontend && npm ci && npm run lint && npm run typecheck && npm test && npm run build && npm run seguranca   # frontend
+cd frontend && npm ci && npm run lint && npm run typecheck && npm run cobertura && npm run build && npm run seguranca   # frontend
 ```
 
 O frontend usa Node 24 (`^24.15.0`). O `frontend/.npmrc` faz o npm:

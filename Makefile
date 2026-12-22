@@ -63,7 +63,7 @@ tela:           ## tela em desenvolvimento em http://127.0.0.1:3000 (a origem li
 	cd frontend && npm run dev
 
 tela-checar:    ## o mesmo que o job de frontend do CI: auditoria, lint, tipos, testes, build e segurança
-	cd frontend && npm audit --audit-level=low && npm audit signatures && npm run contrato:checar && npm run lint && npm run typecheck && npm test && npx vite build && npm run seguranca
+	cd frontend && npm audit --audit-level=low && npm audit signatures && npm run contrato:checar && npm run lint && npm run typecheck && npm run cobertura && npx vite build && npm run seguranca
 
 tela-contrato:  ## regera os tipos da tela a partir de docs/contrato/openapi.json (depois do make openapi)
 	cd frontend && npm run contrato
