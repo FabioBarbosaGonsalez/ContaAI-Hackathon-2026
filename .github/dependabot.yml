@@ -37,7 +37,7 @@ updates:
       tela:
         update-types: [minor, patch]
     labels: [dependencias]
-    # Versões maiores barradas de propósito (ADR 0012). As menores e as correções continuam.
+    # Versões barradas de propósito: as maiores (ADR 0012) e o jsdom. As outras continuam.
     ignore:
       # ESLint 10: o eslint-plugin-react e o eslint-plugin-jsx-a11y só aceitam até a 9.
       # Retirar quando o jsx-a11y aceitar a 10 (o @eslint/js acompanha o eslint).
@@ -51,6 +51,10 @@ updates:
       # Os tipos do Node seguem o Node do projeto (engines ^24.15.0 e CI).
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # jsdom 31.3.0: o Vitest 5.1.2 não lê os arquivos dele ("Vitest cannot read the bytes of a jsdom Blob"), e os testes
+      # de envio de nota falham. Retirar quando uma versão nova do Vitest passar com ele.
+      - dependency-name: jsdom
+        versions: [">=31.3.0"]
 
   # Lighthouse CI (#79): lock próprio em frontend/lighthouse, com a mesma espera de 7 dias.
   - package-ecosystem: npm
