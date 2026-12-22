@@ -12,9 +12,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Versões fixadas das ferramentas do CI (todas gratuitas e de código aberto).
+# Versões fixadas das ferramentas do CI (todas gratuitas e de código aberto). A do uv é a do deploy/api.Dockerfile
+# (.github/actions/instalar-uv).
 env:
-  UV_VERSAO: "0.12.20"
   PIP_AUDIT_VERSAO: "2.10.1"
   GITLEAKS_VERSAO: "8.30.1"
   GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
@@ -28,12 +28,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      # uv (MIT OR Apache-2.0) instala exatamente o que está no backend/uv.lock (--locked falha se o lock
-      # estiver desatualizado). Fixado na versão usada no desenvolvimento.
-      - name: Instalar uv e as dependências travadas
-        run: |
-          pip install "uv==${UV_VERSAO}"
-          uv sync --locked --all-extras --project backend
+      - uses: ./.github/actions/instalar-uv
+      # O uv instala exatamente o que está no backend/uv.lock (--locked falha se o lock estiver desatualizado).
+      - name: Instalar as dependências travadas
+        run: uv sync --locked --all-extras --project backend
       - name: Lint e formatação (ruff)
         run: |
           uv run --project backend ruff check .
@@ -45,7 +43,18 @@ jobs:
         working-directory: backend
         run: |
           uv run coverage run -m pytest -q
+          uv run coverage json --fail-under=0 -o coverage.json
           uv run coverage report
+      # Para o comentário do PR e o selo do README (#78), mesmo abaixo do mínimo. Sem o arquivo, os testes falharam.
+      - name: Guardar a cobertura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura-backend
+          path: backend/coverage.json
+          if-no-files-found: ignore
+          overwrite: true  # um job executado de novo troca o arquivo da vez anterior
+          retention-days: 7
 
   auditoria:
     name: Dependências (pip-audit)
@@ -55,12 +64,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - uses: ./.github/actions/instalar-uv
       # pip-audit (PyPA, Apache-2.0) confere as versões travadas no banco de vulnerabilidades do PyPI.
       # Sem conta nem chave. --require-hashes: audita exatamente os arquivos do lock.
       - name: Auditar o uv.lock
         working-directory: backend
         run: |
-          pip install "uv==${UV_VERSAO}"
           uv export --locked --all-extras --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/req.txt"
           uvx "pip-audit==${PIP_AUDIT_VERSAO}" -r "$RUNNER_TEMP/req.txt" --require-hashes --disable-pip --strict
 
@@ -116,8 +125,17 @@ jobs:
         run: npm run lint
       - name: Tipos (tsc)
         run: npm run typecheck
-      - name: Testes (Vitest)
-        run: npm test
+      - name: Testes e cobertura (Vitest)
+        run: npm run cobertura
+      - name: Guardar a cobertura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura-tela
+          path: frontend/coverage/coverage-summary.json
+          if-no-files-found: ignore
+          overwrite: true  # um job executado de novo troca o arquivo da vez anterior
+          retention-days: 7
       - name: Build (Vite)
         run: npx vite build
       # Segunda barreira, depois do lint: busca no código e confere o build publicado (CSP no <meta>, sem
@@ -148,15 +166,13 @@ jobs:
         run: |
           npm ci
           npx vite build
-      # O @lhci/cli (Apache-2.0) fica num lock próprio, fora das dependências da tela: a 0.16.1 traz o glob antigo do
-      # rimraf (alerta moderado GHSA-c6wh-w8c3-cv3g, só com padrão ignore absoluto num caminho com chaves, que o
-      # Lighthouse não usa), e a 0.17.0, que o tira, só passa na regra dos 7 dias do .npmrc em 2026-12-16. Por isso o
-      # audit daqui barra de "high" para cima; a assinatura do registro é conferida do mesmo jeito.
+      # O @lhci/cli (Apache-2.0) fica num lock próprio, fora das dependências da tela, com a mesma auditoria delas:
+      # falha em qualquer severidade e confere a assinatura do registro.
       - name: Instalar o Lighthouse CI (lock próprio)
         working-directory: frontend/lighthouse
         run: |
           npm ci
-          npm audit --audit-level=high
+          npm audit --audit-level=low
           npm audit signatures
       - name: Medir as páginas públicas
         working-directory: frontend/lighthouse
@@ -196,7 +212,89 @@ jobs:
           CONTAAI_CHAVE_TOTP: so-para-validar-o-compose-no-ci-nao-e-segredo
           CONTAAI_TOKEN_DEMO: so-para-validar-o-compose-no-ci-nao-e-segredo
 
-  # Job agregador: é o único check exigido pela proteção da main.
+  # Cobertura no PR (#78): um comentário só, atualizado a cada push, e a mesma tabela no resumo do job. Fica fora do
+  # agregador "CI": uma falha ao comentar não segura o merge (o mínimo do backend já é cobrado no job "Python").
+  # O job que escreve no PR não instala dependência nem roda os testes: só lê os totais que os outros guardaram.
+  cobertura-no-pr:
+    name: Cobertura no PR
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    needs: [python, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write  # comentar no PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      # merge-multiple: os dois arquivos na mesma pasta, venha um artefato ou venham dois.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cobertura-*
+          merge-multiple: true
+          path: cobertura
+      - name: Montar a tabela
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node frontend/scripts/cobertura.mjs comentario cobertura "$COMMIT" > comentario.md
+          cat comentario.md >> "$GITHUB_STEP_SUMMARY"
+      # Num PR de fork, o token é só de leitura: a tabela fica no resumo do job.
+      - name: Comentar no PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          comentarios="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
+          id=$(gh api --paginate "$comentarios" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- cobertura-do-ci -->"))) | .id' | sed -n 1p)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comentario.md --silent
+          else
+            gh api --method POST "$comentarios" -F body=@comentario.md --silent
+          fi
+
+  # Selos de cobertura do README (#78): a cada push na main, grava dois JSON pequenos na branch "selos", que o
+  # shields.io lê. A branch tem um commit só, refeito a cada vez, e nada do código.
+  cobertura-nos-selos:
+    name: Cobertura nos selos do README
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [python, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # gravar a branch "selos"; a main é protegida e não aceita push
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cobertura-*
+          merge-multiple: true
+          path: cobertura
+      - name: Gravar os selos
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          node frontend/scripts/cobertura.mjs selos cobertura selos
+          arvore=$(for arquivo in cobertura-backend.json cobertura-tela.json; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "selos/$arquivo")" "$arquivo"
+          done | git mktree)
+          commit=$(git commit-tree "$arvore" -m "Selos de cobertura de ${GITHUB_SHA::7}")
+          git push --force origin "$commit:refs/heads/selos"
+
+  # Job agregador: é um dos checks exigidos pela proteção da main.
   ci-ok:
     name: CI
     if: always()
