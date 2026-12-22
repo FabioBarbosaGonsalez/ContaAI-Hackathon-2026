@@ -323,13 +323,16 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 | Varredura dinâmica da API pelo OpenAPI | Local, antes de cada etapa (ADR 0011) | OWASP ZAP (Apache-2.0), imagem oficial `ghcr.io/zaproxy/zaproxy` |
 | Tipos | CI, `mypy` com o plugin do Pydantic | mypy (MIT) |
 | Cobertura mínima de 90% no `app/` | CI | coverage.py (Apache-2.0) |
+| Cobertura do backend e da tela no PR e no README (#78) | CI, jobs "Cobertura no PR" (escreve só comentários) e "Cobertura nos selos do README" (só no push da `main`; grava a branch `selos`). Os dois leem apenas os totais e não instalam dependência | `@vitest/coverage-v8` (MIT) e roteiro próprio; o selo é desenhado pelo shields.io, que lê dois números públicos |
+| Versão do uv do CI igual à do deploy | `.github/actions/instalar-uv`, que a lê do `deploy/api.Dockerfile` | uv (MIT OR Apache-2.0) |
+| Título do PR em Conventional Commits (#75) | `.github/workflows/pr-titulo.yml`, com o token só de leitura e sem checkout | `amannn/action-semantic-pull-request` (MIT), fixada pelo SHA |
 | Dependências do frontend travadas, sem scripts de instalação e com 7 dias de publicação | CI, `npm ci`; `frontend/.npmrc` | npm (Artistic-2.0) |
 | Vulnerabilidades e assinaturas das dependências do frontend | CI, job "Frontend": `npm audit --audit-level=low` e `npm audit signatures` | npm, banco do registro público, sem conta |
-| Dependências do Lighthouse CI (#79), num lock à parte em `frontend/lighthouse` | CI, job "Lighthouse": `npm ci`, `npm audit --audit-level=high` e `npm audit signatures` | npm; "high" porque o `@lhci/cli` 0.16.1 traz um alerta moderado do `glob` (GHSA-c6wh-w8c3-cv3g) que não se aplica ao uso; a 0.17.0 o tira e passa na espera de 7 dias em 2026-12-16 |
+| Dependências do Lighthouse CI (#79), num lock à parte em `frontend/lighthouse` | CI, job "Lighthouse": `npm ci`, `npm audit --audit-level=low` e `npm audit signatures` | npm, banco do registro público, sem conta |
 | Regras de segurança da tela (XSS, CSP, endereços, segredos) | CI, job "Frontend": ESLint e `npm run seguranca` | ESLint (MIT) e roteiro próprio |
 | Imagens base fixadas pelo digest (#176) | `deploy/*.Dockerfile`, `motores/*/Dockerfile` e o `cloudflared` do `deploy/compose.yml`: `imagem:tag@sha256:...`, com o digest do índice (vale para amd64 e arm64). Uma tag republicada não troca a imagem sem um PR | Docker; digests lidos do registro em 2026-12-15 |
 | Atualizações | Dependabot semanal (Actions, uv, npm com espera de 7 dias, as imagens dos motores e as do deploy, tag e digest juntos) e alertas de segurança. As versões menores e as correções vêm num PR por grupo (#73); as maiores, uma por PR | GitHub |
-| Auto-merge do Dependabot (#74) | `.github/workflows/dependabot-automerge.yml`: só npm, só correções e versões menores, e só depois de uma pessoa aprovar e do CI passar. O resto tem merge à mão, porque o Golden e o Ponta a ponta não são checks exigidos. O workflow não baixa nem roda código do PR | `dependabot/fetch-metadata` (MIT), fixada pelo SHA |
+| Auto-merge do Dependabot (#74) | `.github/workflows/dependabot-automerge.yml`: só npm, só correções e versões menores, e só depois de uma pessoa aprovar e dos checks exigidos passarem. O resto tem merge à mão, porque o Golden e o Ponta a ponta não são checks exigidos. O workflow não baixa nem roda código do PR | `dependabot/fetch-metadata` (MIT), fixada pelo SHA |
 | Relato privado de vulnerabilidades | GitHub, ligado nas configurações (ver [SECURITY.md](../SECURITY.md)) | GitHub (recurso de repositório público) |
 
 **Relato privado (ligado em 2026-11-25).** Segundo a documentação do GitHub ("Configuring private vulnerability reporting for a repository" e "Managing privately reported security vulnerabilities"):

@@ -108,7 +108,16 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
-      include: ['src/**/*.test.{ts,tsx}'],
+      // Os roteiros de scripts/ com regra própria (a cobertura do CI) têm o teste ao lado.
+      include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
+      // Cobertura da tela (issue #78), só com --coverage (npm run cobertura). Conta todo arquivo de src/, inclusive o
+      // que nenhum teste importa; ficam fora os testes e os tipos gerados do contrato.
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/api/esquema.gen.ts'],
+        reporter: ['text-summary', 'json-summary'],
+      },
       restoreMocks: true,
       // Por padrão o Vitest troca todo CSS por texto vazio, até no import ?raw. Os tokens são lidos pelo
       // teste de contraste (src/estilo/tokens.test.ts).
