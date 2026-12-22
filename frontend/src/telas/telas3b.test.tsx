@@ -497,7 +497,12 @@ describe('Notas', () => {
           return json(reciboSemPar);
         }
         if (new URL(p.url).pathname === '/catalogo' && !catalogoOk) {
-          return FORA_DO_AR('Catálogo fora do ar.');
+          // Com demora, como num computador lento: o recibo abre com o catálogo ainda recarregando ("Tentando…").
+          return new Promise<Response>((resolver) => {
+            setTimeout(() => {
+              resolver(FORA_DO_AR('Catálogo fora do ar.'));
+            }, 100);
+          });
         }
         return undefined;
       }),
@@ -512,7 +517,8 @@ describe('Notas', () => {
     expect(botoes.every((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(falha.closest('div')).not.toBeNull();
     catalogoOk = true;
-    fireEvent.click(within(recibo).getByRole('button', { name: 'Tentar de novo' }));
+    // Enquanto o catálogo recarrega depois da importação, o botão diz "Tentando…".
+    fireEvent.click(await within(recibo).findByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => {
       expect(within(recibo).queryByText(/O catálogo não carregou/u)).toBeNull();
     });
