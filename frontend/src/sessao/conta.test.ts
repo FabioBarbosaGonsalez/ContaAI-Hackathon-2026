@@ -82,6 +82,41 @@ describe('SessaoConta', () => {
     expect(pedidos[1]?.credentials).toBe('same-origin');
   });
 
+  it('o descadastro pelo link não aproveita um GET /conta que saiu antes, e avisa as outras abas (L6)', async () => {
+    let soltarAntiga: (r: Response) => void = () => undefined;
+    let consultas = 0;
+    let avisos = 0;
+    const cliente = criarCliente({
+      baseUrl: 'http://api.teste',
+      fetch: ((pedido: Request) => {
+        const { pathname } = new URL(pedido.url);
+        if (pathname === '/saude') {
+          return Promise.resolve(json(SAUDE('real')));
+        }
+        if (pathname === '/email/descadastrar') {
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        consultas += 1;
+        return consultas === 1
+          ? new Promise<Response>((resolver) => {
+              soltarAntiga = resolver;
+            })
+          : Promise.resolve(json({ ...CONTA_DE_TESTE, email: 'nova@exemplo.com.br' }));
+      }) as typeof globalThis.fetch,
+    });
+    const modo = new SessaoModo();
+    const sessao = new SessaoConta(() => {
+      avisos += 1;
+    });
+    await modo.carregar(cliente);
+    const antiga = sessao.carregar(cliente, modo);
+    await sessao.descadastrar(cliente, 'd'.repeat(43));
+    soltarAntiga(json(CONTA_DE_TESTE));
+    await antiga;
+    await expect.poll(() => sessao.obter()).toMatchObject({ conta: { email: 'nova@exemplo.com.br' } });
+    expect(avisos).toBe(1);
+  });
+
   it('ver a demonstração e voltar à conta, sem perder a conta', async () => {
     const { cliente, modo, sessao } = montar('real', () => json(CONTA_DE_TESTE));
     await modo.carregar(cliente);

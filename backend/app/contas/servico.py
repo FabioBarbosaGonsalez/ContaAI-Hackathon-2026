@@ -21,7 +21,8 @@ aleatória, e se perdem ao reiniciar (aí vale a espera da conta). Supõem um pr
 
 Divisão (#185): este módulo guarda as tentativas, a limpeza e a administração, e junta as partes numa classe só,
 Contas. As partes: entrada.py (cadastro e senha), segundo_fator.py (TOTP e códigos de recuperação), sessao.py,
-conta.py, exclusao.py (exclusão e dados da pessoa) e organizacao.py (convites, integrantes e posse). Limites,
+conta.py, exclusao.py (exclusão e dados da pessoa), organizacao.py (convites, integrantes e posse) e avisos.py (o
+alerta por e-mail). Limites,
 erros e tipos ficam em comum.py e continuam importáveis daqui.
 """
 
@@ -38,6 +39,7 @@ from pathlib import Path
 from pydantic import SecretStr
 
 from app.contas import comum
+from app.contas.avisos import ParteDosAvisos
 from app.contas.cifra import Cifra
 from app.contas.comum import (
     ATUALIZAR_USO,
@@ -272,9 +274,17 @@ class _Reserva:
 # -- serviço ----------------------------------------------------------------------------------------------
 
 
-class Contas(ParteDaEntrada, ParteDoSegundoFator, ParteDaSessao, ParteDaConta, ParteDaExclusao, ParteDaOrganizacao):
-    """O serviço de contas inteiro: as partes (entrada, segundo fator, sessão, conta, exclusão e organização) e,
-    aqui, as tentativas, a limpeza e a administração."""
+class Contas(
+    ParteDaEntrada,
+    ParteDoSegundoFator,
+    ParteDaSessao,
+    ParteDaConta,
+    ParteDaExclusao,
+    ParteDaOrganizacao,
+    ParteDosAvisos,
+):
+    """O serviço de contas inteiro: as partes (entrada, segundo fator, sessão, conta, exclusão, organização e avisos)
+    e, aqui, as tentativas, a limpeza e a administração."""
 
     def __init__(self, caminho: Path, chave_totp: SecretStr | None = None) -> None:
         self.banco = Banco(caminho, PASTA_MIGRACOES)

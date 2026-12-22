@@ -30,7 +30,7 @@ cota (plano v2.1). O mapa achou:
 | # | Decisão |
 |---|---|
 | D1 | O contador entra como integrante da organização do cliente, com o papel `contador`, por convite. |
-| D2 | O convite é um link de uso único, que vale 7 dias e só para a conta com o e-mail convidado. O ContaAI não envia e-mail. |
+| D2 | O convite é um link de uso único, que vale 7 dias e só para a conta com o e-mail convidado. O ContaAI não envia e-mail (o do alerta de margem, da L6, é outro: [ADR 0023](0023-alerta-por-email.md)). |
 | D3 | O contador só sugere: preço e classificação. Quem edita (dono ou membro) aceita ou recusa. |
 | D4 | Convites de membro e transferência de posse entram na 3c-B (o mesmo mecanismo). |
 | D5 | O seletor troca a organização da sessão, no servidor, com um token novo. |

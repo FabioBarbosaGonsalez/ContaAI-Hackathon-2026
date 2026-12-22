@@ -347,11 +347,13 @@ O cadastro de um produto, como o arroz, inclusive a partir de uma linha da nota 
 
 ### 26. Alertas de margem e aplicar preço
 
-- **Tela:** `frontend/src/telas/AlertaDoPainel.tsx` (Painel) e `ReciboDaNota.tsx`, `achadoDaNota.ts` (Notas); o preço novo em `precoAplicado.tsx`
-- **API:** `GET /alertas`, `POST /alertas/{alerta_id}/aplicar`
-- **Backend:** `backend/app/nfe/importacao.py`, `consultas.py`
-- **Testes:** `backend/tests/test_nfe.py`; `frontend/src/telas/telas.test.tsx`; `frontend/e2e/espaco.spec.ts`
-- **Docs:** [ADR 0008](adr/0008-nfe-historico-e-alertas.md)
+- **Tela:** `frontend/src/telas/AlertaDoPainel.tsx` (Painel) e `ReciboDaNota.tsx`, `achadoDaNota.ts` (Notas); o preço novo em `precoAplicado.tsx`; o aviso por e-mail em `Conta.tsx` (`AlertaPorEmail`) e `Descadastro.tsx`
+- **API:** `GET /alertas`, `POST /alertas/{alerta_id}/aplicar`; por e-mail: `POST /conta/alerta-por-email`,
+  `POST /conta/alerta-por-email/retirar`, `POST /email/descadastrar`
+- **Backend:** `backend/app/nfe/importacao.py`, `consultas.py`; por e-mail: `backend/app/correio.py`, `backend/app/contas/avisos.py`,
+  `aviso_email.py`, `migracoes/0007_alerta_por_email.sql`, `backend/app/api/rotas/correio.py`
+- **Testes:** `backend/tests/test_nfe.py`, `test_alerta_por_email.py`; `frontend/src/telas/alertaPorEmail.test.tsx`; `frontend/src/telas/telas.test.tsx`; `frontend/e2e/espaco.spec.ts`
+- **Docs:** [ADR 0008](adr/0008-nfe-historico-e-alertas.md), [ADR 0023](adr/0023-alerta-por-email.md)
 
 ## J. Contador e IA
 

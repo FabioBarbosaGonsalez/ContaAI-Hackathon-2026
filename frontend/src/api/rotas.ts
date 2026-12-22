@@ -52,6 +52,9 @@ export const ROTAS_DA_CONTA: ReadonlySet<ChaveRota> = new Set<ChaveRota>([
   'POST /conta/termos',
   'POST /conta/ia',
   'POST /conta/ia/retirar',
+  // L6: o alerta de margem por e-mail. O descadastro pelo link (POST /email/descadastrar) não é da conta, e a API ignora o cookie.
+  'POST /conta/alerta-por-email',
+  'POST /conta/alerta-por-email/retirar',
 ]);
 
 /**

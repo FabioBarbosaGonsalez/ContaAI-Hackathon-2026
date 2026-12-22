@@ -5470,6 +5470,250 @@
         }
       }
     },
+    "/conta/alerta-por-email": {
+      "post": {
+        "tags": [
+          "contas"
+        ],
+        "summary": "Aceitar Alerta Por Email",
+        "description": "O consentimento para receber o alerta de margem por e-mail (LGPD, art. 7º, I). Ficam gravadas a versão do aviso\ne a data (art. 8º, § 2º).",
+        "operationId": "aceitar_alerta_por_email_conta_alerta_por_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AceitarAlertaPorEmailRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O envio de e-mail está desligado neste servidor.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conta/alerta-por-email/retirar": {
+      "post": {
+        "tags": [
+          "contas"
+        ],
+        "summary": "Retirar Alerta Por Email",
+        "description": "Retira o consentimento (LGPD, art. 8º, § 5º), também com o envio desligado. O que estava na fila não sai.",
+        "operationId": "retirar_alerta_por_email_conta_alerta_por_email_retirar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conta/organizacao": {
       "post": {
         "tags": [
@@ -8292,6 +8536,125 @@
           }
         }
       }
+    },
+    "/email/descadastrar": {
+      "post": {
+        "tags": [
+          "email"
+        ],
+        "summary": "Descadastrar",
+        "description": "Retira o aceite do alerta de margem por e-mail (LGPD, art. 8º, § 5º). Serve à página /descadastro e ao\ndescadastro com um clique do programa de e-mail (RFC 8058), que manda um POST a este endereço sem cookie: por isso\no código vai na consulta. O log da API não a grava, e o do proxy tira o pedido (deploy/Caddyfile). Só o POST descadastra: abrir o link (GET), como fazem os\nantivírus de e-mail, não muda nada. Pode ser repetido.",
+        "operationId": "descadastrar_email_descadastrar_post",
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "description": "O código do link do e-mail.",
+              "title": "Codigo"
+            },
+            "description": "O código do link do e-mail."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "501": {
+            "description": "Rota que só funciona no modo real (CONTAAI_MODO=real).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições por minuto atingido (header Retry-After).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "O código não existe, ou a conta dele foi excluída.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaValidacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Corpo sem Content-Length (corpo em pedaços não é aceito).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que o limite.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8417,6 +8780,24 @@
         "title": "AcaoCorrigirClassificacao",
         "description": "Item que voltou com erro de classificação (REG-011, VSN-047): o usuário escolhe a nova (P3, plano 11.4)."
       },
+      "AceitarAlertaPorEmailRequisicao": {
+        "properties": {
+          "aceite": {
+            "type": "string",
+            "enum": [
+              "2026-12-22"
+            ],
+            "title": "Aceite",
+            "description": "A versão atual do aviso do alerta por e-mail."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "aceite"
+        ],
+        "title": "AceitarAlertaPorEmailRequisicao"
+      },
       "AceitarIaRequisicao": {
         "properties": {
           "aceiteIa": {
@@ -8452,6 +8833,27 @@
           "termosAceitos"
         ],
         "title": "AceitarTermosRequisicao"
+      },
+      "AceiteDoAlertaPorEmail": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "aceitoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Aceitoem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versao",
+          "aceitoEm"
+        ],
+        "title": "AceiteDoAlertaPorEmail",
+        "description": "O consentimento para o alerta de margem por e-mail (LGPD, art. 7º, I), com a versão do aviso e quando."
       },
       "AceiteIaDaConta": {
         "properties": {
@@ -8677,6 +9079,39 @@
           "alerta"
         ],
         "title": "AlertaExportado"
+      },
+      "AlertaPorEmailDaConta": {
+        "properties": {
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel",
+            "description": "O servidor tem o envio de e-mail ligado. Se não, dá só para retirar o aceite."
+          },
+          "aceite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AceiteDoAlertaPorEmail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vazio sem aceite, depois de retirado ou se o aviso mudou desde o aceite."
+          },
+          "aviso": {
+            "type": "string",
+            "title": "Aviso",
+            "description": "O texto atual do aviso (o da versão de POST /conta/alerta-por-email)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "disponivel",
+          "aceite",
+          "aviso"
+        ],
+        "title": "AlertaPorEmailDaConta"
       },
       "AlertasResposta": {
         "properties": {
@@ -10264,6 +10699,10 @@
             "title": "Avisoia",
             "description": "O texto atual do aviso do chat com IA (o da versão de POST /conta/ia)."
           },
+          "alertaPorEmail": {
+            "$ref": "#/components/schemas/AlertaPorEmailDaConta",
+            "description": "O alerta de margem por e-mail (L6)."
+          },
           "empresas": {
             "items": {
               "type": "string"
@@ -10309,6 +10748,7 @@
           "termosAtuais",
           "aceiteIa",
           "avisoIa",
+          "alertaPorEmail",
           "empresas",
           "organizacoes",
           "codigosRecuperacaoRestantes",
@@ -10715,6 +11155,17 @@
               }
             ]
           },
+          "alertaPorEmail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AceiteDoAlertaPorEmail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O aceite do alerta de margem por e-mail."
+          },
           "segundoFatorConfirmadoEm": {
             "anyOf": [
               {
@@ -10767,6 +11218,7 @@
           "situacao",
           "termos",
           "aceiteIa",
+          "alertaPorEmail",
           "segundoFatorConfirmadoEm",
           "codigosRecuperacaoRestantes",
           "tentativas",

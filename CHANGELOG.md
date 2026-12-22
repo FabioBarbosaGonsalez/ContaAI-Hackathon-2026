@@ -11,6 +11,9 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
 ### Adicionado
 
 - **O ContaAI sugere o preço, e quem digita o preço novo é a pessoa:** a tela mostra a sugestão sem aplicar (#143).
+- **Alerta de margem por e-mail, pronto e desligado:** envio por SMTP com fila e novas tentativas, só para quem aceitar em
+  "Sua conta", e com link para parar de receber sem entrar (#116). Falta escolher o serviço de e-mail e verificar o
+  e-mail no cadastro (#189) para ligar.
 - **Encontrável nos buscadores:** descrição, endereço canônico e Open Graph na página (#119), dados estruturados
   (#120), página inicial legível sem JavaScript (#121), `robots.txt` (#122), `sitemap.xml` (#123) e `llms.txt` (#124).
 - **Lighthouse em todo PR:** SEO e acessibilidade das páginas públicas medidos no CI, com check vermelho se caírem

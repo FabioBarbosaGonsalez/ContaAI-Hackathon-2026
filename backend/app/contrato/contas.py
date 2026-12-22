@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, model_validator
 
+from app.contas import aviso_email
 from app.contas.termos import VERSAO_TERMOS, conferir_versao
 from app.contrato.chat import AceiteIa
 from app.contrato.comum import _Modelo
@@ -224,6 +225,34 @@ class AceiteIaDaConta(_Modelo):
     aceitoEm: datetime
 
 
+class AceiteDoAlertaPorEmail(_Modelo):
+    """O consentimento para o alerta de margem por e-mail (LGPD, art. 7º, I), com a versão do aviso e quando."""
+
+    versao: str
+    aceitoEm: datetime
+
+
+class AlertaPorEmailDaConta(_Modelo):
+    disponivel: bool = Field(
+        description="O servidor tem o envio de e-mail ligado. Se não, dá só para retirar o aceite."
+    )
+    aceite: AceiteDoAlertaPorEmail | None = Field(
+        description="Vazio sem aceite, depois de retirado ou se o aviso mudou desde o aceite."
+    )
+    aviso: str = Field(description="O texto atual do aviso (o da versão de POST /conta/alerta-por-email).")
+
+
+class AceitarAlertaPorEmailRequisicao(_Modelo):
+    aceite: Annotated[
+        str,
+        AfterValidator(aviso_email.conferir_versao),
+        Field(
+            json_schema_extra={"enum": [aviso_email.VERSAO_AVISO_EMAIL]},
+            description="A versão atual do aviso do alerta por e-mail.",
+        ),
+    ]
+
+
 class AceitarTermosRequisicao(_Modelo):
     termosAceitos: TermosAceitos
 
@@ -244,6 +273,7 @@ class ContaResposta(_Modelo):
         description="O aceite do aviso do chat com IA. Vazio sem aceite ou depois de retirado (3c-B)."
     )
     avisoIa: str = Field(description="O texto atual do aviso do chat com IA (o da versão de POST /conta/ia).")
+    alertaPorEmail: AlertaPorEmailDaConta = Field(description="O alerta de margem por e-mail (L6).")
     empresas: list[str] = Field(description="CNPJs que a organização da sessão acessa.")
     organizacoes: list[OrganizacaoNoSeletor] = Field(
         description="Todas as organizações da pessoa, a mais antiga primeiro (o seletor, 3c-B)."

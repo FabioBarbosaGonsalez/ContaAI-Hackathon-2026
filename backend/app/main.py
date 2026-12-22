@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 import httpx
@@ -24,6 +24,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app import correio
 from app.api import middlewares, problemas, registro
 from app.api.dependencias import banco, http_interno, limpar_bancos_orfaos, novo_cliente_motores, repositorio
 from app.api.dependencias import contas as contas_do_processo
@@ -40,6 +41,7 @@ from app.api.rotas import (
     organizacao,
     sugestoes,
 )
+from app.api.rotas import correio as rota_do_correio
 from app.config import Configuracao, configuracao
 from app.contrato import AVISO_LEGAL
 from app.motores.cliente import FalhaMotor
@@ -83,7 +85,16 @@ async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(limpar_bancos_orfaos, cfg)  # LGPD: organização excluída não deixa banco no disco
         if cfg.semear_ao_subir:
             await semear_se_vazio(cfg)
-    yield
+    if cfg.modo != "real" or not cfg.email_ligado:
+        yield
+        return
+    fila = asyncio.create_task(correio.laco(contas_do_processo(cfg), cfg))  # o alerta por e-mail (L6, ADR 0023)
+    try:
+        yield
+    finally:
+        fila.cancel()
+        with suppress(asyncio.CancelledError):
+            await fila
 
 
 registro.configurar()  # logs sem dado pessoal (app.api.registro): sem o log de acesso do uvicorn
@@ -142,6 +153,7 @@ for modulo in (
     explicacao,
     agente,
     operacao,
+    rota_do_correio,
 ):
     app.include_router(modulo.rotas)
 

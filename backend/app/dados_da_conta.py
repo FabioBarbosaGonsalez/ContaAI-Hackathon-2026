@@ -16,6 +16,7 @@ from datetime import datetime
 
 from app.contas.servico import Contas
 from app.contrato import (
+    AceiteDoAlertaPorEmail,
     AceiteIaDaConta,
     ContaDadosResposta,
     DadosDaPessoa,
@@ -36,6 +37,8 @@ NAO_INCLUIDO = [
     "Os códigos de recuperação e os tokens de sessão: o ContaAI guarda só o hash de cada um (o arquivo diz quantos "
     "códigos restam).",
     "Os passes da entrada e do cadastro, que valem por 5 minutos.",
+    "O código do link de descadastro, que vai em cada e-mail de alerta, e a fila do envio (só quantos alertas faltam "
+    "avisar e quando).",
     "O XML das notas: o ContaAI não guarda o arquivo, só o sha256 dele e o recibo da importação.",
     "Os outros integrantes da organização.",
 ]
@@ -88,6 +91,9 @@ def montar(
             termos=TermosDaConta(versao=pessoa.termos[0], aceitosEm=pessoa.termos[1]) if pessoa.termos else None,
             aceiteIa=AceiteIaDaConta(versao=pessoa.aceite_ia[0], aceitoEm=pessoa.aceite_ia[1])
             if pessoa.aceite_ia
+            else None,
+            alertaPorEmail=AceiteDoAlertaPorEmail(versao=pessoa.alerta_email[0], aceitoEm=pessoa.alerta_email[1])
+            if pessoa.alerta_email
             else None,
             segundoFatorConfirmadoEm=pessoa.segundo_fator_confirmado_em,
             codigosRecuperacaoRestantes=pessoa.codigos_restantes,

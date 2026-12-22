@@ -18,6 +18,8 @@ export interface Sessao {
   conta: SessaoConta;
   /** O código do convite aberto nesta aba (3c-a), só na memória. */
   convite: GuardaDoConvite;
+  /** O código do link de descadastro dos e-mails (L6), só na memória. */
+  descadastro: GuardaDoConvite;
   /** A conversa do chat (3c-b), só na memória desta aba. */
   conversa: SessaoConversa;
   /** Os dados da empresa mudaram fora da página (o chat gravou): a página pede de novo (3c-b). */

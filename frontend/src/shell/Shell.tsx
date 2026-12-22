@@ -50,6 +50,7 @@ import {
   ehPaginaDaOrganizacao,
   ehPaginaDoCadastro,
   ehPaginaDoConvite,
+  ehPaginaDoDescadastro,
   ehPaginaDosClientes,
   rotaDe,
   rotaPublicaDe,
@@ -63,6 +64,7 @@ import {
   ConfiguracoesDaEmpresa,
   Conta,
   Convite,
+  Descadastro,
   NovosTermos,
   Organizacao,
 } from './telasSobDemanda.ts';
@@ -299,6 +301,15 @@ export function Shell() {
     return (
       <ShellPublico caminho={caminho}>
         <PaginaPublica />
+      </ShellPublico>
+    );
+  }
+
+  // O link dos e-mails (L6): antes dos termos antigos, porque parar de receber não pode depender de outro aceite.
+  if (ehPaginaDoDescadastro(caminho)) {
+    return (
+      <ShellPublico caminho={caminho}>
+        <Descadastro />
       </ShellPublico>
     );
   }

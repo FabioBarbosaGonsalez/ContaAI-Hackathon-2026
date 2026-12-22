@@ -9,7 +9,14 @@ from typing import Any, Literal
 from pydantic import Field
 
 from app.contrato.comum import _Modelo
-from app.contrato.contas import AceiteIaDaConta, EventoSeguranca, PapelNaOrganizacao, SenhaEntrada, TermosDaConta
+from app.contrato.contas import (
+    AceiteDoAlertaPorEmail,
+    AceiteIaDaConta,
+    EventoSeguranca,
+    PapelNaOrganizacao,
+    SenhaEntrada,
+    TermosDaConta,
+)
 from app.contrato.empresa import CnpjEmpresa
 
 # ---------------------------------------------------------------------------
@@ -53,6 +60,7 @@ class DadosDaPessoa(_Modelo):
     situacao: Literal["pendente", "ativa"]
     termos: TermosDaConta | None
     aceiteIa: AceiteIaDaConta | None
+    alertaPorEmail: AceiteDoAlertaPorEmail | None = Field(description="O aceite do alerta de margem por e-mail.")
     segundoFatorConfirmadoEm: datetime | None
     codigosRecuperacaoRestantes: int = Field(description="Só a quantidade: os códigos não ficam guardados.")
     tentativas: TentativasExportadas | None = Field(description="Falhas seguidas de entrada, se houver.")

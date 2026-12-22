@@ -3,7 +3,7 @@
 import { criarCliente } from '../api/cliente.ts';
 import { SessaoConta, type Conta } from '../sessao/conta.ts';
 import { SessaoConversa } from '../sessao/conversa.ts';
-import { GuardaDoConvite } from '../sessao/convite.ts';
+import { CAMINHO_DO_DESCADASTRO, GuardaDoConvite } from '../sessao/convite.ts';
 import type { Sessao } from '../sessao/contexto.tsx';
 import { SessaoEspaco } from '../sessao/espaco.ts';
 import { middlewareDaSessao } from '../sessao/middleware.ts';
@@ -41,6 +41,7 @@ export const CONTA_DE_TESTE: Conta = {
   termosAtuais: true,
   aceiteIa: null,
   avisoIa: 'Aviso do chat com IA (texto de teste).',
+  alertaPorEmail: { disponivel: false, aceite: null, aviso: 'Aviso do alerta por e-mail (texto de teste).' },
   empresas: [],
   organizacoes: [{ id: 'b'.repeat(32), nome: 'Organização de teste', papel: 'dono', empresas: [] }],
   codigosRecuperacaoRestantes: 10,
@@ -66,6 +67,7 @@ export function sessaoDeTeste(responder: Responder): Sessao & { pedidos: Request
     modo: new SessaoModo(),
     conta,
     convite: new GuardaDoConvite(),
+    descadastro: new GuardaDoConvite(CAMINHO_DO_DESCADASTRO),
     conversa: new SessaoConversa(),
     mudancas: new AvisoDeMudanca(),
     orientacao: new SessaoOrientacao(),

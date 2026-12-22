@@ -47,6 +47,8 @@ ROTAS_LIMITADAS = (
     "/conta/organizacao",
     "/conta/termos",
     "/conta/ia",
+    "/conta/alerta-por-email",
+    "/email/",  # L6: o descadastro pelo link grava no contas.db sem pedir a sessão
     "/organizacao/",
     "/convites/",
     "/sugestoes",  # 3c-B: a sugestão de classificação consulta os dados abertos do motor RR

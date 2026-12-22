@@ -16,6 +16,12 @@
 /** O caminho da página do convite. */
 export const CAMINHO_DO_CONVITE = '/convite';
 
+/**
+ * O caminho do link de descadastro dos e-mails (L6, #116; ADR 0023), `/descadastro#código`. O código tem o mesmo formato
+ * e o mesmo cuidado do convite, num guardião próprio.
+ */
+export const CAMINHO_DO_DESCADASTRO = '/descadastro';
+
 /** O formato do código no contrato (`^[A-Za-z0-9_-]{43}$`). */
 export const FORMATO_DO_CODIGO = /^[A-Za-z0-9_-]{43}$/u;
 
@@ -24,6 +30,12 @@ type Ouvinte = () => void;
 export class GuardaDoConvite {
   private codigo: string | null = null;
   private readonly ouvintes = new Set<Ouvinte>();
+  private readonly caminho: string;
+
+  /** `caminho`: a página cujo fragmento é lido. */
+  constructor(caminho: string = CAMINHO_DO_CONVITE) {
+    this.caminho = caminho;
+  }
 
   readonly assinar = (ouvinte: Ouvinte): (() => void) => {
     this.ouvintes.add(ouvinte);
@@ -55,7 +67,7 @@ export class GuardaDoConvite {
   }
 
   /**
-   * Na página do convite com um fragmento: guarda o código e tira o fragmento do endereço. Fora dela, não mexe em
+   * Na página do link (o convite ou o descadastro) com um fragmento: guarda o código e tira o fragmento do endereço. Fora dela, não mexe em
    * nada. Devolve se o endereço tinha um fragmento lido.
    */
   lerDoEndereco(
@@ -63,12 +75,12 @@ export class GuardaDoConvite {
     historico: Pick<History, 'replaceState'>,
   ): boolean {
     const caminho = local.pathname.length > 1 ? local.pathname.replace(/\/+$/u, '').toLowerCase() : local.pathname;
-    if (caminho !== CAMINHO_DO_CONVITE || local.hash.length <= 1) {
+    if (caminho !== this.caminho || local.hash.length <= 1) {
       return false;
     }
     this.guardar(local.hash.slice(1));
     // O fragmento sai do endereço e do histórico, guardado ou não. A consulta, se houver, também sai.
-    historico.replaceState(null, '', CAMINHO_DO_CONVITE);
+    historico.replaceState(null, '', this.caminho);
     return true;
   }
 

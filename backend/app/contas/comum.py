@@ -156,6 +156,8 @@ class Conta:
     organizacoes: list[OrganizacaoDaConta]
     # O aceite do aviso do chat com IA (3c-B, decisão 1): a versão e quando; None sem aceite (ou retirado).
     aceite_ia: tuple[str, datetime] | None
+    # O aceite do alerta de margem por e-mail (L6, #116): a versão e quando; None sem aceite (ou retirado).
+    alerta_email: tuple[str, datetime] | None
 
 
 @dataclass(frozen=True)
@@ -232,6 +234,7 @@ class DadosDaPessoa:
     situacao: str
     termos: tuple[str, datetime] | None
     aceite_ia: tuple[str, datetime] | None
+    alerta_email: tuple[str, datetime] | None
     segundo_fator_confirmado_em: datetime | None
     codigos_restantes: int
     tentativas: tuple[int, datetime | None, bool] | None  # (falhas seguidas, espera até, bloqueada)

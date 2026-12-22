@@ -794,6 +794,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conta/alerta-por-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar Alerta Por Email
+         * @description O consentimento para receber o alerta de margem por e-mail (LGPD, art. 7º, I). Ficam gravadas a versão do aviso
+         *     e a data (art. 8º, § 2º).
+         */
+        post: operations["aceitar_alerta_por_email_conta_alerta_por_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conta/alerta-por-email/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar Alerta Por Email
+         * @description Retira o consentimento (LGPD, art. 8º, § 5º), também com o envio desligado. O que estava na fila não sai.
+         */
+        post: operations["retirar_alerta_por_email_conta_alerta_por_email_retirar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conta/organizacao": {
         parameters: {
             query?: never;
@@ -1219,6 +1260,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/email/descadastrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descadastrar
+         * @description Retira o aceite do alerta de margem por e-mail (LGPD, art. 8º, § 5º). Serve à página /descadastro e ao
+         *     descadastro com um clique do programa de e-mail (RFC 8058), que manda um POST a este endereço sem cookie: por isso
+         *     o código vai na consulta. O log da API não a grava, e o do proxy tira o pedido (deploy/Caddyfile). Só o POST descadastra: abrir o link (GET), como fazem os
+         *     antivírus de e-mail, não muda nada. Pode ser repetido.
+         */
+        post: operations["descadastrar_email_descadastrar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1279,6 +1343,15 @@ export interface components {
             /** Candidatas */
             candidatas: components["schemas"]["ClassificacaoCandidata"][];
         };
+        /** AceitarAlertaPorEmailRequisicao */
+        AceitarAlertaPorEmailRequisicao: {
+            /**
+             * Aceite
+             * @description A versão atual do aviso do alerta por e-mail.
+             * @enum {string}
+             */
+            aceite: "2026-12-22";
+        };
         /** AceitarIaRequisicao */
         AceitarIaRequisicao: {
             /**
@@ -1296,6 +1369,19 @@ export interface components {
              * @enum {string}
              */
             termosAceitos: "2026-11-28";
+        };
+        /**
+         * AceiteDoAlertaPorEmail
+         * @description O consentimento para o alerta de margem por e-mail (LGPD, art. 7º, I), com a versão do aviso e quando.
+         */
+        AceiteDoAlertaPorEmail: {
+            /** Versao */
+            versao: string;
+            /**
+             * Aceitoem
+             * Format: date-time
+             */
+            aceitoEm: string;
         };
         /**
          * AceiteIaDaConta
@@ -1386,6 +1472,21 @@ export interface components {
             alerta: {
                 [key: string]: unknown;
             };
+        };
+        /** AlertaPorEmailDaConta */
+        AlertaPorEmailDaConta: {
+            /**
+             * Disponivel
+             * @description O servidor tem o envio de e-mail ligado. Se não, dá só para retirar o aceite.
+             */
+            disponivel: boolean;
+            /** @description Vazio sem aceite, depois de retirado ou se o aviso mudou desde o aceite. */
+            aceite: components["schemas"]["AceiteDoAlertaPorEmail"] | null;
+            /**
+             * Aviso
+             * @description O texto atual do aviso (o da versão de POST /conta/alerta-por-email).
+             */
+            aviso: string;
         };
         /** AlertasResposta */
         AlertasResposta: {
@@ -2076,6 +2177,8 @@ export interface components {
              * @description O texto atual do aviso do chat com IA (o da versão de POST /conta/ia).
              */
             avisoIa: string;
+            /** @description O alerta de margem por e-mail (L6). */
+            alertaPorEmail: components["schemas"]["AlertaPorEmailDaConta"];
             /**
              * Empresas
              * @description CNPJs que a organização da sessão acessa.
@@ -2288,6 +2391,8 @@ export interface components {
             situacao: "pendente" | "ativa";
             termos: components["schemas"]["TermosDaConta"] | null;
             aceiteIa: components["schemas"]["AceiteIaDaConta"] | null;
+            /** @description O aceite do alerta de margem por e-mail. */
+            alertaPorEmail: components["schemas"]["AceiteDoAlertaPorEmail"] | null;
             /** Segundofatorconfirmadoem */
             segundoFatorConfirmadoEm: string | null;
             /**
@@ -8502,6 +8607,221 @@ export interface operations {
             };
         };
     };
+    aceitar_alerta_por_email_conta_alerta_por_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceitarAlertaPorEmailRequisicao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O envio de e-mail está desligado neste servidor. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    retirar_alerta_por_email_conta_alerta_por_email_retirar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaResposta"];
+                };
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem sessão, ou sessão encerrada ou expirada (o cookie é apagado na resposta). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
     trocar_organizacao_conta_organizacao_post: {
         parameters: {
             query?: never;
@@ -10769,6 +11089,108 @@ export interface operations {
             };
             /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    descadastrar_email_descadastrar_post: {
+        parameters: {
+            query: {
+                /** @description O código do link do e-mail. */
+                codigo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Host não autorizado (CONTAAI_HOSTS_PERMITIDOS, contra DNS rebinding). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Pedido vindo de outra origem (Origin fora de CONTAAI_CORS_ORIGENS, contra CSRF). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O código não existe, ou a conta dele foi excluída. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo sem Content-Length (corpo em pedaços não é aceito). */
+            411: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Corpo maior que o limite. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemaValidacao"];
+                };
+            };
+            /** @description Limite de requisições por minuto atingido (header Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Erro interno, sem a causa (o log do servidor guarda o tipo e o lugar). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Rota que só funciona no modo real (CONTAAI_MODO=real). */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };
