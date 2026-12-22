@@ -22,6 +22,8 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
   cabeçalho do Painel com saudação, data e caixa de pergunta (#138) e, na L1, a fundação Apple Design, com o conteúdo
   em cartões sólidos e o vidro só no que flutua (#209).
 - Dependências atualizadas de uma vez: os PRs #58 a #67 do Dependabot, juntos (#66).
+- **Título e cobertura conferidos no PR:** o título precisa seguir o Conventional Commits (#75), e a cobertura de testes do
+  backend e da tela aparece no PR e no README (#78).
 - **Dependabot com menos PRs:** as versões menores e as correções vêm agrupadas (#73) e, no npm, o PR entra sozinho
   depois da aprovação e do CI verde (#74).
 
