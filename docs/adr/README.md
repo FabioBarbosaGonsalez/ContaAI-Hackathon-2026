@@ -26,5 +26,6 @@ Cada ADR registra uma decisão: o contexto, o que foi decidido, as alternativas 
 | [0020](0020-deploy.md) | O deploy (E6) | aceito (E6a; a E6b e as próximas partes entram como revisões) | Caddy, redes isoladas, IP real, sem log de acesso, backup, o segredo do TOTP cifrado e os testes de ponta a ponta |
 | [0021](0021-redesenho-vidro-perolado.md) | O redesenho da interface (vidro perolado e barra lateral) | aceito e concluído (etapas 0 a 8); atualizado pelo ADR 0022 | O estilo vidro perolado com a barra lateral, que substitui a parte visual dos ADRs 0012 e 0013 |
 | [0022](0022-apple-design-l1.md) | O redesenho Apple Design (etapa L1) | aceito e aplicado em todas as telas (etapa L1); faltam só as fotos dos produtos (#133) | A fundação visual da L1: conteúdo em cartão sólido, vidro só no que flutua, e o que muda em relação ao ADR 0021 |
+| [0023](0023-alerta-por-email.md) | O alerta de margem por e-mail (L6) | aceito, com o envio desligado; faltam o serviço de e-mail e a verificação do e-mail (#189) | SMTP, o consentimento, a fila com novas tentativas e o descadastro sem entrar |
 
 A visão de conjunto, com o caminho de um pedido, está em [docs/arquitetura.md](../arquitetura.md).

@@ -12,6 +12,8 @@ um CNPJ que não existe (ADR 0015).
 from __future__ import annotations
 
 import asyncio
+import logging
+import sqlite3
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Path, Query, Response, UploadFile
@@ -22,6 +24,7 @@ from app.api.dependencias import (
     Cfg,
     Dados,
     EspacoId,
+    Estado,
     Motores,
     SessaoCookie,
     Token,
@@ -59,6 +62,7 @@ from app.nfe.importacao import agora_utc, importar_nota
 from app.persistencia.repositorio import Repositorio
 
 rotas = APIRouter(tags=["notas"])
+log = logging.getLogger("contaai")
 
 TIPOS_XML = {"application/xml", "text/xml", "application/octet-stream", ""}
 CNPJ = Annotated[
@@ -90,7 +94,21 @@ async def nfe_importar(
         raise HTTPException(status_code=413, detail="Arquivo maior que o limite para uma NF-e.")
     if estado is None:
         return mocks.carregar().nfe_importar
-    return await importar_nota(conteudo, estado.repositorio, motores, cnpjs=estado.cnpjs)
+    resposta = await importar_nota(conteudo, estado.repositorio, motores, cnpjs=estado.cnpjs)
+    if cfg.email_ligado and resposta.alertas and not resposta.jaImportada:
+        await asyncio.to_thread(_avisar_por_email, cfg, estado, len(resposta.alertas))
+    return resposta
+
+
+def _avisar_por_email(cfg: Configuracao, estado: Estado, alertas: int) -> None:
+    """Só na empresa própria (L6, #116). A nota já está gravada, noutro banco: se a fila falhar, a importação continua
+    certa, o alerta está no Painel e só o e-mail se perde."""
+    if estado.sessao is None or not estado.na_empresa_propria:
+        return
+    try:
+        contas(cfg).avisar_da_margem(estado.sessao.organizacao_id, alertas, agora_utc())
+    except sqlite3.Error as e:
+        log.warning("O alerta de margem não entrou na fila de e-mail (%s).", type(e).__name__)
 
 
 @rotas.get("/alertas", response_model=AlertasResposta, responses=respostas.ESTADO)

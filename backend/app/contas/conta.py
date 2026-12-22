@@ -13,7 +13,8 @@ class ParteDaConta(BaseDasContas):
     def conta(self, sessao: SessaoAtiva) -> Conta:
         with self.banco.transacao() as c:
             usuario = c.execute(
-                "SELECT criado_em, termos_versao, termos_aceitos_em, ia_aviso_versao, ia_aceita_em FROM usuarios WHERE id = ?",
+                "SELECT criado_em, termos_versao, termos_aceitos_em, ia_aviso_versao, ia_aceita_em, "
+                "alerta_email_versao, alerta_email_aceito_em FROM usuarios WHERE id = ?",
                 (sessao.usuario_id,),
             ).fetchone()
             org = c.execute("SELECT nome FROM organizacoes WHERE id = ?", (sessao.organizacao_id,)).fetchone()
@@ -45,6 +46,9 @@ class ParteDaConta(BaseDasContas):
             (usuario["termos_versao"], _d(usuario["termos_aceitos_em"])) if usuario["termos_versao"] else None,
             self.organizacoes_da_pessoa(sessao.usuario_id),
             (usuario["ia_aviso_versao"], _d(usuario["ia_aceita_em"])) if usuario["ia_aviso_versao"] else None,
+            (usuario["alerta_email_versao"], _d(usuario["alerta_email_aceito_em"]))
+            if usuario["alerta_email_versao"]
+            else None,
         )
 
     def aceitar_termos(self, usuario_id: str, versao: str, agora: datetime) -> None:

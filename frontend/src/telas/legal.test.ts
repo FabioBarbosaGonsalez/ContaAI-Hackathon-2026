@@ -8,6 +8,7 @@ import {
   REGRAS_DA_CONTA,
   REGRAS_DO_DEPLOY,
   TEXTO_AVISO_IA,
+  VERSAO_AVISO_EMAIL,
   VERSAO_AVISO_IA,
   VERSAO_TERMOS,
   dataDaVersao,
@@ -84,6 +85,11 @@ describe('regras da conta citadas nos termos e na privacidade', () => {
   it('o aviso do chat com IA é o do backend: a versão e o texto (decisão A da 3c-b)', () => {
     expect(constante('contas/aviso_ia.py', 'VERSAO_AVISO_IA')).toBe(`"${VERSAO_AVISO_IA}"`);
     expect(textoEntreParenteses('contas/aviso_ia.py', 'TEXTO_AVISO_IA')).toBe(TEXTO_AVISO_IA);
+  });
+
+  it('a versão do aviso do alerta por e-mail é a do backend, e o intervalo citado na privacidade também (L6)', () => {
+    expect(constante('contas/aviso_email.py', 'VERSAO_AVISO_EMAIL')).toBe(`"${VERSAO_AVISO_EMAIL}"`);
+    expect(constante('contas/avisos.py', 'INTERVALO')).toBe(`timedelta(hours=${String(REGRAS_DA_CONTA.horasEntreEmails)})`);
   });
 
   it('os cookies são os da API', () => {

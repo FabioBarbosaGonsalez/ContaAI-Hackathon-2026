@@ -27,6 +27,8 @@ from app.api.dependencias import (
     sessao_exigida,
     so_no_modo_real,
 )
+from app.config import Configuracao
+from app.contas.aviso_email import TEXTO_AVISO_EMAIL, VERSAO_AVISO_EMAIL
 from app.contas.aviso_ia import TEXTO_AVISO_IA, VERSAO_AVISO_IA
 from app.contas.servico import (
     AguardeParaTentar,
@@ -39,9 +41,12 @@ from app.contas.servico import (
 from app.contas.servico import Conta as ContaServico
 from app.contas.termos import VERSAO_TERMOS
 from app.contrato import (
+    AceitarAlertaPorEmailRequisicao,
     AceitarIaRequisicao,
     AceitarTermosRequisicao,
+    AceiteDoAlertaPorEmail,
     AceiteIaDaConta,
+    AlertaPorEmailDaConta,
     AtivacaoResposta,
     CadastroRequisicao,
     CadastroResposta,
@@ -111,7 +116,7 @@ def recusa(e: EntradaRecusada | AguardeParaTentar | CadastroRecusado) -> Excepti
     return HTTPException(status_code=401, detail=e.mensagem)
 
 
-def _conta(c: ContaServico, expira: datetime) -> ContaResposta:
+def _conta(cfg: Configuracao, c: ContaServico, expira: datetime) -> ContaResposta:
     return ContaResposta(
         email=c.email,
         criadaEm=c.criada_em,
@@ -122,6 +127,13 @@ def _conta(c: ContaServico, expira: datetime) -> ContaResposta:
         if c.aceite_ia and c.aceite_ia[0] == VERSAO_AVISO_IA
         else None,
         avisoIa=TEXTO_AVISO_IA,
+        alertaPorEmail=AlertaPorEmailDaConta(
+            disponivel=cfg.email_ligado,
+            aceite=AceiteDoAlertaPorEmail(versao=c.alerta_email[0], aceitoEm=c.alerta_email[1])
+            if c.alerta_email and c.alerta_email[0] == VERSAO_AVISO_EMAIL
+            else None,
+            aviso=TEXTO_AVISO_EMAIL,
+        ),
         empresas=c.empresas,
         organizacoes=[
             OrganizacaoNoSeletor(id=o.id, nome=o.nome, papel=o.papel, empresas=o.empresas) for o in c.organizacoes
@@ -140,7 +152,7 @@ def sessao_aberta(cfg: Cfg, response: Response, nova: NovaSessao, agora: datetim
     if sessao is None:  # acabou de ser criada: só falha se o banco sumir no meio
         # Erro interno como os outros (#183): o tipo e o local no log, a frase padrão para quem usa (app.api.problemas).
         raise RuntimeError("Sessão não encontrada logo depois de criada.")
-    return _conta(servico.conta(sessao), sessao.expira_em)
+    return _conta(cfg, servico.conta(sessao), sessao.expira_em)
 
 
 @rotas.post(
@@ -245,7 +257,7 @@ def conta(cfg: Cfg, sessao_token: SessaoCookie = None) -> ContaResposta:
     """Quem entrou: e-mail, organização e papel, empresas, códigos de recuperação restantes e avisos."""
     so_no_modo_real(cfg)
     sessao = sessao_exigida(cfg, sessao_token)
-    return _conta(contas(cfg).conta(sessao), sessao.expira_em)
+    return _conta(cfg, contas(cfg).conta(sessao), sessao.expira_em)
 
 
 @rotas.delete("/sessoes/atual", status_code=204, responses=SESSAO)
@@ -351,7 +363,7 @@ def aceitar_termos(cfg: Cfg, req: AceitarTermosRequisicao, sessao_token: SessaoC
     so_no_modo_real(cfg)
     sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).aceitar_termos(sessao.usuario_id, req.termosAceitos, agora_utc())
-    return _conta(contas(cfg).conta(sessao), sessao.expira_em)
+    return _conta(cfg, contas(cfg).conta(sessao), sessao.expira_em)
 
 
 @rotas.post("/conta/ia", response_model=ContaResposta, responses={**SESSAO, **respostas.LIMITE})
@@ -361,7 +373,7 @@ def aceitar_ia(cfg: Cfg, req: AceitarIaRequisicao, sessao_token: SessaoCookie = 
     so_no_modo_real(cfg)
     sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).aceitar_ia(sessao.usuario_id, req.aceiteIa, agora_utc())
-    return _conta(contas(cfg).conta(sessao), sessao.expira_em)
+    return _conta(cfg, contas(cfg).conta(sessao), sessao.expira_em)
 
 
 @rotas.post("/conta/ia/retirar", response_model=ContaResposta, responses={**SESSAO, **respostas.LIMITE})
@@ -370,4 +382,34 @@ def retirar_ia(cfg: Cfg, sessao_token: SessaoCookie = None) -> ContaResposta:
     so_no_modo_real(cfg)
     sessao = sessao_exigida(cfg, sessao_token)
     contas(cfg).retirar_ia(sessao.usuario_id)
-    return _conta(contas(cfg).conta(sessao), sessao.expira_em)
+    return _conta(cfg, contas(cfg).conta(sessao), sessao.expira_em)
+
+
+# -- o alerta de margem por e-mail (L6, #116; ADR 0023) -----------------------------------------------------
+
+
+@rotas.post(
+    "/conta/alerta-por-email",
+    response_model=ContaResposta,
+    responses={**SESSAO, **respostas.LIMITE, 409: {"description": "O envio de e-mail está desligado neste servidor."}},
+)
+def aceitar_alerta_por_email(
+    cfg: Cfg, req: AceitarAlertaPorEmailRequisicao, sessao_token: SessaoCookie = None
+) -> ContaResposta:
+    """O consentimento para receber o alerta de margem por e-mail (LGPD, art. 7º, I). Ficam gravadas a versão do aviso
+    e a data (art. 8º, § 2º)."""
+    so_no_modo_real(cfg)
+    sessao = sessao_exigida(cfg, sessao_token)
+    if not cfg.email_ligado:  # ninguém aceita o que não vai acontecer
+        raise HTTPException(status_code=409, detail="O ContaAI ainda não envia e-mails.")
+    contas(cfg).aceitar_alerta_por_email(sessao.usuario_id, req.aceite, agora_utc())
+    return _conta(cfg, contas(cfg).conta(sessao), sessao.expira_em)
+
+
+@rotas.post("/conta/alerta-por-email/retirar", response_model=ContaResposta, responses={**SESSAO, **respostas.LIMITE})
+def retirar_alerta_por_email(cfg: Cfg, sessao_token: SessaoCookie = None) -> ContaResposta:
+    """Retira o consentimento (LGPD, art. 8º, § 5º), também com o envio desligado. O que estava na fila não sai."""
+    so_no_modo_real(cfg)
+    sessao = sessao_exigida(cfg, sessao_token)
+    contas(cfg).retirar_alerta_por_email(sessao.usuario_id)
+    return _conta(cfg, contas(cfg).conta(sessao), sessao.expira_em)

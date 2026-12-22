@@ -3,8 +3,10 @@
 # - HTTPS automático (Let's Encrypt) para o domínio em CONTAAI_ENDERECO. Com "localhost", o certificado é da CA
 #   interna do Caddy (só para testar na máquina). Com ":80", só HTTP: o plano B, atrás do Quick Tunnel da Cloudflare,
 #   que faz o HTTPS na frente (deploy/LEIA-ME.md).
-# - Sem a diretiva "log": o Caddy não grava log de acesso, então o IP e o caminho com o CNPJ não ficam guardados
+# - Sem a diretiva "log" no site: o Caddy não grava log de acesso, então o IP e o caminho com o CNPJ não ficam guardados
 #   (docs/seguranca.md, "os logs não guardam dado pessoal"). O log de acesso é o da API, sem o IP (app/api/registro.py).
+#   O log de erros (a API fora do ar, por exemplo) sai sem o pedido, que levaria o IP, o caminho e a query, com o código
+#   do descadastro dos e-mails (ADR 0023).
 # - O X-Forwarded-For de quem chega é descartado e trocado pelo IP da conexão: o Caddy só confia no proxy de
 #   trusted_proxies, o container do túnel do plano B, num IP fixo (a API e o proxy ficam com os primeiros livres da
 #   rede "borda", sem IP fixo). A API só lê esse cabeçalho quando vem da rede do proxy (FORWARDED_ALLOW_IPS no
@@ -16,6 +18,13 @@
 {
 	# A API de administração do Caddy (porta 2019) fica desligada: a configuração só muda com um novo deploy.
 	admin off
+	# Os erros do Caddy ficam no log sem o pedido: ele levaria o IP, o caminho com o CNPJ e o código do descadastro.
+	log default {
+		format filter {
+			request delete
+			wrap json
+		}
+	}
 	servers {
 		# O container "tunel" do deploy/compose.yml (perfil "tunel"). Sem o perfil, nenhum container tem esse IP.
 		trusted_proxies static 172.28.0.254/32
@@ -128,11 +137,11 @@
 		}
 
 		# As rotas da tela (issue #169; frontend/src/shell/rotas.ts: ROTAS, ROTAS_PUBLICAS e as páginas da conta, da
-		# empresa, dos clientes, da organização e do convite), com e sem a barra final, como a tela aceita (rotas.ts,
-		# normalizar). O matcher path do Caddy não diferencia maiúsculas. O código do convite vem depois do # e não
-		# chega ao servidor. Uma rota nova na tela precisa entrar aqui também (o teste frontend/src/shell/proxy.test.ts
+		# empresa, dos clientes, da organização, do convite e do descadastro), com e sem a barra final, como a tela
+		# aceita (rotas.ts, normalizar). O matcher path do Caddy não diferencia maiúsculas. Os códigos do convite e do
+		# descadastro vêm depois do # e não chegam ao servidor. Uma rota nova na tela precisa entrar aqui também (o teste frontend/src/shell/proxy.test.ts
 		# confere); senão, o refresh nela dá 404. A lista fica numa linha só, que é a que o teste lê.
-		@rotas path / /painel /painel/ /catalogo /catalogo/ /regime /regime/ /notas /notas/ /contador /contador/ /entrar /entrar/ /criar-conta /criar-conta/ /termos /termos/ /privacidade /privacidade/ /conta /conta/ /empresa /empresa/ /empresa/nova /empresa/nova/ /clientes /clientes/ /organizacao /organizacao/ /convite /convite/
+		@rotas path / /painel /painel/ /catalogo /catalogo/ /regime /regime/ /notas /notas/ /contador /contador/ /entrar /entrar/ /criar-conta /criar-conta/ /termos /termos/ /privacidade /privacidade/ /conta /conta/ /empresa /empresa/ /empresa/nova /empresa/nova/ /clientes /clientes/ /organizacao /organizacao/ /convite /convite/ /descadastro /descadastro/
 		handle @rotas {
 			# As telas do app (Painel, Catálogo, a conta...) ficam fora dos buscadores (revisão da L2): o robots.txt só
 			# barra o rastreio, e um endereço achado num link de fora ainda podia entrar no índice. As páginas públicas

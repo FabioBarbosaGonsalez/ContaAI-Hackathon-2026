@@ -30,6 +30,7 @@ export type DadosDaEmpresa = components['schemas']['EmpresaCadastroRequisicao'];
 export type EmpresaCadastrada = components['schemas']['EmpresaResposta'];
 export type VersaoDosTermos = components['schemas']['AceitarTermosRequisicao']['termosAceitos'];
 export type VersaoDoAvisoIa = components['schemas']['AceitarIaRequisicao']['aceiteIa'];
+type VersaoDoAvisoEmail = components['schemas']['AceitarAlertaPorEmailRequisicao']['aceite'];
 export type Papel = Conta['organizacao']['papel'];
 export type OrganizacaoNoSeletor = Conta['organizacoes'][number];
 
@@ -372,6 +373,34 @@ export class SessaoConta {
   async retirarIa(cliente: ClienteApi): Promise<void> {
     const { dados } = await chamar(cliente.POST('/conta/ia/retirar'));
     this.trocarConta(dados);
+  }
+
+  /**
+   * O aceite do alerta de margem por e-mail (POST /conta/alerta-por-email, L6) e a retirada. Como no da IA, as duas
+   * devolvem a conta. 409: o servidor não envia e-mails; 422: versão que não é a atual.
+   */
+  async aceitarAlertaPorEmail(cliente: ClienteApi, versao: VersaoDoAvisoEmail): Promise<void> {
+    const { dados } = await chamar(cliente.POST('/conta/alerta-por-email', { body: { aceite: versao } }));
+    this.trocarConta(dados);
+  }
+
+  async retirarAlertaPorEmail(cliente: ClienteApi): Promise<void> {
+    const { dados } = await chamar(cliente.POST('/conta/alerta-por-email/retirar'));
+    this.trocarConta(dados);
+  }
+
+  /**
+   * O descadastro pelo link do e-mail (POST /email/descadastrar). O código pode ser de outra conta: a resposta não diz
+   * de quem é, então a tela pergunta de novo (GET /conta) sem aproveitar um pedido que saiu antes, e avisa as outras
+   * abas. Falhar essa consulta não desfaz o descadastro.
+   */
+  async descadastrar(cliente: ClienteApi, codigo: string): Promise<void> {
+    await chamar(cliente.POST('/email/descadastrar', { params: { query: { codigo } } }));
+    if (this.estado.tipo === 'conectada' || this.estado.tipo === 'carregando') {
+      this.versao += 1;
+      void this.consultar(cliente);
+    }
+    this.avisarOutrasAbas();
   }
 
   private trocarConta(conta: Conta): void {

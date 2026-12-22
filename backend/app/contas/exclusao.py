@@ -61,7 +61,8 @@ class ParteDaExclusao(BaseDasContas):
         atual = _resumo(token)
         with self.banco.transacao() as c:
             u = c.execute(
-                "SELECT email, criado_em, situacao, termos_versao, termos_aceitos_em, ia_aviso_versao, ia_aceita_em "
+                "SELECT email, criado_em, situacao, termos_versao, termos_aceitos_em, ia_aviso_versao, ia_aceita_em, "
+                "alerta_email_versao, alerta_email_aceito_em "
                 "FROM usuarios WHERE id = ?",
                 (usuario_id,),
             ).fetchone()
@@ -107,6 +108,9 @@ class ParteDaExclusao(BaseDasContas):
             situacao=u["situacao"],
             termos=(u["termos_versao"], _d(u["termos_aceitos_em"])) if u["termos_versao"] else None,
             aceite_ia=(u["ia_aviso_versao"], _d(u["ia_aceita_em"])) if u["ia_aviso_versao"] else None,
+            alerta_email=(u["alerta_email_versao"], _d(u["alerta_email_aceito_em"]))
+            if u["alerta_email_versao"]
+            else None,
             segundo_fator_confirmado_em=_d(fator["confirmado_em"]) if fator and fator["confirmado_em"] else None,
             codigos_restantes=restantes,
             tentativas=(

@@ -20,6 +20,9 @@
 // Risco registrado no plano v2.1 (C2, decisão 4): o art. 9º, III e IV, e o art. 41, § 1º, pedem o contato do
 // controlador e do encarregado. A página mostra só "Equipe ContaAI", por decisão do usuário (PENDENCIAS.md, P6).
 //
+// L6 (ADR 0023): o alerta de margem por e-mail, com o consentimento (art. 7º, I) e a revogação (art. 8º, § 5º). O envio
+// vem desligado; o serviço de entrega ainda não foi escolhido e, quando for, entra aqui pelo nome, como operador.
+//
 // E6 (ADR 0020): os logs do servidor, as cópias de segurança e o provedor de hospedagem (operador, art. 5º, VII),
 // pendências que o ADR 0016 deixou para o deploy. As regras vêm de REGRAS_DO_DEPLOY (conferidas com deploy/ em
 // legal.test.ts). O provedor é a Microsoft Azure, região West US 2 (PENDENCIAS.md, U5, feito em 2026-11-30).
@@ -77,6 +80,11 @@ export function Privacidade() {
                 <li>se você aceitou o aviso do chat com IA: a versão do aviso e a data do aceite;</li>
                 <li>quantas perguntas você fez à IA no dia: só o número, sem o texto da conversa;</li>
                 <li>
+                  se você aceitou receber o alerta de margem por e-mail: a versão do aviso, a data do aceite, o código do
+                  link para parar de receber e, para cada organização, quantos alertas faltam avisar e quando o próximo
+                  e-mail pode sair;
+                </li>
+                <li>
                   os convites que o dono da organização fez e que ainda não foram aceitos: o e-mail convidado, o papel e o
                   vencimento. O link do convite é guardado só como resumo SHA-256. Na tela, o código fica depois do{' '}
                   <code>#</code> no endereço, parte que o navegador não manda ao servidor; ao abrir o link, a tela o tira do
@@ -105,7 +113,8 @@ export function Privacidade() {
               <p>
                 Os dados da conta servem só para criar a conta, deixar você entrar e proteger a conta; os da empresa, para
                 os cálculos que você pede. A base legal é a execução do contrato que os{' '}
-                <Link para="/termos">termos de uso</Link> formam, a seu pedido (LGPD, art. 7º, V).
+                <Link para="/termos">termos de uso</Link> formam, a seu pedido (LGPD, art. 7º, V). O alerta de margem por
+                e-mail depende do seu consentimento (LGPD, art. 7º, I): sem ele, nenhum e-mail é enviado.
               </p>
             </>
           ),
@@ -220,6 +229,13 @@ export function Privacidade() {
                 O servidor do ContaAI fica na Microsoft Azure, nos Estados Unidos, que guarda os dados em nome do ContaAI e
                 só para isso (operador, LGPD, art. 5º, VII).
               </p>
+              <p>
+                O alerta de margem por e-mail, só se você aceitar recebê-lo: o seu endereço e a mensagem passam pelo serviço
+                de envio de e-mail do ContaAI, só para a entrega. A mensagem diz quantos alertas novos há, sem o nome da
+                empresa, os produtos nem os valores, no máximo uma vez a cada {R.horasEntreEmails} hora para cada
+                organização. Hoje o envio está desligado, e nenhum serviço recebe o seu endereço; antes de ligá-lo, esta
+                página vai dizer qual é.
+              </p>
               <p>Fora isso, com ninguém.</p>
             </>
           ),
@@ -247,6 +263,10 @@ export function Privacidade() {
                 </li>
                 <li>A contagem de perguntas à IA: só a do dia; a dos dias anteriores é apagada.</li>
                 <li>O aceite do aviso do chat com IA: até você retirar o aceite ou excluir a conta.</li>
+                <li>
+                  O aceite do alerta por e-mail: até você retirar o aceite ou excluir a conta. O código do link para parar de
+                  receber fica até você excluir a conta, para o link de um e-mail antigo continuar servindo.
+                </li>
                 <li>
                   As cópias de segurança dos bancos: uma por dia, guardadas no servidor; ficam as {D.copiasDeSeguranca}{' '}
                   mais recentes. O que você exclui sai na hora dos dados em uso e, das cópias, em até{' '}
@@ -279,6 +299,10 @@ export function Privacidade() {
                 <li>
                   retirar o aceite do chat com IA: em “Sua conta”, quando quiser, sem custo (LGPD, art. 8º, § 5º). A partir
                   daí, o chat responde pelo roteiro;
+                </li>
+                <li>
+                  parar de receber o alerta por e-mail: em “Sua conta” ou pelo link de cada e-mail, sem precisar entrar,
+                  quando quiser e sem custo (LGPD, art. 8º, § 5º);
                 </li>
                 <li>
                   excluir a conta: em “Sua conta”, com a senha. A exclusão apaga a conta na hora e, se ninguém mais mantiver

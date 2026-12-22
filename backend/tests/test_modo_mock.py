@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.dependencias import INDISPONIVEL_NA_DEMONSTRACAO
+from app.contas.aviso_email import VERSAO_AVISO_EMAIL
 from app.contas.aviso_ia import VERSAO_AVISO_IA
 from app.contas.termos import VERSAO_TERMOS
 from app.main import app
@@ -126,6 +127,13 @@ SO_NO_MODO_REAL: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/conta/termos"): {"url": "/conta/termos", "json": {"termosAceitos": VERSAO_TERMOS}},
     ("POST", "/conta/ia"): {"url": "/conta/ia", "json": {"aceiteIa": VERSAO_AVISO_IA}},
     ("POST", "/conta/ia/retirar"): {"url": "/conta/ia/retirar"},
+    # L6: o alerta de margem por e-mail (só com a conta) e o descadastro pelo link.
+    ("POST", "/conta/alerta-por-email"): {
+        "url": "/conta/alerta-por-email",
+        "json": {"aceite": VERSAO_AVISO_EMAIL},
+    },
+    ("POST", "/conta/alerta-por-email/retirar"): {"url": "/conta/alerta-por-email/retirar"},
+    ("POST", "/email/descadastrar"): {"url": f"/email/descadastrar?codigo={CODIGO_CONVITE}"},
     # 3c-B: as sugestões do contador (só com a conta).
     ("POST", "/sugestoes"): {
         "url": "/sugestoes",

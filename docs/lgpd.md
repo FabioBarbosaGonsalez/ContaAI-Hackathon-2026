@@ -2,7 +2,7 @@
 
 Este documento junta, para quem desenvolve e para quem avalia o projeto, o que o ContaAI trata de dado pessoal, com
 que base, com quem compartilha, por quanto tempo guarda e como a pessoa exerce os direitos dela. O texto para o
-usuário é a página **Privacidade** (`frontend/src/telas/Privacidade.tsx`, atualizada em 2026-11-30, `legal.ts`); este
+usuário é a página **Privacidade** (`frontend/src/telas/Privacidade.tsx`, atualizada em 2026-12-22, `legal.ts`); este
 documento a resume e aponta o código de cada regra. Se os dois divergirem, a página e o código valem, e este documento
 está errado.
 
@@ -24,6 +24,9 @@ encarregado; ele não aparece por decisão do usuário (risco registrado no plan
   gravado com a versão do aviso e a data (`POST /conta/ia`; o texto do aviso vem de `backend/app/contas/aviso_ia.py`) e
   revogável a qualquer momento, sem custo (art. 8º, § 5º; `POST /conta/ia/retirar`). Sem o aceite, o chat responde
   pelo roteiro do ContaAI e nada sai do servidor. Na demonstração, sem conta, o aceite vale só para a conversa aberta.
+- **Alerta de margem por e-mail:** consentimento (art. 7º, I), gravado com a versão do aviso e a data
+  (`POST /conta/alerta-por-email`; o texto vem de `backend/app/contas/aviso_email.py`) e revogável a qualquer momento,
+  sem custo e sem precisar entrar (art. 8º, § 5º). O envio está desligado ([ADR 0023](adr/0023-alerta-por-email.md)).
 - **Cookies:** os dois cookies são estritamente necessários, e por isso não há pedido de consentimento para eles
   (guia de cookies da ANPD, 2022, p. 20).
 
@@ -41,6 +44,8 @@ sorteado (`localStorage`, `frontend/src/sessao/espaco.ts`).
 - os avisos de segurança, só o tipo e a data, sem IP e sem navegador;
 - a versão dos termos e do aviso do chat aceitos, com a data;
 - quantas perguntas a pessoa fez à IA no dia, só o número, sem o texto;
+- de quem aceitou o alerta por e-mail: a versão do aviso, a data, o código do link para parar de receber e, por
+  organização, quantos alertas faltam avisar, as tentativas e quando o próximo e-mail pode sair;
 - os convites pendentes: o e-mail convidado, o papel e o vencimento, com o link só como resumo SHA-256.
 
 **Da empresa**, no banco da organização (`backend/app/persistencia/migracoes/`, [ADR 0018](adr/0018-telas-da-empresa-propria.md)):
@@ -64,6 +69,7 @@ em `frontend/src/telas/legal.test.ts`). O que o projeto faz para proteger esses 
 | As calculadoras oficiais da Receita | Só os itens e a operação (data, UF, município, atividade), nunca o CNPJ, a razão social ou dado pessoal (`backend/app/motores/requisicoes.py`) | Rodam no próprio servidor do ContaAI; nada sai dele |
 | Anthropic, nos Estados Unidos | Só com o aceite do aviso: a pergunta, a conversa e os dados da empresa que o chat consulta (que podem trazer o nome e o CNPJ) | Transferência internacional com consentimento (art. 33, VIII). A Anthropic não usa os dados para treinar modelos sem permissão; o prazo de guarda dela **não foi verificado** (a página dela não cita um número) |
 | Microsoft Azure, região West US 2 | O servidor inteiro: os bancos, os logs e as cópias de segurança | Operador (art. 5º, VII), que guarda os dados em nome do ContaAI |
+| O serviço de envio de e-mail | **Hoje, nada: o envio está desligado e o serviço não foi escolhido.** Quando ligado, só de quem aceitou: o endereço e a mensagem, com quantos alertas novos há e os links, sem a empresa, produto ou valor | Operador; a página de privacidade precisa dizer o nome dele antes de ligar |
 | Os integrantes da organização | Os dados da empresa; o dono vê também a lista de integrantes com o e-mail de cada um | Quem o dono convidou; o contador só sugere |
 
 O ContaAI não guarda a conversa do chat: ela fica na aba aberta e some ao recarregar, trocar de empresa ou sair. Não há
@@ -81,6 +87,8 @@ cookie de análise, de publicidade nem de terceiros.
 | Convite | Até ser aceito ou cancelado, ou 7 dias | `CONVITE` |
 | Contagem de perguntas à IA | Só a do dia | `backend/app/agente/cota.py` |
 | Aceite do aviso do chat | Até a pessoa retirar o aceite ou excluir a conta | `POST /conta/ia/retirar` |
+| Aceite do alerta por e-mail | Até a pessoa retirar o aceite ou excluir a conta | `POST /conta/alerta-por-email/retirar`, `POST /email/descadastrar` |
+| Código do link para parar de receber, e a linha da fila | O código, até a exclusão da conta (o link de um e-mail antigo continua servindo); a linha, até a pessoa sair da organização ou excluir a conta | `migracoes/0007_alerta_por_email.sql` |
 | Cópias de segurança | Uma por dia; ficam as 7 mais recentes. O que é excluído sai das cópias em até 7 dias | `deploy/backup.sh`, `MANTER` |
 
 As constantes sem arquivo indicado estão em `backend/app/contas/comum.py`. O `frontend/src/telas/legal.test.ts`
@@ -94,6 +102,7 @@ confere que os números da página são os do backend e do `deploy/`.
 | Portabilidade (cópia dos dados) | "Sua conta" → baixar os dados, com a senha. Um JSON com a conta e as empresas da organização, que diz o que fica de fora; o arquivo do contador não leva as empresas dos clientes | `POST /conta/dados` |
 | Eliminação da empresa | "Configurações da empresa", com a senha e o CNPJ digitado; só o dono | `POST /empresas/{cnpj}/excluir` |
 | Revogação do consentimento do chat | "Sua conta", quando quiser | `POST /conta/ia/retirar` |
+| Revogação do consentimento do alerta por e-mail | "Sua conta" ou o link de cada e-mail, sem entrar | `POST /conta/alerta-por-email/retirar`, `POST /email/descadastrar` |
 | Eliminação da conta | "Sua conta", com a senha. Apaga a conta e todas as organizações que ficariam sem dono ou membro, com o banco de cada uma. A única dona de uma organização com outros membros precisa passar a posse antes (409) | `POST /conta/excluir` |
 
 A senha pedida de novo nas ações definitivas conta como falha de entrada quando está errada, com a mesma espera e o
@@ -106,4 +115,5 @@ mesmo bloqueio da entrada ([ADR 0015](adr/0015-contas.md)). O dado excluído é 
 - Sem revisão jurídica da política e dos termos.
 - O contato do controlador e do encarregado não aparece (decisão do usuário).
 - O prazo de guarda da Anthropic não foi verificado.
-- O e-mail não é verificado no cadastro ([docs/seguranca.md](seguranca.md), "Em aberto").
+- O e-mail não é verificado no cadastro ([docs/seguranca.md](seguranca.md), "Em aberto"). Por isso, o alerta por e-mail
+  não deve ser ligado em produção antes da #189: o aceite poderia não ser de quem recebe.

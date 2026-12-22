@@ -27,6 +27,7 @@ flowchart LR
 | **Recorrência** | A NF-e de compra, o histórico de custo e os alertas de margem | `backend/app/nfe/`, `persistencia/` | [0008](adr/0008-nfe-historico-e-alertas.md) |
 | **Agente** | O chat. A IA só escolhe e chama ferramentas; não faz conta nem decide a classificação fiscal sozinha (P2, P3) | `backend/app/agente/` | [0006](adr/0006-agente.md), [0019](adr/0019-contador-seletor-e-chat.md) |
 | **Contas** | Cadastro com segundo fator (TOTP), sessão em cookie, organizações, convites e o contador | `backend/app/contas/`, `api/rotas/contas.py`, `api/rotas/organizacao.py` | [0015](adr/0015-contas.md), [0019](adr/0019-contador-seletor-e-chat.md) |
+| **E-mail** | O alerta de margem por e-mail: uma fila no `contas.db` e um laço na própria API, que envia por SMTP. Desligado por padrão | `backend/app/correio.py`, `contas/avisos.py` | [0023](adr/0023-alerta-por-email.md) |
 | **Tela** | Páginas estáticas em Vite + React, com um cliente tipado gerado do contrato (`openapi-fetch`), CSP estrita e Trusted Types | `frontend/src/` (`api/` é o cliente; `esquema.gen.ts` sai de `docs/contrato/openapi.json`) | [0011](adr/0011-contrato-da-tela-e-seguranca.md), [0012](adr/0012-fundacao-do-frontend.md), [0021](adr/0021-redesenho-vidro-perolado.md), [0022](adr/0022-apple-design-l1.md) |
 | **Proxy** | Caddy: faz o HTTPS, serve a tela e passa `/api/*` para a API, na mesma origem (o cookie da sessão não cruza origens) | `deploy/Caddyfile`, `deploy/web.Dockerfile` | [0020](adr/0020-deploy.md) |
 
@@ -60,7 +61,7 @@ Tudo em SQLite, num volume do container da API (`dados`, montado em `/dados` no 
 | Arquivo | O quê | ADR |
 |---|---|---|
 | `contaai.db` | A demonstração compartilhada, semeada com `data/demo/` | [0008](adr/0008-nfe-historico-e-alertas.md) |
-| `contas.db` | As contas, as sessões, as organizações e os convites (fora do banco da demonstração: restaurar a demonstração não toca nas contas) | [0015](adr/0015-contas.md) |
+| `contas.db` | As contas, as sessões, as organizações, os convites e a fila dos alertas por e-mail (fora do banco da demonstração: restaurar a demonstração não toca nas contas) | [0015](adr/0015-contas.md) |
 | `organizacoes/<id>.db` | Um banco de estado por organização: a empresa, o catálogo, as notas, os clientes e as sugestões | [0015](adr/0015-contas.md), [0017](adr/0017-empresa-propria.md) |
 | `espacos/<id>.db` | Um banco por visitante da avaliação, copiado do banco-modelo, com validade e teto | [0010](adr/0010-espacos-de-avaliacao.md) |
 

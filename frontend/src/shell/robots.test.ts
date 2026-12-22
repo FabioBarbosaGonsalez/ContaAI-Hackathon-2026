@@ -10,6 +10,7 @@ import {
   ROTA_DA_ORGANIZACAO,
   ROTA_DO_CADASTRO,
   ROTA_DO_CONVITE,
+  ROTA_DO_DESCADASTRO,
   ROTA_DOS_CLIENTES,
 } from './rotas.ts';
 
@@ -42,6 +43,7 @@ describe('robots.txt', () => {
       ROTA_DOS_CLIENTES.caminho,
       ROTA_DA_ORGANIZACAO.caminho,
       ROTA_DO_CONVITE.caminho,
+      ROTA_DO_DESCADASTRO.caminho,
     ];
     expect(doApp.filter((caminho) => bloqueado(caminho))).toEqual([]);
     const caddyfile = readFileSync(join(FRONTEND, '..', 'deploy', 'Caddyfile'), 'utf8');

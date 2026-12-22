@@ -140,6 +140,7 @@ Só o proxy (`web`) publica portas. A API fica nas duas redes: fala com o proxy 
 - [ADR 0020](docs/adr/0020-deploy.md): o deploy (Caddy, redes, IP real, sem log de acesso, backup), o segredo do TOTP cifrado e os testes de ponta a ponta, E6
 - [ADR 0021](docs/adr/0021-redesenho-vidro-perolado.md): o redesenho da interface (vidro perolado, títulos em serifa e, nas próximas etapas, a barra lateral)
 - [ADR 0022](docs/adr/0022-apple-design-l1.md): o redesenho Apple Design da L1 (conteúdo em cartão sólido, vidro só no que flutua)
+- [ADR 0023](docs/adr/0023-alerta-por-email.md): o alerta de margem por e-mail (SMTP, consentimento e descadastro), desligado por padrão
 - [LGPD](docs/lgpd.md): os dados tratados, a base legal, com quem são compartilhados, a retenção e os direitos do titular
 - [Segurança](docs/seguranca.md): o que o projeto protege, como, e o que está em aberto; para relatar uma vulnerabilidade, [SECURITY.md](SECURITY.md)
 - [Contrato OpenAPI](docs/contrato/openapi.json): o que frontend e agente consomem

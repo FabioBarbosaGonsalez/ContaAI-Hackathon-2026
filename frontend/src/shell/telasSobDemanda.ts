@@ -40,6 +40,7 @@ const ARQUIVO_DA_TELA = {
   '/conta': () => import('../telas/Conta.tsx'),
   '/organizacao': () => import('../telas/Organizacao.tsx'),
   '/convite': () => import('../telas/Convite.tsx'),
+  '/descadastro': () => import('../telas/Descadastro.tsx'),
   '/empresa/nova': () => import('../telas/CadastroDaEmpresa.tsx'),
   '/empresa': () => import('../telas/ConfiguracoesDaEmpresa.tsx'),
   '/clientes': () => import('../telas/Clientes.tsx'),
@@ -55,6 +56,7 @@ export const Conta = sobDemanda(async () => (await ARQUIVO_DA_TELA['/conta']()).
 export const NovosTermos = sobDemanda(async () => (await import('../telas/NovosTermos.tsx')).NovosTermos);
 export const Organizacao = sobDemanda(async () => (await ARQUIVO_DA_TELA['/organizacao']()).Organizacao);
 export const Convite = sobDemanda(async () => (await ARQUIVO_DA_TELA['/convite']()).Convite);
+export const Descadastro = sobDemanda(async () => (await ARQUIVO_DA_TELA['/descadastro']()).Descadastro);
 export const CadastroDaEmpresa = sobDemanda(async () => (await ARQUIVO_DA_TELA['/empresa/nova']()).CadastroDaEmpresa);
 export const ConfiguracoesDaEmpresa = sobDemanda(
   async () => (await ARQUIVO_DA_TELA['/empresa']()).ConfiguracoesDaEmpresa,

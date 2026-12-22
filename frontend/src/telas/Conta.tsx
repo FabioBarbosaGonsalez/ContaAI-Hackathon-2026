@@ -13,6 +13,8 @@
 // - O chat com IA (3c-b, etapa 9): o aceite do envio à Anthropic, com a versão do aviso e a data, e o botão de retirar
 //   (LGPD, art. 8º, § 5º: a revogação a qualquer momento, por procedimento facilitado). A política de privacidade
 //   aponta para cá. O texto do aviso vem do GET /conta (`avisoIa`).
+// - O alerta de margem por e-mail (L6, ADR 0023): o aviso, o aceite e a retirada. Com o envio desligado no servidor (o
+//   padrão), a seção só aparece para quem já aceitou, que pode retirar.
 
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { NOME_DO_PAPEL } from '../dados/empresa.ts';
@@ -38,7 +40,7 @@ import {
   useBotaoQueAbre,
   useEspera,
 } from './formulario.tsx';
-import { REGRAS_DA_CONTA, REGRAS_DO_DEPLOY, VERSAO_AVISO_IA, dataDaVersao } from './legal.ts';
+import { REGRAS_DA_CONTA, REGRAS_DO_DEPLOY, VERSAO_AVISO_EMAIL, VERSAO_AVISO_IA, dataDaVersao } from './legal.ts';
 import { conferirSenhaAtual } from './regrasDeEntrada.ts';
 import './conta.css';
 import './publicas.css';
@@ -323,6 +325,84 @@ function ChatComIa({ conta }: { conta: DadosDaConta }) {
   );
 }
 
+export const FRASE_ALERTA_LIGADO = 'Aceite gravado: os próximos alertas chegam também por e-mail.';
+export const FRASE_ALERTA_RETIRADO = 'Aceite retirado: você não recebe mais os alertas por e-mail.';
+
+function AlertaPorEmail({ conta }: { conta: DadosDaConta }) {
+  const sessao = useSessao();
+  const [enviando, setEnviando] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [frase, setFrase] = useState<string | null>(null);
+  const refTitulo = useRef<HTMLHeadingElement>(null);
+  const { disponivel, aceite, aviso } = conta.alertaPorEmail;
+
+  const mudar = async (acao: () => Promise<void>, depois: string) => {
+    setEnviando(true);
+    setFalha(null);
+    setFrase(null);
+    try {
+      await acao();
+      setFrase(depois);
+      // O botão clicado dá lugar ao outro: o foco vai ao título da seção, e não ao body (#183, A-1).
+      setTimeout(() => {
+        refTitulo.current?.focus();
+      }, 0);
+    } catch (e) {
+      setFalha(falhaDe(e).texto);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // Só enquanto combina com a conta: o link do e-mail, noutra aba, também retira o aceite.
+  const fraseAtual = frase === (aceite === null ? FRASE_ALERTA_RETIRADO : FRASE_ALERTA_LIGADO) ? frase : null;
+  if (!disponivel && aceite === null && fraseAtual === null) {
+    return null;
+  }
+  return (
+    <section className="conta__secao" aria-labelledby="conta-email">
+      <h2 ref={refTitulo} id="conta-email" tabIndex={-1}>
+        Alerta de margem por e-mail
+      </h2>
+      <p>{aviso}</p>
+      {aceite !== null && (
+        <p>
+          Você aceitou em {instante(aceite.aceitoEm)} (aviso de {dataDaVersao(aceite.versao)}).
+        </p>
+      )}
+      {!disponivel && <p className="campo__ajuda">No momento, o ContaAI não está enviando e-mails.</p>}
+      <AvisoDeFalha texto={falha} />
+      <p className="conta__acoes">
+        {aceite !== null && (
+          <button
+            type="button"
+            className="botao-secundario"
+            disabled={enviando}
+            onClick={() => void mudar(() => sessao.conta.retirarAlertaPorEmail(sessao.api), FRASE_ALERTA_RETIRADO)}
+          >
+            {enviando ? 'Retirando…' : 'Parar de receber'}
+          </button>
+        )}
+        {aceite === null && disponivel && (
+          <button
+            type="button"
+            className="botao-secundario"
+            disabled={enviando}
+            onClick={() =>
+              void mudar(() => sessao.conta.aceitarAlertaPorEmail(sessao.api, VERSAO_AVISO_EMAIL), FRASE_ALERTA_LIGADO)
+            }
+          >
+            {enviando ? 'Gravando…' : 'Aceitar e receber os alertas'}
+          </button>
+        )}
+      </p>
+      <p className="campo__ajuda" role="status">
+        {fraseAtual}
+      </p>
+    </section>
+  );
+}
+
 function Sessao({ conta }: { conta: DadosDaConta }) {
   const sessao = useSessao();
   const { sair, saindo, erro } = useSair();
@@ -502,6 +582,7 @@ function ConteudoDaConta({ aoExcluir }: { aoExcluir: () => void }) {
         <Avisos eventos={conta.eventos} />
         <BaixarDados email={conta.email} />
         <ChatComIa conta={conta} />
+        <AlertaPorEmail conta={conta} />
       </div>
       <Sessao conta={conta} />
       <div className="cadastro__principal">

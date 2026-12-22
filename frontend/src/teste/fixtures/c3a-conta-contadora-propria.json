@@ -13,6 +13,11 @@
   "termosAtuais": true,
   "aceiteIa": null,
   "avisoIa": "Para responder com a IA, o ContaAI envia a sua pergunta e os dados da empresa que o chat consulta (itens, custos, preços, margens e alertas) à Anthropic, nos Estados Unidos. É uma transferência internacional de dados. A Anthropic não usa esses dados para treinar modelos sem permissão. Sem este aceite, o chat responde pelo roteiro do ContaAI, sem IA, e nada sai do ContaAI. Você pode retirar o aceite quando quiser, em Sua conta.",
+  "alertaPorEmail": {
+    "disponivel": false,
+    "aceite": null,
+    "aviso": "O ContaAI manda um e-mail quando uma nota de compra deixa a margem de um produto abaixo da meta, nas empresas das suas organizações. O e-mail diz só quantos alertas novos há, sem o nome da empresa, os produtos nem os valores, no máximo uma vez por hora para cada organização. Para a entrega, o seu endereço passa pelo serviço de envio de e-mail que o ContaAI usa. Você pode parar quando quiser, em Sua conta ou pelo link de cada e-mail."
+  },
   "empresas": [],
   "organizacoes": [
     {

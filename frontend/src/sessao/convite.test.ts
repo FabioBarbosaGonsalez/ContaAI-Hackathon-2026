@@ -1,7 +1,7 @@
 // O código do convite (3c-a, decisão A): lido do fragmento, tirado do endereço e guardado só na memória.
 
 import { describe, expect, it, vi } from 'vitest';
-import { CAMINHO_DO_CONVITE, FORMATO_DO_CODIGO, GuardaDoConvite, linkDoConvite } from './convite.ts';
+import { CAMINHO_DO_CONVITE, CAMINHO_DO_DESCADASTRO, FORMATO_DO_CODIGO, GuardaDoConvite, linkDoConvite } from './convite.ts';
 
 const CODIGO = 'C0nv1te-de-teste_' + 'a'.repeat(26);
 
@@ -49,6 +49,15 @@ describe('GuardaDoConvite', () => {
     expect(guarda.lerDoEndereco(endereco('/convites', `#${CODIGO}`), historico)).toBe(false);
     expect(guarda.obter()).toBeNull();
     expect(historico.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('o do descadastro só lê a página dele, com o mesmo cuidado (L6)', () => {
+    const guarda = new GuardaDoConvite(CAMINHO_DO_DESCADASTRO);
+    const historico = { replaceState: vi.fn() };
+    expect(guarda.lerDoEndereco(endereco('/convite', `#${CODIGO}`), historico)).toBe(false);
+    expect(guarda.lerDoEndereco(endereco('/descadastro', `#${CODIGO}`), historico)).toBe(true);
+    expect(guarda.obter()).toBe(CODIGO);
+    expect(historico.replaceState).toHaveBeenCalledWith(null, '', '/descadastro');
   });
 
   it('esquece o código e avisa; esquecer de novo não avisa', () => {

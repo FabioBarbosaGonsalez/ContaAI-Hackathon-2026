@@ -37,6 +37,12 @@ export function useCodigoDoConvite(): string | null {
   return useSyncExternalStore(convite.assinar, convite.obter);
 }
 
+/** O código do link de descadastro dos e-mails (L6), ou null. Só a página do descadastro o usa. */
+export function useCodigoDoDescadastro(): string | null {
+  const { descadastro } = useSessao();
+  return useSyncExternalStore(descadastro.assinar, descadastro.obter);
+}
+
 /** A faixa da demonstração fechada, os primeiros passos dispensados e as páginas vistas nesta aba (UX-P9). */
 export function useOrientacao(): EstadoOrientacao {
   const { orientacao } = useSessao();

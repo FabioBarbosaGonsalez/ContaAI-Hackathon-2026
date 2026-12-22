@@ -2,19 +2,28 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
+from email.headerregistry import AddressHeader, HeaderRegistry
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.dados_demo import PASTA_DEMO
 
+LOCAIS = frozenset({"127.0.0.1", "localhost", "::1"})
+# "Nome <conta@dominio>" ou só "conta@dominio", numa linha só (uma quebra de linha criaria outro cabeçalho).
+_REMETENTE = re.compile(r"(?:[^<>\r\n]+ <[^<>@\s]+@[^<>@\s]+>|[^<>@\s]+@[^<>@\s]+)")
+
 
 class Configuracao(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="CONTAAI_", env_file=".env", extra="ignore")
+    # hide_input_in_errors: o erro de validação do Pydantic repete o que recebeu, e a API que não sobe por uma linha
+    # errada do .env gravaria no log a senha ou a chave que está na linha ao lado.
+    model_config = SettingsConfigDict(env_prefix="CONTAAI_", env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     modo: Literal["mock", "real"] = Field(
         default="mock",
@@ -107,6 +116,22 @@ class Configuracao(BaseSettings):
     # texto (o desenvolvimento); no deploy é obrigatória (deploy/compose.yml). Só no .env, fora do git.
     chave_totp: SecretStr | None = Field(default=None, description="Pelo menos 32 caracteres. Nunca vai a log.")
 
+    # Envio de e-mail (L6, #116; ADR 0023), por SMTP: serve a qualquer serviço. Sem smtp_host, desligado (o padrão).
+    # Antes de ligar, conferir o preço e os limites do serviço, e verificar o e-mail no cadastro (deploy/LEIA-ME.md).
+    smtp_host: str | None = None
+    smtp_porta: int = Field(default=587, gt=0, le=65535)
+    # starttls (porta 587) e tls (porta 465) conferem o certificado. "nenhuma": só com o servidor na própria máquina.
+    smtp_seguranca: Literal["starttls", "tls", "nenhuma"] = "starttls"
+    smtp_usuario: str | None = None
+    smtp_senha: SecretStr | None = Field(default=None, description="Só no .env (fora do git). Nunca vai a log.")
+    smtp_remetente: str | None = Field(default=None, description='"ContaAI <avisos@dominio>" ou só o endereço.')
+    # A origem da tela, para os links dos e-mails (a API não a deduz do pedido: o Host vem de quem chama).
+    endereco_publico: str | None = None
+
+    @property
+    def email_ligado(self) -> bool:
+        return self.smtp_host is not None
+
     @property
     def contas_caminho(self) -> Path:
         """contas.db, ao lado do banco da demo e fora dele: restaurar a demo não toca nas contas (ADR 0015)."""
@@ -124,11 +149,64 @@ class Configuracao(BaseSettings):
             raise ValueError("Caminho vazio: remova a linha do .env para usar o padrão.")
         return valor
 
-    @field_validator("llm_modelo", "llm_chave", "llm_url", "token_demo", "chave_totp", mode="before")
+    @field_validator(
+        "llm_modelo",
+        "llm_chave",
+        "llm_url",
+        "token_demo",
+        "chave_totp",
+        "smtp_host",
+        "smtp_usuario",
+        "smtp_senha",
+        "smtp_remetente",
+        "endereco_publico",
+        mode="before",
+    )
     @classmethod
     def vazio_e_nao_definido(cls, valor: object) -> object:
         """CONTAAI_TOKEN_DEMO= (vazio, como no .env.example) vale como não definido, e não como token ''."""
         return None if isinstance(valor, str) and not valor.strip() else valor
+
+    @field_validator("smtp_remetente")
+    @classmethod
+    def remetente_valido(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        if _REMETENTE.fullmatch(valor):
+            # O que o envio vai ler: 'ContaAI, Ltda <a@b.c>' sem aspas seriam dois remetentes, o primeiro "ContaAI".
+            lidos = HeaderRegistry()("From", valor)
+            enderecos = lidos.addresses if isinstance(lidos, AddressHeader) else ()
+            if len(enderecos) == 1 and enderecos[0].addr_spec == valor.rpartition("<")[2].removesuffix(">"):
+                return valor
+        raise ValueError(
+            'Use "Nome <conta@dominio>" ou "conta@dominio", numa linha só (nome com vírgula, entre aspas).'
+        )
+
+    @field_validator("endereco_publico")
+    @classmethod
+    def endereco_valido(cls, valor: str | None) -> str | None:
+        """Só a origem, e por HTTPS fora da própria máquina: o link do descadastro leva um código."""
+        if valor is None:
+            return None
+        partes = urlsplit(valor)
+        seguro = partes.scheme == "https" or (partes.scheme == "http" and partes.hostname in LOCAIS)
+        origem = f"{partes.scheme}://{partes.netloc}"
+        if not seguro or not partes.hostname or "@" in partes.netloc or valor.rstrip("/") != origem:
+            raise ValueError("Use só a origem, com https:// (http:// só na própria máquina), sem caminho.")
+        return origem
+
+    @model_validator(mode="after")
+    def email_completo(self) -> Self:
+        """O envio pela metade não sobe: melhor parar aqui do que falhar em cada e-mail."""
+        if (self.smtp_usuario is None) != (self.smtp_senha is None):
+            raise ValueError("CONTAAI_SMTP_USUARIO e CONTAAI_SMTP_SENHA vão juntos.")
+        if self.smtp_host is None:
+            return self
+        if self.smtp_remetente is None or self.endereco_publico is None:
+            raise ValueError("Com CONTAAI_SMTP_HOST, defina CONTAAI_SMTP_REMETENTE e CONTAAI_ENDERECO_PUBLICO.")
+        if self.smtp_seguranca == "nenhuma" and self.smtp_host not in LOCAIS:
+            raise ValueError("CONTAAI_SMTP_SEGURANCA=nenhuma só vale com o servidor na própria máquina.")
+        return self
 
 
 @lru_cache

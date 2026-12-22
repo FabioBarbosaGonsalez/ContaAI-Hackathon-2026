@@ -5,7 +5,7 @@ import { canalDoNavegador, ligarAvisoEntreAbas } from './abas.ts';
 import { carregarSessao, verificarEspaco } from './acoes.ts';
 import { SessaoConta } from './conta.ts';
 import { SessaoConversa } from './conversa.ts';
-import { GuardaDoConvite } from './convite.ts';
+import { CAMINHO_DO_DESCADASTRO, GuardaDoConvite } from './convite.ts';
 import { CHAVE_ARMAZENAMENTO_ESPACO, SessaoEspaco } from './espaco.ts';
 import { middlewareDaSessao } from './middleware.ts';
 import { AvisoDeMudanca } from './mudancas.ts';
@@ -36,10 +36,14 @@ export const sessaoOrientacao = new SessaoOrientacao();
 // numa aba que já estava no convite), e sai do endereço na hora (sessao/convite.ts). A página do convite acompanha o
 // guardião (useSyncExternalStore), e o caminho continua o mesmo.
 export const guardaDoConvite = new GuardaDoConvite();
-guardaDoConvite.lerDoEndereco(globalThis.location, globalThis.history);
-globalThis.addEventListener('hashchange', () => {
+// O link de descadastro dos e-mails (/descadastro#código, L6) segue a mesma regra.
+export const guardaDoDescadastro = new GuardaDoConvite(CAMINHO_DO_DESCADASTRO);
+const lerCodigosDoEndereco = () => {
   guardaDoConvite.lerDoEndereco(globalThis.location, globalThis.history);
-});
+  guardaDoDescadastro.lerDoEndereco(globalThis.location, globalThis.history);
+};
+lerCodigosDoEndereco();
+globalThis.addEventListener('hashchange', lerCodigosDoEndereco);
 api.use(middlewareDaSessao(sessaoEspaco, sessaoConta));
 
 /**

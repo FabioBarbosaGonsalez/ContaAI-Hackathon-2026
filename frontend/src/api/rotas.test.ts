@@ -119,6 +119,12 @@ describe('rotas da organização e das sugestões (3c-B)', () => {
     expect(sempreComCookie('GET /contador/painel')).toBe(false);
   });
 
+  it('o descadastro pelo link do e-mail não pede o cookie nem o espaço (L6)', () => {
+    expect(daTag('email')).toEqual(['POST /email/descadastrar']);
+    expect(sempreComCookie('POST /email/descadastrar')).toBe(false);
+    expect(ROTAS_COM_ESPACO.has('POST /email/descadastrar')).toBe(false);
+  });
+
   it('o código do convite nunca vai no caminho', () => {
     for (const chave of ROTAS_DA_ORGANIZACAO) {
       expect(chave).not.toMatch(/codigo/u);

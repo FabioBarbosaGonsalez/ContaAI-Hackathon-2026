@@ -309,6 +309,21 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
   - trocar de organização monta a página de novo: nada do que ela guardava da anterior passa para a nova;
   - o nome da organização, os e-mails, o motivo e o autor das sugestões vão como texto (testado com HTML no texto).
 
+### Alerta de margem por e-mail ([ADR 0023](adr/0023-alerta-por-email.md))
+
+- **Desligado por padrão,** e só para quem aceitou. Pela metade no `.env`, a API não sobe, e o erro não repete os valores
+  (`hide_input_in_errors`).
+- **TLS com o certificado conferido** antes da senha e da mensagem; sem criptografia, só na própria máquina.
+- **A mensagem não leva dado da empresa** nem texto escrito por alguém, e tem um destinatário só (um endereço com vírgula
+  não vira dois; testado). O log leva só o tipo do erro, sem o endereço.
+- **Log do proxy:** o Caddy não grava acesso, mas o log de erros dele levava o pedido inteiro (o IP, o caminho e a
+  query) quando a API não respondia. Agora sai sem o pedido (testado em 2026-12-22 com o Caddy 2.11.9 e a API fora).
+- **Encher a caixa de outra pessoa:** no máximo um e-mail por hora para cada organização. O endereço disfarçado que
+  chegaria à mesma caixa (`(1)nome@...`) é recusado; os apelidos do provedor (`nome+1@...`), só a #189 resolve.
+- **O código do descadastro** (256 bits) só para os avisos: não entra na conta nem mostra nada. Fica em texto no banco,
+  porque vai em cada e-mail. Na tela, segue o cuidado do convite (fragmento, só na memória). O `POST /email/descadastrar`
+  tem limite por IP.
+
 ## Cadeia de suprimentos e CI
 
 | Verificação | Onde | Ferramenta (licença) |
@@ -354,6 +369,7 @@ Não usamos a `gitleaks-action`: desde a v2 ela deixou de ser MIT e exige chave 
 - ~~O segredo do TOTP fica em texto no `contas.db`~~ **Resolvido na E6b:** cifrado com AES-256-GCM e a chave fora do banco (`CONTAAI_CHAVE_TOTP`, obrigatória no deploy), com o id da pessoa como dado associado; os segredos antigos são cifrados na subida ([ADR 0020](adr/0020-deploy.md)). Fica em aberto a troca da chave (não há comando para decifrar e cifrar de novo).
 - **Quem sabe o e-mail consegue travar a conta** (risco aceito do bloqueio por conta, NIST SP 800-63B-4, §3.2.2). Desde a L3 (#180), a **espera** não alcança mais a dona onde ela já entrou: de uma origem conhecida, conta o par conta e origem. Ela ainda espera junto quando chega de uma rede nova, logo depois de a API reiniciar (as origens ficam só em memória) ou se divide a rede com quem ataca. O **bloqueio** em 100 falhas continua contando a conta inteira: qualquer pessoa que saiba o e-mail pode levá-la às 100 falhas e bloqueá-la. A espera crescente faz isso levar pelo menos cerca de 89 horas de tentativas (a soma das esperas da 5ª à 99ª falha, pelas constantes de `backend/app/contas/comum.py`), e o limite por IP atrasa mais. A dona da conta, então, só volta pelo administrador, que confere por outro canal que é ela e roda `python -m app.contas desbloquear <e-mail>` (no deploy, `docker compose -f deploy/compose.yml --env-file deploy/.env exec api python -m app.contas desbloquear <e-mail>`). Desde a L0 (#147), a checagem e a soma da falha ficam na mesma transação, antes de conferir a senha: uma rajada paralela não fura mais a espera.
 - **O e-mail não é verificado** (decisão 2 do [ADR 0015](adr/0015-contas.md)). Quem cadastra primeiro fica com o e-mail, mesmo que não seja dele, e a dona só o recupera pelo administrador. O convite fica preso ao e-mail digitado pelo dono (`_convite_da_pessoa`, em `backend/app/contas/organizacao.py`), e esse e-mail não foi provado: quem tiver o link **e** uma conta cadastrada com o e-mail convidado aceita o convite. A proteção que sobra é o próprio link (256 bits, uso único, 7 dias). Verificar o e-mail no cadastro fica como implementação futura.
+- **O alerta por e-mail não deve ser ligado antes da #189** ([ADR 0023](adr/0023-alerta-por-email.md)): com o e-mail sem verificação, quem cadastra o endereço de outra pessoa pode aceitar por ela.
 - **Termos do NCSC** sobre a lista de senhas comuns não verificados (a licença MIT do SecLists foi lida).
 - **A assinatura digital da NF-e não é conferida** (S3). O XML é lido como dado declarado por quem envia: sem conferir a assinatura XMLDSig nem a autorização na SEFAZ, um XML montado à mão entra como nota. O efeito fica no estado de quem importa (a própria organização, o próprio espaço ou a demonstração, que pede o token) e não alcança outra empresa. Conferir a assinatura fica como implementação futura ([ADR 0008](adr/0008-nfe-historico-e-alertas.md)).
 - **Esgotar os espaços de avaliação:** criar um espaço não pede o token, para a banca testar sem combinar nada. Quem fizer muitos pedidos de IPs diferentes pode ocupar o teto (50, configurável) até eles vencerem. A demonstração compartilhada segue funcionando, e o 503 diz em quanto tempo abre vaga ([ADR 0010](adr/0010-espacos-de-avaliacao.md)).

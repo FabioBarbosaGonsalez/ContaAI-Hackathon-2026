@@ -92,6 +92,20 @@ Quando o crédito acaba, a API da Anthropic recusa os pedidos e o chat responde 
 - se quiser uma trava a mais, definir um teto de gasto na organização ou no workspace da chave (a [página de erros](https://platform.claude.com/docs/en/api/errors) diz que a API responde 400 ao chegar nele; o chat responde pelo roteiro nesse caso também);
 - não usar a mesma chave em outra máquina: a pilha local com a chave gasta o mesmo crédito, e as cotas de cada instalação não se somam.
 
+## O alerta por e-mail
+
+O ContaAI avisa por e-mail quando uma nota de compra derruba a margem, só a quem aceitar em "Sua conta" ([ADR 0023](../docs/adr/0023-alerta-por-email.md)). Vem **desligado**: com `CONTAAI_SMTP_HOST` vazio, nada é enviado.
+
+Antes de ligar em produção:
+
+1. **Esperar a verificação do e-mail no cadastro** (#189). Sem ela, alguém pode cadastrar o endereço de outra pessoa e aceitar por ela.
+2. **Escolher o serviço de e-mail,** conferindo o preço, o limite diário e se ele pede domínio próprio. Passar do plano gratuito pode gerar custo.
+3. **Dizer o nome do serviço** no aviso (`backend/app/contas/aviso_email.py`, com uma versão nova, também em `frontend/src/telas/legal.ts`) e na página de privacidade, inclusive a transferência internacional, se ele ficar fora do Brasil.
+
+Para ligar, preencha no `deploy/.env` as variáveis `CONTAAI_SMTP_*` e `CONTAAI_ENDERECO_PUBLICO` (o mesmo valor da `CONTAAI_ORIGEM`) e suba de novo. Faltando alguma, a API não sobe e o log diz qual. As falhas de envio aparecem no log da API só com o tipo do erro, sem o endereço.
+
+Para desligar, esvazie `CONTAAI_SMTP_HOST` e suba de novo. Os aceites continuam gravados, e quem quiser ainda pode retirar o seu.
+
 ## Testar na máquina de desenvolvimento
 
 O mais simples é o script da raiz, que cria o `deploy/.env` com os segredos e o HTTP local e sobe tudo: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1` no Windows, `sh iniciar.sh` no Linux e no macOS ([README](../README.md#como-testar)).
@@ -180,6 +194,7 @@ Tudo o que mudou depois do backup volta ao que era:
 
 - **Contas excluídas depois do backup voltam,** inclusive as excluídas a pedido da pessoa (LGPD, art. 18 VI), e entram de novo com a senha e o segundo fator antigos. O script avisa quantas contas ativas voltaram (só o número; se o `contas.db` atual não abrir, avisa que não deu para contar). Não há comando de administração para excluir uma conta: hoje, quem tem acesso ao servidor precisa avisar a pessoa para excluir de novo. O risco está em `docs/seguranca.md`, "Em aberto".
 - Senhas trocadas e segundo fator refeito voltam ao antigo, e as sessões do backup que ainda não venceram voltam a valer, mesmo as que a pessoa encerrou depois.
+- Quem parou de receber o alerta por e-mail depois do backup volta a constar como quem aceitou. Se o envio estiver ligado, o aviso volta a sair, e a pessoa precisa parar de novo (o link dos e-mails antigos continua valendo).
 - Contas, organizações e dados criados depois do backup somem. O banco de cada organização nova fica na pasta de antes, até ser apagado.
 
 ### O ensaio (2026-12-15, #178)
@@ -206,7 +221,7 @@ Desde então, o workflow "Ponta a ponta" (`.github/workflows/e2e.yml`) faz o bac
 ## Logs
 
 - **A API:** `docker compose -f deploy/compose.yml logs api`. O log de acesso leva o método, a rota-modelo (sem o CNPJ), o status e o tempo, sem o IP (`backend/app/api/registro.py`).
-- **O Caddy:** não grava log de acesso (sem a diretiva `log`); só os avisos dele, como a emissão do certificado.
+- **O Caddy:** não grava log de acesso (sem a diretiva `log`); só os avisos dele, como a emissão do certificado, e os erros, sem o pedido (nem o IP, nem o caminho, nem a query).
 - **Rotação:** o driver `local` do Docker, com até 3 arquivos de 10 MB por container (`compose.yml`).
 
 ## Atualizar

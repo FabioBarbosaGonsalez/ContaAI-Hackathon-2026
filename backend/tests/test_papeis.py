@@ -94,6 +94,10 @@ FORA_DO_BANCO_DA_ORGANIZACAO = {
     "POST /conta/termos",
     "POST /conta/ia",
     "POST /conta/ia/retirar",
+    # L6: o alerta por e-mail (cada pessoa, o dela) e o descadastro pelo código do link.
+    "POST /conta/alerta-por-email",
+    "POST /conta/alerta-por-email/retirar",
+    "POST /email/descadastrar",
 }
 
 

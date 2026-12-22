@@ -12,7 +12,7 @@ export type VersaoTermos = components['schemas']['CadastroRequisicao']['termosAc
 export const VERSAO_TERMOS: VersaoTermos = '2026-11-28';
 
 /** A data da última mudança no texto de src/telas/Privacidade.tsx. */
-export const ATUALIZACAO_PRIVACIDADE = '2026-11-30';
+export const ATUALIZACAO_PRIVACIDADE = '2026-12-22';
 
 /** "2026-11-26" → "26/11/2026", sem passar por Date (sem fuso). */
 export function dataDaVersao(iso: string): string {
@@ -58,6 +58,8 @@ export const REGRAS_DA_CONTA = {
   maxIntegrantes: 20,
   /** config.py, cota_chat_por_dia (3c-B, decisão D6) */
   perguntasPorDia: 10,
+  /** contas/avisos.py, INTERVALO (horas; L6) */
+  horasEntreEmails: 1,
 } as const;
 
 /** O que o servidor publicado faz com as cópias e os logs (E6, ADR 0020), conferido com deploy/ em legal.test.ts. */
@@ -88,6 +90,12 @@ export const TEXTO_AVISO_IA =
   'preços, margens e alertas) à Anthropic, nos Estados Unidos. É uma transferência internacional de dados. A ' +
   'Anthropic não usa esses dados para treinar modelos sem permissão. Sem este aceite, o chat responde pelo roteiro ' +
   'do ContaAI, sem IA, e nada sai do ContaAI. Você pode retirar o aceite quando quiser, em Sua conta.';
+
+/**
+ * A versão do aviso do alerta de margem por e-mail (L6, ADR 0023). A fonte é backend/app/contas/aviso_email.py. O texto
+ * não tem cópia aqui: só quem tem conta o vê, e ele vem no GET /conta.
+ */
+export const VERSAO_AVISO_EMAIL: components['schemas']['AceitarAlertaPorEmailRequisicao']['aceite'] = '2026-12-22';
 
 /** Os cookies da API (backend/app/api/dependencias.py, COOKIE_SESSAO e COOKIE_PASSE; conferido em legal.test.ts). */
 export const COOKIES = { sessao: '__Host-contaai_sessao', passe: '__Host-contaai_passe' } as const;
