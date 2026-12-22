@@ -98,6 +98,7 @@ uv run pytest -m llm       # as 20 perguntas com o provedor de IA do .env (GASTA
 
 cd frontend
 npm run lint && npm run typecheck && npm test   # lint, tipos e testes da tela
+npm run cobertura                               # os mesmos testes, com a cobertura de src/ (como no CI)
 npx vite build && npm run seguranca             # build e checagem de segurança (CSP, script embutido, terceiros)
 npx playwright install chromium && npm run e2e  # ponta a ponta, com a pilha do deploy de pé (deploy/LEIA-ME.md)
 (cd lighthouse && npm ci && npm run medir)       # Lighthouse das páginas públicas do dist/ (precisa do Chrome)

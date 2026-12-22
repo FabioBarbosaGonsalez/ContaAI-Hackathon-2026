@@ -58,3 +58,7 @@ frontend/playwright-report/
 # Saídas do Lighthouse CI (#79): os relatórios vão como artefato do CI
 frontend/lighthouse/.lighthouseci/
 frontend/lighthouse/relatorios/
+
+# Relatórios de cobertura (#78): só os totais saem do CI
+backend/coverage.json
+frontend/coverage/
