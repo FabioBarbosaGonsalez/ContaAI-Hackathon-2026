@@ -318,6 +318,7 @@ A tela é a próxima camada exposta a XSS. A fundação do frontend (PR 2 da E5)
 | Segredos no histórico inteiro | CI, job "Segredos" | gitleaks 8.30.1 (MIT), binário conferido pelo SHA-256 da release |
 | Segredos no push e no repositório | GitHub, ligado nas configurações | varredura de segredos e proteção no push (gratuitas em repositório público) |
 | Análise estática | CI, CodeQL (Python e JavaScript) | CodeQL (gratuito em repositório público) |
+| Boas práticas do repositório (#80) | `.github/workflows/scorecard.yml`, no push da `main` e toda semana: resultado no code scanning e nota pública em scorecard.dev, com selo no README. Usa só o `GITHUB_TOKEN`, sem token pessoal; por isso a verificação da proteção da `main` pode sair incompleta | OpenSSF Scorecard (Apache-2.0), action fixada pelo SHA, sem conta |
 | Regras de segurança do bandit (`S`) | CI, no `ruff check` | ruff (MIT), já travado no `uv.lock`; sem dependência nova |
 | Testes de segurança da API (XSS, CSRF, Host, corpo, números, injeção) | CI, `tests/test_seguranca_api.py` | pytest |
 | Varredura dinâmica da API pelo OpenAPI | Local, antes de cada etapa (ADR 0011) | OWASP ZAP (Apache-2.0), imagem oficial `ghcr.io/zaproxy/zaproxy` |

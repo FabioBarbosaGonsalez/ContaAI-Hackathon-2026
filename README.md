@@ -5,6 +5,7 @@
 [![Ponta a ponta](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/e2e.yml/badge.svg)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/e2e.yml)
 [![Cobertura do backend](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFabioBarbosaGonsalez%2FContaAI-Hackathon-2026%2Fselos%2Fcobertura-backend.json)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/ci.yml?query=branch%3Amain)
 [![Cobertura da tela](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFabioBarbosaGonsalez%2FContaAI-Hackathon-2026%2Fselos%2Fcobertura-tela.json)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/actions/workflows/ci.yml?query=branch%3Amain)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/badge)](https://scorecard.dev/viewer/?uri=github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026)
 [![Release](https://img.shields.io/github/v/release/FabioBarbosaGonsalez/ContaAI-Hackathon-2026?label=release)](https://github.com/FabioBarbosaGonsalez/ContaAI-Hackathon-2026/releases/latest)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 [![Demonstração](https://img.shields.io/badge/demonstra%C3%A7%C3%A3o-no%20ar-2ea44f)](https://contaai-demo.westus2.cloudapp.azure.com)

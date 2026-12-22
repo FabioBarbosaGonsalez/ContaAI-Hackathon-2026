@@ -15,6 +15,7 @@ a partir dos PRs, estão em [Releases](https://github.com/FabioBarbosaGonsalez/C
   (#120), página inicial legível sem JavaScript (#121), `robots.txt` (#122), `sitemap.xml` (#123) e `llms.txt` (#124).
 - **Lighthouse em todo PR:** SEO e acessibilidade das páginas públicas medidos no CI, com check vermelho se caírem
   (#79); `lastmod` no `sitemap.xml` e `llms.txt` com o que o produto faz hoje (#175).
+- **Nota pública de segurança do repositório:** o OpenSSF Scorecard roda na `main` e o selo fica no README (#80).
 
 ### Alterado
 

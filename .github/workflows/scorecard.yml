@@ -1,0 +1,50 @@
+name: Scorecard
+
+# Nota pública de boas práticas de segurança do repositório, pelo OpenSSF Scorecard (#80). O resultado vai para o code
+# scanning (aba Security) e a nota, para https://scorecard.dev, de onde o selo do README a lê.
+#
+# Só roda na main: a action não publica a partir de outra branch, e nada aqui roda em PR.
+#
+# Regras da publicação (a API recusa a nota se uma delas quebrar):
+# - nada de env ou defaults no workflow ou no job, nem permissão de escrita no nível do workflow;
+# - só o job do Scorecard pode ter id-token: write;
+# - neste job, só entram actions/checkout, actions/upload-artifact, github/codeql-action/upload-sarif,
+#   ossf/scorecard-action e step-security/harden-runner, e nenhum passo com "run".
+#
+# Sem token pessoal: o GITHUB_TOKEN do workflow basta. Com ele, a verificação Branch-Protection pode sair incompleta;
+# não vale guardar um token de administrador só por ela.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 6 * * 1"
+
+permissions: {}
+
+jobs:
+  scorecard:
+    name: OpenSSF Scorecard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read          # ler o repositório
+      security-events: write  # enviar o resultado ao code scanning
+      id-token: write         # provar à API do Scorecard que a nota veio deste workflow
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Calcular e publicar a nota
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: resultado.sarif
+          results_format: sarif
+          publish_results: true
+          # Sem isto, uma nota recusada pela API passaria com o check verde. Falha de rede só gera aviso.
+          fail_on_publish_error: true
+      - name: Enviar ao code scanning
+        if: always()  # mesmo com a nota recusada, o resultado já foi gravado
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: resultado.sarif
